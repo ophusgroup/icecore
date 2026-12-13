@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+numba_cache/
+
+# Large or generated data lives outside the repo
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.zarr/
+*.mrc
+*.cif
+*.pdb
+data/
+cache/
+
+# OS and editor
+.DS_Store
+.vscode/
+.idea/
