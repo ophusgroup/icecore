@@ -16,7 +16,7 @@ Large files such as downloaded structures, caches, atom arrays, and saved simula
 ## Conventions
 
 - All lengths are in Angstroms. The beam travels along z, which runs from 0 to 8000 Å, with the mid-plane at z = 4000 Å.
-- The scene is periodic in x and y. We use footprints of 512 Å for prototyping, 1024 Å for the benchmark, and 2048 Å for large images.
+- The scene is periodic in x and y. We use footprints of 500 Å for prototyping, 1000 Å for the benchmark, and 2000 Å for large images.
 - A lamella of thickness t contains every atom with |z - 4000 Å| < t/2.
 
 ## Status and limitations
