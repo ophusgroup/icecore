@@ -121,3 +121,14 @@ His summary: "Overall this is VERY good, keep up the good work and make 05 even 
 | 24 | Take home | slide-synthesis | split into "Take Home Messages: Accuracy" and "Take Home Messages: Computational Cost" |
 | 25 | Recommendations | slide-recommend | rung 5 naming; make the point that a 3 meV loss is not different in contrast from the zero-loss peak, so be careful what we call inelastic |
 | 26 | Acknowledgements | orchestrator | Stanford group and Berkeley only |
+
+## v05 status (14 December, about 07:30)
+
+- Built from the corrected-water reruns (`cell1000mip_*`): grid, ladder, noise, protein, water and recommendation numbers. 42 slides; validate, OMML and width checks pass (the 5 known long titles).
+- New slides: noise images for ribosome and proteasome, the 100% grid, take-homes split into Accuracy and Computational Cost, and the acknowledgements piece.
+- Lessons from this round:
+  - Error / shot noise peaks at 200 to 400 nm and falls at 800 nm, because the zero-loss beam drops to 6%. Grid numbers are the first crossing, not the thickest pass.
+  - United-atom savings depend on the GPU: 1% on the Mac, about 14% on the L40S.
+  - The coarse-pixel limits must use the same zero-loss shot noise as the grid.
+  - Cambria Math line heights overlap only in PowerPoint; use fixed point line spacing.
+- Waiting on: the frozen-phonon tests (tickets 10 and 11), the anti-aliasing f test (ticket 9), the L40S per-rung times for the ladder, Colin's 4.5 Å band decision, and a PowerPoint look for overlaps.
