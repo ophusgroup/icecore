@@ -54,8 +54,6 @@ GOLD = RGBColor(0xC8, 0x96, 0x0C)             # weak phase projection (black is 
 SLAB = [RGBColor(0xEE, 0xF3, 0xF8), RGBColor(0xDC, 0xE7, 0xF1), RGBColor(0xC5, 0xD7, 0xE8),
         RGBColor(0xA9, 0xC4, 0xDD), RGBColor(0x8A, 0xAF, 0xD0), RGBColor(0x6A, 0x98, 0xC2)]
 SLAB_LINE = RGBColor(0x7F, 0x99, 0xB3)
-TIME = {"scene_and_water": RGBColor(0x6A, 0x98, 0xC2), "potential": RGBColor(0xA9, 0xC4, 0xDD),
-        "multislice": ORANGE, "rungs123": GREY}
 
 N = json.loads((HERE / "numbers.json").read_text())
 FONT_DIR = "/System/Library/Fonts/Supplemental/"
@@ -151,6 +149,22 @@ def textbox(slide, x, y, w, h, anchor=MSO_ANCHOR.TOP):
     return tb
 
 
+def has_math(runs):
+    return not isinstance(runs, str) and any("m" in st for _, st in runs)
+
+
+def exact_spacing(p, pts):
+    """Line spacing in points. PowerPoint sizes a line from the font's Windows metrics: Cambria Math's are
+    5.58 em tall (Arial 1.12 em), so a percentage spacing pushes a line with a Cambria Math run far down its box.
+    Quick Look does not show this (found by the tilt piece; checked in Cambria.ttc)."""
+    pPr = p._p.get_or_add_pPr()
+    for old in pPr.findall(qn("a:lnSpc")):
+        pPr.remove(old)
+    ln = etree.Element(qn("a:lnSpc"))
+    etree.SubElement(ln, qn("a:spcPts")).set("val", str(int(round(100 * pts))))
+    pPr.insert(0, ln)
+
+
 def lines_box(slide, x, y, w, h, lines, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE):
     """lines: list of (runs, size, color, bold). Records a wrap if a line is wider than the box."""
     tb = textbox(slide, x, y, w, h, anchor)
@@ -162,6 +176,8 @@ def lines_box(slide, x, y, w, h, lines, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
         add_runs(p, runs, size, color, bold)
+        if has_math(runs):
+            exact_spacing(p, 1.2 * size)
     return tb
 
 
@@ -181,8 +197,11 @@ def bullets(slide, items, size=20, x=0.35, y=5.45, w=12.6):
         pPr = p._p.get_or_add_pPr()
         pPr.set("marL", "228600")
         pPr.set("indent", "-228600")
-        ln = etree.SubElement(pPr, qn("a:lnSpc"))
-        etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
+        ln = etree.SubElement(pPr, qn("a:lnSpc"))           # 150%, in points when a Cambria Math run is present
+        if has_math(runs):
+            etree.SubElement(ln, qn("a:spcPts")).set("val", str(int(round(100 * 1.5 * 1.2 * size))))
+        else:
+            etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
         sb = etree.SubElement(pPr, qn("a:spcBef"))
         etree.SubElement(sb, qn("a:spcPts")).set("val", "0")
         bf = etree.SubElement(pPr, qn("a:buFont"))
@@ -301,21 +320,21 @@ def panel_lamellae(s):
         seg(s, sx + sw, mid - h / 2, sx + sw + 0.12, y, SLAB_LINE, 0.75)
         label(s, sx + sw + 0.13, y, 0.75, f"{t:.0f} nm", 12, BLACK)
     lines_box(s, x0, top + H + 0.06, x1 - x0, 0.7,
-              [("One atomic model of a cell, 1000 × 1000 Å", 12, BLACK, False),
+              [("One atomic model of a cell, 100 × 100 nm", 12, BLACK, False),
                ("cut into lamellae 25 to 800 nm thick", 12, BLACK, False),
                ("3 µm underfocus at the mid-plane", 12, BLACK, False)])
 
 
 COLS = [("weak phase", "projection"), ("strong phase", "projection"), ("single", "scattering"),
         ("multislice", ""), ("absorptive", "multislice")]
-ROWS = [("coarse-grained", "proteins"), ("atomic proteins,", "continuum water"),
+ROWS = [("coarse-grained proteins,", "continuum water"), ("atomic proteins,", "continuum water"),
         ("atomic proteins,", "atomic water")]
 
 
 def panel_grid(s):
     x0, x1 = 4.6, 13.0
     head(s, x0, x1, "Sample models and forward models", None)
-    cw, ch, gx, gy = 1.2, 0.62, 0.1, 0.14
+    cw, ch, gx, gy = 1.12, 0.62, 0.1, 0.14
     gw = 5 * cw + 4 * gx
     cx0 = x1 - gw - 0.1
     ya, ry0 = 1.5, 2.1                                       # top arrow, first row
@@ -350,9 +369,9 @@ def slide_opening(s):
     atoms = N["time_split"]["atoms"]
     notes(s, "\n".join([
         "• Example only, not a proposal: any atomic model of a cell would do",
-        f"• 1000 × 1000 Å footprint, lamellae 25 to 800 nm on one mid-plane; about {round(atoms, -8) / 1e6:.0f} M atoms "
+        f"• 100 × 100 nm footprint, lamellae 25 to 800 nm on one mid-plane; about {round(atoms, -8) / 1e6:.0f} M atoms "
         "at 800 nm",
-        "• 300 kV, 3 µm underfocus at the mid-plane, Cs 2.7 mm, zero-loss filter; 10 mrad aperture = 70 µm on a "
+        "• 300 kV, 3 µm underfocus at the mid-plane, Cs 2.7 mm, 15 eV zero-loss slit; 10 mrad aperture = 70 µm on a "
         "Krios (100 µm, 14 mrad, is the usual default)",
         "• 4096² pixels of 0.244 Å, 2.5 Å slices (forward README)",
         "• Absorptive multislice: multislice plus an absorptive potential for the losses a zero-loss filter removes "
@@ -414,10 +433,11 @@ def panel_spectrum(s):
         seg(s, px0 + 0.15, y, px0 + 0.45, y, col, 1.75)
         label(s, px0 + 0.5, y, 2.0, name, 11, col)
     M200 = N["per_rung_mac_s"]["200"]
-    lines_box(s, x0, py1 + 0.6, x1 - x0, 0.45,
+    lines_box(s, x0, py1 + 0.55, x1 - x0, 0.66,
               [("Reference: absorptive multislice, atomic proteins and water", 12, BLACK, False),
-               (f"Reference cost: {M200['rung5_s']:.0f} s per 200 nm image on an M3 Max GPU", 12, BLACK, False)])
-    label(s, x0, py1 + 1.17, x1 - x0, "Bands: Pintilie & Chiu 2021; Casañal et al. 2019", 11, INK2,
+               (f"Reference cost: {M200['rung5_s']:.0f} s per 200 nm image on an M3 Max GPU", 12, BLACK, False),
+               ("(potential and propagation, atoms already made)", 12, BLACK, False)])
+    label(s, x0, py1 + 1.36, x1 - x0, "Bands: Pintilie & Chiu 2021; Casañal et al. 2019", 11, INK2,
           align=PP_ALIGN.CENTER)
 
 
@@ -467,24 +487,27 @@ def panel_thickness(s):
                 False)], align=PP_ALIGN.LEFT)
     lab_x, lab_w = px1 + 0.08, x1 - px1 - 0.08
     lines_box(s, lab_x, Y(PASS * shot(800)) - 0.2, lab_w, 0.4,
-              [("10% pass line, one tomogram", 11, BLACK, True), ("same cost as 10% less dose", 11, BLACK, False)],
+              [("10% pass line, one tilt", 11, BLACK, True), ("same cost as 10% less dose", 11, BLACK, False)],
               align=PP_ALIGN.LEFT)
     lines_box(s, lab_x, Y(PASS / 100 * shot(800)) - 0.2, lab_w, 0.4,
               [("10% / 100, average of 100", 11, BLACK, True),
                ([("average of ", "")] + m("N") + [(": 10% / ", "")] + m("N"), 11, BLACK, False)], align=PP_ALIGN.LEFT)
     kx, ky = X(380), Y(10 ** -4.4)
-    for i, (name, col) in enumerate((("weak phase projection, 20 Å band", GOLD), ("multislice, 20 Å band", PURPLE))):
+    for i, (name, col) in enumerate((("weak phase projection, 20 Å shape", GOLD), ("multislice, 20 Å shape", PURPLE))):
         y = ky + i * 0.2
         seg(s, kx, y, kx + 0.3, y, col, 1.75)
-        label(s, kx + 0.35, y, 2.4, name, 11, col)
+        label(s, kx + 0.35, y, 2.55, name, 11, col)
     S = N["sourced"]
-    lines_box(s, x0, py1 + 0.6, x1 - x0, 0.85,
-              [(m("L") + [(": decay length of the zero-loss image inside the objective aperture", "")], 12, BLACK, False),
-               ([("1 / ", "")] + m("L") + [(" = 1 / ", "")] + m("L", "in") + [(" + 1 / ", "")] + m("L", "out")
-                + [(": inelastic mean free path; scattering outside the aperture", "")], 12, BLACK, False),
-               (f"Measured: {S['attenuation_length_rice_nm']['value']} nm, 20 eV slit, 14 mrad aperture "
-                "(Rice et al., J Struct Biol 2018)", 12, BLACK, False),
-               ([("Benchmark cell, 10 mrad aperture: ", "")] + m("L") + [(f" = {L_NM:.0f} nm", "")], 12, BLACK, False)])
+    rice, ours14 = S["attenuation_length_rice_nm"]["value"], S["attenuation_length_model_14mrad_nm"]["value"]
+    lines_box(s, x0 - 0.15, py1 + 0.58, x1 - x0 + 0.25, 0.78,
+              [(m("L") + [(": decay length of the zero-loss image inside the objective aperture", "")], 11, BLACK, False),
+               ([("1 / ", "")] + m("L") + [(" = 1 / ", "")] + m("L", "in") + [(" + 1 / ", "")] + m("L", "out") + [(": ", "")]
+                + m("L", "in") + [(" inelastic mean free path, ", "")] + m("L", "out")
+                + [(" elastic scattering outside the aperture", "")], 11, BLACK, False),
+               (f"Ice in this model at 14 mrad, 20 eV slit: {ours14} nm, {100 * (ours14 / rice - 1):.0f}% above the "
+                f"measured {rice} nm (Rice 2018)", 11, BLACK, False),
+               ([(f"Benchmark cell at 10 mrad, {S['benchmark_slit_eV']['value']} eV slit: ", "")] + m("L")
+                + [(f" = {L_NM:.0f} nm", "")], 11, BLACK, False)])
 
 
 def slide_scoring(s):
@@ -499,10 +522,10 @@ def slide_scoring(s):
         "• Error: power spectrum of model contrast minus reference contrast, ring average, mean over the band",
         f"• Reference: absorptive multislice, atomic proteins and water; not experiment; {M200['rung5_s']:.0f} s per "
         "200 nm image, M3 Max GPU alone",
-        f"• Shot noise power 1 / (D⟨I⟩), white; L_in 395 nm with 15 eV slit, 435 nm with 20 eV (Rice 2018); "
-        f"L_out at 10 mrad 1.2 µm (multislice); L = {L_NM:.0f} nm fitted to the benchmark cell; Rice 322 nm with "
-        f"20 eV slit and 100 µm (about 14 mrad) aperture, about 315 nm expected at 10 mrad; {sr[I200]:.1f}× at 200 nm, "
-        f"{sr[-1]:.1f}× at 800 nm",
+        f"• Shot noise power 1 / (D⟨I⟩), white; benchmark slit 15 eV, L_in 395 nm (Rice 2018; 435 nm with 20 eV); "
+        f"L = {L_NM:.0f} nm fitted to the benchmark cell at 10 mrad; Rice 322 nm with 20 eV and 100 µm (about "
+        f"14 mrad), where this model gives 346 nm: compare at the same slit and aperture; {sr[I200]:.1f}× at "
+        f"200 nm, {sr[-1]:.1f}× at 800 nm",
         "• Bands: 20 Å = 16 to 25 Å, shape, detection; 7 Å = 5.6 to 8.75 Å, helices as rods (from 8 to 9 Å), sheets "
         "as plates; 3 Å = 2.4 to 3.75 Å, side chains, residue register; between 7 and 3 Å: 4.5 Å, strands separate, "
         "backbone traced; Pintilie & Chiu 2021 Acta Cryst D; Casañal et al. 2019 Curr Opin Struct Biol",
@@ -551,14 +574,15 @@ def panel_shot_sketch(s):
               [([("Each image is divided by its mean zero-loss intensity ⟨", "")] + m("I") + [("⟩ = exp(−", "")] + m("t")
                 + [(" / ", "")] + m("L") + [(")", "")], 12, BLACK, False),
                (m("L") + [(": decay length of the zero-loss image inside the objective aperture", "")], 12, BLACK, False),
-               (f"Benchmark cell {L_NM:.0f} nm; measured 322 nm (Rice et al., J Struct Biol 2018)", 12, BLACK, False)])
+               ([(f"Benchmark cell at 10 mrad, {N['sourced']['benchmark_slit_eV']['value']} eV slit: ", "")] + m("L")
+                + [(f" = {L_NM:.0f} nm", "")], 12, BLACK, False)])
 
 
 def panel_pass_sketch(s):
     """Noise power of an average of N, the pass line 10% / N and a model error that does not average out."""
     x0, x1 = 6.75, 13.05
     err = N["protein_20S"]["map3"]["3A"]                       # example model error: 20S as a 3 A map, 3 A band
-    head(s, x0, x1, "Proposed pass line", "example model error: 20S as a 3 Å density map, 3 Å band")
+    head(s, x0, x1, "Proposed pass line", "example model error: 20S as a 3 Å density map, 3 Å side chains band")
     px0, px1, py0, py1 = 7.8, 10.35, 2.0, 4.5
     nlo, nhi, elo, ehi = 1.0, 1e4, -6, 0
     X = lambda n: px0 + math.log10(n / nlo) / math.log10(nhi / nlo) * (px1 - px0)       # noqa: E731
@@ -611,8 +635,9 @@ def slide_sketch(s):
                   ("N", "m"), (" of the shot noise of one tilt", "")])
     sr = N["shot_rel_vacuum"]
     notes(s, "\n".join([
-        f"• Shot noise power of one tilt 1 / (D⟨I⟩), white; L = {L_NM:.0f} nm fitted to the benchmark cell (10 mrad); "
-        f"Rice 2018: 322 nm, 20 eV slit, 14 mrad; {sr[I200]:.1f}× at 200 nm, {sr[-1]:.1f}× at 800 nm",
+        f"• Shot noise power of one tilt 1 / (D⟨I⟩), white; L = {L_NM:.0f} nm fitted to the benchmark cell (10 mrad, "
+        f"15 eV slit); Rice 2018: 322 nm at 20 eV, 14 mrad, where this model gives 346 nm; {sr[I200]:.1f}× at 200 nm, "
+        f"{sr[-1]:.1f}× at 800 nm",
         "• Axis is power: an average of N copies has 1 / N of the noise power; amplitude SNR grows as √N",
         "• 10% / N in power = √(0.1 / N) in amplitude, about 32% / √N",
         f"• Example: 20S as a 3 Å map, 3 Å band, 100 nm noise: {pow10(err)} of the shot noise of one tilt, under "
@@ -625,11 +650,13 @@ def slide_sketch(s):
 
 # ---------------------------------------------------------------- slide 2: recommendations
 def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi=1, cost_w=0.75):
-    """rows: (label, {band: value}); one log axis of error / shot noise, the proposed pass line and 10% / 100."""
+    """rows: (label, {band: value}); one log axis of error / shot noise, the proposed pass line and 10% / 100.
+    cost: one entry per row, a string or (value, second line); cost_head: lines above the cost column."""
     ax0, ax1 = x0 + lab_w + 0.1, x1 - cost_w - 0.05
     X = lambda v: ax0 + (math.log10(v) - lo) / (hi - lo) * (ax1 - ax0)      # noqa: E731
     yb = y0 + pitch * (len(rows) - 1) + 0.2
-    label(s, x1 - cost_w, y0 - 0.3, cost_w + 0.1, cost_head, 11, INK2, align=PP_ALIGN.CENTER)
+    lines_box(s, x1 - cost_w - 0.12, y0 - 0.56, cost_w + 0.34, 0.4, [(t, 11, INK2, False) for t in cost_head],
+              anchor=MSO_ANCHOR.BOTTOM)
     for v, txt, dash in ((PASS, "10%", MSO_LINE.DASH), (PASS / 100, "10% / 100", MSO_LINE.ROUND_DOT)):
         seg(s, X(v), y0 - 0.18, X(v), yb, BLACK, 1.25, dash=dash)
         label(s, X(v) - 0.5, y0 - 0.3, 1.0, txt, 11, BLACK, bold=True, align=PP_ALIGN.CENTER)
@@ -640,8 +667,10 @@ def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi
         for k, b in enumerate(BAND_KEYS):
             v = min(max(vals[b], 10 ** lo), 10 ** hi)
             dot(s, X(v), y + (k - 1) * 0.075, 0.14, BAND_COLOR[b])
-        label(s, x1 - cost_w, y, cost_w + 0.1, cost[i], 12, BLACK if cost[i][0].isdigit() else GREY,
-              align=PP_ALIGN.CENTER)
+        c = cost[i] if isinstance(cost[i], tuple) else (cost[i],)
+        label(s, x1 - cost_w - 0.05, y, cost_w + 0.2, c[0], 12, BLACK, align=PP_ALIGN.CENTER)
+        if len(c) > 1:
+            label(s, x1 - cost_w - 0.15, y + 0.2, cost_w + 0.4, c[1], 11, INK2, align=PP_ALIGN.CENTER)
     seg(s, ax0, yb, ax1, yb, INK2, 0.75)
     for e in range(lo, hi + 1):
         seg(s, X(10 ** e), yb, X(10 ** e), yb + 0.05, INK2, 0.75)
@@ -652,9 +681,12 @@ def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi
     return yb + 0.4
 
 
+BAND_SHORT = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}   # short forms, as on axes
+
+
 def legend(s, xc, y):
-    items = [(b, f"{BAND_NAME[b][0]} band") for b in BAND_KEYS]
-    ws = [0.22 + text_width_in(t, 12) + 0.3 for _, t in items]
+    items = [(b, BAND_SHORT[b]) for b in BAND_KEYS]
+    ws = [0.22 + text_width_in(t, 12, True) + 0.3 for _, t in items]
     x = xc - sum(ws) / 2
     for (b, t), w in zip(items, ws):
         dot(s, x + 0.08, y, 0.16, BAND_COLOR[b])
@@ -662,105 +694,118 @@ def legend(s, xc, y):
         x += w
 
 
-def time_bar(s, x0, x1, y, h=0.3):
-    T = N["time_split"]
-    f = T["frac"]
-    parts = [("scene_and_water", "making the water"), ("potential", "potential"), ("multislice", "multislice"),
-             ("rungs123", "projections")]
-    head_txt = (f"One benchmark pass, 25 to 800 nm: {T['wall_s'] / 60:.0f} min on an NVIDIA L40S GPU, "
-                "water made on 32 CPU threads")
-    label(s, x0, y - 0.18, x1 - x0, head_txt, 12, BLACK)
-    x = x0
-    right = []
-    for key, name in parts:
-        w = (x1 - x0) * f[key]
-        shape_box(s, x, y, w, h, TIME[key], WHITE, line_w=0.75, kind=MSO_SHAPE.RECTANGLE)
-        txt = f"{name} {100 * f[key]:.0f}%"
-        if key == "scene_and_water":
-            lines_box(s, x, y, w, h, [(txt, 12, WHITE, True)])
-        else:
-            right.append((txt, RGBColor(0x3E, 0x6E, 0x9E) if key == "potential" else TIME[key]))
-        x += w
-    xl = x0 + (x1 - x0) * f["scene_and_water"] + 0.05     # the small parts, one line under the bar
-    label(s, x0, y + h + 0.16, xl - x0 - 0.1, "Model bulk water as a Gaussian random field", 14, CARDINAL, bold=True)
-    for txt, col in right:
-        tw = text_width_in(txt, 12, True) + 0.12
-        label(s, xl, y + h + 0.14, tw, txt, 12, col, bold=True)
-        xl += tw + 0.08
+def anchors():
+    M = N["sourced"]["mip_measured"]["value"]
+    return [("Mean inner potential", [f"liquid water {M['liquid_water_V']} V ({M['liquid_water_year']})",
+                                      f"vitreous ice {M['vitreous_ice_V']} ± {M['vitreous_ice_sd_V']} V "
+                                      f"({M['vitreous_ice_year']}); protein: none"]),
+            ("Aperture loss", ["Rice 2018 only, 100 µm (about 14 mrad)"]),
+            ("Inelastic mean free path", ["395 or 435 nm by slit width (Rice 2018)"]),
+            ("Lamella tilt in exposure", ["not measured"]),
+            ("Tilt series of a known particle", ["at measured thickness: none found"])]
 
 
-ANCHORS = [("Mean inner potential", "isolated atoms 8.7% high (Yesibolati 2020)", ORANGE),
-           ("Aperture loss", "Rice 2018 only, 100 µm (about 14 mrad)", INK2),
-           ("Inelastic mean free path", "395 or 435 nm by slit width (Rice 2018)", INK2),
-           ("Lamella tilt in exposure", "not measured", INK2),
-           ("Known particle, thickness", "no dataset found", INK2)]
-
-
-def anchor_cards(s, x0, x1, y0, h=0.56, pitch=0.64):
-    for i, (name, status, col) in enumerate(ANCHORS):
-        y = y0 + i * pitch
-        shape_box(s, x0, y, x1 - x0, h, WHITE, col if col == ORANGE else GREY, line_w=1.25)
+def anchor_cards(s, x0, x1, y0, gap=0.06):
+    y = y0
+    for name, status in anchors():
+        h = 0.08 + 0.2 * (1 + len(status))
+        shape_box(s, x0, y, x1 - x0, h, WHITE, GREY, line_w=1.25)
         lines_box(s, x0 + 0.08, y + 0.02, x1 - x0 - 0.16, h - 0.04,
-                  [(name, 12, BLACK, True), (status, 12, col, False)], align=PP_ALIGN.LEFT)
-    return y0 + (len(ANCHORS) - 1) * pitch + h
+                  [(name, 12, BLACK, True)] + [(t, 12, INK2, False) for t in status], align=PP_ALIGN.LEFT)
+        y += h + gap
+    return y - gap
+
+
+def cost_box(s, x0, x1, y0):
+    """Cost of the recommended model for one tilt series, from the tilt piece."""
+    C = N["tilt_series"]
+    fine, coarse = C["pix"]["0.244"], C["pix"]["0.98"]
+    lines = [("Cost of the recommended model", 12, CARDINAL, True),
+             (f"{C['n_tilts']} tilts, {C['field_nm']:.0f} nm field, {C['t_nm']:.0f} nm lamella", 12, BLACK, False),
+             ("One L40S, potential and propagation:", 12, BLACK, False),
+             (f"{coarse['series_h']:.1f} h at 1 Å pixels (20 and 7 Å bands)", 12, BLACK, False),
+             (f"0.25 Å pixels need {fine['engine_GB']:.0f} GB, over its {C['gpu_GB']:.0f} GB", 12, BLACK, False),
+             (f"Making the water: {C['water_cpu_h']:.1f} h on 32 CPU threads", 12, BLACK, False)]
+    assert fine["engine_GB"] > C["gpu_GB"] > coarse["engine_GB"], "memory claim"
+    h = 0.14 + 0.2 * len(lines)
+    shape_box(s, x0, y0, x1 - x0, h, WHITE, CARDINAL, line_w=2.0)
+    lines_box(s, x0 + 0.08, y0 + 0.02, x1 - x0 - 0.16, h - 0.04, lines, align=PP_ALIGN.LEFT)
+    return y0 + h
 
 
 def slide_recommendations(s):
     P = N["protein_20S"]
     Bt = P["build_vs_all_atoms"]
+    Mt = P["map3_time"]
     St = P["stamps_3A"]
     M200 = N["per_rung_mac_s"]["200"]
+    Wt = N["water"]["time"]
+    S = N["sourced"]
     cols = [(0.3, 4.55), (4.75, 9.05), (9.35, 13.05)]
     head(s, *cols[0], "Use absorptive multislice", "200 nm lamella, against absorptive multislice")
     head(s, *cols[1], "Keep proteins atomic", "20S proteasome, against all atoms with H")
     head(s, *cols[2], "Measurements needed", "status in the literature")
-    legend(s, (cols[0][0] + cols[1][1]) / 2, 1.74)
-    y0 = 2.28
+    legend(s, (cols[0][0] + cols[1][1]) / 2, 1.76)
+    y0 = 2.44
     phys = [("weak phase", E["r1"]), ("strong phase", E["r2"]), ("single scattering", E["r3"]), ("multislice", E["r4"])]
     rows = [(a, {b: v[b][I200] for b in BAND_KEYS}) for a, v in phys]
     cost = [f"{M200[k]:.1f} s" if M200[k] < 10 else f"{M200[k]:.0f} s" for k in ("rung1_s", "rung2_s", "rung3_s", "rung4_s")]
-    yb = dot_chart(s, *cols[0], y0, rows, cost, "per image", 1.45)
+    yb = dot_chart(s, *cols[0], y0, rows, cost, ["M3 Max GPU,", "per image"], 1.45)
     samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
-    ua_l40s = N["sourced"]["ua_build_l40s"]["value"]
-    cost2 = [f"{ua_l40s:.2f}–{Bt['ua']:.1f}×", "not timed", f"{Bt['beads']:.1f}×"]
-    dot_chart(s, *cols[1], y0, samp, cost2, "build time", 1.6, pitch=0.51, cost_w=0.85)
+    cost2 = [f"{Bt['ua']:.1f}×", (f"{Mt['build']:.2f}×", f"{Mt['make']:.1f}× to make"), f"{Bt['beads']:.1f}×"]
+    dot_chart(s, *cols[1], y0, samp, cost2, ["build time,", "M3 Max CPU"], 1.6, pitch=0.51, cost_w=0.85)
     takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "At 3 Å, averages of 100 need atoms")]
     for (x0, x1), t in takes:
         label(s, x0, yb + 0.26, x1 - x0, t, 12, CARDINAL, bold=True, align=PP_ALIGN.CENTER)
-    anchor_cards(s, *cols[2], 1.75)
-    lines_box(s, cols[0][0], yb + 0.45, cols[1][1] - cols[0][0], 0.45,
-              [("Absorptive multislice removes the electrons a zero-loss filter rejects (losses near 20 eV)", 12, BLACK,
-                False),
-               ("A 3 meV phonon loss has the same contrast as the zero-loss peak: not inelastic in this sense", 12,
-                BLACK, False)], align=PP_ALIGN.LEFT)
-    time_bar(s, cols[0][0], cols[1][1], 5.2)
+    yc = anchor_cards(s, *cols[2], 1.75)
+    cost_box(s, *cols[2], yc + 0.08)
+    absorb = M200["rung5_s"] / M200["rung4_s"] - 1
+    dc = S["absorptive_contrast_change"]["value"]
+    solv = N["water"]["continuum_solvent_max"]
+    atomic_ms = Wt["make_ms"] + Wt["explicit_ms"]
+    lines_box(s, cols[0][0], yb + 0.48, cols[1][1] - cols[0][0], 0.64,
+              [([("Absorptive multislice: ", "b"), (f"multislice plus about {100 * absorb:.0f}% for the absorptive "
+                                                    "term, which sets the zero-loss dose", "")], 12, BLACK, False),
+               (f"The absorptive term changes contrast by under {100 * dc:.2f}% of the shot noise of one tilt: it is "
+                "for the dose", 12, BLACK, False),
+               ("A 3 meV phonon loss passes the energy filter with the zero-loss electrons, so it is not inelastic "
+                "here", 12, BLACK, False)], align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP)
+    lines_box(s, cols[0][0], yb + 1.2, cols[1][1] - cols[0][0], 0.64,
+              [([("Atomic water: ", "b"), (f"continuum water misses up to {100 * solv:.0f}% of the shot noise of one "
+                                           "tilt", "")], 12, BLACK, False),
+               ([("To test: ", "b"), (f"bulk water as a Gaussian random field, {atomic_ms / Wt['surrogate_ms']:.0f}× "
+                                      "less water cost; its border with proteins is untested", "")], 12, BLACK, False),
+               (f"Per slice: field draw {Wt['surrogate_ms']:.1f} ms on an L40S, against {atomic_ms:.0f} ms to make "
+                f"atomic water ({Wt['cpu_threads']} CPU threads) and its potential", 12, BLACK, False)],
+              align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP)
     take_home(s, "Accept model and physics errors below 10% of the shot noise of one tilt")
-    T = N["time_split"]
-    f = T["frac"]
-    S = N["sourced"]
+    C = N["tilt_series"]
     tri = lambda r: " / ".join(pow10(E[r][b][I200]) for b in BAND_KEYS)              # noqa: E731
     pas = lambda r: " / ".join(f"{E[r][b + '_pass_nm']:.0f}" for b in BAND_KEYS)    # noqa: E731
-    mip = S["mip"]["value"]
+    M = S["mip_measured"]["value"]
     notes(s, "\n".join([
         f"• Physics, 200 nm, error / shot noise at 20 / 7 / 3 Å: weak phase {tri('r1')}; strong phase {tri('r2')}; "
-        f"single scattering {tri('r3')}; multislice {tri('r4')} (grid.json, {N['provenance']['grid_tag']})",
-        f"• Thickest lamella under the 10% line (20 / 7 / 3 Å): weak phase {pas('r1')} nm; strong phase {pas('r2')} nm; "
-        f"single scattering {pas('r3')} nm; multislice 800 nm in every band",
-        f"• Cost: 200 nm image alone on the M3 Max GPU, {M200['rung1_s']:.1f} s weak phase to {M200['rung4_s']:.0f} s "
-        f"multislice; full L40S pass {T['wall_s'] / 60:.0f} min, {100 * f['scene_and_water']:.0f}% making the water, "
-        f"{100 * f['multislice']:.0f}% multislice; Gaussian water field: transmission within 0.1%, solvent noise "
-        "within 2 to 4% to 200 nm (water piece, not yet in the benchmark)",
-        f"• 20S at 3 Å (shot noise through {P['noise_thickness_nm']:.0f} nm): united-atom H {pow10(P['ua']['3A'])}, "
-        f"3 Å map {pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build against all atoms: united atoms "
-        f"{Bt['ua']:.2f}× Mac GPU, about {ua_l40s:.2f}× L40S (33.5 vs 28.7 ms per slice, estimate), beads {Bt['beads']:.1f}× L40S (261 vs 67 s); stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 "
-        f"copies, {St['avg10000_20S']} (20S) or {St['avg10000_ribo']} (ribosome) for 10,000; "
-        f"{St['avg10000_20S']} stamps {St['avg10000_20S'] * St['copy_ms_per_stamp']:.0f} ms per copy vs "
-        f"{St['atoms_deposit_ms']:.0f} ms for the atoms (protein piece)",
-        f"• Mean inner potential: {mip['ours_V']} V isolated atoms vs {mip['measured_V']} ± {mip['sigma_V']} V "
-        "(Yesibolati 2020); L_in (inelastic mean free path) 395 nm with a 15 eV slit, 435 nm with 20 eV (Rice 2018); "
-        "314 to 317 nm in use are total attenuation, not L_in; Rice aperture 100 µm, about 14 mrad on a Krios; no "
-        "lamella tilt measurement found; defocus of each tilt needed to 95 / 27 / 6 nm "
-        "at 20 / 7 / 3 Å, 200 nm (beam piece)",
+        f"single scattering {tri('r3')}; multislice {tri('r4')} ({N['provenance']['grid_tag']}); thickest under 10%: "
+        f"weak phase {pas('r1')} nm, strong phase {pas('r2')} nm, single scattering {pas('r3')} nm, multislice 800 nm",
+        f"• Times per 200 nm image, M3 Max GPU alone, potential and propagation, atoms in memory: {M200['rung1_s']:.1f} s "
+        f"weak phase to {M200['rung4_s']:.0f} s multislice, {M200['rung5_s']:.0f} s absorptive (+{100 * absorb:.0f}%); "
+        f"absorptive term: contrast change under {pow10(dc)} of shot noise (ladder notes), sets the zero-loss dose",
+        f"• Water: continuum leaves out up to {100 * solv:.0f}% of one tilt's shot noise (3 Å, 200 nm, water piece); "
+        f"Gaussian field draw {Wt['surrogate_ms']:.1f} ms per slice (L40S) against {Wt['make_ms']:.0f} ms making water "
+        f"({Wt['cpu_threads']} CPU threads) + {Wt['explicit_ms']:.1f} ms potential; transmission within 0.1%, solvent "
+        "noise within 2 to 4% to 200 nm; border with proteins untested",
+        f"• 20S at 3 Å ({P['noise_thickness_nm']:.0f} nm noise): united-atom H {pow10(P['ua']['3A'])}, 3 Å map "
+        f"{pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build, 20S alone, M3 Max CPU (slide 14): united "
+        f"atoms {Bt['ua']:.2f}×, map {Mt['build']:.2f}× + {Mt['make']:.2f}× to make, beads {Bt['beads']:.1f}×; whole "
+        f"lamella: united atoms {Bt['ua_lamella_mac_gpu']:.2f}× (Mac GPU), beads {Bt['beads_lamella_l40s']:.1f}× (L40S); "
+        f"stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 copies, {St['avg10000_20S']} (20S) "
+        f"or {St['avg10000_ribo']} (ribosome) for 10,000",
+        f"• Tilt series (tilt piece): {C['n_tilts']} tilts to ±{C['theta_max_deg']:.0f}°, {C['field_nm']:.0f} nm field, "
+        f"{C['t_nm']:.0f} nm, one L40S: {C['pix']['0.98']['series_h']:.1f} h at 0.98 Å, "
+        f"{C['pix']['0.49']['series_h']:.0f} h at 0.49 Å ({C['pix']['0.49']['engine_GB']:.0f} GB), "
+        f"{C['pix']['0.244']['series_h']:.0f} h at 0.244 Å ({C['pix']['0.244']['engine_GB']:.0f} GB); water "
+        f"{C['water_cpu_h']:.1f} h CPU; MIP: water {M['liquid_water_V']} V (Yesibolati 2020), ice {M['vitreous_ice_V']} "
+        f"± {M['vitreous_ice_sd_V']} V (Harscher and Lichte 1998); L_in 395 / 435 nm at 15 / 20 eV (Rice 2018)",
     ]))
 
 

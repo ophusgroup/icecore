@@ -36,6 +36,7 @@ PROTEIN = Path(os.environ.get("ICECORE_DATA", Path.home() / "data/icecore")) / "
 
 RUNS = Path(os.environ.get("ICECORE_DATA", Path.home() / "data/icecore")) / "forward/runs"
 HERE = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("ICECORE_DATA", Path.home() / "data/icecore"))
 TALK = "talk"
 
 # Numbers stated by the other pieces. Each entry: value(s), what it is, where it is stated.
@@ -102,6 +103,21 @@ SOURCED = {
     "mip": dict(value={"ours_V": 4.87, "measured_V": 4.48, "sigma_V": 0.19},
                 what="mean inner potential of liquid water, isolated atoms vs Yesibolati 2020",
                 src="golden tests slide"),
+    "mip_measured": dict(value={"liquid_water_V": 4.48, "liquid_water_year": 2020, "vitreous_ice_V": 3.5,
+                                "vitreous_ice_sd_V": 1.2, "vitreous_ice_year": 1998, "protein": None},
+                         what="measured mean inner potentials: liquid water (Yesibolati et al. 2020), vitreous ice "
+                         "(Harscher and Lichte 1998, holography with latex spheres), none for protein",
+                         src="talk/mip/literature.md; talk/mip/build_slide.py"),
+    "attenuation_length_model_14mrad_nm": dict(value=346, what="L of ice in this model at 14 mrad (100 um aperture) "
+                                               "with the 20 eV L_in 435 nm: calculated L_out 1.70 um gives 346 nm, "
+                                               "7% above Rice's 322 nm", src="talk/physics_ladder/"
+                                               "build_physics_ladder.py notes; talk/deck/LITERATURE.md"),
+    "benchmark_slit_eV": dict(value=15, what="energy slit of the benchmark: L_in = 395 nm (forward/icefwd/"
+                              "potential.py mean_free_path_A 3950)", src="forward/icefwd/potential.py"),
+    "absorptive_contrast_change": dict(value=3e-4, what="the absorptive term changes the contrast by under 3e-4 "
+                                       "(0.03%) of the shot noise of one tilt; it sets the zero-loss dose",
+                                       src="talk/physics_ladder/build_physics_ladder.py, absorptive multislice "
+                                       "slide notes (sci_up(inel_max))"),
     "public_reference_size": dict(value={"inputs_MB": 70, "outputs_GB_per_row_seed": 3.5},
                                   what="scene inputs regenerated from code and seed; reference images and exit "
                                   "waves per representation and seed, float32", src="golden tests slide notes"),
@@ -186,11 +202,16 @@ def protein_bands():
     if nj.exists():
         J = json.loads(nj.read_text())
         R, St = J["rep"], J["stamp"]
+        out["map3_time"] = {"make": R["make_map3"], "build": R["build_map3"],
+                            "src": "protein numbers.json (timing_split.py: 20S alone, 73 slices of 1024^2 at 0.25 A, "
+                                   "M3 Max CPU); protein slide 14"}
         out["build_vs_all_atoms"] = {"ua": R["build_ua"], "beads": R["build_beads"],
+                                     "ua_lamella_mac_gpu": R["build_ua_lam"], "beads_lamella_l40s": R["build_beads_lam"],
                                      "ms_slice_all_atoms": R["ms_slice_ex"], "ms_slice_ua": R["ms_slice_ua"],
-                                     "src": "protein numbers.json: united atoms from forward/runs/h_cost (100 nm of "
-                                     "the cell, 4096^2, Mac GPU, potential build ratio); beads from the whole "
-                                     "benchmark lamella on the L40S (261 against 67 s to build the potential)"}
+                                     "src": "protein numbers.json (v06): ua and beads = 20S alone, 73 slices of "
+                                     "1024^2, M3 Max CPU, best of 5, the machine of protein slide 14; whole lamella: "
+                                     "united atoms 82.3 against 83.3 ms per slice (Mac GPU), beads 261 against 67 s "
+                                     "(L40S)"}
         # stamps: worst of the beam directions, 3 A band; for 100 copies the larger of the 20S and ribosome counts,
         # as on the protein slide
         out["stamps_3A"] = {"n_directions": St["n_orient_20S"],
@@ -199,6 +220,42 @@ def protein_bands():
                             "copy_ms_per_stamp": St["copy1_ms"], "atoms_deposit_ms": St["atoms_deposit_ms"],
                             "src": "protein numbers.json 'stamp' (orient_sweep.py, fig_stamp.py; laptop CPU timing)"}
     return out
+
+
+def water_numbers():
+    """Continuum water's solvent noise left out (water piece) and the water timing on the L40S (slide 22)."""
+    out = {}
+    cs = DATA / "talk/water/continuum_summary.json"
+    if cs.exists():
+        C = json.loads(cs.read_text())
+        out["continuum_solvent_max"] = C["solvent_max"]
+        out["continuum_src"] = f"{cs} ({C['rowb']} against {C['rowc']})"
+    tw = DATA / "talk/water/time_water.json"
+    if tw.exists():
+        W = json.loads(tw.read_text())
+        ps = W["per_slice_s"]
+        out["time"] = {"make_ms": 1e3 * W["make_s_per_slice"], "explicit_ms": 1e3 * ps["explicit"],
+                       "surrogate_ms": 1e3 * ps["surrogate"], "step_ms": 1e3 * ps["step"],
+                       "cpu_threads": W["cpu_threads"], "gpu": W["device"],
+                       "src": f"{tw}: per 2.5 A slice of pure water, 1000 x 1000 A at 4096^2; making the water on "
+                              "CPU threads, potential and Gaussian field draw on the GPU (water piece slide 2)"}
+    return out
+
+
+def tilt_series_cost():
+    """Cost of the recommended model for one tilt series, from the tilt piece (talk/tilt_geometry/numbers.json)."""
+    tn = HERE.parent / "tilt_geometry/numbers.json"
+    if not tn.exists():
+        return {}
+    J = json.loads(tn.read_text())
+    lam = J["lamellae"]["200"]
+    pix = {k: {"series_h": v["series_h"], "engine_GB": v["engine_GB"]} for k, v in lam["pix"].items()}
+    gpu_GB = float(J["cost_model"]["machine"].split("(")[1].split(" GB")[0])
+    return {"n_tilts": J["n_tilts"], "theta_max_deg": J["theta_max"], "field_nm": J["W_A"] / 10, "t_nm": 200.0,
+            "pix": pix, "water_cpu_h": lam["water_cpu_h"], "gpu_GB": gpu_GB, "machine": J["cost_model"]["machine"],
+            "model": J["cost_model"]["model"],
+            "src": f"{tn} (tilt_numbers.py): potential, transmission and propagation on one L40S, atoms already made; "
+                   "making the water on CPU counted apart"}
 
 
 def main():
@@ -267,6 +324,7 @@ def main():
     out = dict(
         bands={k: list(v) for k, v in BANDS.items()}, pass_line=PASS, err_over_shot=bands, spectrum_200=spec,
         attenuation_length_nm=L_nm, shot_rel_vacuum=shot_rel, protein_20S=protein_bands(),
+        water=water_numbers(), tilt_series=tilt_series_cost(),
         provenance=dict(grid_tag=a.grid, cost_tag=a.cost, grid_file=str(RUNS / a.grid / "grid.json"),
                         grid_mtime=os.path.getmtime(RUNS / a.grid / "grid.json"),
                         note=("provisional grid: rows b and c from the Mac, no costs" if a.grid == "cell1000s_rowc"
