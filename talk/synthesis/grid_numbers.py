@@ -72,6 +72,9 @@ def main():
                                      flag_full=c[b].get("flag_1x", c[b]["flag"])) for b in BANDS}
                        for key, c in FG["cells"].items() if all(b in c for b in BANDS)}
         G["tmax10_source"] = f"forward runs/{E['rowc']}/grid.json (pass_fraction {FG.get('pass_fraction')})"
+        # error power over the shot noise power of one tilt, per thickness (grid.json "error" is raw error power)
+        G["ratio"] = {key: {b: [e / s for e, s in zip(c[b]["error"], FG["shot_psd"])] for b in BANDS}
+                      for key, c in FG["cells"].items() if all(b in c for b in BANDS)}
 
     # ---------------------------------------------------------------- physics cost per image (clean)
     cf = RUNS / a.cost / "cost_table.json"

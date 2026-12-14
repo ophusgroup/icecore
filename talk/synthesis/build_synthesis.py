@@ -78,8 +78,8 @@ def clear(slide):
 # Sample blocks down the side (cost column: time per run), physics across (cost row: time per image),
 # the 20, 7 and 3 A bands as the rows inside each sample block.
 X0, CW, CG = 3.12, 1.96, 0.08           # first cell x, column pitch, gap
-Y0, RH, RG, BG = 2.72, 0.36, 0.04, 0.10  # first row y, row height, gap in a block, gap between blocks
-DY = 0.30                               # header rows shifted down to make room for the legend row
+Y0, RH, RG, BG = 2.60, 0.32, 0.03, 0.10  # first row y, row height, gap in a block, gap between blocks
+DY = 0.18                               # header rows shifted down to make room for the legend row
 COLS = [1, 2, 3, 4, 5]
 COL_NAME = {1: ["weak phase", "projection"], 2: ["strong phase", "projection"], 3: ["single", "scattering"],
             4: ["multislice"], 5: ["absorptive", "multislice"]}
@@ -122,7 +122,7 @@ def grid_slide(s, full=False, title=None):
         s.shapes.title.text = title
     # what the chart shows (top left) and what the colors mean (top right)
     cut = "100%" if full else "10%"
-    label(s, 0.3, 0.98, 12.6, 0.4, f"Thickest lamella with error under {cut} of the shot noise of one tilt", 18,
+    label(s, 0.3, 0.98, 12.6, 0.4, f"Thickness up to which the error stays under {cut} of the shot noise of one tilt", 18,
           BLACK, name="Chart label")
     items = (("adequate", f"passes at {T_GOOD:.0f} nm"), ("marginal", "passes only thinner"),
              ("fails", "fails even at 25 nm"))
@@ -130,8 +130,8 @@ def grid_slide(s, full=False, title=None):
     for st, word in items:
         ww = 0.11 * len(word) + 0.3
         f, l, _ = STATUS[st]
-        rect(s, lx, 1.47, 0.22, 0.22, f, line=l, line_w=1.25, name=f"Legend {st}")
-        label(s, lx + 0.27, 1.38, ww, 0.4, word, 16, BLACK, name=f"Legend {st} text")
+        rect(s, lx, 1.42, 0.22, 0.22, f, line=l, line_w=1.25, name=f"Legend {st}")
+        label(s, lx + 0.27, 1.33, ww, 0.4, word, 16, BLACK, name=f"Legend {st} text")
         lx += 0.27 + ww + 0.25
 
     # axes, as on the v02 slide (red arrows, physics across, sample down)
@@ -157,12 +157,12 @@ def grid_slide(s, full=False, title=None):
         hb = 3 * RH + 2 * RG
         v = rc.get(r)
         when = f"run: {v['wall_s'] / 60:.0f} min" if v and v["clean"] else "run: not timed alone"
-        label(s, 0.15, yb, 2.2, hb, [[n] for n in ROW_NAME[r]] + [[(when, "")]], 15, BLACK, PP_ALIGN.CENTER,
+        label(s, 0.15, yb, 2.2, hb, [[n] for n in ROW_NAME[r]] + [[(when, "")]], 14, BLACK, PP_ALIGN.CENTER,
               MSO_ANCHOR.MIDDLE, name=f"Row {r}")
         # recolor the time line grey
         for run in s.shapes[-1].text_frame.paragraphs[-1].runs:
             run.font.color.rgb = INK2
-            run.font.size = Pt(14)
+            run.font.size = Pt(13)
         for b in BANDS:
             _, y, _, h = cell_xy(r, 1, b)
             label(s, X0 - 0.58, y, 0.52, h, BAND_LABEL[b], 14, INK2, PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE,
@@ -183,22 +183,25 @@ def grid_slide(s, full=False, title=None):
                     tile(s, x, y, w, h, "not run", "not run", 15, f"{nm} {b}", bold=False)
                     continue
                 txt, st = tmax_text(T10[key][b], full)
-                tile(s, x, y, w, h, st, txt, 17, f"{nm} {b}")
+                tile(s, x, y, w, h, st, txt, 16, f"{nm} {b}")
 
     # motion: not on the benchmark; its cost is known
     m = G.get("motion", {})
-    ym = y_end + 0.12
+    ym = y_end + 0.08
     txt = "atomic motion (damage, charging): not run on the benchmark"
     if "frames_cost" in m:
         txt += f"; 10 frames per tilt take {m['frames_cost']:.1f} times as long"
-    tile(s, X0, ym, 4 * CW + CW - CG, 0.32, "not run", [(txt, "")], 14, "Row d")
+    tile(s, X0, ym, 4 * CW + CW - CG, 0.28, "not run", [(txt, "")], 13, "Row d")
 
     # what to take from it
-    tb = textbox(s, X0 - 0.05, ym + 0.36, 9.9, 0.42, name="Take-away")
+    tb = textbox(s, 0.35, 6.35, 12.6, 0.5, name="Take-away")      # bottom-line position of the other slides
     rest = [v["t"] for k_, c_ in T10.items() if k_ not in ("c4", "c5") for v in c_.values() if v["flag"] == ""]
     take = TH["take_100"] if full else \
         f"Only multislice with atomic water passes at 800 nm; the rest fail by {max(rest):.0f} nm"
-    bullet_para(tb.text_frame.paragraphs[0], take, 18)
+    bullet_para(tb.text_frame.paragraphs[0], take, 20)
+    pPr = tb.text_frame.paragraphs[0]._p.get_or_add_pPr()     # same indent as the water slide's bottom line
+    pPr.set("marL", "228600")
+    pPr.set("indent", "-228600")
 
 
 # ---------------------------------------------------------------- take-home icons (native shapes)

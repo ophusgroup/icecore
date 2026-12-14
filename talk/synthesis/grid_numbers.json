@@ -1,5 +1,5 @@
 {
- "made": "2026-12-14T00:44",
+ "made": "2026-12-14T06:49",
  "table_made": "2026-12-13 20:48",
  "rowc": "cell1000m_rowc",
  "rows": {
@@ -1954,6 +1954,398 @@
   }
  },
  "tmax10_source": "forward runs/cell1000m_rowc/grid.json (pass_fraction 0.1)",
+ "ratio": {
+  "c1": {
+   "20A": [
+    0.016096035811192247,
+    0.041214362856026664,
+    0.1301333248600031,
+    0.39478367168935036,
+    0.8033754903686845,
+    0.529484413061189
+   ],
+   "7A": [
+    0.009672835474315411,
+    0.03788075410566727,
+    0.14691093809025135,
+    0.5008225554778242,
+    1.0067514450517234,
+    0.49372250808002704
+   ],
+   "3A": [
+    0.04558796379542203,
+    0.2677281145303316,
+    0.9321527889761115,
+    1.220731139817385,
+    1.0762692708009218,
+    0.4510437997766838
+   ]
+  },
+  "c2": {
+   "20A": [
+    0.0017702480005942248,
+    0.013144745036117692,
+    0.05808688011749965,
+    0.1730762409403785,
+    0.31249335106417064,
+    0.22044208841156243
+   ],
+   "7A": [
+    0.0031584905159533446,
+    0.022437924607432155,
+    0.11146402058990007,
+    0.41501372131629294,
+    0.7837899176247025,
+    0.33847065680487437
+   ],
+   "3A": [
+    0.04122768412012591,
+    0.25325803802948854,
+    0.8792381054662328,
+    1.0922667981103165,
+    0.8610021386093762,
+    0.2861826990283406
+   ]
+  },
+  "c3": {
+   "20A": [
+    0.01597742788510616,
+    0.041000123646610834,
+    0.1265800194221941,
+    0.37142350439365196,
+    0.7519713270069018,
+    0.5305011008447998
+   ],
+   "7A": [
+    0.008134311431568961,
+    0.026994491884945883,
+    0.08511576525040973,
+    0.21844602127652415,
+    0.4817404375499305,
+    0.29445219551980745
+   ],
+   "3A": [
+    0.0053283104870564075,
+    0.01878131440247476,
+    0.06508246283490887,
+    0.1947234745224863,
+    0.41892165380517504,
+    0.2912698582424773
+   ]
+  },
+  "c4": {
+   "20A": [
+    1.705596974770787e-06,
+    4.8493197498619075e-06,
+    1.8368863141082128e-05,
+    8.817015605299922e-05,
+    0.00023762801901114434,
+    0.00024119519156946505
+   ],
+   "7A": [
+    5.055842195403934e-07,
+    1.700974087242671e-06,
+    7.595102804490296e-06,
+    3.1506723960272095e-05,
+    9.035573713454935e-05,
+    0.0001243492737563026
+   ],
+   "3A": [
+    4.1176293462342475e-07,
+    1.5418476253667764e-06,
+    6.902819326126051e-06,
+    2.8187116953108666e-05,
+    7.614486057139193e-05,
+    8.394849622681741e-05
+   ]
+  },
+  "c5": {
+   "20A": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "7A": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "3A": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "b1": {
+   "20A": [
+    0.05234025731552213,
+    0.10313725964150118,
+    0.22653537900909299,
+    0.4868656814299032,
+    0.8320030910683813,
+    0.5068680485282587
+   ],
+   "7A": [
+    0.05995199446249835,
+    0.12252869818250543,
+    0.2531293584560721,
+    0.5216609458439662,
+    0.8203051340517569,
+    0.3771390457195295
+   ],
+   "3A": [
+    0.12088134768203548,
+    0.26021444533459887,
+    0.541283968256905,
+    0.7146404229771869,
+    0.594671033187868,
+    0.22153923390790034
+   ]
+  },
+  "b2": {
+   "20A": [
+    0.03976345949215459,
+    0.07604495334567038,
+    0.14777526038637184,
+    0.24967096812683276,
+    0.3352686918666131,
+    0.2346121257526203
+   ],
+   "7A": [
+    0.05526589179889949,
+    0.10809299224942123,
+    0.2148548081387964,
+    0.443982134511475,
+    0.6923131722298324,
+    0.3149859200149469
+   ],
+   "3A": [
+    0.11928374541737083,
+    0.25651536553814785,
+    0.535293404436224,
+    0.7047225912202448,
+    0.5767322515457641,
+    0.20676224015017441
+   ]
+  },
+  "b3": {
+   "20A": [
+    0.05224641106431514,
+    0.10308975941656011,
+    0.22271321169337252,
+    0.4674719564350671,
+    0.7874125553365153,
+    0.5060758972970486
+   ],
+   "7A": [
+    0.058984924386895406,
+    0.11543611355432296,
+    0.21565429149328186,
+    0.3431554409351817,
+    0.504690493045577,
+    0.25588203128485043
+   ],
+   "3A": [
+    0.11163731797229463,
+    0.2015909322855574,
+    0.3345222420123935,
+    0.4490257601187805,
+    0.4318150907156674,
+    0.1807986852153583
+   ]
+  },
+  "b4": {
+   "20A": [
+    0.03944514920717939,
+    0.0746208978508659,
+    0.13749005350136734,
+    0.20752564712104207,
+    0.23864302978026683,
+    0.14759424134377344
+   ],
+   "7A": [
+    0.05412118894356964,
+    0.09971150330140968,
+    0.17054116813585654,
+    0.2392038859082977,
+    0.23828524899512699,
+    0.1165265623790991
+   ],
+   "3A": [
+    0.10978005425842788,
+    0.19595392034550918,
+    0.31807397160330375,
+    0.4048624603411694,
+    0.3352490021720768,
+    0.12255744382894875
+   ]
+  },
+  "b5": {
+   "20A": [
+    0.03944549162357119,
+    0.07462210838107708,
+    0.13750128667799488,
+    0.2079645023356314,
+    0.23975713894953057,
+    0.14861692850378402
+   ],
+   "7A": [
+    0.05412128065356149,
+    0.09970917997644745,
+    0.17052160875927114,
+    0.23915798269084465,
+    0.23812950509773415,
+    0.11666660466696735
+   ],
+   "3A": [
+    0.1097796968582938,
+    0.1959516069520347,
+    0.3180623583558237,
+    0.40482589455841883,
+    0.3351252931949893,
+    0.12243285090562693
+   ]
+  },
+  "a1": {
+   "20A": [
+    0.08069598866831869,
+    0.14519921964762475,
+    0.3007835575572712,
+    0.7052068301237658,
+    0.8222190024642684,
+    0.4952885555984892
+   ],
+   "7A": [
+    0.12978384339360047,
+    0.234606341264498,
+    0.39701113993254955,
+    0.6375715692425148,
+    0.7575938496210258,
+    0.3308072800168455
+   ],
+   "3A": [
+    0.1472647244120016,
+    0.26392895692393814,
+    0.428308447266823,
+    0.5433630408473411,
+    0.4358263802751807,
+    0.14708510688218115
+   ]
+  },
+  "a2": {
+   "20A": [
+    0.06580712801125585,
+    0.11489520439588094,
+    0.21182514432888586,
+    0.46793961548858504,
+    0.48714742625188756,
+    0.3289980319629534
+   ],
+   "7A": [
+    0.12741662169670442,
+    0.22614869119862635,
+    0.37425948812679943,
+    0.5900930244455793,
+    0.6984619784100977,
+    0.31507835640713533
+   ],
+   "3A": [
+    0.1471886354827794,
+    0.2637374974607503,
+    0.4282620716101146,
+    0.5444321075654908,
+    0.4376230768493179,
+    0.1482980478386746
+   ]
+  },
+  "a3": {
+   "20A": [
+    0.08063978297883583,
+    0.1452822034814738,
+    0.29771262970729906,
+    0.7034833274160255,
+    0.774354793774637,
+    0.5171622774445315
+   ],
+   "7A": [
+    0.12918674801312616,
+    0.2304787809196035,
+    0.37635465597351786,
+    0.5402807934432492,
+    0.5853234408009885,
+    0.2631843793786576
+   ],
+   "3A": [
+    0.1470136328543468,
+    0.26231522089090464,
+    0.4209663813918458,
+    0.5318056451175323,
+    0.4295373799501791,
+    0.14536922287185552
+   ]
+  },
+  "a4": {
+   "20A": [
+    0.06568091767060842,
+    0.1144340724075364,
+    0.208422157909922,
+    0.4614402679818411,
+    0.4325553496577707,
+    0.2669287353548799
+   ],
+   "7A": [
+    0.12681984876305774,
+    0.2219883779451133,
+    0.35321555293538537,
+    0.4856677629065262,
+    0.43934909874636363,
+    0.19234341609628114
+   ],
+   "3A": [
+    0.14692174063014538,
+    0.2619988217615912,
+    0.42028324999698496,
+    0.5300465624930824,
+    0.42585681289368615,
+    0.14371958143684346
+   ]
+  },
+  "a5": {
+   "20A": [
+    0.06565978676649104,
+    0.11434756559485863,
+    0.2084348303519353,
+    0.46225272724731825,
+    0.43537198459923576,
+    0.268668976854388
+   ],
+   "7A": [
+    0.12678470392752297,
+    0.22191122526612692,
+    0.3530887891760134,
+    0.4857386858322225,
+    0.43931094385574665,
+    0.19268798988981176
+   ],
+   "3A": [
+    0.14692134309969843,
+    0.26199793925837245,
+    0.4202822027981341,
+    0.5300471212427379,
+    0.42585672741313274,
+    0.14372558809944294
+   ]
+  }
+ },
  "cost_note": {
   "tag": "cost_mac",
   "n": 4096,
@@ -1974,48 +2366,50 @@
   "frames_cost": 2.688098797725471,
   "frames_cost_source": "talk/motion/cost_model.json (mallard, one L40S, 32 threads)",
   "magnitudes": {
-   "main_bullets": [
-    "Bars: error of a static model (with damage envelope) against 10 frames of moving atoms",
-    "Below the dashed line the static model is enough; above it, the motion must be simulated",
-    "Damage and charging pass; water, moving 1.8 \u00c5 rms per tilt, fails at 3 \u00c5"
-   ],
    "main_notes": [
-    "cell1000, 100 nm, 4096\u00b2 pixels of 0.244 \u00c5, inelastic multislice; one tilt of 3 e/\u00c5\u00b2 in 10 frames, each aligned by one shift; 3 \u00b5m underfocus at the lamella mid-plane",
-    "Damage: protein atoms jump so their mean amplitude follows Grant and Grigorieff 2015; error 0.01 to 0.03 is the diffuse part the envelope leaves out",
+    "cell1000, 100 nm, 4096\u00b2 pixels of 0.244 \u00c5, absorptive multislice; one tilt of 3 e/\u00c5\u00b2 in 10 frames, each aligned by one shift; defocus at the lamella mid-plane",
+    "Damage: atoms jump so the mean amplitude follows Grant and Grigorieff 2015; error 0.01 to 0.03, the diffuse part the envelope leaves out; charging below 0.001",
     "Water: 1.1 \u00c5\u00b2 per e/\u00c5\u00b2 (McMullan 2015; Naydenova 2020); error 0.04, 0.10, 0.22 at 20, 7, 3 \u00c5; 11 \u00c5 rms over 41 tilts",
-    "Tilt 2 and 10 mrad: simulated, bars not yet copied from mallard; domes 10 to 50 \u00c5 per 30 e/\u00c5\u00b2 in 2 \u00b5m holes (Naydenova 2020), none measured on lamellae",
-    "Charging: lens f = 60 mm (Russo and Henderson 2018), error below 0.001; first tilt only, damage summed over a series not simulated"
-   ],
-   "charging_bullets": [
-    "Ice in a hole acts as a lens of f \u2248 60 mm (Russo and Henderson 2018)",
-    "A feature 50 nm from the lens center appears shifted by 0.025 \u00c5 at 3 \u00b5m underfocus",
-    "A 1 \u00c5 shift needs 40 times the measured charge, so the phase can be left out"
+    "Tilt: alignment removes the drift, not the shift that grows with depth (\u00b15 \u00c5 at the faces for 10 mrad); sizes guessed from domes in holes (Naydenova 2020), none measured on lamellae",
+    "Cost: 10 frames 5.0 min, static 1.8 min (lookup table, one L40S, 90 s scene build in both); envelope, lens and shift not timed; first tilt only"
    ],
    "charging_notes": [
     "Uniformly charged patch: 2D Poisson, c = \u03c3s / 4\u03b50; s net charge per area; \u03c3 = 0.000653 rad/(V \u00c5) at 300 kV",
     "Shift = defocus \u00d7 deflection; no shift in focus; defocus measured at the lamella mid-plane",
-    "Russo and Henderson 2018, Ultramicroscopy 187:43: focus at \u221260 \u00b1 5 mm, about 10 \u00b5rad, ice in 1.2 \u00b5m holes; our match 9e-6 e/\u00c5\u00b2, surface field 8 V/\u00b5m",
+    "Russo and Henderson 2018, Ultramicroscopy 187:43: focus at \u221260 \u00b1 5 mm, about 10 \u00b5rad, ice in 1.2 \u00b5m holes; matching charge one e per 330 \u00d7 330 \u00c5, surface field 8 V/\u00b5m",
     "Bee swarm (Ultramicroscopy 187:56): 7% amplitude loss at 2.35 \u00c5 at 10 \u00b5m defocus, negligible at 2 to 4 \u00b5m",
-    "Left out: ice dielectric response, image charges (both lower the phase); no charge measured on lamellae; Pt coat cut lamella motion about 100\u00d7 (Wang 2023, Sci Rep)"
-   ],
-   "fraction_bullets": [
-    "A new potential per frame is needed only because atoms move: beam-induced motion and damage",
-    "Thermal vibration is the same in every frame: one Debye-Waller factor and diffuse background",
-    "With a lookup table 10 frames cost 2.7 times a static image; direct integration, 40 times more"
+    "Left out: ice dielectric response, image charges (both lower the phase); no charge measured on lamellae; Pt coat cut lamella motion about 100\u00d7 (Wang 2023, Sci Rep); lens cost not timed"
    ],
    "fraction_notes": [
     "Per frame, 100 nm, 4096\u00b2 pixels, one L40S, lookup table: potential 12 s, transmission and multislice 4 s, moving atoms 4 s (CPU); scene and water 90 s, once per tilt",
-    "Real-space table 2 to 5\u00d7, direct integration 40 to 150\u00d7 the lookup table per slice: CPU timings (M3 Max under load, sample-potential session); applied to the GPU time, so estimates; whiskers give the range",
+    "Real-space table 7 to 17\u00d7, direct integration 150 to 300\u00d7 the lookup table per slice (one water slice, Mac GPU); scaled onto the L40S lookup time, not run",
     "Same accuracy: band error power 0.4% lookup table, 0.9% real-space methods (one O atom)",
-    "41 tilts, lookup table: 1.3 h static, 3.4 h with 10 frames, 12.6 h if the scene is read again per frame; lower bounds, tilts counted as untilted",
+    "41 tilts, lookup table: 1.3 h static, 3.4 h with 10 frames, 12.6 h if the scene is read again per frame; tilts counted as untilted",
     "Thermal: ps period, ms frames, same spread every frame; smooth lamella motion could shift slices instead of a rebuild (not tested); 10 frames per tilt: Tuijtel et al. 2024"
    ],
    "legend": [
-    "Dome and tilt: 2 or 10 mrad per tilt (our estimate)",
+    "Tilt: 2 or 10 mrad per tilt, with 10 \u00c5 drift (estimate)",
     "Protein atoms: random steps fitted to damage",
     "Water: random steps, 1.1 \u00c5\u00b2 per e/\u00c5\u00b2",
     "Charging: lens of f = 60 mm"
-   ]
+   ],
+   "drift_line": "Drift alone: one image shift per frame, \u22481\u00d7 (estimate)",
+   "main_top": [
+    "Bars: error of a static image (with damage envelope) against 10 aligned frames of moving atoms",
+    "Cost: time for one tilt over one static image; 2.7\u00d7 measured on one L40S GPU, \u22481\u00d7 estimated"
+   ],
+   "main_take": "Water and tilt need 10 frames (2.7\u00d7 the cost of a static image); damage and charging do not",
+   "charging_top": [
+    "Ice in a hole acts as a lens of f \u2248 60 mm (Russo and Henderson 2018)",
+    "A feature 50 nm from the lens center appears shifted by 0.025 \u00c5 at 3 \u00b5m underfocus"
+   ],
+   "charging_cost": "Cost: one phase multiply, \u22481\u00d7 a static image (estimate)",
+   "charging_take": "A 1 \u00c5 shift needs 40\u00d7 the measured charge, so charging can be left out",
+   "fraction_top": [
+    "Each frame needs a new potential only because atoms move: beam-induced motion, damage",
+    "Thermal vibration is the same in every frame: one Debye-Waller factor and diffuse background"
+   ],
+   "fraction_take": "With a lookup table, 10 frames cost 2.7 static images; with direct integration, 60 to 120\u00d7 more"
   }
  },
  "coarse_pixel": {
@@ -2031,191 +2425,273 @@
    800.0
   ],
   "shot_psd_A2": [
-   0.3644451007572267,
-   0.3985269065503136,
-   0.47683569573857565,
-   0.6831329849835647,
-   1.400664549458843,
-   5.890622516181931
+   0.3643858776129668,
+   0.39839103101948464,
+   0.4764770427756536,
+   0.6819440573661336,
+   1.3946716613840324,
+   5.826163009745532
   ],
   "grids": {
    "2048": {
     "dx": 0.48828125,
     "band_limit_A": 1.4871510152284264,
-    "forward_s": 528.0209339647554,
+    "forward_s": 35.61004189308733,
     "no term": {
      "transmission_error_pct": [
       1.7,
-      3.43,
-      6.99,
-      14.39,
-      30.32,
-      67.19
+      3.42,
+      6.97,
+      14.36,
+      30.26,
+      67.11
      ],
      "error_over_shot_20A": [
       0.00015,
+      0.0005,
+      0.00161,
+      0.00484,
+      0.01039,
+      0.01139
+     ],
+     "error_over_shot_7A": [
+      0.00015,
       0.00051,
-      0.00164,
-      0.00497,
-      0.0108,
-      0.01182
+      0.00174,
+      0.00494,
+      0.01017,
+      0.01052
+     ],
+     "error_over_shot_3A": [
+      0.00026,
+      0.00083,
+      0.00259,
+      0.00686,
+      0.01249,
+      0.01091
      ]
     },
     "term": {
      "transmission_error_pct": [
       -0.03,
-      -0.06,
-      -0.14,
-      -0.38,
-      -1.17,
-      -3.93
+      -0.07,
+      -0.16,
+      -0.4,
+      -1.21,
+      -3.97
      ],
      "error_over_shot_20A": [
       0.00011,
-      0.00044,
-      0.00153,
-      0.00468,
-      0.01052,
-      0.01161
+      0.00043,
+      0.00151,
+      0.00454,
+      0.01012,
+      0.01118
+     ],
+     "error_over_shot_7A": [
+      0.00013,
+      0.00047,
+      0.00166,
+      0.00478,
+      0.00998,
+      0.01037
+     ],
+     "error_over_shot_3A": [
+      0.0002,
+      0.00072,
+      0.00239,
+      0.00659,
+      0.0122,
+      0.01078
      ]
     },
     "add-back": {
      "transmission_error_pct": [
       -0.03,
-      -0.06,
-      -0.14,
-      -0.38,
-      -1.17,
-      -3.93
+      -0.07,
+      -0.16,
+      -0.4,
+      -1.21,
+      -3.97
      ],
      "error_over_shot_20A": [
       0.00011,
-      0.00044,
-      0.00153,
-      0.00468,
-      0.01052,
-      0.01161
+      0.00043,
+      0.00151,
+      0.00454,
+      0.01012,
+      0.01118
+     ],
+     "error_over_shot_7A": [
+      0.00013,
+      0.00047,
+      0.00166,
+      0.00478,
+      0.00998,
+      0.01037
+     ],
+     "error_over_shot_3A": [
+      0.0002,
+      0.00072,
+      0.00239,
+      0.00659,
+      0.0122,
+      0.01078
      ]
     }
    },
    "1024": {
     "dx": 0.9765625,
     "band_limit_A": 2.974302030456853,
-    "forward_s": 41.484843022989025,
+    "forward_s": 20.36310671456158,
     "no term": {
      "transmission_error_pct": [
-      2.18,
-      4.4,
-      9.03,
-      18.88,
-      40.96,
-      96.43
+      2.16,
+      4.37,
+      8.97,
+      18.73,
+      40.6,
+      95.43
      ],
      "error_over_shot_20A": [
-      0.00185,
-      0.00639,
-      0.02036,
-      0.06025,
-      0.11578,
-      0.10403
-     ]
+      0.00164,
+      0.00566,
+      0.01801,
+      0.05309,
+      0.10154,
+      0.09201
+     ],
+     "error_over_shot_7A": [
+      0.00153,
+      0.00547,
+      0.01774,
+      0.04748,
+      0.0846,
+      0.06863
+     ],
+     "error_over_shot_3A": null
     },
     "term": {
      "transmission_error_pct": [
-      -0.97,
-      -1.95,
-      -3.88,
-      -7.67,
-      -14.96,
-      -28.62
+      -0.99,
+      -1.98,
+      -3.93,
+      -7.78,
+      -15.17,
+      -28.97
      ],
      "error_over_shot_20A": [
-      0.00177,
-      0.00629,
-      0.02034,
-      0.0597,
-      0.11596,
-      0.10447
-     ]
+      0.00157,
+      0.00557,
+      0.01801,
+      0.05254,
+      0.10174,
+      0.09242
+     ],
+     "error_over_shot_7A": [
+      0.00146,
+      0.00535,
+      0.01755,
+      0.04726,
+      0.08462,
+      0.06881
+     ],
+     "error_over_shot_3A": null
     },
     "add-back": {
      "transmission_error_pct": [
-      -0.2,
-      -0.42,
-      -0.84,
-      -1.7,
-      -3.55,
-      -7.67
+      -0.22,
+      -0.44,
+      -0.89,
+      -1.82,
+      -3.81,
+      -8.24
      ],
      "error_over_shot_20A": [
-      0.00173,
-      0.00597,
-      0.01883,
-      0.05002,
-      0.08435,
-      0.06155
-     ]
+      0.00154,
+      0.00531,
+      0.01678,
+      0.04474,
+      0.07624,
+      0.05666
+     ],
+     "error_over_shot_7A": [
+      0.00145,
+      0.00525,
+      0.017,
+      0.04432,
+      0.07455,
+      0.05351
+     ],
+     "error_over_shot_3A": null
     }
    },
    "512": {
     "dx": 1.953125,
     "band_limit_A": 5.948604060913706,
-    "forward_s": 40.63160773498839,
+    "forward_s": 19.005221254192293,
     "no term": {
      "transmission_error_pct": [
-      2.19,
-      4.44,
-      9.14,
-      19.2,
-      42.1,
-      101.53
+      2.18,
+      4.41,
+      9.06,
+      19.0,
+      41.55,
+      99.61
      ],
      "error_over_shot_20A": [
-      0.00351,
-      0.01202,
-      0.03859,
-      0.11431,
-      0.23327,
-      0.22159
-     ]
+      0.00294,
+      0.01004,
+      0.03218,
+      0.09483,
+      0.19192,
+      0.1833
+     ],
+     "error_over_shot_7A": null,
+     "error_over_shot_3A": null
     },
     "term": {
      "transmission_error_pct": [
-      -1.81,
-      -3.59,
-      -7.05,
-      -13.6,
-      -25.35,
-      -44.49
+      -1.83,
+      -3.62,
+      -7.12,
+      -13.74,
+      -25.63,
+      -45.01
      ],
      "error_over_shot_20A": [
-      0.00331,
-      0.01176,
-      0.03844,
-      0.11282,
-      0.23231,
-      0.22199
-     ]
+      0.00277,
+      0.0098,
+      0.03205,
+      0.09343,
+      0.19098,
+      0.18388
+     ],
+     "error_over_shot_7A": null,
+     "error_over_shot_3A": null
     },
     "add-back": {
      "transmission_error_pct": [
-      -0.28,
-      -0.57,
-      -1.1,
-      -2.15,
-      -4.2,
-      -8.25
+      -0.3,
+      -0.6,
+      -1.17,
+      -2.31,
+      -4.57,
+      -9.16
      ],
      "error_over_shot_20A": [
-      0.00319,
-      0.01082,
-      0.03365,
-      0.08136,
-      0.12992,
-      0.08497
-     ]
+      0.00267,
+      0.00909,
+      0.02851,
+      0.07,
+      0.11368,
+      0.07625
+     ],
+     "error_over_shot_7A": null,
+     "error_over_shot_3A": null
     }
    }
-  }
+  },
+  "run": "coarse_pixel_mip"
  }
 }

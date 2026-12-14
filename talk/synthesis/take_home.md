@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-14 06:30 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, `error_table.json`; reference run `cell1000m_rowc`, two water seeds). Units follow talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, pass line 10% of the shot noise of one tilt (proposed); thicknesses from the forward session's grid.json. Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-14 06:49 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, `error_table.json`; reference run `cell1000m_rowc`, two water seeds). Units follow talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, pass line 10% of the shot noise of one tilt (proposed); thicknesses from the forward session's grid.json. Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is provenance, not part of the fragment.
 
 - **Benchmark: Scoring Each Model**: Error power / shot noise power of one 3 e/Å² tilt, 20, 7, 3 Å bands; pass line 10% of the shot noise of one tilt, 10%/N for an average of N [recommendations piece slide 3; CONVENTIONS.md v05]
 - **Example Benchmark: Atomic Cell Lamella**: 100 × 100 nm slab of cell, up to 800 nm thick: 800 M atoms, about 30 min to build on one laptop [scene piece slide 1]
@@ -18,7 +18,7 @@ Updated 2026-12-14 06:30 by the synthesis session from `talk/synthesis/take_home
 - **Sample: Beam Induced Motion and Charging**: Water and tilt need 10 frames per tilt, 2.7× the cost of a static image; damage and charging do not [motion piece slide 1; talk/motion/cost_model.json]
 - **Golden Tests for Correctness Validation**: Only measurements find missing physics: compare at the same aperture angle and energy slit [golden tests piece slide 1]
 - **Tradeoffs: Accuracy and Computational Cost**: Under 10% of the shot noise of one tilt: only multislice with atomic water passes at 800 nm; all others fail by 141 nm [this piece; forward grid.json]
-- **Tradeoffs: Pass Line at the Full Shot Noise**: At 100% of the shot noise of one tilt: all pass to 800 nm except weak phase at 7 and 3 Å; strong phase at 3 Å [this piece; forward grid.json t_max_1x_nm]
+- **Tradeoffs: Pass Line at the Full Shot Noise**: At 100% of the shot noise of one tilt: every model stays under it at every thickness except weak phase at 7 and 3 Å; strong phase at 3 Å [this piece; forward grid.json t_max_1x_nm and error]
 
 ## Take Home Messages: Accuracy
 

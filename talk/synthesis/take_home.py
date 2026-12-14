@@ -156,11 +156,27 @@ for kk, b in sorted(full_fail, key=lambda x: (x[0], -int(x[1][:-1]))):
 ff = "; ".join(f"{ROW[kk[0]]}{RUNG[kk[1]]} at {' and '.join(v)} Å" for kk, v in ff_by.items())
 only_phase = all(kk in ("c1", "c2") for kk, _ in full_fail)
 TITLE_100 = "Tradeoffs: Pass Line at the Full Shot Noise"
+# grid.json thicknesses are first crossings; the ratio peaks at 200 to 400 nm and falls again at 800 nm,
+# because the shot noise grows faster than the error, so a cell can be back under the line at 800 nm.
+RT = G["ratio"]
+TH_ = G["thicknesses_nm"]
+movers = [kk for kk in RT if kk not in ("c4", "c5")]
+peak_t = sorted({TH_[max(range(len(TH_)), key=lambda i: RT[kk][b][i])] for kk in movers for b in B})
+back_under = sorted({(kk, b) for kk, b in full_fail if RT[kk][b][-1] < 1})
+bu_by = {}
+for kk, b in sorted(back_under, key=lambda x: (x[0], -int(x[1][:-1]))):
+    bu_by.setdefault(kk, []).append(b[:-1])
+bu = "; ".join(f"{ROW[kk[0]]}{RUNG[kk[1]]} at {' and '.join(v)} Å" for kk, v in bu_by.items())
+rng = {r: {b: (min(min(RT[f"{r}{c}"][b]) for c in range(1, 6) if f"{r}{c}" in RT),
+               max(max(RT[f"{r}{c}"][b]) for c in range(1, 6) if f"{r}{c}" in RT)) for b in B} for r in "ab"}
+over_t = sorted({TH_[i] for kk, b in full_fail for i in range(len(TH_)) if RT[kk][b][i] >= 1}) or [0]
+fail_bands = sorted({b for _, b in full_fail}, key=lambda b: -int(b[:-1]))
 LINES.append((TITLE_100,
-              f"At 100% {SN}: all pass to 800 nm except {ff}",
-              "this piece; forward grid.json t_max_1x_nm"))
-TAKE_100 = ("At the full shot noise of one tilt, all but the phase projections pass at 800 nm" if only_phase
-            else f"At the full shot noise of one tilt, {len(full_fail)} of {3 * len(TM) - 3} cells fail before 800 nm")
+              f"At 100% {SN}: every model stays under it at every thickness except {ff}",
+              "this piece; forward grid.json t_max_1x_nm and error"))
+TAKE_100 = (f"At the full shot noise of one tilt, only the phase projections exceed it, at "
+            f"{' and '.join(b[:-1] for b in fail_bands)} Å" if only_phase
+            else f"At the full shot noise of one tilt, {len(full_fail)} of {3 * len(TM) - 3} cells exceed it")
 
 # ------------------------------------------------------------------ the two take-home slides
 ACC = dict(
@@ -210,17 +226,24 @@ COST = dict(
 )
 
 NOTES_GRID = "\n".join([
-    f"- Cell: thickest lamella with error under 10% {SN} (3 e/Å²)",
+    f"- Cell: thickness up to which the error stays under 10% {SN} (3 e/Å²)",
     "- Against absorptive multislice, atomic proteins and water; whole 1000 × 1000 Å field",
     f"- Green: passes at {T:.0f} nm; amber: passes only thinner; red: fails even at 25 nm",
     f"- Times: one {T:.0f} nm image, 4096², {cn['gpu']}; runs 25 to 800 nm, L40S alone",
     f"- Source: forward runs/{G['rowc']}/grid.json; runs/{cn['tag']}/cost_table.json",
 ])
+def rr(r):
+    return ", ".join(f"{rng[r][b][0]:.2f} to {rng[r][b][1]:.2f} at {b[:-1]} Å" for b in B)
+
+
 NOTES_GRID100 = "\n".join([
-    f"- Same grid, pass line at 100% {SN} instead of 10%",
-    f"- Fail before 800 nm: {ff}",
-    "- The pass line decides which models are enough; 10% is a proposal",
-    f"- Source: forward runs/{G['rowc']}/grid.json, t_max_1x_nm",
+    f"- Same grid at 100% {SN}; cell: thickness up to which the error stays under it",
+    f"- Error / shot noise peaks at {peak_t[0]:.0f} to {peak_t[-1]:.0f} nm, then falls: the shot noise grows faster "
+    f"(zero-loss {100 * mI[-1]:.0f}% at 800 nm)",
+    f"- Over the line at {over_t[0]:.0f} to {over_t[-1]:.0f} nm: {ff}; "
+    + ("all back under it at 800 nm" if back_under == full_fail else f"back under it at 800 nm: {bu or 'none'}"),
+    f"- Error / shot noise, 25 to 800 nm, all physics: row (a) {rr('a')}; row (b) {rr('b')}",
+    f"- Source: forward runs/{G['rowc']}/grid.json (t_max_1x_nm, error / shot_psd)",
 ])
 
 out = dict(made=datetime.now().strftime("%Y-%m-%d %H:%M"), lines=LINES, title_100=TITLE_100, take_100=TAKE_100,
