@@ -7,6 +7,7 @@ Scripts for the slide "Golden Tests for Correctness Validation" of the Biohub di
 | `golden_values.py` | forward (`~/repos/tempest/.venv/bin/python`, with abTEM on `PYTHONPATH`, see the docstring) | `golden_values.json` | 30 s on CPU |
 | `water_lattice.py` | scene (`~/data/icecore/env/scene/bin/python`) | `~/data/icecore/talk/golden_tests/water_lattice.json` | 35 s |
 | `fig_water_lattice.py` | scene | `fig_water_lattice.png` | seconds |
+| `aperture_loss.py` | scene | `aperture_loss.json`: predicted aperture-limited scattering coefficients against Rice et al. 2018, Table 2 | seconds |
 | `build_slides.py` | `/Users/cophus/miniconda3/bin/python3` (python-pptx, Pillow) | `../20261215_CZI_cryoET_golden_tests_v01.pptx` | seconds |
 
 `golden_values.py` takes `--device` and `--forward-runs`, so it runs on any machine with `icefwd`, abTEM and the saved pixel and slice studies. It imports `forward/icefwd` and the helpers of `forward/tests/test_golden.py` read-only, and adds analytic checks that the forward tests do not have yet: the scattering factor recovered from the grid potential of one atom, Gaussian spreading under free-space propagation, the image of a weak cosine phase grating, and the mean inner potential of a water block. These could move into `forward/tests/test_golden.py`.

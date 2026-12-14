@@ -44,6 +44,7 @@ ORANGE = RGBColor(0xE0, 0x62, 0x20)
 TINT = {1: RGBColor(0xE3, 0xF1, 0xEC), 2: RGBColor(0xE3, 0xF1, 0xEC), 3: RGBColor(0xF0, 0xF0, 0xF0)}
 
 TEXT_Y = 5.72
+ALS = json.loads((FIGS / "aperture_loss.json").read_text())        # aperture_loss.py
 FONT_DIR = "/System/Library/Fonts/Supplemental/"
 _fonts = {}
 WRAPS = []
@@ -181,6 +182,8 @@ def cards_from_values(V):
     l1, l2, rec = V["level1"], V["level2"], V["recorded"]
     mip = l1["mean_inner_potential"]
     mfp = rec["mfp_outside_10mrad"]
+    als = ALS["predicted"]["14.1mrad_0.93"]
+    als_pm = (ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][1] - ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][0]) / 2
     ms_lo, ms_hi = min(mfp["multislice_nm"]) / 1000, max(mfp["multislice_nm"]) / 1000
     sl, px = rec["slice_2p5_vs_0p625_image_err_pct"], rec["pixel_0p25_vs_0p05_image_err_pct"]
     err = lambda x: [("error ", "")] + sci(x)                     # noqa: E731
@@ -204,10 +207,11 @@ def cards_from_values(V):
     level3 = [
         ("Mean inner potential", "water 4.48 ± 0.19 V",
          f"ours {mip['V0_isolated_atoms_0997']:.2f} V, {mip['n_sigma']:.0f}σ high", "off"),
-        ("Inelastic scattering", [("λ", "i"), ("in", "s"), (" = 395 nm, 300 kV", "")], "model input", "open"),
-        ("Aperture loss", "against ice thickness", "not compared", "open"),
+        ("Aperture loss", "322 ± 6 nm, ~14 mrad",
+         f"ours {als['with_20eV_slit_nm']:.0f} ± {als_pm:.0f} nm", "pass"),
+        ("Inelastic scattering", [("λ", "i"), ("in", "s"), (" = 395 or 314 nm", "")], "model input", "open"),
         ("Thon rings of ice", "3.7 Å ring, 300 kV", "not compared", "open"),
-        ("Particle contrast", "in known ice thickness", "no reference data", "open"),
+        ("Particle in thick film", "Au on 2000 Å carbon", "not compared", "open"),
     ]
     return level1, level2, level3
 
@@ -242,6 +246,8 @@ def slide_golden(s, V):
     l1, l2, rec = V["level1"], V["level2"], V["recorded"]
     mip = l1["mean_inner_potential"]
     mfp = rec["mfp_outside_10mrad"]
+    als = ALS["predicted"]["14.1mrad_0.93"]
+    als_pm = (ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][1] - ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][0]) / 2
     notes(s, (
         "A digital twin is only as useful as our confidence that its forward model is right. Every group checks "
         "its own code in its own way, so we propose one fixed set of tests with known answers that every "
@@ -270,18 +276,29 @@ def slide_golden(s, V):
         "the same phase at every depth, so the spots grew with thickness: 30 times the diffuse level in the "
         "25 nm benchmark lamella, and several hundred times expected at 800 nm. A random offset for every grid "
         "row fixed it (backup slide).\n\n"
-        "Experiment is mostly open. The one comparison we can make today is the mean inner potential: isolated "
+        "Experiment is mostly open. Two anchors can be compared today. The mean inner potential: isolated "
         f"atoms give {mip['V0_isolated_atoms_0997']:.2f} V for liquid water, and Yesibolati et al. (PRL 2020) "
         f"measured 4.48 ± 0.19 V, so our potential is {100 * mip['isolated_over_measured']:.0f}% high, "
         f"{mip['n_sigma']:.1f} times their uncertainty (equivalently, the measurement is 8% below isolated atoms, as on "
-        "the sample potential backup slide). The inelastic mean free path of 395 nm (Rice et al. 2018) is an input to our model, so "
-        "it cannot test it. We have not compared aperture-limited transmission against measured ice thickness, "
-        "the Thon rings of pure amorphous ice (McMullan, Vinothkumar and Henderson 2015), or the contrast of a "
-        "known particle in ice of known thickness, which needs a reference measurement. Aperture-limited "
-        "transmission is the easiest to add: Brown and Hanssen (MeasureIce, Commun Biol 2022) already compared "
-        "py_multislice of simulated ice with measured ice thickness at 120 to 300 kV, and our model predicts a "
-        f"mean free path of {mfp['born_interference_nm_094'] / 1000:.2f} µm for elastic scattering outside a "
-        "10 mrad aperture.\n\n"
+        "the sample potential backup slide). The aperture-limited scattering coefficient: Rice et al. (JSB 2018) "
+        "measured 322 ± 6 nm on a Krios at 300 kV with a 100 µm objective aperture and a 20 eV slit. They state "
+        "that this aperture passes information to about 1.4 Å, which is 14.1 mrad, so the angle is our estimate. "
+        f"Our elastic scattering outside 14.1 mrad ({als['elastic_outside_nm'] / 1000:.2f} µm in ice at 0.93 g/cm³) "
+        "combined with their 435 ± 30 nm inelastic mean free path for a 20 eV slit gives "
+        f"{als['with_20eV_slit_nm']:.0f} ± {als_pm:.0f} nm, consistent with their value. The test is loose: "
+        f"at 10 mrad we would predict {ALS['predicted']['10.0mrad_0.93']['with_20eV_slit_nm']:.0f} nm. Their value "
+        "without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm, is twice our "
+        f"{als['elastic_outside_nm'] / 1000:.2f} µm, and also disagrees with the elastic part implied by their own "
+        f"two numbers ({ALS['implied_elastic_from_322_and_435_nm'] / 1000:.2f} µm), so it needs a check in thicker "
+        "ice.\n\n"
+        "The inelastic mean free path is an input to our model, not a test, and the values in use differ: 395 nm "
+        "(Rice et al. 2018, 15 eV slit, thickness from tomography), and 314 nm for ice at 0.93 g/cm³, which "
+        "Dickerson et al. (Ultramicroscopy 2022) took from Yesibolati et al. (Nanoscale 2020). We "
+        "have not compared the Thon rings of pure amorphous ice (McMullan, Vinothkumar and Henderson 2015), or the "
+        "fading with defocus of the gold 111 reflection for energy-loss electrons through 2000 Å of carbon, which "
+        "Dickerson et al. measured and reproduced with multislice (5600 ± 800 Å measured against 5800 Å simulated "
+        "at 9 eV). Our model does not yet image energy-loss electrons. We found no equivalent measurement for a "
+        "protein in ice of known thickness.\n\n"
         "We propose a public reference: the benchmark scene, regenerated from its code and seed (about 70 MB of "
         "inputs, against 7 to 10 GB for the atoms with water), one stated set of imaging conditions (300 kV, "
         "C_s 2.7 mm, 3 µm underfocus at the mid-plane, 10 mrad aperture, 0.244 Å pixels, 2.5 Å slices, 25 to "
