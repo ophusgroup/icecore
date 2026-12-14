@@ -206,9 +206,9 @@ def cards_from_values(V):
     level3 = [
         ("Mean inner potential", "water 4.48 ± 0.19 V",
          f"ours {mip['V0_isolated_atoms_0997']:.2f} V, {mip['n_sigma']:.0f}σ high", "off"),
-        ("Aperture loss", f"322 ± 6 vs {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm",
+        ("Attenuation length", f"322 ± 6 vs {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm",
          "consistent", "consistent", "angle not stated"),
-        ("Inelastic scattering", [("λ", "i"), ("in", "s"), (" = 395 or 314 nm", "")], "model input", "open"),
+        ("Inelastic scattering", [("L", "i"), ("in", "s"), (" = 395 or 314 nm", "")], "model input", "open"),
         ("Thon rings of ice", "3.7 Å ring, 300 kV", "not compared", "open"),
         ("Particle in thick film", "Au on 2000 Å carbon", "not compared", "open"),
     ]
@@ -281,17 +281,17 @@ def slide_golden(s, V):
         f"atoms give {mip['V0_isolated_atoms_0997']:.2f} V for liquid water, and Yesibolati et al. (PRL 2020) "
         f"measured 4.48 ± 0.19 V, so our potential is {100 * mip['isolated_over_measured']:.0f}% high, "
         f"{mip['n_sigma']:.1f} times their uncertainty (equivalently, the measurement is 8% below isolated atoms, as on "
-        "the sample potential backup slide). The aperture-limited scattering coefficient: Rice et al. (JSB 2018) "
-        "measured 322 ± 6 nm on a Krios at 300 kV with a 100 µm objective aperture and a 20 eV slit. Losses "
+        "the sample potential backup slide). The attenuation length of the zero-loss beam through the aperture: "
+        "Rice et al. (JSB 2018) measured 322 ± 6 nm on a Krios at 300 kV with a 100 µm objective aperture and a 20 eV slit. Losses "
         "outside the aperture and in the slit add as rates. Our multislice loses electrons outside 10 mrad with a "
         f"mean free path of {ms10['engine_mean_nm'] / 1000:.2f} µm and outside 14.1 mrad with "
-        f"{ms14['engine_mean_nm'] / 1000:.2f} µm. With their 435 ± 30 nm inelastic mean free path for a 20 eV slit "
+        f"{ms14['engine_mean_nm'] / 1000:.2f} µm. With their inelastic mean free path for a 20 eV slit, L_in = 435 ± 30 nm, "
         f"this gives {ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad and {ms14['with_20eV_slit_nm']:.0f} nm at "
         "14.1 mrad. Rice does not state the aperture angle, so the slide says consistent rather than pass: their "
         "value matches ours for any angle between about 9 and 13 mrad, which is plausible but not confirmed. "
-        "Their remark that the Krios without a filter passes information to about 1.4 Å would mean 14.1 mrad. Their value without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm and "
+        "Their remark that the Krios without a filter passes information to about 1.4 Å would mean 14.1 mrad. Their attenuation length without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm and "
         "would need about 23 mrad in our model, so it does not fit the same aperture.\n\n"
-        "The inelastic mean free path is an input to our model, not a test, and the values in use differ: 395 nm "
+        "The inelastic mean free path L_in is an input to our model, not a test, and the values in use differ: 395 nm "
         "(Rice et al. 2018, 15 eV slit, thickness from tomography), and 314 nm for ice at 0.93 g/cm³, which "
         "Dickerson et al. (Ultramicroscopy 2022) took from Yesibolati et al. (Nanoscale 2020). We "
         "have not compared the Thon rings of pure amorphous ice (McMullan, Vinothkumar and Henderson 2015), or the "

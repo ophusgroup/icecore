@@ -1,5 +1,5 @@
-"""Predicted aperture-limited scattering (ALS) coefficients of vitreous ice at 300 kV, for comparison with
-Rice et al., J Struct Biol 204, 38 (2018), Table 2.
+"""Predicted attenuation length L of the zero-loss beam through the objective aperture in vitreous ice at 300 kV,
+for comparison with Rice et al., J Struct Biol 204, 38 (2018), Table 2 (which calls it the ALS coefficient).
 
     ~/data/icecore/env/scene/bin/python aperture_loss.py [--forward-runs DIR]
 
@@ -8,7 +8,7 @@ H atoms (Kirkland, `talk/physics_ladder/scatter_fractions.py`, imported read-onl
 between neighboring molecules with the radial ratio (with interference / independent) that
 `talk/physics_ladder/elastic_mfp_ice.py` computed on the scene's own water (saved in elastic_mfp_ice.json,
 q < 1.5 1/A; the ratio is taken as 1 beyond). With an energy slit, the zero-loss coefficient combines the
-inelastic mean free path: 1/lambda = 1/lambda_in + 1/lambda_el,out.
+inelastic mean free path: 1/L = 1/L_in + 1/L_el,out.
 
 Rice et al. do not state the angle of their 100 um aperture. They remark that the Krios without energy filter
 passes information to about 1.4 A, which is 14.1 mrad at 300 kV; we bracket the angle with 10 mrad (our
