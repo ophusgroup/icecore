@@ -78,15 +78,18 @@ def main():
     ax.set_yticklabels([c[0] for c in cases], fontsize=15)
     ax.set_xscale("log")
     ax.set_xlim(0.8, 3000)
+    ax.set_ylim(-0.5, len(cases) + 0.3)               # headroom for the legend above the first bar
     ax.set_xticks([1, 10, 100, 1000])
     ax.set_xticklabels(["1", "10", "100", "1000"])
     ax.minorticks_off()
     ax.set_xlabel("Time for one tilt of a 100 nm lamella (minutes)")
+    ax.set_title("Counts scene build, potentials, absorptive multislice;\n4096² pixels of 0.244 Å, 2.5 Å slices",
+                 fontsize=14, pad=8)
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
     from matplotlib.patches import Patch
     ax.legend(handles=[Patch(color=C.BLUE, label="Measured, one L40S GPU"),
-                       Patch(facecolor="white", edgecolor=C.BLUE, hatch="///", label="Scaled by time ratios on a Mac GPU")],
+                       Patch(facecolor="white", edgecolor=C.BLUE, hatch="///", label="Scaled by time ratios on an M3 Max GPU")],
               loc="upper right", fontsize=13, frameon=False)
     C.save(fig, "fig_cost.png")
     print(json.dumps(model, indent=1))

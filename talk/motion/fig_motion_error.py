@@ -9,8 +9,8 @@ envelope of Grant and Grigorieff where damage is on); the atom-level model is th
 computed from moved atoms, each frame shifted back by one rigid shift. Images at 3 um underfocus at the
 lamella mid-plane. Dashed line: the proposed pass line, 10% of the shot noise power of one tilt.
 Under the term names, the cost of including each term, as the time for one tilt over one static image:
-10 frames of moving atoms with a lookup table (cost_model.json, from fig_cost.py: stage times measured on one L40S)
-for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
+10 frames of moving atoms with a lookup table (cost_model.json, from fig_cost.py: scene build, potentials and
+absorptive multislice timed on one L40S GPU, 4096^2 pixels of 0.244 A, 2.5 A slices) for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
 With --late, hollow markers give a later tilt. Not used on the slide: the late run restarted the walk at the
 start of its tilt, so its atoms carry one tilt of damage while its envelope carries the earlier dose too.
 Terms missing from compare.json are left out (the log-derived stand-in has damage, water and charging only).
@@ -28,7 +28,7 @@ import common as C
 import matplotlib.pyplot as plt  # noqa: E402
 
 BAND_KEYS = ("20A", "7A", "3A")
-BAND_LABEL = {"20A": "20 Å (structures)", "7A": "7 Å (helices, β sheets)", "3A": "3 Å (residues)"}
+BAND_LABEL = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}   # as on the scoring slide
 BAND_COLOR = {"20A": "#b6d5f8", "7A": "#6aaaf0", "3A": "#257de0"}   # BLUE_RAMP of physics_ladder
 PASS = 0.1
 # (label, model key in compare.json, image-level reference)
@@ -93,7 +93,7 @@ def main():
     ax.set_yticks(ticks)
     ax.set_yticklabels([("1" if k == 0 else "10" if k == 1 else f"$10^{{{k}}}$")
                         for k in (int(round(np.log10(v))) for v in ticks)])
-    ax.axhline(PASS, color=C.INK, lw=1.4, ls="--", zorder=1, label="Pass line: 10% of shot noise")
+    ax.axhline(PASS, color=C.INK, lw=1.4, ls="--", zorder=1, label="Pass line: 10% of shot noise of one tilt")
     ax.set_xticks(x)
     ax.set_xticklabels([t[0] for t in terms])
     ax.set_xlim(-0.55, len(terms) - 0.45)

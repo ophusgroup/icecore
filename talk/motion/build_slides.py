@@ -4,8 +4,8 @@
 
 Keeps slides 11 ("Sample: Beam Induced Motion and Charging"), 26 ("Sample: Charging") and 28
 ("Detection: Dose Fractionation") of 20261215_CZI_cryoET_DigitalTwin_v02.pptx (titles only) and adds
-native-shape sketches, figures from fig_*.py, a line of facts under the title, one take-home line at the
-bottom (talk/deck/FEEDBACK.md rule 11) and short speaker notes.
+native-shape sketches, figures from fig_*.py, lines of facts under the title, one take-home line at the
+bottom with Colin's square bullet, as on the other slides (talk/deck/FEEDBACK.md rule 11) and short speaker notes.
 Never edits the source deck. Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_motion_vNN.pptx
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
 from pptx_helpers import (BLACK, BLUE, DARK, GREY, INK2, ORANGE, PROTEIN, RED, RULE, SLAB, SLAB_LINE, add_runs,
-                          arrow, blob, label, line, lines, notes, picture, poly, rect, rotate)
+                          arrow, blob, bullets, label, line, lines, notes, picture, poly, rect, rotate)
 
 HERE = Path(__file__).resolve().parent
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
@@ -82,23 +82,23 @@ def legend(s, x, y, rows, size=16, dy=0.36):
 
 
 # ---------------------------------------------------------------- slides
-TOP_Y, FIG_Y, TAKE_Y = 1.0, 1.85, 6.36      # facts under the title, figures, one take-home line (FEEDBACK rule 11)
+TOP_Y, FIG_Y, TAKE_Y = 1.0, 1.85, 6.12      # facts under the title, figures, one bulleted take-home line (FEEDBACK rule 11)
 
 
 def slide_motion(s):
-    lines(s, MAG["main_top"], TOP_Y)
+    lines(s, MAG["main_top"], TOP_Y, size=18)
     lamella_sketch(s, x1=4.92, y0=2.35, y1=4.1)
     kinds = [("dash", ORANGE), ("arrow", DARK), ("arrow", BLUE), ("plus", RED)]
     legend(s, 0.55, 4.25, [(k, c, t) for (k, c), t in zip(kinds, MAG["legend"])])
     label(s, 0.55, 5.74, 5.8, 0.34, MAG["drift_line"], 16)
     if (FIGS / "fig_motion_error.png").exists():          # made from the mallard runs
-        picture(s, FIGS / "fig_motion_error.png", y=FIG_Y, h=4.42)
-    lines(s, [MAG["main_take"]], TAKE_Y)
+        picture(s, FIGS / "fig_motion_error.png", y=FIG_Y, h=4.25)
+    bullets(s, [MAG["main_take"]], y=TAKE_Y)
     notes(s, MAG["main_notes"])
 
 
 def slide_charging(s):
-    lines(s, MAG["charging_top"], TOP_Y)
+    lines(s, MAG["charging_top"], TOP_Y, size=18)
     lamella_sketch(s, x1=4.92, y0=2.35, y1=3.55, motion=False)
     # parabolic phase of a charged patch, drawn under the lamella
     cx, base = 2.735, 3.85
@@ -112,8 +112,8 @@ def slide_charging(s):
     label(s, 0.55, base + 1.05, 6.0, 0.4, [("A lens of focal length ", ""), ("f", M), (" = π / (", "m"), ("λc", M),
                                            (")", "m"), (",  ", ""), ("λ", M), (": electron wavelength", "")], 16, INK2)
     label(s, 0.55, base + 1.6, 6.3, 0.4, MAG["charging_cost"], 16)
-    picture(s, FIGS / "fig_charging.png", y=FIG_Y, h=4.35)
-    lines(s, [MAG["charging_take"]], TAKE_Y)
+    picture(s, FIGS / "fig_charging.png", y=FIG_Y, h=4.25)
+    bullets(s, [MAG["charging_take"]], y=TAKE_Y)
     notes(s, MAG["charging_notes"])
 
 
@@ -145,10 +145,10 @@ def frame_loop(s, xs=0.5, y=1.95, step=0.68, bw=1.95, bh=0.46):
 
 
 def slide_fractionation(s):
-    lines(s, MAG["fraction_top"], TOP_Y)
+    lines(s, MAG["fraction_top"], TOP_Y, size=18)
     frame_loop(s)
-    picture(s, FIGS / "fig_cost.png", y=FIG_Y + 0.1, h=3.9)
-    lines(s, [MAG["fraction_take"]], TAKE_Y)
+    picture(s, FIGS / "fig_cost.png", y=FIG_Y, h=4.2)
+    bullets(s, [MAG["fraction_take"]], y=TAKE_Y)
     notes(s, MAG["fraction_notes"])
 
 
