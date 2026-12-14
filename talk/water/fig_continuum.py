@@ -1,0 +1,98 @@
+"""Slide figure: what continuum water gets wrong, against thickness and spatial frequency.
+
+    /Users/cophus/repos/tempest/.venv/bin/python fig_continuum.py
+
+Inputs: <ICECORE_DATA>/talk/water/continuum_error.npz (continuum_error.py) and ua_water_check.json
+(ua_water_check.py). Left: solute contrast in atomic water over continuum water, H(q), per thickness.
+Right: band-mean power over the counting noise of one tilt at 3 e/A^2 (noise session's units):
+the solvent noise that continuum water leaves out, its systematic (contrast) error, and the error of
+united-atom water. Thresholds: 1 (one tomogram) and 1e-4 (average of 1e4 particles, proposed N).
+"""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+import common as C
+
+N_PARTICLES = 1e4
+
+
+def main():
+    C.apply()
+    d = np.load(C.CACHE / "continuum_error.npz")
+    ua = json.loads((C.CACHE / "ua_water_check.json").read_text())
+    th = d["thicknesses"]
+    tnm = th / 10
+    q = d["q"]
+    two = bool(d["have_seed2"]) and all(f"sys_{int(t)}" in d.files for t in th)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(12.2, 5.4), gridspec_kw=dict(width_ratios=[1, 1.05], wspace=0.52))
+    # ---- left: contrast transfer H(q)
+    g = 5                                     # average 5 rings: H = sum(cross) / sum(power)
+    k = (len(q) // g) * g
+    qg = q[:k].reshape(-1, g).mean(1)
+    m = (qg > 0.02) & (qg < 0.34)
+    ylab = {}
+    for i, t in enumerate(th):
+        Pb = d[f"P_b_{int(t)}"][:k].reshape(-1, g).sum(1)
+        X = (d[f"H_{int(t)}"] * d[f"P_b_{int(t)}"])[:k].reshape(-1, g).sum(1)
+        H = X / Pb
+        a1.plot(qg[m], H[m], color=C.RAMP[i], lw=2.6)
+        ylab[t] = float(np.median(H[(qg > 0.28) & (qg < 0.34)]))
+    # thickness labels at the right edge, spread so they do not overlap
+    ys = sorted(ylab.items(), key=lambda kv: kv[1])
+    last = -1
+    for i, (t, y) in enumerate(ys):
+        y = max(y, last + 0.028)
+        last = y
+        a1.text(0.343, y, f"{t / 10:g} nm", color=C.RAMP[list(th).index(t)] if t >= 1000 else C.INK2, fontsize=14, va="center")
+    for lo, hi, lab in ((1 / 25, 1 / 16, "20 Å"), (1 / 5, 1 / 3.2, "4 Å")):
+        a1.axvspan(lo, hi, color="#f2f2f2", zorder=0, lw=0)
+        a1.text(0.5 * (lo + hi), 1.065, lab, ha="center", fontsize=15, color=C.INK2)
+    a1.set_xlim(0, 0.34)
+    a1.set_ylim(0.6, 1.05)
+    a1.set_xlabel("Spatial frequency (1/Å)")
+    a1.set_ylabel("Solute contrast, atomic / continuum")
+    # ---- right: band powers over counting noise
+    shot = np.array([float(d[f"shot_{int(t)}"]) for t in th])
+    col = {"20A": C.BLUE, "4A": C.ORANGE}
+    for b in ("20A", "4A"):
+        if two:
+            solv = np.array([float(d[f"band_{b}_solv_{int(t)}"]) for t in th]) / shot
+            sysm = np.array([float(d[f"band_{b}_sys_{int(t)}"]) for t in th]) / shot
+        else:
+            solv = np.array([float(d[f"band_{b}_res1_{int(t)}"]) for t in th]) / shot
+            sysm = np.array([float(d[f"band_{b}_sys1_{int(t)}"]) for t in th]) / shot
+        lab = "20 Å" if b == "20A" else "4 Å"
+        a2.plot(tnm, solv, "-o", color=col[b], ms=7)
+        a2.plot(tnm, np.maximum(sysm, 1e-9), "--o", color=col[b], ms=7, mfc="white")
+        ut = [25, 100]
+        uv = [ua["250"][f"err_over_shot_{b}"], ua["1000"][f"err_over_shot_{b}"]]
+        a2.plot(ut, uv, "s", color=col[b], ms=10, mfc="white", mew=2.2)
+    a2.axhline(1.0, color=C.INK, lw=1.6)
+    a2.text(900, 1.3, "counting noise, one tilt", ha="right", fontsize=15, color=C.INK)
+    a2.axhline(1 / N_PARTICLES, color=C.INK, lw=1.6, ls=":")
+    a2.text(900, 1.3e-4, "average of 10,000 particles", ha="right", fontsize=15, color=C.INK)
+    a2.set_xscale("log")
+    a2.set_yscale("log")
+    a2.set_xticks([25, 50, 100, 200, 400, 800])
+    a2.set_xticklabels(["25", "50", "100", "200", "400", "800"])
+    a2.minorticks_off()
+    a2.set_xlim(20, 1000)
+    a2.set_ylim(1e-5, 3)
+    a2.set_xlabel("Lamella thickness (nm)")
+    a2.set_ylabel("Power / counting noise")
+    # direct labels instead of a legend
+    a2.text(32, 0.42, "solvent noise left out", fontsize=15, color=C.INK)
+    a2.text(215, 5.5e-4, "contrast error", fontsize=15, color=C.INK)
+    a2.text(27, 1.7e-2, "united atom", fontsize=15, color=C.INK)
+    a2.text(700, 1.8e-5, "20 Å band", fontsize=15, color=C.BLUE, ha="right")
+    a2.text(700, 4.2e-5, "4 Å band", fontsize=15, color=C.ORANGE, ha="right")
+    C.save(fig, "fig_continuum.png")
+    print("seed 2 split" if two else "seed 1 split (H)")
+
+
+if __name__ == "__main__":
+    main()
