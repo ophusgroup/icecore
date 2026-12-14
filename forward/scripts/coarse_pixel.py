@@ -124,7 +124,10 @@ def main():
 def plot(metrics, A, th, args):
     style.apply()
     tnm = np.array(th) / 10
-    shot = [1.0 / (args.dose * float(A[f"mean_I4_{int(t)}"])) for t in th]
+    # shot noise of one tilt on the zero-loss image, 1 / (D <I_zlp>), as in the grid (metrics.PASS_FRACTION line)
+    shot = [1.0 / (args.dose * float(A[f"mean_I5_{int(t)}"] if f"mean_I5_{int(t)}" in A else A[f"mean_I4_{int(t)}"]))
+            for t in th]
+    pas = [M.PASS_FRACTION * x for x in shot]
     ls = {"no term": ":", "term": "--", "add-back": "-"}
     ns = sorted(metrics, key=lambda s: -int(s))
     col = {n: style.CAT[i] for i, n in enumerate(ns)}
@@ -138,6 +141,7 @@ def plot(metrics, A, th, args):
                     continue
                 ax.plot(tnm, y, ls[v], color=col[n], lw=2.5, marker="o" if v == "add-back" else None)
         ax.plot(tnm, shot, "-", color=style.INK, lw=3, label=f"Shot noise, {args.dose:g} e/Å²")
+        ax.plot(tnm, pas, "--", color=M.PASS_COLOR, lw=1.8, label=M.PASS_LABEL)
         ax.set_yscale("log")
         ax.set_title(M.BAND_LABEL[b], fontsize=17)
         ax.set_ylabel("Error power (Å²)")
@@ -157,7 +161,8 @@ def plot(metrics, A, th, args):
         ax.set_xlabel("Lamella thickness (nm)")
     handles = [plt.Line2D([], [], color=col[n], lw=3, label=f"{metrics[n]['dx']:.2f} Å pixels") for n in ns]
     handles += [plt.Line2D([], [], color=style.INK2, lw=2.5, ls=ls[v], label=v.capitalize()) for v in VARIANTS]
-    handles += [plt.Line2D([], [], color=style.INK, lw=3, label=f"Shot noise, {args.dose:g} e/Å²")]
+    handles += [plt.Line2D([], [], color=style.INK, lw=3, label=f"Shot noise, {args.dose:g} e/Å², zero-loss")]
+    handles += [plt.Line2D([], [], color=M.PASS_COLOR, lw=1.8, ls="--", label=M.PASS_LABEL)]
     axs[-1].legend(handles=handles, loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=14, frameon=False)
     fig.subplots_adjust(bottom=0.2, wspace=0.3)
     fig.text(0.01, 0.0, "Error relative to multislice at 0.2441 Å pixels (our best elastic model), not to experiment",
