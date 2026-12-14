@@ -3,7 +3,8 @@
     /Users/cophus/miniconda3/bin/python3 build_slides.py [v01]
 
 Keeps slide 2 ("Benchmark: Atomic Model of a Cell Lamella") of 20261215_CZI_cryoET_DigitalTwin_v02.pptx
-(title only) and adds the overview figure from scene/slide_figure.py, two bullets and speaker notes.
+(title only), renames it as an example benchmark and adds the overview figure from scene/slide_figure.py,
+one bullet and short speaker notes.
 Never edits the source deck.  Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_scene_vNN.pptx
 The figure is read from Talks/2026_CZI_cryoET/scene/cell1000_slide.png (a copy of scene/figs/cell1000_slide.png).
 """
@@ -23,7 +24,8 @@ SRC = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
 FIG = TALK / "scene" / "cell1000_slide.png"
 VERSION = sys.argv[1] if len(sys.argv) > 1 else "v01"
 OUT = TALK / f"20261215_CZI_cryoET_scene_{VERSION}.pptx"
-TITLE = "Benchmark: Atomic Model of a Cell Lamella"
+TITLE_SRC = "Benchmark: Atomic Model of a Cell Lamella"
+TITLE = "Example Benchmark: Atomic Cell Lamella"    # an example, not a proposal; the longer title wraps at Georgia 44
 BLACK = RGBColor(0, 0, 0)
 
 FIG_Y, FIG_H = 1.0, 5.0            # the figure is 2:1; the logo of the layout starts at y = 6.97 in
@@ -31,27 +33,15 @@ TEXT_Y = 6.03
 
 BULLETS = [                           # the components are named in the figure legend
     "100 × 100 × 800 nm, 8 × 10⁸ atoms, explicit water at 0.94 g/cm³, 250 mg/mL cytoplasm",
-    "Nested lamellae from 25 to 800 nm thick share one mid-plane with the same targets",
 ]
 
-NOTES = (
-    "This is the sample we use for every comparison in this talk. It is an atomic model of a piece of a cell "
-    "next to the nucleus. On the nuclear side there is chromatin, then the nuclear envelope with its two "
-    "membranes, and on the cytoplasm side there are ribosomes, proteasomes, a microtubule, actin filaments, "
-    "vesicles, and a crowd of soluble proteins at about 250 mg/mL. All of the macromolecules are PDB "
-    "structures with hydrogens added.\n\n"
-    "The block is 100 by 100 nm across and 800 nm along the beam, which goes from left to right in this "
-    "figure. With the water it holds about 800 million atoms. The water is explicit H2O at 0.94 g/cm3. We do "
-    "not tile a water box, because a tiled box adds a lattice that shows up as spots in thick samples. Each "
-    "13 nm chunk of water is generated from a seed and relaxed, so neighbouring chunks join without a seam and "
-    "any part of the sample can be regenerated on its own.\n\n"
-    "We cut nested lamellae from 25 to 800 nm thick out of this one block, all centred on the same mid-plane. "
-    "The mid-plane holds a vesicle, a ribosome, a proteasome, and a nucleosome, so every lamella contains the "
-    "same targets and only the amount of material around them changes. The bottom row shows the block cut into "
-    "slices along the beam.\n\n"
-    "The arrangement of the components is procedural and does not come from a tomogram of a real cell. We also "
-    "leave out the damage layers from FIB milling, beam damage, and charging here."
-)
+NOTES = "\n".join([
+    "Example only, not a proposed standard sample",
+    "PDB with hydrogens: ribosome 6QZP, proteasomes 5GJR / 5LE5, tubulin 3JAR, actin 8A2T, nucleosomes 1KX5 / 1ZBB; POPC membranes",
+    "Nucleus 100 mg/mL protein + 120 mg/mL chromatin; cytoplasm 250 mg/mL",
+    "Water generated from a seed in 13 nm chunks, never tiled (tiling gives lattice spots in thick samples)",
+    "Procedural layout, not from a tomogram; no FIB damage layer, beam damage or charging",
+])
 
 
 def emu(v):
@@ -97,7 +87,11 @@ def main():
             prs.part.drop_rel(sld.rId)
             ids.remove(sld)
     s = prs.slides[0]
-    assert s.shapes.title.text == TITLE, s.shapes.title.text
+    assert s.shapes.title.text == TITLE_SRC, s.shapes.title.text
+    tf = s.shapes.title.text_frame
+    tf.paragraphs[0].runs[0].text = TITLE
+    for r in tf.paragraphs[0].runs[1:]:
+        r.text = ""
     pic = s.shapes.add_picture(str(FIG), emu(0), emu(FIG_Y), height=emu(FIG_H))
     pic.left = int((prs.slide_width - pic.width) / 2)
     bullets(s, BULLETS)
