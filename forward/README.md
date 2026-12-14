@@ -2,6 +2,42 @@
 
 This folder simulates transmission electron microscopy (TEM) images of the lamellae cut from the atomic cell model in `../scene`. We use it to fill a benchmark grid: for each way of representing the sample and each imaging model, we find the largest lamella thickness at which the image error stays acceptable, and what that simulation costs. All simulations are at 300 kV. Errors are measured relative to our most complete model, never relative to experiment.
 
+## Results and status
+
+Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward`) and figures are in `forward/figs`. Every benchmark run uses the scene `cell1000` (1000 × 1000 Å footprint) from the frozen copy `scene_snapshots/cell1000_0c86c335`, on 4096² pixels of 0.2441 Å with 2.5 Å slices, at 300 kV with 10 mrad, 3 µm underfocus at the mid-plane and C_s = 2.7 mm. The lamellae are 25, 50, 100, 200, 400 and 800 nm thick, nested about the mid-plane z = 4000 Å. Times below are for Sunday 13 December and are estimates until the run is done.
+
+| Run (`runs/<tag>`) | Sample | Contents | Status |
+|---|---|---|---|
+| `cell1000s_rowc` | Row (c) | `seed1`, `seed2` (second water seed), `target_seed1` (reference target in water only), `images`, `analysis.npz` | Running: seed 1 about 17:50, all about 20:00 |
+| `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Running: about 17:20 |
+| `cell1000s_rowa` | Row (a) | `seed1`, `images`, `analysis.npz` | Queued after row (b): about 18:30 |
+| `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` | Queued after row (c) seed 1: about 18:45 |
+| `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info` | Proteins done; water rerun on the final water about 17:05 |
+| `pixel_study` | 64 Å stand-in column | `engine_dx*.npz`, `abtem_dx*.npz`, `metrics.json` | Done |
+| `slice_convergence.json` | 64 Å stand-in column | Errors for 1.25, 2.5 and 5 Å slices | Done |
+| `standin_F256_px0.25_dz2.5` | Small test scene, 1024² of 0.25 Å | Test of the pipeline only | Do not use on slides |
+| `_stale` | Old scene layout | | Do not use |
+
+A run folder holds:
+
+- `seed<k>/summary.json`: grid, thicknesses (Å), atom count, timings, and the hashes of the scene code and water settings.
+- `seed<k>/exit_waves.npz`: `ms_<i>` (rung 4) and `ms_in_<i>` (rung 5), complex64 arrays of n × n for a unit incident wave, where i indexes the thicknesses in `summary.json`.
+- `seed<k>/lamella.npz`: the half spectra (rfft2, n × (n/2 + 1), complex64) that rungs 1 to 3 use: projected potential `V_<i>`, depth-weighted sums `C_<i>` and `S_<i>`, and absorptive potentials `A_<i>` and `Ain_<i>`.
+- `images/r<rung>_t<thickness in Å>.npy`: noise-free contrast image I/⟨I⟩ − 1 of the first seed, float32, n × n, periodic. The images are not centred: the reference target (the 20S proteasome) is at `analysis.npz["target"]` (x, y and radius in Å).
+- `analysis.npz`: radial power spectra of the differences from the reference (`psd_err_r<rung>_<t>`), band errors against thickness (`band_20A_err_r<rung>`, `band_4A_err_r<rung>`), shot noise, solvent noise from the two water seeds, rest-of-cell noise from the target-only run, Fourier ring correlations and mean intensities. `scripts/analyze_ladder.py` defines every key.
+
+| Study | Figure | Status |
+|---|---|---|
+| Pixel size and absorptive term | `figs/pixel_study_error.png`, `figs/pixel_study_transmission.png` | Done |
+| Slice and pixel convergence | `figs/convergence.png` | Done |
+| United-atom hydrogens | `figs/hydrogen_study.png` | Proteins done; water redrawn on the final water about 17:05 |
+| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | About 18:45 |
+| Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000s_rowc/` | About 20:00 |
+| Benchmark grid, t_max against dose, cost table | `figs/grid/` | About 20:30 |
+| Images of the three rows and their differences | `figs/grid/rows_images.png` | About 20:30 |
+
+We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
+
 ## The benchmark grid
 
 The columns of the grid are imaging models, from cheap to accurate:
@@ -18,11 +54,11 @@ Rung 3 is not one of the columns in Colin's grid. We keep it because it sits bet
 
 The rows are representations of the sample:
 
-| Row | Sample | Status |
+| Row | Sample | Code |
 |---|---|---|
-| (a) | Coarse-grained structures | Waiting for the residue-level bead export from the scene |
-| (b) | Atomic proteins, continuum water | Done (`ContinuumWaterScene`) |
-| (c) | Atomic proteins, atomic water | Done (`RealScene`); this row holds the reference |
+| (a) | Coarse-grained structures (residue beads, continuum water) | `BeadScene` |
+| (b) | Atomic proteins, continuum water | `ContinuumWaterScene` |
+| (c) | Atomic proteins, atomic water; this row holds the reference | `RealScene` |
 | (d) | Atomic motion from damage and charging | Not part of this pass |
 
 The reference is rung 5 of row (c): multislice with atomic water and the zero-loss attenuation. For every other cell we compute the contrast image (c = I/⟨I⟩ − 1) at each thickness, subtract the reference contrast, and average the power spectrum of the difference over a resolution band. We use a band near 20 Å (16–25 Å, typical cryoET resolution) and a band near 4 Å (3.2–5 Å, subtomogram averaging). A cell is acceptable while this error power stays below the shot-noise power at the dose per tilt, 1/(D⟨I_zlp⟩) with D = 3 e/Å² by default. The largest acceptable thickness, t_max, is interpolated on a log scale between the simulated thicknesses of 25, 50, 100, 200, 400, and 800 nm. The dose that sets the noise floor is a parameter, and `figs/grid/tmax_vs_dose_row*.png` shows t_max for every dose from one tilt to a full tilt series and beyond.
@@ -35,7 +71,7 @@ The reference is rung 5 of row (c): multislice with atomic water and the zero-lo
 
 **Row (a), residue beads.** `BeadScene` replaces every residue and nucleotide by one bead at its center of mass (`cellscene.Scene.beads`). Each bead type carries the orientation-averaged potential of its own atoms, hydrogens included, about the bead center: Σ_j v_j(q) sinc(2πq r_j), averaged over all beads of that type in the scene. The 20 amino acids and 8 standard nucleotides are separate types, and modified residues are pooled by kind. One bead per lipid was a poor model of a membrane, since it puts each leaflet's mass in a thin sheet and gave 7 to 10 times the atomic power at 20 to 30 Å. We therefore split each POPC into 7 beads of 3 to 11 heavy atoms, about the size of a residue. Compared with the atomic solutes on a 50 Å slab, the bead potential has an error power of 5% of the signal at 20 Å, 9% at 15 Å, 35% at 10 Å, and 83% at 4 Å. The water is continuous as in row (b), but the solvent region comes from the beads alone: spheres of radius c m^(1/3) for a bead of mass m in Da, plus the membrane cores. We fit c = 0.70 so that the solvent fraction of the lamella matches the atomic carve.
 
-**Scene snapshot.** The scene layout and code were still changing during this work, so `scripts/snapshot_scene.py` copies the scene files and the scene code (`cellscene.py`, `water.py`) into `$ICECORE_DATA/forward/scene_snapshots/`. Every run of one benchmark reads the same copy (`--scene-root`), and each run records the hashes of the code and of the water settings.
+**Scene snapshot.** The scene layout and code were still changing during this work, so `scripts/snapshot_scene.py` copies the scene files and the scene code (`cellscene.py`, `water.py`) into `$ICECORE_DATA/forward/scene_snapshots/`. Every run of one benchmark reads the same copy (`--scene-root`), and each run records the hashes of the code and of the water settings. The benchmark uses the scene code of 16:41 on 13 December (scene commit 5bc0f16), whose water has no memory of its seeding grid. Our first runs used earlier water, which kept a weak 3.16 Å lattice that added up coherently through thick lamellae; we discarded them.
 
 ## Numerics
 
@@ -43,7 +79,7 @@ The reference is rung 5 of row (c): multislice with atomic water and the zero-lo
 - **Projection.** Each atom sits wholly in the slice that holds its center (infinite projection, as in abTEM). The potential is band-limited to 2/3 of Nyquist.
 - **Band-limit absorptive term.** A band-limited multislice cannot scatter beyond its band limit, so on a coarse grid it lets too many electrons through the objective aperture. We give each atom an imaginary potential a(r) = σ²[v(r)² − v_bl(r)²], whose integral is the elastic cross-section beyond the band limit.
 - **Absorbed-electron add-back.** When the band limit lies inside the objective aperture (pixels coarser than about 0.65 Å at 10 mrad), some of the removed electrons would have reached the detector. With `loss_bin_A` set, the multislice records the intensity each slice removes, binned in depth. Image formation then adds the fraction that passes the aperture back as an incoherent background, blurred by r(q) = λq(C_s λ²q² − Δf + d), where d is the height of the bin above the mid-plane. Below their bin, the added electrons leave the aperture at the same rate as the main beam of that run. Removed electrons do not scatter again coherently in this model, and none return into the aperture by plural scattering. On the 64 Å stand-in column at 1 Å pixels, the add-back moves the transmission error at 800 nm from −26% to −5.0%, the same as 0.5 Å pixels with the term alone (−4.9%).
-- **Pixel 0.244 Å, slice 2.5 Å.** The benchmark uses 4096² pixels over 1000 Å (4096² FFTs run 3× faster than 4000² on MPS). Slices of 2.5 Å divide 125 Å, so every lamella face is a slice boundary.
+- **Pixel 0.2441 Å, slice 2.5 Å.** The benchmark uses 4096² pixels over the 1000 Å footprint of `cell1000`, so the pixel is 1000/4096 = 0.2441 Å. We use 4096² rather than 4000² since its FFTs run 3× faster on MPS. Slices of 2.5 Å divide 125 Å, so every lamella face is a slice boundary.
 - **Nested lamellae in one pass.** One pass from the top of the 800 nm lamella builds each slice once. Rungs 1 to 3 accumulate per shell, and the shells are summed into lamellae at the end. Rungs 4 and 5 carry one wave per lamella, each launched at its own top face. A golden test checks that this gives the same images as one run per lamella.
 - **Optics** (`icefwd/optics.py`). Cs 2.7 mm, 3 µm underfocus at the mid-plane, a 10 mrad objective aperture, and coherent illumination. Focal spread and illumination angle are parameters that are off by default.
 
@@ -90,11 +126,14 @@ python scripts/snapshot_scene.py cell1000
 python scripts/run_ladder.py --scene cell1000 --scene-root <snapshot> --n 4096 --seeds 1 2 --tag cell1000s_rowc
 python scripts/run_ladder.py --scene cell1000 --scene-root <snapshot> --n 4096 --seeds 1 --target-only --tag cell1000s_rowc
 python scripts/run_ladder.py --scene cell1000 --scene-root <snapshot> --n 4096 --seeds 1 --row b --tag cell1000s_rowb
+python scripts/run_ladder.py --scene cell1000 --scene-root <snapshot> --n 4096 --seeds 1 --row a --tag cell1000s_rowa
 python scripts/analyze_ladder.py cell1000s_rowc
 python scripts/analyze_ladder.py cell1000s_rowb
+python scripts/analyze_ladder.py cell1000s_rowa
 python scripts/fig_ladder.py cell1000s_rowc
 python scripts/cost_benchmark.py --scene cell1000 --scene-root <snapshot> --n 4096 --seed 1 --tag cell1000s_rowc
-python scripts/grid.py --ref cell1000s_rowc --rows c=cell1000s_rowc b=cell1000s_rowb
+python scripts/grid.py --ref cell1000s_rowc --rows c=cell1000s_rowc b=cell1000s_rowb a=cell1000s_rowa
+python scripts/fig_rows.py --ref cell1000s_rowc --rows c=cell1000s_rowc b=cell1000s_rowb a=cell1000s_rowa
 python scripts/coarse_pixel.py --scene-root <snapshot> --ref cell1000s_rowc
 python scripts/hydrogen_study.py --scene-root <snapshot>
 python scripts/pixel_study.py && python scripts/fig_pixel_study.py

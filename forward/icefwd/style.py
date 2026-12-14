@@ -34,6 +34,17 @@ def apply():
     })
 
 
-def save(fig, path):
+GRID_NOTE = None
+
+
+def set_grid(n, dx, slice_A=None):
+    """Sampling of the run a figure shows; save() writes it under the figure."""
+    global GRID_NOTE
+    GRID_NOTE = f"{n}² pixels of {dx:.4f} Å ({n * dx:g} Å field)" + (f", {slice_A:g} Å slices" if slice_A else "")
+
+
+def save(fig, path, grid_note=True):
+    if grid_note and GRID_NOTE:
+        fig.text(0.99, -0.01, GRID_NOTE, ha="right", va="top", fontsize=12, color=INK2)
     fig.savefig(path)
     plt.close(fig)

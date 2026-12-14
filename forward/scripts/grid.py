@@ -66,6 +66,7 @@ def main():
     ap.add_argument("--ref", required=True)
     ap.add_argument("--rows", nargs="+", required=True, help="row=tag pairs, e.g. c=cell1000_...")
     ap.add_argument("--dose", type=float, default=3.0, help="dose per tilt (e/A^2)")
+    ap.add_argument("--out", default=None, help="figure folder (default figs/grid; use another for tests)")
     args = ap.parse_args()
     rows = dict(a.split("=", 1) for a in args.rows)
     ref_root = RUNS / args.ref
@@ -74,6 +75,7 @@ def main():
     tnm = np.array(th) / 10
     s0 = json.loads((sorted(ref_root.glob("seed*"))[0] / "summary.json").read_text())
     n, dx = s0["n"], s0["dx"]
+    style.set_grid(n, dx, s0.get("slice_A"))
     idx, qc, _ = M.ring_bins(n, dx, nbins=240, q_max=0.36)
     nb = len(qc)
     shot = {t: 1.0 / (args.dose * float(A[f"mean_I5_{int(t)}"])) for t in th}   # white, A^2
@@ -103,6 +105,9 @@ def main():
     (ref_root / "grid.json").write_text(json.dumps(out, indent=1))
 
     # ---------------------------------------------------------------- markdown table
+    global FIG
+    if args.out:
+        FIG = Path(args.out)
     FIG.mkdir(parents=True, exist_ok=True)
     lines = [f"Reference: rung 5 of `{args.ref}` (multislice with zero-loss attenuation, atomic water). "
              f"Acceptable: error power below shot-noise power at {args.dose:g} e/Å² per tilt.", ""]

@@ -50,6 +50,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     A = dict(np.load(root / "analysis.npz"))
     s0 = json.loads((sorted(root.glob("seed*"))[0] / "summary.json").read_text())
+    style.set_grid(s0["n"], s0["dx"], s0.get("slice_A"))
     th = A["thicknesses"]
     tnm = th / 10
     q = A["q"]

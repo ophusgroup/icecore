@@ -12,7 +12,7 @@ Reference: rung 5 of `standin_F256_px0.25_dz2.5` (multislice with zero-loss atte
 |---|---|---|---|---|---|
 | Atomic proteins, atomic water | >800 nm (0.901 s) | >800 nm (0.86 s) | >800 nm (4.56 s) | >800 nm (26.5 s) | reference |
 
-**Cost of the sample potential per row** (one nested 25-800 nm pass, 4096², all rungs; seconds for the whole pass; runs shared the machine with other jobs)
+**Cost of the sample potential per row** (one nested 25-800 nm pass, 1024², all rungs; seconds for the whole pass; runs shared the machine with other jobs)
 
 | Row | Scatterers | Scene streaming (s) | Atoms or beads to potential (s) | Continuum water (s) | Multislice, 12 waves (s) | Wall (s) |
 |---|---|---|---|---|---|---|

@@ -8,7 +8,7 @@ grids, in three versions:
   term        the band-limit absorptive term removes those electrons
   add-back    as 'term', and the removed electrons that pass the objective aperture are added back
               as a blurred incoherent background (depth-resolved, icefwd.ladder.addback_kernels)
-Each is compared with the 0.244 A multislice reference (rung 4 of --ref) in the resolution bands of
+Each is compared with the 0.2441 A multislice reference (rung 4 of --ref) in the resolution bands of
 icefwd.metrics.BANDS (a band is skipped where it lies beyond the coarse band limit), and in mean
 transmitted intensity. Writes runs/coarse_pixel/metrics.json and figs/coarse_pixel.png.
 """
@@ -145,7 +145,7 @@ def plot(metrics, A, th, args):
     handles += [plt.Line2D([], [], color=style.INK, lw=3, label=f"Shot noise, {args.dose:g} e/Å²")]
     axs[-1].legend(handles=handles, loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=14, frameon=False)
     fig.subplots_adjust(bottom=0.2, wspace=0.3)
-    fig.text(0.01, 0.0, "Error relative to multislice at 0.244 Å pixels (our best elastic model), not to experiment",
+    fig.text(0.01, 0.0, "Error relative to multislice at 0.2441 Å pixels (our best elastic model), not to experiment",
              fontsize=12, color=style.INK2)
     style.save(fig, FIG / "coarse_pixel.png")
 

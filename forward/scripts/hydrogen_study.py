@@ -4,7 +4,7 @@
 
 Two samples are cut from the same cell scene about the mid-plane: atomic water alone, and the
 macromolecules alone (proteins and nucleic acids, no lipids, no water). Each is run through
-multislice (0.244 A pixels, 2.5 A slices, band-limit absorptive term) twice:
+multislice (0.2441 A pixels, 2.5 A slices, band-limit absorptive term) twice:
   explicit      every hydrogen is an atom
   united atom   no hydrogen atoms; a water is one scatterer at its oxygen with the
                 orientation-averaged potential v_O(q) + 2 v_H(q) sinc(2 pi q r_OH), and the
@@ -127,6 +127,7 @@ def plot(args):
             info = json.loads(str(d["info"]))
             ex, ua = d["ex"], d["ua"]
             n, dx = ex.shape[0], info["dx"]
+            style.set_grid(n, dx, 2.5)
             idx, qc, _ = M.ring_bins(n, dx, nbins=300, q_max=0.5)
             nb = len(qc)
             err = M.radial_psd(ua - ex, dx, idx, nb)
