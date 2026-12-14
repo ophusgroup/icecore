@@ -22,7 +22,7 @@ from pptx.oxml.ns import qn
 
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 BASE = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
-OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v03.pptx"
+OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v04.pptx"
 
 
 def piece(name: str) -> Path:
@@ -32,7 +32,9 @@ def piece(name: str) -> Path:
 SRC = {
     "scene": piece("scene_v01"),
     "hero": piece("hero_v01"),
-    "noise": Path.home() / "data/icecore/talk/noise/draft.pptx",
+    "noise": piece("noise_v01") if piece("noise_v01").exists() else Path.home() / "data/icecore/talk/noise/draft.pptx",
+    "tilt": piece("tilt_geometry_v01"),
+    "mip": piece("mip_v01"),
     "bench": TALK / "benchmark/benchmark_slides.pptx",
     "ladder": piece("physics_ladder_v01"),
     "potential": piece("sample_potential_v02"),
@@ -50,13 +52,16 @@ SRC = {
 # CUT marks main-line slides I suggest moving to backup if the talk runs long.
 MAIN = [
     (("v02", 1), ""),
-    (("recommend", 1, "Opening: The Question and the Yardstick"), ""),
-    (("scene", 1, "Benchmark: Atomic Model of a Cell Lamella"), ""),
+    (("recommend", 1, "Opening"), ""),
+    (("recommend", 3, "Benchmark: How We Score Each Model", ("bench", 1)), ""),
+    (("scene", 1, "Example Benchmark: Atomic Model of a Cell Lamella"), ""),
     (("hero", 1, "Benchmark: Images of Thicker Lamellae"), ""),
+    (("tilt", 1, "Sample: Tilt Geometry and Minimum Volume"), ""),
     (("hero", 2, "Benchmark: Targets at the Mid-Plane"), "CUT"),
     (("potential", 1, "Sample: Atomic Potentials and Pixel Size"), ""),
-    (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons", ("bench", 3)), ""),
+    (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons"), ""),
     (("potential", 2, "Sample: Explicit or United-Atom Hydrogen"), ""),
+    (("mip", 1, "Sample: Mean Inner Potential of Ice", ("potential", 3)), ""),
     (("water", 1, "Sample: Water Representation"), ""),
     (("protein", 1, "Sample: Protein Representation"), ""),
     (("ladder", 1, "Physics: From Projection to Multislice"), ""),
@@ -68,28 +73,25 @@ MAIN = [
     (("golden", 1, "Golden Tests for Correctness Validation"), ""),
     (("water", 2, "Learned Surrogates: Water Ice Scattering"), "CUT"),
     (("protein", 2, "Learned Surrogates: Coarse Graining Proteins"), "CUT"),
-    (("synthesis", 1, "Tradeoffs: Accuracy and Computational Cost", ("bench", 4)), ""),
+    (("synthesis", 1, "Tradeoffs: Accuracy and Computational Cost"), ""),
     (("synthesis", 2, "Take Home Messages"), ""),
     (("recommend", 2, "Recommendations for the Roadmap"), ""),
     (("v02", 17), ""),
 ]
 BACKUP = [
     (("v02", 18), ""),
-    (("bench", 1, "Benchmark: How We Score Each Model"), ""),
     (("hero", 3, "Benchmark: Thickness Sweep Movie"), ""),
     (("noise", 2, "Detection: Finite Dose Poisson Statistics"), ""),
     (("ladder", 4, "Physics: Weak Phase Approximation"), ""),
     (("ladder", 5, "Physics: Strong Phase Approximation"), ""),
     (("ladder", 6, "Physics: the Multislice Method"), ""),
     (("ladder", 7, "Physics: Inelastic Multislice Simulations"), ""),
-    (("potential", 3, "Sample: Mean Inner Potential of Ice"), ""),
     (("beam", 2, "Beam Effects: Coherent Wave Aberrations"), ""),
     (("beam", 3, "Beam Effects: Incoherence and CTF Variation"), ""),
-    (("beam", 4, "Sample: Scan and Tilt Geometry"), ""),
+    (("tilt", 2, "Sample: Scan and Tilt Geometry", ("beam", 4)), ""),
     (("beam", 5, "Detection: Detector Response Function"), ""),
     (("motion", 2, "Sample: Charging"), ""),
     (("motion", 3, "Detection: Dose Fractionation"), ""),
-    (("golden", 2, "Golden Tests: Residual Lattice in the Water"), ""),
 ]
 
 TAKE_HOME = Path.home() / "repos/icecore/talk/synthesis/take_home.md"
@@ -227,10 +229,11 @@ def main():
     for sid in order[: n_main[0]]:
         sl = by_sid[sid]
         t = sl.shapes.title.text_frame.text.strip() if sl.shapes.title is not None else ""
-        if t in th and t not in done:
+        key = t if t in th else next((k for k in th if k.split(": ", 1)[-1] == t.split(": ", 1)[-1]), None)
+        if key and key not in done:
             old = sl.notes_slide.notes_text_frame.text if sl.has_notes_slide else ""
-            set_notes(sl, f"Take home: {th[t]}\n\n{old}")
-            done.add(t)
+            set_notes(sl, f"Take home: {th[key]}\n\n{old}")
+            done.add(key)
     print(f"take-home lines added to {len(done)} slides; not found: {sorted(set(th) - done)}")
 
     # Reorder sldIdLst to `order` and drop v02 slides not used.

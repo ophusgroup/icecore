@@ -1,13 +1,15 @@
 # Names and numbers shared by all slides
 
-The talk deck is assembled from the pieces by `assemble.py`. A quantity should have the same name, symbol and value on every slide. This list was set on 13 December 2026 from the conflicts the synthesis session found.
+The talk deck is assembled from the pieces by `assemble.py`. A quantity should have the same name, symbol and value on every slide. This list was set on 13 December 2026 from the conflicts the synthesis session found, and revised the same evening from Colin's review of v03 (see FEEDBACK.md, which also has the rules for writing).
 
 ## Names
 
 | Quantity | Use | Not |
 |---|---|---|
-| Noise we compare against | counting noise of one tilt (3 e/Å², zero-loss image) | shot noise |
-| Number of particles before a systematic error shows | N_max = counting noise of one tilt / error power | a fixed N such as 10⁴ copies |
+| Noise we compare against | shot noise of one tilt (Poisson noise of a 3 e/Å² energy-filtered image) | counting noise |
+| Error axis on every plot | error / shot noise: error power over shot noise power of one tilt, in a named band, log scale | N_max axes, error / signal, error / noise without saying which |
+| Pass line (proposal) | 10% of the shot noise of one tilt; for an average of N particles, 10% / N | N_max, fixed counts such as 10⁴ copies |
+| Resolution bands | 20 Å (structures, 16 to 25 Å), 7 Å (helices and β sheets, 5.6 to 8.75 Å), 3 Å (residues, 2.4 to 3.75 Å) | near 4 Å, near 20 Å without the band |
 | Inelastic mean free path | L_in | λin, λ_in |
 | Decay length of the zero-loss beam through the aperture (Rice 322 nm, our cell about 280 nm) | attenuation length, L | scattering coefficient |
 | Rung 5 of the ladder | inelastic multislice (multislice plus zero-loss attenuation) | zero-loss multislice |
@@ -24,9 +26,10 @@ The talk deck is assembled from the pieces by `assemble.py`. A quantity should h
 | Slice | 2.5 Å | forward README |
 | Inelastic mean free path | L_in = 395 nm (Rice 2018, 15 eV slit); 314 nm (Dickerson 2022) is the other value in use | golden tests |
 | Scattering outside 10 mrad | 1.21 to 1.23 µm (multislice and first Born) | golden tests |
-| Noise reference for every error | zero-loss counting noise of one tilt, as on the grid | synthesis |
+| Noise reference for every error | shot noise of one tilt in the zero-loss image, as on the grid | synthesis |
+| Mean inner potential, liquid water | 4.48 ± 0.19 V measured (Yesibolati et al. 2020); isolated atoms give 4.87 V, 8.7% high, being fixed | forward, slide-mip |
 | Run times | only the clean timings in the forward cost table, not runs that shared the GPU | forward |
 
 ## Open, for Colin
 
-- The 4 Å colors on the Tradeoffs grid use N_max thresholds of 10² and 10⁴.
+- The 10% pass line is a proposal (FEEDBACK.md).
