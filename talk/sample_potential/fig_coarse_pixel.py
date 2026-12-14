@@ -22,9 +22,14 @@ BAND_KEY = {"20 Å": "20A"}                       # metrics.json keys of the ban
 DY = {"512": 9, "1024": -9}                     # end-label offsets (points) where labels would touch
 
 
-def load():
-    m = json.loads((C.FORWARD_RUNS / "coarse_pixel" / "metrics.json").read_text())
-    A = np.load(C.FORWARD_RUNS / C.SHOT_REF / "analysis.npz")
+# each coarse-pixel run is scored against the reference made with the same water potential; the MIP-fixed
+# rerun (water scaled 0.921 at low q) has its own row (c) reference
+REF_OF = {"coarse_pixel": "cell1000s_rowc", "coarse_pixel_mip": "cell1000mip_rowc"}
+
+
+def load(run):
+    m = json.loads((C.FORWARD_RUNS / run / "metrics.json").read_text())
+    A = np.load(C.FORWARD_RUNS / REF_OF[run] / "analysis.npz")
     th = np.array([float(t) for t in A["thicknesses"]])
     shot = np.array([1.0 / (C.DOSE * float(A[f"mean_I5_{int(t)}"])) for t in th])
     return m, th / 10, shot
@@ -56,8 +61,12 @@ def thickness_axis(ax, tnm):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", default="coarse_pixel", choices=sorted(REF_OF))
+    run = ap.parse_args().run
     C.apply()
-    m, tnm, shot = load()
+    m, tnm, shot = load(run)
     S = summary(m, tnm, shot)
     (C.SLIDES / "coarse_pixel_summary.json").write_text(json.dumps(S, indent=1))
     for n, g in S["grids"].items():
