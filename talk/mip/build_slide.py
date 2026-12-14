@@ -31,9 +31,9 @@ BLACK = RGBColor(0, 0, 0)
 # Text at the top (plain sentences, no bullets) and one take-home line at the bottom (FEEDBACK.md rules 11 and 12)
 TOP = [
     "Mean inner potential: average electrostatic potential of a material; sets the phase shift per unit thickness",
-    "Vitreous ice: we use 4.22 ± 0.18 V (liquid water scaled to 0.94 g/cm³); measured once, 3.5 ± 1.2 V (1998)",
+    "Vitreous ice: we use 4.22 ± 0.18 V (liquid water scaled to 0.94 g/cm³); one value found, 3.5 ± 1.2 V (1998)",
 ]
-TAKE_HOME = "Ice measured once (1998), protein never: measure both by cryo holography at known thickness"
+TAKE_HOME = "One ice value (1998), none found for protein: measure both by holography at known thickness"
 
 NOTES = [
     "Phase through 100 nm of ice at 300 kV: 2.76 rad at 4.22 V, 2.99 rad at 4.59 V (isolated atoms); interaction "
@@ -54,7 +54,7 @@ NOTES = [
     "4369, 2011; Leung, JPCL 1, 496, 2010; Sellner and Kathmann, JCP 141, 18C534, 2014; Pham et al., PRB 89, 060202, "
     "2014); 3.5 V is still used in some simulations (Hettler and Arenal, Ultramicroscopy, 2021, "
     "doi:10.1016/j.ultramic.2021.113319)",
-    "Protein (bonding slide before this one): never measured; we use the water ratio, 0.92 ± 0.04 of isolated atoms, "
+    "Protein (next slide, bonding): no measurement found; we use the water ratio, 0.92 ± 0.04 of isolated atoms, "
     "the top of the 0.70 to 0.92 range of other bonded solids (Lu et al. 2026; Wanner et al., Ultramicroscopy 106, 341, "
     "2006; Lunt et al., PRL 102, 065504, 2009; Gruza et al., Acta Cryst. A76, 92, 2020; Kruse et al., Ultramicroscopy "
     "106, 105, 2006); protein minus ice is then 3.09 V, ±10%",
