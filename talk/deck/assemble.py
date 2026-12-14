@@ -22,7 +22,7 @@ from pptx.oxml.ns import qn
 
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 BASE = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
-OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v05.pptx"
+OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v06.pptx"
 
 
 def piece(name: str) -> Path:

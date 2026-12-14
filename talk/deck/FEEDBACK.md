@@ -133,3 +133,27 @@ His summary: "Overall this is VERY good, keep up the good work and make 05 even 
   - Cambria Math line heights overlap only in PowerPoint; use fixed point line spacing.
 - Waiting on: the frozen-phonon tests (tickets 10 and 11), the anti-aliasing f test (ticket 9), the L40S per-rung times for the ladder, and a PowerPoint look for overlaps.
 - Colin decided (07:50): keep three bands (20, 7, 3 Å) for this talk. The 4.5 Å strand-separation scale is mentioned in the scoring notes only.
+- Phonons done (11:00): leaving out thermal vibration costs 0.15% of the shot noise of one tilt at 3 Å, 200 nm; frozen phonons beat static atoms only past 24 to 30 configurations. Static atoms are enough.
+
+# Colin's review of the v05 draft (14 December 2026, about 11:15)
+
+Verbatim:
+
+> 3 - I miss the little sketches, they could be put back in before this slide (maybe combined as a transition)
+> 3 - why is it 0.1 / N, not 0.1 / sqrt(N) ? Shouldn't N sub tomo averages give us sqrt(N) dependence on SNR?
+> 5 - I am still confused about the 10 mrad objective aperture - aren't most cryoET experiments performed in full bright field, no aperture?
+> 6 - the timing at the bottom doesn't say if it's multislice, lookup table proj pot, etc.
+> 10 - chart on the right still has no clear legend, why are some lines going up and others down, still confusing
+> 25 - going to 100% shot noise was too lenient, can we add in something like 30% in between? Need to see the transition
+> and any other clarity / quality improvements you think of, make this talk super useful, 100% accurate and colin voice and style
+
+## Per slide (v05 number, owner, fix)
+
+| v05 | Slide | Owner | Fix |
+|---|---|---|---|
+| 3 | Scoring each model | slide-recommend | new slide before it with the v04 sketches (shot noise against thickness, pass-line levels); say the axis is power: averaging N divides noise power by N (amplitude SNR as √N), so a systematic error passes under 10%/N in power, about 32%/√N in amplitude; random errors average with the noise |
+| 5 | Thicker lamellae | slide-hero, forward | aperture: literature check on cryoET practice; forward scopes a 10 / 14.3 mrad / no-aperture comparison on the reference |
+| 6 | Tilt geometry | slide-tilt | every time states forward model, potential method, slices, pixels, GPU |
+| 10 | Coarse pixels | slide-potential | right chart: direct labels and why each method goes up or down; y axis relative to the 0.25 Å reference; say why points are missing in the middle chart |
+| 25 | 100% grid | slide-synthesis | add a 30% grid between 10% and 100%, identical layouts, parallel titles |
+| all | | orchestrator | independent accuracy and clarity review of every slide |
