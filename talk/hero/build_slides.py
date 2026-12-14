@@ -150,8 +150,8 @@ def notes(slide, lines):
 
 FILTER = "20 Å Gaussian filter, for display only"
 ZERO_LOSS = "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
-# cost.json of cell1000m_rowc on mallard: 795 and 828 s wall per water seed (one run gives all six thicknesses);
-# 188 s of it timed GPU steps, the rest making the water on 32 CPU threads
+# costs from forward/README.md, "HPC times" (one L40S, 32 CPU threads): a full 25 to 800 nm pass (all five models,
+# one water arrangement) takes 6 min with the water cached and about 14 min with the water made in the run (480 s)
 APERTURE_NOTE = ("Aperture in cryoET papers 2021 to 2026 that state it: about 19 at 70 µm, 23 at 100 µm (Klumpe 2021, "
                  "10.7554/eLife.70506; Hou 2023, 10.1038/s41467-023-42072-1); none without one, except with a phase plate")
 OPTICS_NOTE = ("Krios C-TWIN (f ≈ 3.5 mm): 70 µm ≈ 10 mrad, 100 µm ≈ 14.3 mrad; simulator defaults: InSilicoTEM 10.6 mrad "
@@ -161,14 +161,14 @@ OPTICS_NOTE = ("Krios C-TWIN (f ≈ 3.5 mm): 70 µm ≈ 10 mrad, 100 µm ≈ 14.
 def slide_sweep(s):
     y = top_text(s, [
         "One 100 nm field, lamellae 25 to 800 nm thick; zero-loss filter, 10 mrad aperture",
-        "Cost for all six thicknesses: 3 min on one L40S GPU, 10 min making the water on 32 CPU threads",
+        "Cost: 14 min per pass: 8 min making water (32 CPU threads), 6 min for all five models (one L40S)",
     ])
     figure_between(s, "fig_sweep.png", y, shape_name="Sweep figure")
     take_home(s, ZERO_LOSS)
     notes(s, [
         "Example only, not compared with experiment; 100 nm benchmark cell, water seed 1; 300 kV, 3 µm underfocus at the mid-plane, C_s 2.7 mm",
         "Absorptive multislice: removes the electrons the energy filter rejects; 0.244 Å pixels, 2.5 Å slices; one run gives every thickness, 790 M atoms at 800 nm",
-        "Cost from the mallard log: 795 s wall, 188 s on the GPU, the rest making the water; filter: without it a 3 e/Å² image shows mostly noise, scores use unfiltered images",
+        "Pass: one water arrangement, all five models, every thickness to 800 nm (forward's HPC table); filter: without it a 3 e/Å² image shows mostly noise, scores use unfiltered images",
         APERTURE_NOTE,
         OPTICS_NOTE,
     ])
@@ -179,7 +179,7 @@ SIDE = [
     "Shot noise of one tilt: Poisson noise at 3\u00a0e/Å².",
     "Residual: image minus no-noise image.",
     "Dashed line: outline of the {name}.",
-    "Cost per water arrangement: 3\u00a0min on one L40S GPU, 10\u00a0min making the water on 32\u00a0CPU threads.",
+    "Cost: 14\u00a0min per water arrangement, 8\u00a0min of it making water (32\u00a0CPU threads), 6\u00a0min on one L40S.",
 ]
 
 
@@ -228,7 +228,7 @@ def slide_movie(s):
 APERTURE_SIDE = [
     "L: decay length of the zero-loss image, ⟨I⟩\u00a0=\u00a0exp(−t\u00a0/\u00a0L).",
     "Lower row: image change against 10\u00a0mrad, over the shot noise of one tilt.",
-    "Cost: one run serves every aperture; 350\u00a0s per seed on one L40S, water already made.",
+    "Cost: one simulation gives all three apertures (6\u00a0min on one L40S, water already made).",
 ]
 
 
