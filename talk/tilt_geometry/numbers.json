@@ -46,13 +46,19 @@
   "time_s": 35.62048692913682
  },
  "L_ice_14mrad_20eV": {
-  "nm": 346.42975155941923,
+  "nm": 343.776491156228,
   "range_nm": [
-   327.1316443995133,
-   365.1933936246047
+   324.7647441659158,
+   362.2461555679418
   ],
-  "measured_nm": 322,
-  "source": "talk/golden_tests/aperture_loss.py; Rice et al. 2018 Tables 1 and 2"
+  "L_out_nm": 1639.3008287925418,
+  "L_in_nm": [
+   435.0,
+   30.0
+  ],
+  "theta_mrad": 14.0,
+  "measured_nm": 322.0,
+  "source": "talk/physics_ladder/aperture_loss_vs_angle.py (json in Talks/2026_CZI_cryoET/physics_ladder); Rice et al. 2018"
  },
  "water_only_slice_cost": {
   "ms_per_slice": 17.42121297866106,

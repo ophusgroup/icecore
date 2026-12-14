@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -216,20 +217,19 @@ def arc(slide, x0, y0, r, a0, a1, rgb, w=1.0, n=24):
 
 
 def notes(slide, items):
-    """One paragraph per fragment, no empty lines; L_in gets a real subscript."""
+    """One paragraph per fragment, no empty lines; L_in and L_out get real subscripts."""
     tf = slide.notes_slide.notes_text_frame
     tf.text = ""
     for i, item in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        parts = ("- " + item).split("L_in")
-        for k, part in enumerate(parts):
-            if part:
-                p.add_run().text = part
-            if k < len(parts) - 1:
+        for part in re.split(r"(L_in|L_out)", "- " + item):
+            if part in ("L_in", "L_out"):
                 p.add_run().text = "L"
                 r = p.add_run()
-                r.text = "in"
+                r.text = part[2:]
                 r._r.get_or_add_rPr().set("baseline", "-25000")
+            elif part:
+                p.add_run().text = part
 
 
 def sci(v, digits=2):
@@ -415,9 +415,9 @@ def slide_backup(s, n):
     lp = n["longer_path_60"]["200"]
     st = g["strip60_nm"]
     notes(s, [
-        f"L fit to the benchmark images (10 mrad, L_in 395 nm for a 15 eV slit); {Li['nm']:.0f} nm is "
-        f"{Li['range_nm'][0]:.0f} to {Li['range_nm'][1]:.0f} nm with Rice's L_in = 435 ± 30 nm (golden tests, "
-        f"aperture_loss.py); shot noise power × {L2['shot_noise_power_60_over_0']:.1f} (200 nm), "
+        f"L fit to the benchmark images (10 mrad, L_in 395 nm for a 15 eV slit); ice: {Li['nm']:.0f} nm from "
+        f"L_out = {Li['L_out_nm']:.0f} nm outside 14 mrad (0.94 g/cm³, scene water S(q)) and Rice's L_in = 435 nm, "
+        f"{Li['range_nm'][0]:.0f} to {Li['range_nm'][1]:.0f} nm for L_in ± 30 nm; shot noise power × {L2['shot_noise_power_60_over_0']:.1f} (200 nm), "
         f"× {L4['shot_noise_power_60_over_0']:.1f} (400 nm) at 60°",
         f"Longer path left out at 60°, 200 nm: {lp['20A']:.2f}, {lp['7A']:.2f}, {lp['3A']:.2f} of the shot noise "
         f"(20, 7, 3 Å)",

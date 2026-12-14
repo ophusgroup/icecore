@@ -192,14 +192,18 @@ def main():
     bench = {"pixels": 4096, "slices": 800, "atoms": 2000 * BENCH_FOOT ** 2 * cm["atom_density_A3"]}
     bench["time_s"] = tilt_time(cm, 4096 ** 2, 800, bench["atoms"])
     out["benchmark_200nm"] = bench
-    # ice in this model at Rice's aperture and slit (talk/golden_tests/aperture_loss.py: multislice loss outside
-    # 14.1 mrad, the 100 um aperture on a Krios, combined with Rice's L_in = 435 nm for a 20 eV slit)
-    ap = json.loads((Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/golden_tests/aperture_loss.json")
-                    .read_text())
-    m14 = ap["multislice"]["14.1mrad"]
-    out["L_ice_14mrad_20eV"] = {"nm": m14["with_20eV_slit_nm"], "range_nm": m14["with_20eV_slit_range_nm"],
-                                "measured_nm": ap["measured"]["krios_20eV_slit_100um_nm"],
-                                "source": "talk/golden_tests/aperture_loss.py; Rice et al. 2018 Tables 1 and 2"}
+    # ice in this model at Rice's slit and about the Krios 100 um aperture (talk/physics_ladder/aperture_loss_vs_angle.py:
+    # first-Born loss outside 14 mrad for ice at 0.94 g/cm^3 with the scene's water S(q), combined with Rice's
+    # inelastic mean free path L_in = 435 +- 30 nm for a 20 eV slit; Rice et al. 2018, J Struct Biol 204:38, 322 nm)
+    ap = json.loads((Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/"
+                     "aperture_loss_vs_angle.json").read_text())
+    k = ap["theta_mrad"].index(14.0)
+    l_out = ap["L_out_nm_interference"][k]
+    both = lambda l_in: 1 / (1 / l_in + 1 / l_out)
+    out["L_ice_14mrad_20eV"] = {"nm": both(435.0), "range_nm": [both(405.0), both(465.0)], "L_out_nm": l_out,
+                                "L_in_nm": [435.0, 30.0], "theta_mrad": 14.0, "measured_nm": 322.0,
+                                "source": "talk/physics_ladder/aperture_loss_vs_angle.py (json in "
+                                          "Talks/2026_CZI_cryoET/physics_ladder); Rice et al. 2018"}
     # the slice-convergence slide's L40S time, for comparison (talk/physics_ladder/slice_cost_dz.py: water alone, O and H,
     # multislice with the band-limit term but no zero-loss absorption, one slice timed in a loop, 1024 A at 0.25 A)
     sc = json.loads((DATA / "talk" / "physics_ladder" / "slice_cost_dz_F1024.json").read_text())
