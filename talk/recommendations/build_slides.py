@@ -343,6 +343,8 @@ def panel_lamellae(s):
 
 COLS = [("weak phase", "projection"), ("strong phase", "projection"), ("single", "scattering"),
         ("multislice", ""), ("absorptive", "multislice")]
+ICONS = HERE.parent / "physics_ladder/figs/method_icons"   # drawings of the ladder slide, one per column
+ICON_FILES = ["weak_phase", "strong_phase", "single_scattering", "multislice", "absorptive_multislice"]
 ROWS = [("coarse-grained proteins,", "continuum water"), ("atomic proteins,", "continuum water"),
         ("atomic proteins,", "atomic water")]
 
@@ -350,16 +352,23 @@ ROWS = [("coarse-grained proteins,", "continuum water"), ("atomic proteins,", "c
 def panel_grid(s):
     x0, x1 = 4.6, 13.0
     head(s, x0, x1, "Sample models and forward models", None)
-    cw, ch, gx, gy = 1.12, 0.62, 0.1, 0.14
+    cw, ch, gx, gy = 1.12, 0.56, 0.1, 0.12
     gw = 5 * cw + 4 * gx
     cx0 = x1 - gw - 0.1
-    ya, ry0 = 1.5, 2.1                                       # top arrow, first row
+    icon_h = 0.85 if ICONS.exists() else 0.0                 # method drawing above each column name
+    ya, ry0 = 1.5, 2.1 + icon_h + 0.04                       # top arrow, first row
     seg(s, cx0 - 0.12, ya, cx0 + gw + 0.08, ya, RED, 2.5, arrow=True)
     label(s, cx0 + gw - 1.9, ya - 0.19, 2.0, "more physics", 12, RED, bold=True, align=PP_ALIGN.RIGHT)   # at the head
     for j, (a, b) in enumerate(COLS):
         cx = cx0 + j * (cw + gx)
-        lines_box(s, cx - 0.05, 1.56, cw + 0.1, 0.48, [(a, 12, BLACK, False)] + ([(b, 12, BLACK, False)] if b else []),
-                  anchor=MSO_ANCHOR.BOTTOM)
+        f = ICONS / f"{ICON_FILES[j]}.png"
+        if icon_h and f.exists():
+            # the PNGs are 600 x 527 with the sample frame at x 66 to 534: trim 15 px each side to centre it
+            iw = icon_h * 570 / 527
+            pic = s.shapes.add_picture(str(f), emu(cx + (cw - iw) / 2), emu(1.6), emu(iw), emu(icon_h))
+            pic.crop_left = pic.crop_right = 15 / 600
+        lines_box(s, cx - 0.05, 1.56 + icon_h + 0.04, cw + 0.1, 0.48,
+                  [(a, 12, BLACK, False)] + ([(b, 12, BLACK, False)] if b else []), anchor=MSO_ANCHOR.BOTTOM)
     yend = ry0 + 3 * ch + 2 * gy
     seg(s, cx0 - 0.12, ya, cx0 - 0.12, yend + 0.1, RED, 2.5, arrow=True)
     label(s, x0, yend + 0.22, cx0 - 0.22 - x0, "more sample detail", 12, RED, bold=True, align=PP_ALIGN.RIGHT)
@@ -778,7 +787,9 @@ def slide_recommendations(s):
     S = N["sourced"]
     cols = [(0.3, 4.55), (4.75, 9.05), (9.35, 13.05)]
     head(s, *cols[0], "Use absorptive multislice", "200 nm lamella, against absorptive multislice")
-    head(s, *cols[1], "Keep proteins atomic", "20S proteasome, against all atoms with H")
+    Bl0 = P.get("build_l40s_ms")
+    head(s, *cols[1], "Keep proteins atomic", "20S proteasome, against all atoms with H"
+         + (f" ({Bl0['all']:.0f} ms build)" if Bl0 else ""))
     head(s, *cols[2], "Measurements needed", "status in the literature")
     legend(s, (cols[0][0] + cols[1][1]) / 2, 1.76)
     y0 = 2.44
@@ -787,8 +798,10 @@ def slide_recommendations(s):
     cost = hpc_rung_times()
     yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45)
     samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
-    cost2 = ["pending"] * 3                                  # HPC build times: the protein piece's slide 14 is Mac
-    dot_chart(s, *cols[1], y0, samp, cost2, ["build time,", "one L40S"], 1.6, pitch=0.51, cost_w=0.85)
+    Bl = P.get("build_l40s_ms")                              # protein piece's L40S estimates, one 20S proteasome
+    ms = lambda v: f"{v:.1f} ms" if v < 1 else f"{v:.0f} ms"
+    cost2 = [ms(Bl[k]) for k in ("ua", "map3", "beads")] if Bl else ["pending"] * 3
+    dot_chart(s, *cols[1], y0, samp, cost2, ["build, one", "L40S (est.)"], 1.6, pitch=0.51, cost_w=0.85)
     takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "At 3 Å, averages of 100 need atoms")]
     for (x0, x1), t in takes:
         label(s, x0, yb + 0.28, x1 - x0, t, 14, CARDINAL, bold=True, align=PP_ALIGN.CENTER)
@@ -828,9 +841,9 @@ def slide_recommendations(s):
         f"({Wt['cpu_threads']} CPU threads) + {Wt['explicit_ms']:.1f} ms potential; transmission within 0.1%, solvent "
         "noise within 2 to 4% to 200 nm; border with proteins untested",
         f"• 20S at 3 Å ({P['noise_thickness_nm']:.0f} nm noise): united-atom H {pow10(P['ua']['3A'])}, 3 Å map "
-        f"{pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build time on one L40S, whole lamella: beads "
-        f"{Bt['beads_lamella_l40s']:.1f}× all atoms (261 against 67 s), united atoms about 0.86× (estimate); map not "
-        "timed on the L40S; "
+        f"{pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build of one 20S on one L40S (protein piece "
+        f"estimates from forward's table): all atoms {Bl['all']:.0f} ms, united atoms {Bl['ua']:.0f} ms, map "
+        f"{Bl['map3']:.1f} ms, beads {Bl['beads']:.0f} ms; "
         f"stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 copies, {St['avg10000_20S']} (20S) "
         f"or {St['avg10000_ribo']} (ribosome) for 10,000",
         f"• Tilt series (tilt piece): {C['n_tilts']} tilts to ±{C['theta_max_deg']:.0f}°, {C['field_nm']:.0f} nm field, "

@@ -1191,6 +1191,13 @@
    "ms_slice_ua": 82.25726631312084,
    "src": "protein numbers.json (v06): ua and beads = 20S alone, 73 slices of 1024^2, M3 Max CPU, best of 5, the machine of protein slide 14; whole lamella: united atoms 82.3 against 83.3 ms per slice (Mac GPU), beads 261 against 67 s (L40S)"
   },
+  "build_l40s_ms": {
+   "all": 12.93820597625012,
+   "ua": 12.75421066195392,
+   "map3": 0.22004088433926625,
+   "beads": 50.619782292384706,
+   "src": "protein numbers.json rep.l40s (protein commit 2c95b4e): one 20S proteasome on one L40S, estimates from forward's HPC table (29 ms per 2.5 A slice of the 4096^2 field, 16 ns per atom binning)"
+  },
   "stamps_3A": {
    "n_directions": 200,
    "avg100": 2,

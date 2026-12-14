@@ -212,6 +212,12 @@ def protein_bands():
                                      "1024^2, M3 Max CPU, best of 5, the machine of protein slide 14; whole lamella: "
                                      "united atoms 82.3 against 83.3 ms per slice (Mac GPU), beads 261 against 67 s "
                                      "(L40S)"}
+        L4 = R.get("l40s", {}).get("build_ms")
+        if L4:
+            out["build_l40s_ms"] = {"all": L4["all"], "ua": L4["ua"], "map3": L4["map3"], "beads": L4["beads"],
+                                    "src": "protein numbers.json rep.l40s (protein commit 2c95b4e): one 20S proteasome "
+                                           "on one L40S, estimates from forward's HPC table (29 ms per 2.5 A slice of "
+                                           "the 4096^2 field, 16 ns per atom binning)"}
         # stamps: worst of the beam directions, 3 A band; for 100 copies the larger of the 20S and ribosome counts,
         # as on the protein slide
         out["stamps_3A"] = {"n_directions": St["n_orient_20S"],

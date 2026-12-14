@@ -28,7 +28,7 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
 4. **Proteins: atoms for averaging, anything for one tilt**
    - 20S at 3 Å (100 nm noise, bonding correction): united-atom H 1.8 × 10⁻⁴, 3 Å map 1.5 × 10⁻³, 1 bead per residue 5.5 × 10⁻³
    - all under 10% for one tilt; an average of 100 needs atoms
-   - build time vs all atoms on one L40S, whole lamella: beads 3.9× (261 vs 67 s); united atoms about 0.86× (estimate, 33.5 vs 28.7 ms per slice); 3 Å map not timed on the L40S
+   - build of one 20S proteasome on one L40S (protein piece estimates from forward's table): all atoms with H 13 ms, united atoms 13 ms, 3 Å map 0.2 ms, 1 bead per residue 51 ms
    - stamps (projected potential of a slab of the molecule), 3 Å, worst of 200 beam directions: 2 for an average of 100; 12 (20S) or 24 (ribosome) for 10,000
    - stamps save time only when 1 or 2 are enough: 12 stamps about 50 ms per 20S copy vs 9 ms to place its atoms
    - recommendations, proteins chart; stamps: protein piece
