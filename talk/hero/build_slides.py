@@ -1,12 +1,15 @@
-"""Build the hero slides (thickness sweep, target zoom, movie still) from a copy of the main deck.
+"""Build the hero slides from a copy of the main deck (v05 layout: text at the top or beside the figure,
+one take-home line at the bottom).
 
-    /Users/cophus/miniconda3/bin/python3 build_slides.py [v01] [--alone]   (--alone: zoom has the target-only row)
+    /Users/cophus/miniconda3/bin/python3 build_slides.py [v01]
 
-Keeps slide 2 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Benchmark: Atomic Model of a Cell Lamella") only for
-its layout, retitles it, and adds two more slides with the same layout. Never edits the source deck.
-Figures from fig_sweep.py, fig_zoom.py and make_movie.py in Talks/2026_CZI_cryoET/hero/.
-The movie is NOT embedded (python-pptx movies have broken these decks before): the still sits where the movie
-goes, and its shape is named "Movie still: replace with hero/hero_sweep.mp4".
+Slides: Example Benchmark: Thicker Lamellae (fig_sweep.png); Noise on a Ribosome and Noise on a Proteasome
+(fig_targets_<name>.png, from fig_targets.py); Thickness Sweep (still of hero_sweep.mp4, an alternative to the
+first). Keeps slide 2 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Benchmark: Atomic Model of a Cell Lamella")
+only for its layout, retitles it, and adds three more slides with the same layout. Never edits the source deck.
+Figures in Talks/2026_CZI_cryoET/hero/. The movie is NOT embedded (python-pptx movies have broken these decks
+before): the still sits where the movie goes, and its shape is named "Movie still: replace with hero/hero_sweep.mp4".
+Text beside a figure is broken into lines here with the Arial metrics of check_text.py, so no line wraps.
 Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_hero_vNN.pptx
 """
 from __future__ import annotations
@@ -15,7 +18,7 @@ import sys
 from pathlib import Path
 
 from lxml import etree
-from PIL import Image
+from PIL import Image, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -29,109 +32,184 @@ VERSION = next((a for a in sys.argv[1:] if not a.startswith("--")), "v01")
 OUT = TALK / f"20261215_CZI_cryoET_hero_{VERSION}.pptx"
 BLACK = RGBColor(0, 0, 0)
 SLIDE_W, SLIDE_H = 13.333, 7.5
-TOP = 1.1                                    # below the title box (0 to 1.0 in)
 LINE = 0.47                                  # one 20 pt bullet line at 150% spacing
-BOTTOM = 6.92                                # the Stanford logo of the layout starts at 6.97 in
 
 
 def emu(v):
     return Emu(int(round(v * 914400)))
 
 
-def bullets(slide, items, y, size=20, x=0.35, w=12.6):
-    tb = slide.shapes.add_textbox(emu(x), emu(y), emu(w), emu(LINE * len(items) + 0.1))
-    tf = tb.text_frame
-    tf.word_wrap = True
-    tf.margin_left = tf.margin_right = Inches(0.05)
-    tf.margin_top = tf.margin_bottom = Inches(0.02)
-    tf.vertical_anchor = MSO_ANCHOR.TOP
-    for i, text in enumerate(items):
-        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.alignment = PP_ALIGN.LEFT
-        pPr = p._p.get_or_add_pPr()
+ARIAL = "/System/Library/Fonts/Supplemental/Arial.ttf"
+TAKE_HOME_Y = 6.12                           # one take-home line at the bottom (as the beam piece)
+TEXT_TOP = 1.0                               # text at the top, under the title
+
+
+def _para(p, text, size, bullet=False, spacing=150000, before=0):
+    p.alignment = PP_ALIGN.LEFT
+    pPr = p._p.get_or_add_pPr()
+    if bullet:
         pPr.set("marL", "228600")
         pPr.set("indent", "-228600")
-        ln = etree.SubElement(pPr, qn("a:lnSpc"))
-        etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
-        sb = etree.SubElement(pPr, qn("a:spcBef"))
-        etree.SubElement(sb, qn("a:spcPts")).set("val", "0")
+    ln = etree.SubElement(pPr, qn("a:lnSpc"))
+    etree.SubElement(ln, qn("a:spcPct")).set("val", str(spacing))
+    sb = etree.SubElement(pPr, qn("a:spcBef"))
+    etree.SubElement(sb, qn("a:spcPts")).set("val", str(int(before * 100)))
+    if bullet:
         bf = etree.SubElement(pPr, qn("a:buFont"))
         bf.set("typeface", "Wingdings")
         bf.set("panose", "05000000000000000000")
         bf.set("pitchFamily", "2")
         bf.set("charset", "2")
-        etree.SubElement(pPr, qn("a:buChar")).set("char", "§")
-        r = p.add_run()
-        r.text = text
-        r.font.name = "Arial"
-        r.font.size = Pt(size)
-        r.font.color.rgb = BLACK
-    tb.name = "Bullets"
+        etree.SubElement(pPr, qn("a:buChar")).set("char", "\u00a7")
+    else:
+        etree.SubElement(pPr, qn("a:buNone"))
+    r = p.add_run()
+    r.text = text
+    r.font.name = "Arial"
+    r.font.size = Pt(size)
+    r.font.color.rgb = BLACK
+
+
+def textbox(slide, paras, x, y, w, h, name):
+    """paras: (text, size, bullet, spacing, space before in pt), one line each."""
+    tb = slide.shapes.add_textbox(emu(x), emu(y), emu(w), emu(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = Inches(0.05)
+    tf.margin_top = tf.margin_bottom = Inches(0.02)
+    tf.vertical_anchor = MSO_ANCHOR.TOP
+    for i, (text, size, bullet, spacing, before) in enumerate(paras):
+        _para(tf.paragraphs[0] if i == 0 else tf.add_paragraph(), text, size, bullet, spacing, before)
+    tb.name = name
     return tb
 
 
-def figure(slide, name, n_bullets, max_w=12.6, gap=0.12, shape_name=None):
-    """Largest placement of a figure between the title and the bullets, centred; returns its bottom."""
+def top_text(slide, lines, size=20):
+    """Plain lines under the title (no bullets), as in the v05 pieces."""
+    textbox(slide, [(t, size, False, 150000, 0) for t in lines], 0.40, TEXT_TOP, 12.6, LINE * len(lines) + 0.1,
+            "Top text")
+    return TEXT_TOP + LINE * len(lines) + 0.05
+
+
+def take_home(slide, line):
+    textbox(slide, [(line, 20, True, 150000, 0)], 0.35, TAKE_HOME_Y, 12.6, 0.57, "Take-home")
+
+
+def wrap(text, width_in, size):
+    """Greedy line breaks measured with the Arial file (as check_text.py), so no line wraps in PowerPoint."""
+    f = ImageFont.truetype(ARIAL, size * 20)
+    words, lines, cur = text.split(" "), [], ""   # no-break spaces keep a number with its unit
+    for wd in words:
+        trial = (cur + " " + wd).strip()
+        if f.getlength(trial) / 20 / 72 <= width_in or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = wd
+    lines.append(cur)
+    return lines
+
+
+def side_text(slide, sentences, x, y, w, size=17):
+    """Sentences beside a figure, each wrapped to the box by hand, a gap between sentences."""
+    paras = []
+    for k, s in enumerate(sentences):
+        for i, line in enumerate(wrap(s, w - 0.16, size)):
+            paras.append((line, size, False, 110000, 12 if (i == 0 and k > 0) else 0))
+    textbox(slide, paras, x, y, w, 5.0, "Side text")
+
+
+def picture(slide, name, x, y, w=None, h=None, shape_name=None):
     w_px, h_px = Image.open(FIGS / name).size
-    avail_h = BOTTOM - TOP - n_bullets * LINE - (gap if n_bullets else 0)
-    w = min(max_w, avail_h * w_px / h_px)
-    h = w * h_px / w_px
-    pic = slide.shapes.add_picture(str(FIGS / name), emu((SLIDE_W - w) / 2), emu(TOP), emu(w), emu(h))
+    if w is None:
+        w = h * w_px / h_px
+    else:
+        h = w * h_px / w_px
+    pic = slide.shapes.add_picture(str(FIGS / name), emu(x), emu(y), emu(w), emu(h))
     if shape_name:
         pic.name = shape_name
-    return TOP + h
+    return w, h
+
+
+def figure_between(slide, name, y_top, y_bottom=TAKE_HOME_Y - 0.06, max_w=12.6, shape_name=None):
+    """Largest centred placement between the top text and the take-home line."""
+    w_px, h_px = Image.open(FIGS / name).size
+    w = min(max_w, (y_bottom - y_top) * w_px / h_px)
+    picture(slide, name, (SLIDE_W - w) / 2, y_top, w=w, shape_name=shape_name)
 
 
 def notes(slide, lines):
-    """Speaker notes: short fragments, one per line (Colin's rule for v04: no full sentences, at most five)."""
-    slide.notes_slide.notes_text_frame.text = "\n".join(lines)
+    """Speaker notes: short fragments, one per line, no empty lines (rules 1 and 16)."""
+    slide.notes_slide.notes_text_frame.text = "\n".join(l for l in lines if l.strip())
 
 
-FILTER = "Gaussian filter, 50% transfer at 20 Å"
+FILTER = "20 Å Gaussian filter, for display only"
+ZERO_LOSS = "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
+COST_RUN = "Cost: 13 min on one L40S GPU for 800 M atoms at 800 nm, 10 min of it building the water"
 
 
 def slide_sweep(s):
-    b = [
-        "One 100 nm field, lamellae 25 to 800 nm thick, inelastic multislice at 300 kV",
+    y = top_text(s, [
+        "One 100 nm field, lamellae 25 to 800 nm thick, multislice at 300 kV with a zero-loss energy filter",
         f"Shot noise: Poisson noise of one 3 e/Å² tilt; {FILTER}",
-        "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm",
-    ]
-    y = figure(s, "fig_sweep.png", len(b), shape_name="Sweep figure")
-    bullets(s, b, y + 0.12)
+        COST_RUN,
+    ])
+    figure_between(s, "fig_sweep.png", y, shape_name="Sweep figure")
+    take_home(s, ZERO_LOSS)
     notes(s, [
         "Example only; simulated, not compared with experiment",
-        "cell1000 scene, atomic water seed 1; all lamellae share one mid-plane",
-        "0.244 Å pixels, 2.5 Å slices, C_s 2.7 mm, L_in 395 nm; defocus measured from the lamella mid-plane",
-        "Poisson draw on 2 Å pixels; one grey scale per row (±99.5th percentile of the contrast)",
+        "cell1000 scene, water seed 1; all lamellae share one mid-plane; defocus measured from it",
+        "Absorptive multislice: removes the electrons the energy filter rejects; 0.244 Å pixels, 2.5 Å slices, C_s 2.7 mm",
+        "Filter: without it a 3 e/Å² image shows mostly noise; scores use unfiltered images in bands",
         "Whole tilt series typically 100 to 150 e/Å², often about 120; not shown",
     ])
 
 
-def slide_zoom(s, alone=False):
-    b = [
-        f"All images without noise (infinite dose); {FILTER}",
-        "Model: projected atoms of the target alone; dashed line: its outline in each image",
-        "Even without noise, neither target stands out from its neighbors at 25 nm",
-    ]
-    y = figure(s, "fig_zoom.png", len(b), shape_name="Zoom figure")
-    bullets(s, b, y + 0.12)
-    notes(s, [
-        "80S ribosome (PDB 6QZP) and 20S proteasome (PDB 5LE5), both centered on the mid-plane",
-        "Ribosome spans 30 nm along the beam; the 25 nm lamella cuts about 2.5 nm off each side",
-        "Cytoplasm 250 mg/mL of macromolecules; neighbors overlap each target in projection",
-        "3 µm underfocus: contrast transfer below 0.2 for features above about 100 Å; 5 µm looked the same",
-        "Models scored by error power over shot noise of one tilt, not by eye",
-    ] + (["Alone in ice: target-only run, same optics and filter"] if alone else []))
+SIDE = [
+    "Solvent noise: the same proteins in a new random arrangement of the water.",
+    "Shot noise: Poisson noise of one 3\u00a0e/Å² tilt.",
+    "Residual: each image minus the no-noise image. Dashed line: outline of the {name}.",
+    FILTER + ".",
+    "Cost of a new water arrangement: 13\u00a0min on one L40S GPU, 10\u00a0min of it building the water.",
+]
+
+
+def slide_target(s, name, fig, home, extra):
+    w, h = picture(s, fig, 0.15, TEXT_TOP + 0.02, h=TAKE_HOME_Y - TEXT_TOP - 0.1, shape_name=f"Noise grid, {name}")
+    x = 0.15 + w + 0.15
+    side_text(s, [t.format(name=name) for t in SIDE], x, TEXT_TOP + 0.35, SLIDE_W - x - 0.2)
+    take_home(s, home)
+    notes(s, extra + [
+        "Water seeds 1 and 2 of one run (cell1000, L40S); proteins identical",
+        "Residual 'solvent noise' holds both water arrangements: twice the solvent noise power of the noise slide",
+        "Scales: grey ±0.50 contrast, residual ±0.36 (99.5th percentile, pooled); defocus from the mid-plane",
+    ])
+
+
+def slide_ribosome(s):
+    slide_target(s, "ribosome", "fig_targets_ribosome.png",
+                 "Solvent noise is 4% of the shot noise of one tilt at 25 nm and 20% at 200 to 400 nm (20 Å band)",
+                 ["80S ribosome (PDB 6QZP) centered on the mid-plane",
+                  "20 Å band, solvent over shot noise power of one tilt: 0.04, 0.08, 0.14, 0.20, 0.21, 0.10 (25 to 800 nm)"])
+
+
+def slide_proteasome(s):
+    slide_target(s, "proteasome", "fig_targets_proteasome.png",
+                 "Solvent noise is the same over the proteasome as around it, and grows with lamella thickness",
+                 ["20S proteasome (PDB 5LE5) centered on the mid-plane",
+                  "Solvent residual rms inside the outline over outside: 0.92 to 1.08, 25 to 800 nm"])
 
 
 def slide_movie(s):
-    b = [f"Left no noise, right shot noise of one 3 e/Å² tilt; {FILTER}"]
-    y = figure(s, "hero_sweep_still.png", len(b), max_w=12.6,
-               shape_name="Movie still: replace with hero/hero_sweep.mp4")
-    bullets(s, b, y + 0.12)
+    y = top_text(s, [
+        f"Left no noise, right shot noise of one 3 e/Å² tilt; {FILTER}",
+        "Cost: 6 min on one L40S GPU for all 31 thicknesses, with the water already built",
+    ])
+    figure_between(s, "hero_sweep_still.png", y, shape_name="Movie still: replace with hero/hero_sweep.mp4")
+    take_home(s, ZERO_LOSS)
     notes(s, [
         "Alternative to the thicker lamellae slide; same field and settings",
-        "Side view to scale, beam from the top; field 100 nm wide",
+        "31 thicknesses, 25 to 800 nm; side view to scale, beam from the top; field 100 nm wide",
         "Defocus measured from the lamella mid-plane",
         "Movie: hero/hero_sweep.mp4, not embedded; insert over the still at the same size",
     ])
@@ -148,7 +226,8 @@ def main():
     s1 = prs.slides[0]
     s1.shapes.title.text = "Example Benchmark: Thicker Lamellae"
     new = []
-    for title in ("Example Benchmark: Mid-Plane Targets", "Example Benchmark: Thickness Sweep"):
+    for title in ("Example Benchmark: Noise on a Ribosome", "Example Benchmark: Noise on a Proteasome",
+                  "Example Benchmark: Thickness Sweep"):
         s = prs.slides.add_slide(s1.slide_layout)
         for ph in list(s.placeholders):
             if ph.placeholder_format.type != 1:     # keep the title only
@@ -156,8 +235,9 @@ def main():
         s.shapes.title.text = title
         new.append(s)
     slide_sweep(s1)
-    slide_zoom(new[0], alone="--alone" in sys.argv)
-    slide_movie(new[1])
+    slide_ribosome(new[0])
+    slide_proteasome(new[1])
+    slide_movie(new[2])
     prs.save(str(OUT))
     print("wrote", OUT)
 
