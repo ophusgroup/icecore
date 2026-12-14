@@ -97,15 +97,18 @@ def slide_sweep(s):
         "Here is what the benchmark images look like. We take one 100 nm field of the atomic model and image it "
         "through nested lamellae from 25 to 800 nm, which all share the same mid-plane. The forward model is our "
         "reference: multislice with atomic water at 300 kV, 0.24 Å pixels and 2.5 Å slices, plus the zero-loss "
-        "attenuation of a perfect energy filter, a 10 mrad objective aperture, and 3 µm underfocus at the "
-        "mid-plane. The top row has no noise, the middle row is one tilt at 3 e/Å², and the bottom row puts the "
-        "dose of a full tilt series, 120 e/Å², into one image. We draw the Poisson noise from the noise-free image "
-        "on 2 Å pixels and filter every panel to 20 Å. Each row uses one grey scale.\n\n"
+        "attenuation of a perfect energy filter, a 10 mrad objective aperture, and 3 µm underfocus. We measure "
+        "the defocus from the mid-plane of each lamella, so the mid-plane is at the same focus in every panel. "
+        "The top row has no noise, and the bottom row is one tilt at 3 e/Å², which is what the microscope records "
+        "in one image. A whole tilt series is typically 100 to 150 e/Å², often about 120, but we judge the errors "
+        "of the forward models against the noise of one tilt, so that is the dose we show. We draw the Poisson "
+        "noise from the noise-free image on 2 Å pixels and filter every panel to 20 Å. Each row uses one grey "
+        "scale.\n\n"
         "The vesicle on the mid-plane is sharp at 25 nm, faint at 100 nm, and gone by 200 nm, even without noise. "
         "The nuclear envelope runs through the whole depth, so it gets stronger as the lamella gets thicker. The "
         "zero-loss beam inside the aperture falls from 91% of the incident electrons at 25 nm to 49% at 200 nm and "
-        "6% at 800 nm, so the single tilt at 800 nm is mostly counting noise. The bottom row shows that more dose "
-        "does not bring the vesicle back: past about 200 nm the material above and below the mid-plane hides it. "
+        "6% at 800 nm, so the single tilt at 800 nm is mostly counting noise. Past about 200 nm the material above "
+        "and below the mid-plane hides the vesicle, and more dose would not bring it back. "
         "These are simulations only, and we have not compared them with experimental images yet."))
 
 
@@ -121,7 +124,8 @@ def slide_zoom(s, alone=False):
     bullets(s, b, y + 0.12)
     notes(s, (
         "Next we zoom in on the reference targets at the mid-plane, the 80S ribosome (PDB 6QZP) and the 20S "
-        "proteasome (PDB 5LE5), in the same noise-free images. The left column is the projected atomic model of "
+        "proteasome (PDB 5LE5), in the same noise-free images at 3 µm underfocus, measured from the mid-plane "
+        "where both targets sit. The left column is the projected atomic model of "
         "each target alone, and the dashed line marks its outline in every panel. In this cytoplasm, with 250 "
         "mg/mL of macromolecules, neither target stands out from its neighbors in a single projection, even at "
         "25 nm. At 3 µm underfocus the contrast transfer is below 0.2 for features larger than about 100 Å, so "
@@ -137,7 +141,9 @@ def slide_movie(s):
     notes(s, (
         "This is the same sweep as a movie, from 25 to 800 nm. On the left is the lamella in side view, to scale, "
         "with the beam coming from the top; the field is 100 nm wide. Each step is one of the simulated "
-        "thicknesses, with no noise on the left and one tilt at 3 e/Å² on the right. The vesicle on the mid-plane "
+        "thicknesses, with no noise on the left and one tilt at 3 e/Å² on the right. Both are at 3 µm "
+        "underfocus, measured from the mid-plane, so the focus stays on the same plane as the lamella grows. "
+        "The vesicle on the mid-plane "
         "fades out by 200 nm, while the nuclear envelope, which runs through the whole depth, gets stronger."))
 
 

@@ -2,8 +2,8 @@
 
     python fig_sweep.py TAG [--bin 8] [--lowpass 20] [--panel 1.62] [--scale pooled|<thickness A>]
 
-TAG is a folder written by render_images.py. Rows: noise free, one tilt (3 e/A^2), the whole tilt series
-in one image (120 e/A^2). One grey scale per row, shared by all thicknesses: +-the 99.5th percentile of
+TAG is a folder written by render_images.py. Rows: noise free and one tilt (3 e/A^2); each column is labelled
+with its thickness and, in small grey type, the defocus (at the mid-plane). One grey scale per row, shared by all thicknesses: +-the 99.5th percentile of
 |c| pooled over the row (default), or +-3 standard deviations of the panel at the given thickness.
 Writes $HERO_FIGS/fig_sweep.png (and fig_sweep_<tag>.png when TAG is not the default run).
 """
@@ -30,11 +30,12 @@ def row_limit(row, thick, scale):
     return 3.0 * float(row[k].std())
 
 
-def draw(tag, b=8, lowpass=20.0, panel=1.62, scale="pooled", doses=(None, C.TILT_DOSE, C.SERIES_DOSE),
+def draw(tag, b=8, lowpass=20.0, panel=1.62, scale="pooled", doses=(None, C.TILT_DOSE),
          out=None, bar_nm=20):
     plt = C.style(14)
     rows, thick, px = P.full_field(tag, doses, b, lowpass)
-    gap, left, top = 0.06, 1.25, 0.42
+    focus = C.defocus_label(C.load_meta(tag))
+    gap, left, top = 0.06, 1.25, 0.60
     W = left + len(thick) * panel + (len(thick) - 1) * gap + 0.02
     H = top + len(doses) * panel + (len(doses) - 1) * gap + 0.02
     fig = plt.figure(figsize=(W, H))
@@ -48,10 +49,12 @@ def draw(tag, b=8, lowpass=20.0, panel=1.62, scale="pooled", doses=(None, C.TILT
             ax.imshow(img.T, cmap="gray", vmin=-v, vmax=v, origin="lower", interpolation="lanczos")
             C.clean_axis(ax)
             if i == 0:
-                ax.text(0.5, 1.0 + 0.08 / panel, f"{t / 10:g} nm", transform=ax.transAxes, ha="center",
+                ax.text(0.5, 1.0 + 0.27 / panel, f"{t / 10:g} nm", transform=ax.transAxes, ha="center",
                         va="bottom", fontsize=16)
+                ax.text(0.5, 1.0 + 0.06 / panel, focus, transform=ax.transAxes, ha="center", va="bottom",
+                        fontsize=10, color=C.INK2)
         lab = P.dose_label(d)
-        sub = {None: "", C.TILT_DOSE: "one tilt", C.SERIES_DOSE: "tilt series"}.get(d, "")
+        sub = "" if d is None else ("one tilt" if d == C.TILT_DOSE else "")
         fig.text((left - 0.12) / W, (y + panel / 2 + (0.1 if i == len(doses) - 1 else 0)) / H, lab + ("\n" + sub if sub else ""), ha="right",
                  va="center", fontsize=14, linespacing=1.3)
     # scale bar in the label column, under the last row, right-aligned with the panels

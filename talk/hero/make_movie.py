@@ -30,7 +30,7 @@ W, H, DPI = 1920, 940, 100           # about the free area of a slide under its 
 BEAM = "#257de0"
 
 
-def frame(plt, k, thick, rows, lims, px, extent_A, dose):
+def frame(plt, k, thick, rows, lims, px, extent_A, dose, focus):
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI)
     S = 760                                  # panel size, px
     top = 120
@@ -66,7 +66,8 @@ def frame(plt, k, thick, rows, lims, px, extent_A, dose):
         img = rows[d][k]
         ax.imshow(img.T, cmap="gray", vmin=-lims[d], vmax=lims[d], origin="lower", interpolation="lanczos")
         C.clean_axis(ax)
-        fig.text((x + S / 2) / W, 1 - (top - 40) / H, lab, ha="center", va="center", fontsize=28, color=C.INK)
+        fig.text((x + S / 2) / W, 1 - (top - 64) / H, lab, ha="center", va="center", fontsize=28, color=C.INK)
+        fig.text((x + S / 2) / W, 1 - (top - 22) / H, focus, ha="center", va="center", fontsize=17, color=C.INK2)
         if d is None:       # scale bar under the panel, right-aligned, label to its left
             L = 20 * 10.0 / (px * img.shape[0]) * S
             yb = top + S + 26
@@ -94,13 +95,14 @@ def main():
     plt = C.style(20)
     rows, thick, px = P.full_field(a.tag, (None, a.dose), a.bin, a.lowpass, all_thick=True)
     lims = {d: C.symmetric_limit(rows[d]) for d in rows}
-    extent = C.load_meta(a.tag)["extent"]
+    meta = C.load_meta(a.tag)
+    extent, focus = meta["extent"], C.defocus_label(meta)
     out = Path(a.out) if a.out else C.FIGS / ("hero_sweep.mp4" if a.tag == DEFAULT_TAG else f"hero_sweep_{a.tag}.mp4")
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         stills = []
         for k in range(len(thick)):
-            fig = frame(plt, k, thick, rows, lims, px, extent, a.dose)
+            fig = frame(plt, k, thick, rows, lims, px, extent, a.dose, focus)
             p = td / f"key_{k}.png"
             fig.savefig(p, dpi=DPI)
             plt.close(fig)

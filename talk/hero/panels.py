@@ -36,7 +36,7 @@ def binning(m, b):
     return be, p0 * be
 
 
-def full_field(tag, doses=(None, C.TILT_DOSE, C.SERIES_DOSE), b=8, lowpass_A=20.0, seed=1, thick=None, all_thick=False):
+def full_field(tag, doses=(None, C.TILT_DOSE), b=8, lowpass_A=20.0, seed=1, thick=None, all_thick=False):
     """{dose: [panel per thickness]}, dose None = noise free; b is relative to the simulation pixel.
     Returns (rows, thicknesses, pixel)."""
     m = C.load_meta(tag)

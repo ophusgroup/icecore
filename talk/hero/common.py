@@ -19,7 +19,6 @@ FIGS = Path(os.environ.get("HERO_FIGS", "~/Library/CloudStorage/Dropbox/Talks/20
 
 INK, INK2 = "#191919", "#666666"
 TILT_DOSE = 3.0        # e/A^2 per tilt image
-SERIES_DOSE = 120.0    # e/A^2 for the whole tilt series (about 41 tilts of 3 e/A^2)
 
 
 def style(size=14):
@@ -62,6 +61,14 @@ def load_intensity(tag: str, t: float) -> np.ndarray:
     """Noise-free intensity image (incident beam = 1) at thickness t in A, as saved (see stored_pixel)."""
     m = load_meta(tag)
     return np.load(cache_dir(tag) / m["files"][str(int(t))])
+
+
+def defocus_label(meta: dict) -> str:
+    """'3 µm underfocus' from the optics of a rendered run (defocus_A > 0 is underfocus, at the mid-plane)."""
+    d = float(meta["optics"]["defocus_A"])
+    if d == 0:
+        return "in focus"
+    return f"{abs(d) / 1e4:g} µm {'underfocus' if d > 0 else 'overfocus'}"
 
 
 def bin_image(img: np.ndarray, b: int) -> np.ndarray:

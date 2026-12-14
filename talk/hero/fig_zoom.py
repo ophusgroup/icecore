@@ -40,8 +40,9 @@ def draw(tag, targets, doses, b=2, lowpass=20.0, panel=1.5, out=None, outline=Tr
     'alone in ice' for every target that run contains."""
     plt = C.style(14)
     thick = P.pick(C.load_meta(tag), None)
+    focus = C.defocus_label(C.load_meta(tag))
     ncol = len(thick) + 1
-    gap, sep, left, top = 0.05, 0.22, 1.25, 0.42
+    gap, sep, left, top = 0.05, 0.22, 1.25, 0.60
     alone_targets = set()
     if alone:
         alone_targets = {t["name"] for t in C.load_meta(alone)["targets"]} & set(targets)
@@ -78,7 +79,7 @@ def draw(tag, targets, doses, b=2, lowpass=20.0, panel=1.5, out=None, outline=Tr
                                   interpolation="lanczos", extent=[0, size, 0, size])
                         C.scale_bar(ax, size, 1.0, BAR.get(name, 10), size=11, color=C.INK)
                         if k == 0:
-                            ax.text(0.5, 1.0 + 0.08 / panel, "model", transform=ax.transAxes, ha="center",
+                            ax.text(0.5, 1.0 + 0.27 / panel, "model", transform=ax.transAxes, ha="center",
                                     va="bottom", fontsize=16)
                     else:
                         ax.axis("off")
@@ -93,8 +94,10 @@ def draw(tag, targets, doses, b=2, lowpass=20.0, panel=1.5, out=None, outline=Tr
                     ax.set_xlim(0, size)
                     ax.set_ylim(0, size)
                 if k == 0 and i == 0:
-                    ax.text(0.5, 1.0 + 0.08 / panel, f"{thick[j - 1] / 10:g} nm", transform=ax.transAxes,
+                    ax.text(0.5, 1.0 + 0.27 / panel, f"{thick[j - 1] / 10:g} nm", transform=ax.transAxes,
                             ha="center", va="bottom", fontsize=16)
+                    ax.text(0.5, 1.0 + 0.06 / panel, focus, transform=ax.transAxes, ha="center", va="bottom",
+                            fontsize=10, color=C.INK2)
             if tg_ != tag:
                 dl = "alone in ice"
             elif len(spec) > 1 and len(doses) == 1:
