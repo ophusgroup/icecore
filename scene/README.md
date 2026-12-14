@@ -13,14 +13,14 @@ uv venv ~/data/icecore/env/scene --python 3.12                     # once
 uv pip install --python ~/data/icecore/env/scene numpy scipy numba matplotlib biotite hydride
 PY=~/data/icecore/env/scene/bin/python
 cd ~/repos/icecore/scene
-$PY build_scene.py cell1000 1000            # build a 1000 x 1000 x 8000 A scene (about 1 min)
+$PY build_scene.py test1000 1000            # build a new 1000 x 1000 x 8000 A scene (about 1 min)
 $PY quicklook.py cell1000                   # projected mass of each lamella and side views, solutes only
 $PY quicklook.py cell1000 --water           # the same with water (about 25 min, fills the water cache)
 $PY slide_figure.py cell1000                # 2:1 overview figure for a slide (model, projected mass, slices)
 $PY validate_water.py                       # water structure checks
 ```
 
-The input data are not in the repository. Building a scene needs `$ICECORE_DATA/scene/templates/` (20 MB); copy it from a machine that has it, or rebuild it from the PDB and lipid files with `$PY templates.py ~/data/icecore/scene` (see "Using a scene on another machine" below). Built scenes are `cell1000` (1000 A footprint, the benchmark) and `cell2000` (2000 A footprint, for large images). `build_scene.py NAME LX [SEED]` builds any footprint. Below about 900 A the compartments become too narrow for the large objects and the build drops what does not fit.
+The input data are not in the repository. Building a scene needs `$ICECORE_DATA/scene/templates/` (20 MB); copy it from a machine that has it, or rebuild it from the PDB and lipid files with `$PY templates.py ~/data/icecore/scene` (see "Using a scene on another machine" below). Built scenes are `cell1000` (1000 A footprint, the benchmark) and `cell2000` (2000 A footprint, for large images). Do not rebuild them under the same names, since that overwrites the benchmark samples. `build_scene.py NAME LX [SEED]` builds any footprint. Below about 900 A the compartments become too narrow for the large objects and the build drops what does not fit.
 
 ## Using a scene from Python
 
@@ -144,10 +144,8 @@ The atom stream itself is never stored. `cell1000` has about 8 x 10^8 atoms over
 
 ### The same sample on two machines
 
-We have not rebuilt a scene on Linux, so the statements below are what we expect from the code and not test results.
-
-- Solutes: copy `templates/` and `scenes/<name>/` (130 MB for both scenes) and do not rebuild. The build uses seeded random numbers, but it accepts or rejects each placement with floating-point arithmetic, and one different decision changes every molecule placed after it. With the copied files the solute atoms are the stored transforms applied to the stored templates, which is the same on both machines up to rounding in the last digit of the float32 positions.
-- Water: it is regenerated from the seed. The random numbers are integer hashes and are identical on every machine. The relaxation is floating-point arithmetic. On the Mac a chunk is bit for bit identical with 2 and with 7 threads. Between processor types and library versions the last digits can differ, so we expect the same water up to rounding. A molecule that sits within rounding of the carving distance could be kept on one machine and removed on the other.
+- Solutes: copy `templates/` and `scenes/<name>/` (130 MB for both scenes) and do not rebuild. The build uses seeded random numbers, but it accepts or rejects each placement with floating-point arithmetic, and one different decision changes every molecule placed after it. We have not tried a rebuild on Linux. With the copied files the solute atoms are the stored transforms applied to the stored templates, which is the same on both machines up to rounding in the last digit of the float32 positions.
+- Water: it is regenerated from the seed. The random numbers are integer hashes and are identical on every machine. On this Mac a chunk is bit for bit identical with 2 and with 7 threads. The relaxation is compiled with numba's `fastmath`, so another processor gives slightly different water. The forward session measured this on a Linux workstation: the exit wave of the 25 nm lamella of `cell1000` (seed 1) made there from its own water has a correlation of 0.99992 with the one made on this Mac, and the difference is 1.3% of the fluctuating part of the wave. This is the same sample for the benchmark, but runs that are subtracted from each other (two water seeds, or a target-only run) must use water made on one machine.
 - For water that is identical bit for bit, generate it once with `Scene.load(name, water_cache=True)` and copy the cache folder. Its name contains a hash of the scene and of the water settings, so it is only read if both match.
 - Use the same commit of `scene/` on both machines. A change to the water seeding changes every water position.
 
