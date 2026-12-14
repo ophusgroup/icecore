@@ -1,6 +1,6 @@
 # Golden tests slide
 
-Scripts for the slide "Golden Tests for Correctness Validation" of the Biohub digital twin talk (Dec 15 2026), plus one backup slide on the residual water lattice. The test values, tolerances and literature anchors are in `anchors.md`.
+Scripts for the slide "Golden Tests for Correctness Validation" of the Biohub digital twin talk (Dec 15 2026). Since Colin's review of v03 the slide gives general advice for any cryoET digital twin (analytic checks, code against code, experimental anchors) with our results only as examples. The backup slide on the residual water lattice is still built but dropped from the deck. The test values, tolerances and literature anchors are in `anchors.md`.
 
 | Script | Python | Output (in `Talks/2026_CZI_cryoET/golden_tests/` unless noted) | Time |
 |---|---|---|---|

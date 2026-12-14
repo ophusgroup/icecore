@@ -3,9 +3,11 @@
     /Users/cophus/miniconda3/bin/python3 build_slides.py [vNN]
 
 Keeps slide 12 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Golden Tests for Correctness Validation", title
-only), draws the three test levels as native shapes with the values from golden_values.json, adds bullets and
-speaker notes, then adds one backup slide on the residual water lattice (fig_water_lattice.png). Never edits the
-source deck. Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_golden_tests_vNN.pptx
+only) and draws it as general advice for any cryoET digital twin (after Colin's review of v03): analytic checks,
+code against code, and experimental anchors, each card a check with our result as a short example
+(golden_values.json, aperture_loss.json). Notes are short fragments. Slide 2, the residual water lattice backup,
+is still built but no longer used in the deck. Never edits the source deck.
+Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_golden_tests_vNN.pptx
 
 Every card line is measured with the Arial font files and the build stops if one would wrap.
 """
@@ -80,14 +82,15 @@ def shape_box(slide, x0, y0, w, h, fill_rgb, line_rgb=None, dash=False, line_w=1
 
 
 def add_runs(p, runs, size, color=BLACK, bold=False):
-    """runs: str, or list of (text, style); style letters: i italic, b bold, s subscript, p superscript."""
+    """runs: str, or list of (text, style); style letters: i italic, b bold, s subscript, p superscript,
+    m math symbol (Cambria Math; italic unless also s or p)."""
     if isinstance(runs, str):
         runs = [(runs, "")]
     for text, st in runs:
         r = p.add_run()
         r.text = text
         f = r.font
-        f.name = "Arial"
+        f.name = "Cambria Math" if "m" in st else "Arial"
         f.size = Pt(size)
         f.color.rgb = color
         f.italic = "i" in st
@@ -179,132 +182,85 @@ def sci_text(x):
 
 # ---------------------------------------------------------------- content
 def cards_from_values(V):
+    """General checks for any cryoET digital twin, with our results only as short examples."""
     l1, l2, rec = V["level1"], V["level2"], V["recorded"]
     mip = l1["mean_inner_potential"]
-    mfp = rec["mfp_outside_10mrad"]
     ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
-    ms_lo, ms_hi = min(mfp["multislice_nm"]) / 1000, max(mfp["multislice_nm"]) / 1000
-    sl, px = rec["slice_2p5_vs_0p625_image_err_pct"], rec["pixel_0p25_vs_0p05_image_err_pct"]
-    err = lambda x: [("error ", "")] + sci(x)                     # noqa: E731
-    level1 = [
-        ("One-atom potential", "Kirkland f(q), q < 1.3/Å", err(l1["one_atom"]["f_q_rel_err"]["to_half"]), "pass"),
-        ("Free propagation", "Gaussian beam width", err(l1["propagation"]["max_rel_err"]), "pass"),
-        ("Weak phase object", [("2", ""), ("ε", "i"), (" sin ", ""), ("χ", "i"), ("(", ""), ("q", "i"), (")", "")],
-         err(l1["weak_phase_grating"]["max_rel_err"]), "pass"),
-        ("Phase per thickness", [("σV", "i"), ("0", "s"), (f" = {mip['phase_mrad_per_A_094']:.1f} mrad/Å", "")],
-         err(mip["rel_err"]), "pass"),
-        ("Flux conservation", "exit + absorbed = 1", err(abs(l2["conservation"]["total_minus_one"])), "pass"),
+    ours = lambda x, who="ours": [(f"{who}: within ", "")] + sci(x)            # noqa: E731
+    fq = [("matches tabulated ", ""), ("f", "mi"), ("(", ""), ("q", "mi"), (")", "")]
+    analytic = [
+        ("Atomic potential", fq, ours(l1["one_atom"]["f_q_rel_err"]["to_half"]), "pass"),
+        ("Free propagation", "Gaussian beam spreading", ours(l1["propagation"]["max_rel_err"]), "pass"),
+        ("Thin-sample limit", "projection = multislice", ours(l2["weak_phase_limit"]["rung2_vs_rung4"]), "pass"),
+        ("Flux conservation", "exit + absorbed = incident", ours(abs(l2["conservation"]["total_minus_one"])), "pass"),
     ]
-    level2 = [
-        ("Potential vs abTEM", "q < 0.5/Å, 0.05 Å pixels", err(l2["potential_vs_abtem"]["infinite"]["err"]), "pass"),
-        ("Exit wave vs abTEM", "20 Å water and protein", err(l2["exit_wave_vs_abtem"]["err"][0]), "pass"),
-        ("Scattering >10 mrad", f"first Born {mfp['born_interference_nm_094'] / 1000:.2f} µm",
-         f"ours {ms_lo:.2f}–{ms_hi:.2f} µm", "pass"),
-        ("Slice thickness", "2.5 vs 0.625 Å", f"error {sl[0]:.1f}–{sl[1]:.1f}%", "pass"),
-        ("Pixel size", "0.25 vs 0.05 Å", f"error {px[0]:.1f}–{px[1]:.1f}%", "pass"),
+    code = [
+        ("Second simulator", "same potential and exit wave", ours(l2["exit_wave_vs_abtem"]["err"][0], "abTEM"),
+         "pass"),
+        ("Slice thickness", "image stops changing", "ours: 2.5 Å slices", "pass"),
+        ("Pixel size", "resolves high-angle scattering", "ours: 0.244 Å pixels", "pass"),
+        ("Elastic scattering", "outside 10 mrad = first Born", "ours: 1.21 µm in both", "pass"),
     ]
-    level3 = [
-        ("Mean inner potential", "water 4.48 ± 0.19 V",
-         f"ours {mip['V0_isolated_atoms_0997']:.2f} V, {mip['n_sigma']:.0f}σ high", "off"),
-        ("Attenuation length", f"322 ± 6 vs {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm",
-         "consistent", "consistent", "angle not stated"),
-        ("Inelastic scattering", [("L", "i"), ("in", "s"), (" = 395 or 314 nm", "")], "model input", "open"),
-        ("Thon rings of ice", "3.7 Å ring, 300 kV", "not compared", "open"),
-        ("Particle in thick film", "Au on 2000 Å carbon", "not compared", "open"),
+    experiment = [
+        ("Mean inner potential", "liquid water 4.48 ± 0.19 V", f"isolated atoms {mip['V0_isolated_atoms_0997']:.2f} V",
+         "off"),
+        ([("Attenuation length ", ""), ("L", "mi")], "322 ± 6 nm, angle not stated",
+         f"ours: {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm", "consistent"),
+        ("Inelastic mean free path", [("L", "mi"), ("in", "ms"), (" = 395 or 314 nm in use", "")], "model input",
+         "open"),
+        ("Still unmeasured", "mean inner potential of ice", "protein contrast vs thickness", "unmeasured"),
     ]
-    return level1, level2, level3
+    return analytic, code, experiment
 
 
 def slide_golden(s, V):
     x_lab, w_lab, x_card, gap = 0.35, 1.95, 2.42, 0.12
-    w_card = (13.0 - x_card - 4 * gap) / 5
+    w_card = (13.0 - x_card - 3 * gap) / 4
     y0, h, vgap = 1.2, 1.32, 0.15
-    labels = [("Analytic", "known answers"), ("Code vs code", "abTEM, convergence"),
-              ("Experiment", "measured anchors")]
+    labels = [("Analytic", "finds coding errors"), ("Code vs code", "finds numerical error"),
+              ("Experiment", "finds missing physics")]
     for lev, (cards, (name, sub)) in enumerate(zip(cards_from_values(V), labels), 1):
         y = y0 + (lev - 1) * (h + vgap)
         shape_box(s, x_lab, y, w_lab, h, TINT[lev])
         lines_box(s, x_lab, y, w_lab, h, [(name, 18, BLACK, True), (sub, 13, INK2, False)])
-        for i, (title, ref, result, status, *extra) in enumerate(cards):
+        for i, (title, ref, result, status) in enumerate(cards):
             x = x_card + i * (w_card + gap)
             if status == "pass":
                 shape_box(s, x, y, w_card, h, CARD, LINE, line_w=1.0)
-                col = GREEN
-            elif status == "consistent":      # compared, agrees, but a condition of the experiment is unknown
-                shape_box(s, x, y, w_card, h, WHITE, GREY, line_w=1.25)
-                col = INK2
+                col, res = GREEN, (result, 14, GREEN, True)
             elif status == "off":
                 shape_box(s, x, y, w_card, h, WHITE, ORANGE, line_w=1.5)
-                col = ORANGE
+                col, res = ORANGE, (result, 14, ORANGE, True)
+            elif status == "consistent":      # compared and agrees, but the aperture angle is not stated
+                shape_box(s, x, y, w_card, h, WHITE, GREY, line_w=1.25)
+                res = (result, 14, INK2, True)
+            elif status == "unmeasured":
+                shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
+                res = (result, 12.5, INK2, False)
             else:
                 shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
-                col = GREY
-            lines_box(s, x, y, w_card, h, [(title, 14, BLACK, True), (ref, 12.5, INK2, False),
-                                           (result, 14, col, True)] + [(e, 12.5, col, False) for e in extra])
+                res = (result, 14, GREY, True)
+            lines_box(s, x, y, w_card, h, [(title, 14, BLACK, True), (ref, 12.5, INK2, False), res])
     bullets(s, [
-        "Tests caught a residual lattice in our water that added up coherently through thickness",
-        "Proposal: a public seeded scene, fixed imaging conditions, and reference outputs",
+        "A randomly placed solvent must not keep its seeding grid",
+        [("Compare with measured ", ""), ("L", "mi"), (" and ", ""), ("L", "mi"), ("in", "ms"),
+         (" at the same aperture angle and energy slit", "")],
     ])
-    l1, l2, rec = V["level1"], V["level2"], V["recorded"]
-    mip = l1["mean_inner_potential"]
-    mfp = rec["mfp_outside_10mrad"]
+    l1, l2 = V["level1"], V["level2"]
     ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
-    notes(s, (
-        "A digital twin is only as useful as our confidence that its forward model is right. Every group checks "
-        "its own code in its own way, so we propose one fixed set of tests with known answers that every "
-        "implementation should pass, in three levels. All numbers here are for 300 kV, and each error is relative.\n\n"
-        "Analytic results. The grid potential of one oxygen atom reproduces the Kirkland scattering factor to "
-        f"{sci_text(l1['one_atom']['f_q_rel_err']['to_half'])} below 1.3 per Å and "
-        f"{100 * l1['one_atom']['f_q_rel_err']['3q_to_limit']:.0f}% next to the band limit (0.125 Å pixels). Free-space "
-        "propagation reproduces the spreading of a Gaussian wave, a weak cosine phase grating images as "
-        "2ε sin χ(q) at 3 µm underfocus, and the mean potential of a water block equals the isolated-atom mean "
-        f"inner potential of {mip['V0_isolated_atoms_094']:.2f} V at 0.94 g/cm³, which is a phase shift of "
-        f"{mip['phase_mrad_per_A_094']:.1f} mrad per Å, or 2π every {mip['thickness_for_2pi_nm_094']:.0f} nm. "
-        "The exit intensity plus the intensity removed by the absorptive term equals the incident flux to "
-        f"{sci_text(abs(l2['conservation']['total_minus_one']))}, 1% of the absorbed part.\n\n"
-        "Code against code. Our engine agrees with abTEM to "
-        f"{sci_text(l2['potential_vs_abtem']['infinite']['err'])} for the projected potential and "
-        f"{sci_text(l2['exit_wave_vs_abtem']['err'][0])} for the exit wave of 20 Å of water and protein, inside the 10 mrad "
-        "imaging band at 0.05 Å pixels. The transmission of our multislice through 25 to 800 nm of water gives a "
-        f"mean free path for scattering outside 10 mrad of {min(mfp['multislice_nm']) / 1000:.2f} to "
-        f"{max(mfp['multislice_nm']) / 1000:.2f} µm, and a separate first-Born calculation on the scene's water "
-        f"gives {mfp['born_interference_nm_094'] / 1000:.2f} µm. Interference between neighboring molecules matters "
-        f"here: independent atoms give {mfp['born_independent_nm_094'] / 1000:.2f} µm. Against 0.625 Å slices, our "
-        "2.5 Å slices change the image by 1.0 to 1.5%; against 0.05 Å pixels, 0.25 Å pixels change it by 0.8 to "
-        "8.7%.\n\n"
-        "These tests have already caught errors. Our first water kept 14% of the amplitude of its 3.16 Å seeding "
-        "grid, which showed up as sharp spots. The next version kept 0.13%, invisible in any thin slab, but with "
-        "the same phase at every depth, so the spots grew with thickness: 30 times the diffuse level in the "
-        "25 nm benchmark lamella, and several hundred times expected at 800 nm. A random offset for every grid "
-        "row fixed it (backup slide).\n\n"
-        "Experiment is mostly open. Two anchors can be compared today. The mean inner potential: isolated "
-        f"atoms give {mip['V0_isolated_atoms_0997']:.2f} V for liquid water, and Yesibolati et al. (PRL 2020) "
-        f"measured 4.48 ± 0.19 V, so our potential is {100 * mip['isolated_over_measured']:.0f}% high, "
-        f"{mip['n_sigma']:.1f} times their uncertainty (equivalently, the measurement is 8% below isolated atoms, as on "
-        "the sample potential backup slide). The attenuation length of the zero-loss beam through the aperture: "
-        "Rice et al. (JSB 2018) measured 322 ± 6 nm on a Krios at 300 kV with a 100 µm objective aperture and a 20 eV slit. Losses "
-        "outside the aperture and in the slit add as rates. Our multislice loses electrons outside 10 mrad with a "
-        f"mean free path of {ms10['engine_mean_nm'] / 1000:.2f} µm and outside 14.1 mrad with "
-        f"{ms14['engine_mean_nm'] / 1000:.2f} µm. With their inelastic mean free path for a 20 eV slit, L_in = 435 ± 30 nm, "
-        f"this gives {ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad and {ms14['with_20eV_slit_nm']:.0f} nm at "
-        "14.1 mrad. Rice does not state the aperture angle, so the slide says consistent rather than pass: their "
-        "value matches ours for any angle between about 9 and 13 mrad, which is plausible but not confirmed. "
-        "Their remark that the Krios without a filter passes information to about 1.4 Å would mean 14.1 mrad. Their attenuation length without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm and "
-        "would need about 23 mrad in our model, so it does not fit the same aperture.\n\n"
-        "The inelastic mean free path L_in is an input to our model, not a test, and the values in use differ: 395 nm "
-        "(Rice et al. 2018, 15 eV slit, thickness from tomography), and 314 nm for ice at 0.93 g/cm³, which "
-        "Dickerson et al. (Ultramicroscopy 2022) took from Yesibolati et al. (Nanoscale 2020). We "
-        "have not compared the Thon rings of pure amorphous ice (McMullan, Vinothkumar and Henderson 2015), or the "
-        "fading with defocus of the gold 111 reflection for energy-loss electrons through 2000 Å of carbon, which "
-        "Dickerson et al. measured and reproduced with multislice (5600 ± 800 Å measured against 5800 Å simulated "
-        "at 9 eV). Our model does not yet image energy-loss electrons. We found no equivalent measurement for a "
-        "protein in ice of known thickness.\n\n"
-        "We propose a public reference: the benchmark scene, regenerated from its code and seed (about 70 MB of "
-        "inputs, against 7 to 10 GB for the atoms with water), one stated set of imaging conditions (300 kV, "
-        "C_s 2.7 mm, 3 µm underfocus at the mid-plane, 10 mrad aperture, 0.244 Å pixels, 2.5 Å slices, 25 to "
-        "800 nm), and reference images and exit waves for every forward model, about 3.5 GB per sample "
-        "representation and water seed in float32. Any group could then test its own code against the same "
-        "numbers, with the measured anchors as the experimental part of the same test set."))
+    notes(s, "\n".join([
+        "- Analytic examples: one O atom, 0.125 Å pixels; Gaussian wave, σ0 = 1 Å; one C atom at 5000 Å underfocus; "
+        "relative errors",
+        "- abTEM: 24 × 24 × 20 Å water and protein, 0.05 Å pixels; 2.5 Å slices within 1.5% of 0.625 Å; "
+        "elastic: multislice 1.21–1.23 µm, first Born 1.21 µm, 0.94 g/cm³",
+        "- MIP: Yesibolati et al., PRL 2020, liquid water, holography; isolated atoms 4.87 V at 0.997 g/cm³; "
+        "fix in progress, see MIP slide",
+        f"- L: Rice et al., JSB 2018, Krios, 20 eV slit, 100 µm aperture, angle not stated; ours "
+        f"{ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad, {ms14['with_20eV_slit_nm']:.0f} nm at 14 mrad; "
+        "L_in 395 nm (Rice, 15 eV slit), 435 nm (20 eV slit), 314 nm (Dickerson et al. 2022)",
+        "- Solvent grid: our first water kept 14% of its 3.16 Å seeding grid, then 0.13% in phase through depth; "
+        "fixed by a random offset per grid row",
+    ]))
 
 
 def slide_lattice(s):
