@@ -230,8 +230,8 @@ def slide_representation(s):
 
 
 def ms(t):
-    """Build-time estimate in ms: tens of ms rounded to 10, below 10 ms one significant figure."""
-    return f"{round(t, -1):.0f} ms" if t >= 10 else f"{sig1(t)} ms"
+    """Build-time estimate in ms: two significant figures from 10 ms, below that one."""
+    return f"{about(t)} ms" if t >= 10 else f"{sig1(t)} ms"
 
 
 # ---------------------------------------------------------------- slide 2
@@ -269,7 +269,7 @@ def slide_stamp(s):
     assert 3 * st["copy1_ms"] > st["atoms_deposit_ms"], "take-home: 3 stamps slower than atoms"
     assert round(st["place_ratio"]) == 2, "lede: placing a copy 2x faster"
     dirs = round(g["dirs_3A"], -3)
-    set_min = round(g["set_3A_min"], -1)
+    set_min = 5 * round(g["set_3A_min"] / 5)                                 # estimate: nearest 5 min
     lede(s, [f"Stamp: all-atom projected potential of a molecule for one beam direction; 3 Å needs about "
              f"{dirs:,.0f} directions",
              f"Making them: about {set_min:.0f} min per 20S proteasome on one L40S GPU (estimate); placing a copy: "

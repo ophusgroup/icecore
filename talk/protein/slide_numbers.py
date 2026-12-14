@@ -15,6 +15,7 @@ import json
 import math
 
 import numpy as np
+from pathlib import Path
 
 import common as C
 
@@ -74,16 +75,23 @@ def main():
         r.update(build_beads_lam=ca["timings_s"]["potential"] / cb["timings_s"]["potential"],
                  pot_beads_s=ca["timings_s"]["potential"], pot_atoms_s=cb["timings_s"]["potential"],
                  n_beads_lam=int(ca["atoms"]), n_atoms_lam=int(cb["atoms"]))
-        # HPC build estimates for the slides (v07: no laptop times on slides). One L40S, alone on its GPU, builds
-        # the all-atom potential of the whole lamella at atoms/s (FFTs included), so one 20S inside a lamella costs
-        # its atoms over that rate. Beads: the L40S ratio of rows (a) and (b). United atoms: the whole-lamella GPU
-        # ratio (h_cost). Maps: their ratio to all atoms from the CPU timing of the 20S alone. All estimates.
-        sb = json.loads((C.DATA / "forward" / "runs" / tb / "seed1" / "summary.json").read_text())
-        n_sl = round(max(sb["thicknesses"]) / sb["slice_A"])
-        l40 = dict(atoms_per_s=r["n_atoms_lam"] / r["pot_atoms_s"], slices_lam=n_sl, n_lam=sb["n"],
-                   dx_lam=sb["dx"], slice_ms=1e3 * r["pot_atoms_s"] / n_sl)
-        t_all = 1e3 * r["all"] / l40["atoms_per_s"]
-        l40["build_ms"] = dict(all=t_all, ua=t_all * r["build_ua_lam"], beads=t_all * r["build_beads_lam"],
+        # HPC build estimates for the slides (v07: no laptop times on slides), from forward's HPC table
+        # (forward/hpc_times.json, commit 9efa281): one L40S builds the lookup-table potential of the full 4096²
+        # field at 29 ms per 2.5 A slice, with water and macromolecules as atoms (about 2.5e5 atoms per slice), and
+        # bins atoms at 16 ns each. One 20S inside a lamella costs its atoms times (slice time / atoms per slice +
+        # binning). Beads: the L40S ratio of rows (a) and (b). United atoms: the L40S macromolecule slice potentials
+        # of hydrogen_study_mip. Maps: their ratio to all atoms from the CPU timing of the 20S alone. All estimates.
+        H = json.loads((Path(__file__).resolve().parents[2] / "forward" / "hpc_times.json").read_text())
+        ps, st5 = H["per_slice"], H["stages_200nm_rung5"]
+        n_img = st5["binning_atoms_s"] / (1e-9 * ps["binning_ns_per_atom"])       # atoms in one 200 nm image
+        hs = json.loads((C.DATA / "forward" / "runs" / "hydrogen_study_mip" / "summary.json").read_text())
+        mm = hs["macromolecules_1000"]["potential_s"]
+        l40 = dict(source="forward/hpc_times.json", slice_ms=ps["potential_ms_per_slice"],
+                   bin_ns=ps["binning_ns_per_atom"], atoms_per_slice=n_img / 800, n_lam=4096, dx_lam=0.244140625,
+                   ua_ratio=mm["ua"] / mm["ex"])
+        l40["ns_per_atom"] = 1e6 * l40["slice_ms"] / l40["atoms_per_slice"] + l40["bin_ns"]
+        t_all = 1e-6 * r["all"] * l40["ns_per_atom"]
+        l40["build_ms"] = dict(all=t_all, ua=t_all * l40["ua_ratio"], beads=t_all * r["build_beads_lam"],
                                **{f"map{d}": t_all * r[f"build_map{d}"] for d in ("20", "7", "3")})
         r["l40s"] = l40
     out["rep"] = r
@@ -122,9 +130,11 @@ def main():
     rad = {"20S": 90.0, "ribo": 10 * st["t_ribo_nm"] / 2}
     box = {"20S": (info["n"], r["slices"]), "ribo": (1024, round(10 * st["t_ribo_nm"] / 2.5))}
     st["l40s"] = {}
+    ribo_atoms = json.loads(str(np.load(C.OUT / "box_ribosome_80S_n1024_L512.npz")["info"]))["counts"]["all"]
     for name in ("20S", "ribo"):
         n, nz = box[name]
-        per_dir = 1e-3 * l40["slice_ms"] * (n / l40["n_lam"]) ** 2 * nz
+        n_at = r["all"] if name == "20S" else ribo_atoms
+        per_dir = 1e-3 * l40["slice_ms"] * (n / l40["n_lam"]) ** 2 * nz + 1e-9 * l40["bin_ns"] * n_at
         dirs3 = 4 * math.pi * (rad[name] / 3.0) ** 2
         st["l40s"][name] = dict(per_dir_s=per_dir, dirs_3A=dirs3, set_3A_min=dirs3 * per_dir / 60, box_n=n, slices=nz)
     st["place_ratio"] = st["atoms_deposit_ms"] / st["copy1_ms"]      # spread atoms / place one stamp, CPU timing
@@ -158,7 +168,8 @@ def notes_rep(r, tj):
         "- Error: error power over the shot noise power of one tilt (3 e/Å²), averaged over each band",
         "- Left: 100 nm lamella with one protein model swapped; dashed points are estimates from the map blur",
         "- Right: one 20S proteasome alone; its error repeats in every copy, so an average of N needs 10% / N",
-        f"- Build on one L40S (estimate): the whole lamella runs at {l40['atoms_per_s'] / 1e6:.1f} M atoms per s, so "
+        f"- Build on one L40S (estimate, forward HPC table): {l40['slice_ms']:.0f} ms per slice of "
+        f"{l40['atoms_per_slice'] / 1e5:.1f} × 10⁵ atoms plus {l40['bin_ns']:.0f} ns per atom binning, so "
         f"{l40['build_ms']['all']:.0f} ms per 20S proteasome; beads {r['build_beads_lam']:.1f}× from the L40S bead run",
         "- Protein bonding correction assumed (0.92 ± 0.04 at low q), about ±9% in protein contrast",
     ])
