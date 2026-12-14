@@ -94,6 +94,11 @@ SOURCED = {
     "aperture_mrad": dict(value={"70um": 10.0, "100um": 14.3}, what="objective aperture semi-angle on a Krios "
                           "(f about 3.5 mm); 100 um is the usual default; the benchmark's 10 mrad is the 70 um "
                           "aperture", src="talk/deck/LITERATURE.md"),
+    "ua_build_l40s": dict(value=0.86, what="united atoms against explicit H, time per slice of the whole lamella on "
+                          "the L40S: about 14% saved (explicit H costs about 16% more); an estimate from the water "
+                          "potential building 2.4x faster with united atoms (Mac GPU: 1% saved)",
+                          src="forward/README.md hydrogen study (2.4 to 2.8x for water on the L40S); orchestrator, "
+                          "14 Dec; slide 10 (sample potential)"),
     "mip": dict(value={"ours_V": 4.87, "measured_V": 4.48, "sigma_V": 0.19},
                 what="mean inner potential of liquid water, isolated atoms vs Yesibolati 2020",
                 src="golden tests slide"),
@@ -184,8 +189,8 @@ def protein_bands():
         out["build_vs_all_atoms"] = {"ua": R["build_ua"], "beads": R["build_beads"],
                                      "ms_slice_all_atoms": R["ms_slice_ex"], "ms_slice_ua": R["ms_slice_ua"],
                                      "src": "protein numbers.json: united atoms from forward/runs/h_cost (100 nm of "
-                                     "the cell, 4096^2, Mac GPU, potential build ratio); beads from timing_split.py, "
-                                     "20S alone, 256 A box, laptop CPU"}
+                                     "the cell, 4096^2, Mac GPU, potential build ratio); beads from the whole "
+                                     "benchmark lamella on the L40S (261 against 67 s to build the potential)"}
         # stamps: worst of the beam directions, 3 A band; for 100 copies the larger of the 20S and ribosome counts,
         # as on the protein slide
         out["stamps_3A"] = {"n_directions": St["n_orient_20S"],

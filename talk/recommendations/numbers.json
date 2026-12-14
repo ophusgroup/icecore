@@ -1158,31 +1158,31 @@
   "noise_thickness_nm": 100.0,
   "src": "/Users/cophus/data/icecore/talk/protein/box_proteasome_20S_n1024_L256_errors.npz",
   "ua": {
-   "20A": 2.9123720665805093e-05,
-   "7A": 0.00015813208795399056,
-   "3A": 0.0001963991088758057
+   "20A": 2.4705668131659652e-05,
+   "7A": 0.0001372099489949751,
+   "3A": 0.00018117247280074786
   },
   "map3": {
-   "20A": 0.00015086180074175843,
-   "7A": 0.0003258071026956377,
-   "3A": 0.0015730680875132767
+   "20A": 0.0001335044578447809,
+   "7A": 0.0002838682521829783,
+   "3A": 0.0014540598094939562
   },
   "beads": {
-   "20A": 0.0033094581309845573,
-   "7A": 0.01278519681748358,
-   "3A": 0.005994304645491183
+   "20A": 0.0027792528749807244,
+   "7A": 0.011047457202562576,
+   "3A": 0.0055094252591073355
   },
   "stamp2": {
-   "20A": 1.0431113065111668e-05,
-   "7A": 2.5260382683554433e-05,
-   "3A": 0.00014592589970426867
+   "20A": 9.716864730058317e-06,
+   "7A": 2.251512877765798e-05,
+   "3A": 0.00013531081699759716
   },
   "build_vs_all_atoms": {
    "ua": 0.9748387173343416,
-   "beads": 3.218988864672258,
+   "beads": 3.9124266830582517,
    "ms_slice_all_atoms": 83.27546905305631,
    "ms_slice_ua": 82.25726631312084,
-   "src": "protein numbers.json: united atoms from forward/runs/h_cost (100 nm of the cell, 4096^2, Mac GPU, potential build ratio); beads from timing_split.py, 20S alone, 256 A box, laptop CPU"
+   "src": "protein numbers.json: united atoms from forward/runs/h_cost (100 nm of the cell, 4096^2, Mac GPU, potential build ratio); beads from the whole benchmark lamella on the L40S (261 against 67 s to build the potential)"
   },
   "stamps_3A": {
    "n_directions": 200,
@@ -1439,6 +1439,11 @@
    },
    "what": "objective aperture semi-angle on a Krios (f about 3.5 mm); 100 um is the usual default; the benchmark's 10 mrad is the 70 um aperture",
    "src": "talk/deck/LITERATURE.md"
+  },
+  "ua_build_l40s": {
+   "value": 0.86,
+   "what": "united atoms against explicit H, time per slice of the whole lamella on the L40S: about 14% saved (explicit H costs about 16% more); an estimate from the water potential building 2.4x faster with united atoms (Mac GPU: 1% saved)",
+   "src": "forward/README.md hydrogen study (2.4 to 2.8x for water on the L40S); orchestrator, 14 Dec; slide 10 (sample potential)"
   },
   "mip": {
    "value": {

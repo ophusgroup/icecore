@@ -606,8 +606,9 @@ def slide_recommendations(s):
     cost = [f"{M200[k]:.1f} s" if M200[k] < 10 else f"{M200[k]:.0f} s" for k in ("rung1_s", "rung2_s", "rung3_s", "rung4_s")]
     yb = dot_chart(s, *cols[0], y0, rows, cost, "per image", 1.45)
     samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
-    cost2 = [f"{Bt['ua']:.1f}×", "not timed", f"{Bt['beads']:.1f}×"]
-    dot_chart(s, *cols[1], y0, samp, cost2, "build time", 1.6, pitch=0.51)
+    ua_l40s = N["sourced"]["ua_build_l40s"]["value"]
+    cost2 = [f"{ua_l40s:.2f}–{Bt['ua']:.1f}×", "not timed", f"{Bt['beads']:.1f}×"]
+    dot_chart(s, *cols[1], y0, samp, cost2, "build time", 1.6, pitch=0.51, cost_w=0.85)
     takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "At 3 Å, averages of 100 need atoms")]
     for (x0, x1), t in takes:
         label(s, x0, yb + 0.26, x1 - x0, t, 12, CARDINAL, bold=True, align=PP_ALIGN.CENTER)
@@ -635,8 +636,8 @@ def slide_recommendations(s):
         f"{100 * f['multislice']:.0f}% multislice; Gaussian water field: transmission within 0.1%, solvent noise "
         "within 2 to 4% to 200 nm (water piece, not yet in the benchmark)",
         f"• 20S at 3 Å (shot noise through {P['noise_thickness_nm']:.0f} nm): united-atom H {pow10(P['ua']['3A'])}, "
-        f"3 Å map {pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build {Bt['ua']:.1f}× and "
-        f"{Bt['beads']:.1f}× all atoms; stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 "
+        f"3 Å map {pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build against all atoms: united atoms "
+        f"{Bt['ua']:.2f}× Mac GPU, about {ua_l40s:.2f}× L40S (estimate), beads {Bt['beads']:.1f}× L40S (261 vs 67 s); stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 "
         f"copies, {St['avg10000_20S']} (20S) or {St['avg10000_ribo']} (ribosome) for 10,000; "
         f"{St['avg10000_20S']} stamps {St['avg10000_20S'] * St['copy_ms_per_stamp']:.0f} ms per copy vs "
         f"{St['atoms_deposit_ms']:.0f} ms for the atoms (protein piece)",
