@@ -166,8 +166,8 @@ def backup(res, t, j, out):
             ax.plot(t, e, "-", color=col, marker="o")
             _end_label(ax, t[-1], e[-1], lab.split(" (")[0], col, dy=-8 if key == "none" else 0)
         ax.axhline(M.PASS_FRACTION, color=M.PASS_COLOR, ls="--", lw=2.5)
-        ax.annotate("Pass line, 10% of shot noise", (22, M.PASS_FRACTION), xytext=(0, 6), textcoords="offset points",
-                    fontsize=14, color=M.PASS_COLOR)
+        ax.annotate("Pass line, 10% of the shot noise of one tilt", (22, M.PASS_FRACTION), xytext=(0, 6),
+                    textcoords="offset points", fontsize=14, color=M.PASS_COLOR)
         ax.set_yscale("log")
         ax.set_ylim(1e-4, 0.3)
         xaxis(ax)
@@ -178,8 +178,9 @@ def backup(res, t, j, out):
              "Absorptive multislice of the cell, atomic proteins in atomic water, seeds 1 and 2; 300 kV, 3 µm underfocus, "
              "Cs 2.7 mm, coherent; zero-loss filter; 3 e/Å² per tilt.\nNo aperture: everything to the 26.5 mrad band limit, "
              "plus the electrons scattered past it added back as a flat background.\nAll three apertures come from one simulation "
-             "(350 s per seed on one L40S); re-imaging takes 0.5 s per image. Errors relative to our 10 mrad model, not to experiment.",
+             "(350 s per seed on one L40S); re-imaging takes 0.5 s per image. Errors relative to the 10 mrad image, not to experiment.",
              ha="left", va="top", fontsize=13, color=style.INK2)
+    style.GRID_NOTE = f"{j['n']}² pixels of {j['pixel_A']:.4f} Å ({j['n'] * j['pixel_A'] / 10:g} nm field)"
     style.save(fig, out / "aperture_backup.png")
     print(out / "aperture_backup.png")
 
