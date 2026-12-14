@@ -30,7 +30,7 @@ from icefwd import physics as ph
 from icefwd import style
 from icefwd.ladder import LadderConfig
 from icefwd.paths import RUNS
-from icefwd.potential import BONDED_H, WATER_UA, Grid, SliceBuilder, sync
+from icefwd.potential import BONDED_H, WATER_UA, Grid, SliceBuilder, sync, water_codes
 from icefwd.realscene import RealScene
 
 OUT = RUNS / "hydrogen_study"
@@ -71,6 +71,7 @@ def run(sc, sample, thick, n, dz=2.5, z_mid=4000.0):
     out = {}
     s = 0
     for (za, zb, pe, Ze), (_, _, pu, Zu, nh) in zip(ex, ua):
+        Ze = water_codes(Ze) if water else Ze             # explicit water gets the bonding correction too
         for key, (xy, code, w) in (("ex", (pe[:, :2], Ze, None)), ("ua", ua_atoms(pu, Zu, nh, water))):
             sync(dev)
             t = time.perf_counter()

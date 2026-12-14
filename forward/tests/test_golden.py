@@ -173,3 +173,27 @@ def test_absorbed_electrons_are_conserved():
     print("kept", kept, "lost", lost, "sum", kept + lost)
     assert lost > 0.005
     assert abs(kept + lost - 1.0) < 0.1 * lost
+
+
+def test_water_mean_inner_potential():
+    """Mean inner potential of a water block on the grid: isolated atoms (element codes) against the
+    water species codes, which carry the bonding correction (Yesibolati et al. 2020, 4.48 V for
+    liquid water at 0.997 g/cm3; 4.22 V at 0.94 g/cm3)."""
+    import math
+    from icefwd.potential import water_codes
+    L, H, n, rho = 24.0, 20.0, 192, 0.94
+    rng = np.random.default_rng(3)
+    nmol = int(round(ph.water_number_density(rho) * L * L * H))
+    O = rng.uniform(0, L, size=(nmol, 3)).astype(np.float32)
+    u = rng.normal(size=(nmol, 2, 3)).astype(np.float32)
+    u /= np.linalg.norm(u, axis=2, keepdims=True)
+    pos = np.concatenate([O[:, None], O[:, None] + 0.9572 * u], axis=1).reshape(-1, 3) % L
+    Z = np.tile(np.array([8, 1, 1], np.uint8), nmol)
+    g = Grid(n, L, device="cpu")
+    f0 = {z: float(ph.scattering_factor(z, np.array([0.0]))[0]) for z in (1, 8)}
+    v_iso = 2 * math.pi * ph.A0_E * nmol * (f0[8] + 2 * f0[1]) / (L * L * H)
+    for codes, expect in ((Z, v_iso), (water_codes(Z), v_iso * (1 - 0.079))):
+        sb = SliceBuilder(g, 300e3, species=sorted(set(codes.tolist())), bandlimit_absorption=False)
+        V0 = float(sb.real(sb.spectra(pos[:, :2], codes)["V"]).mean()) / H
+        assert abs(V0 / expect - 1) < 1e-3
+    assert abs(ph.water_number_density(0.997) / ph.water_number_density(rho) * v_iso * (1 - 0.079) - 4.48) < 0.01

@@ -25,7 +25,7 @@ import torch
 from icefwd import physics as ph
 from icefwd.ladder import LadderConfig
 from icefwd.paths import RUNS
-from icefwd.potential import BONDED_H, WATER_UA, Grid, SliceBuilder, empty_cache, sync
+from icefwd.potential import BONDED_H, WATER_UA, Grid, SliceBuilder, empty_cache, sync, water_codes
 from icefwd.realscene import RealScene
 from hydrogen_study import ua_atoms
 
@@ -62,7 +62,7 @@ def one_pass(sc, mode, t, n, dz, warm, z_mid=4000.0):
             nat = len(w[3]) + len(m[3])
         else:
             xy = np.concatenate([w[2][:, :2], m[2][:, :2]])
-            code = np.concatenate([w[3], m[3]]).astype(np.int64)
+            code = np.concatenate([water_codes(w[3]), m[3]]).astype(np.int64)
             wt = None
             nat = len(code)
         sync(dev)

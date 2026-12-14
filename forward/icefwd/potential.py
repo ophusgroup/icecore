@@ -155,6 +155,37 @@ R_XH = {6: 1.09, 7: 1.01, 8: 0.96, 15: 1.42, 16: 1.34}
 R_XH_MEAN = 1.06
 R_OH_WATER = 0.9572
 
+# water atoms and the bonding correction ---------------------------------------------------------
+WATER_O = 110           # the oxygen of an explicit water molecule
+WATER_H = 111           # a hydrogen of an explicit water molecule
+WATER_CODES = {WATER_O: 8, WATER_H: 1}
+# Bonding moves valence electrons over about 1 A, which changes the scattering factor at low q
+# only; the cores and high q stay isolated-atom. Per species code, (delta, q_b) in
+#     f(q) = f_isolated(q) * (1 - delta * exp(-(q / q_b)^2)),   q = 1/d in 1/A.
+# Water: the measured mean inner potential of liquid water is 4.48 +- 0.19 V against 4.865 V for
+# isolated atoms (Yesibolati et al., PRL 124, 065502 (2020)), so delta = 1 - 4.48/4.865 = 0.079,
+# which gives 4.22 V for vitreous ice at 0.94 g/cm3. q_b = 0.42/A comes from a bonded-hydrogen
+# model (Slater 1s contraction): the correction is half at d = 3 A and 3% at d = 1 A. The q = 0
+# value is measured; the shape above 1/3 per A is a model (talk/mip/literature.md).
+# Other species (proteins) stay isolated-atom until a value is set here.
+WATER_BONDING = (0.079, 0.42)
+BONDING: dict[int, tuple[float, float]] = {WATER_O: WATER_BONDING, WATER_H: WATER_BONDING,
+                                          WATER_UA: WATER_BONDING}
+
+
+def bonding_factor(code: int, q, bonding: dict | None = None):
+    """Low-q bonding factor of one species code (1 where none is set)."""
+    b = (BONDING if bonding is None else bonding).get(int(code))
+    if not b or b[0] == 0:
+        return 1.0
+    delta, q_b = b
+    return 1.0 - delta * np.exp(-(np.asarray(q, dtype=float) / q_b) ** 2)
+
+
+def water_codes(Z: np.ndarray) -> np.ndarray:
+    """Element numbers of a water-only stream (8, 1) -> the water species codes."""
+    return np.where(Z == 8, WATER_O, WATER_H).astype(np.uint8)
+
 
 # coarse-grained beads ---------------------------------------------------------------------------
 # code (>= 300) -> {element: (r, w)}: the atoms of one bead type as distances r from the bead centre
@@ -186,6 +217,8 @@ def united_atom_parts(code: int):
     """(element, count, distance from the deposit position) making up one (pseudo-)species."""
     if code < 100:
         return [(code, 1.0, 0.0)]
+    if code in WATER_CODES:
+        return [(WATER_CODES[code], 1.0, 0.0)]
     if code == WATER_UA:
         return [(8, 1.0, 0.0), (1, 2.0, R_OH_WATER)]
     if code == BONDED_H:
@@ -204,8 +237,12 @@ class SliceBuilder:
     """Builds slice spectra (half-plane rfft layout) from atoms, one slice at a time."""
 
     def __init__(self, grid: Grid, energy_ev: float = 300e3, species=(1, 6, 7, 8, 15, 16),
-                 bandlimit_absorption: bool = True, inelastic: InelasticModel | None = None):
+                 bandlimit_absorption: bool = True, inelastic: InelasticModel | None = None,
+                 bonding: dict | None = None):
+        """bonding: per-code (delta, q_b) low-q bonding factors (default BONDING, water only); it
+        changes the elastic potential only, not the absorptive or inelastic terms."""
         self.grid = grid
+        self.bonding = BONDING if bonding is None else bonding
         self.energy = energy_ev
         self.sigma = ph.interaction_parameter(energy_ev)
         self.species = tuple(sorted(int(z) for z in species))
@@ -236,12 +273,12 @@ class SliceBuilder:
             # orientation-averaged factor sinc(2 pi q r) for the atoms off the deposit position
             parts = united_atom_parts(z)
             v = sum(c * ph.projected_potential_ft(e, q) * _sinc_r(q, r) for e, c, r in parts)
-            kv.append(v * norm)
+            kv.append(v * bonding_factor(z, q, self.bonding) * norm)
             if bandlimit_absorption:
                 ka.append(sum(c * ph.absorptive_form_factor(e, q_cut, energy_ev, q) * _sinc_r(q, r)
                               for e, c, r in parts) * norm)
-                if z < 100:
-                    self.sigma_out[z] = _sigma_out(z, round(q_cut, 10), energy_ev)
+                if z < 100 or z in WATER_CODES:
+                    self.sigma_out[z] = _sigma_out(WATER_CODES.get(z, z), round(q_cut, 10), energy_ev)
             if inelastic is not None:
                 s = inelastic.delocalisation_A
                 ki.append(sum(c * inelastic.cross_section(e) for e, c, _ in parts)

@@ -44,13 +44,14 @@ class LadderConfig:
     z_mid: float = Z_MID
     bandlimit_absorption: bool = True
     inelastic: InelasticModel | None = field(default_factory=InelasticModel)
-    species: tuple = (1, 6, 7, 8, 11, 12, 15, 16, 17, 19, 20, 25, 26, 30)
+    species: tuple = (1, 6, 7, 8, 11, 12, 15, 16, 17, 19, 20, 25, 26, 30, 110, 111)   # 110, 111: water O, H
     slab_A: float = 50.0
     multislice: bool = True
     waves: tuple = ("ms", "ms_in")      # which multislice variants to propagate
     projections: bool = True            # accumulate rung 1-3 inputs
     device: str | None = None
     loss_bin_A: float | None = None     # track electrons removed by the absorptive terms, per depth bin
+    bonding: dict | None = None         # low-q bonding factors per species code (None: potential.BONDING)
 
 
 class RunTimer:
@@ -68,7 +69,7 @@ def run_lamellae(scene, cfg: LadderConfig, progress: bool = True) -> dict:
     grid = Grid(cfg.n, cfg.extent, **({"device": cfg.device} if cfg.device else {}))
     dev = grid.device
     species = tuple(cfg.species) + tuple(getattr(scene, "extra_species", ()))
-    sb = SliceBuilder(grid, cfg.energy_ev, species, cfg.bandlimit_absorption, cfg.inelastic)
+    sb = SliceBuilder(grid, cfg.energy_ev, species, cfg.bandlimit_absorption, cfg.inelastic, bonding=cfg.bonding)
     timer = RunTimer(dev)
     lam = ph.wavelength(cfg.energy_ev)
     n, nh = cfg.n, cfg.n // 2 + 1

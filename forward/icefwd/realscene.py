@@ -17,6 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .potential import WATER_H, WATER_O, WATER_UA, bonding_factor, water_codes
+
 SCENE_DIR = Path(__file__).resolve().parents[2] / "scene"
 
 
@@ -81,10 +83,16 @@ class RealScene:
         return out
 
     def iter_slabs(self, z0, z1, slab_A):
+        # water and solutes come as two streams over the same slabs, so that the water atoms get
+        # their own species codes (WATER_O, WATER_H) and with them the water bonding correction
         top = np.nextafter(np.float32(z1), np.float32(-np.inf))
-        for _, _, pos, Z in self.sc.iter_slabs(z0, z1, slab_A, water_seed=self.water_seed):
+        wat = self.sc.iter_slabs(z0, z1, slab_A, solutes=False, water_seed=self.water_seed)
+        sol = self.sc.iter_slabs(z0, z1, slab_A, water=False, water_seed=self.water_seed)
+        for (a, _, pw, Zw), (b, _, ps, Zs) in zip(wat, sol):
+            assert a == b
+            pos = np.concatenate([ps, pw])
+            Z = np.concatenate([Zs, water_codes(Zw)])
             # hydrogens of a cut water may sit up to 1 A outside the faces: clamp z into the lamella
-            pos = pos.copy()
             pos[:, 2] = np.clip(pos[:, 2], np.float32(z0), top)
             yield pos, Z
 
@@ -142,7 +150,7 @@ class TargetOnlyScene(RealScene):
             return np.zeros((0, 3), np.float32), np.zeros(0, np.uint8)
         pos = np.concatenate([p for p, _ in P])
         isO = np.concatenate([o for _, o in P])
-        return pos, np.where(isO, 8, 1).astype(np.uint8)
+        return pos, np.where(isO, WATER_O, WATER_H).astype(np.uint8)
 
     def iter_slabs(self, z0, z1, slab_A):
         n = int(math.ceil((z1 - z0) / slab_A - 1e-9))
@@ -195,6 +203,7 @@ class ContinuumWaterScene(RealScene):
         aa = g.antialias(q)
         sinc = np.sinc(2.0 * q * self.R_OH)            # numpy sinc(x) = sin(pi x)/(pi x)
         kv = (ph.projected_potential_ft(8, q) + 2.0 * ph.projected_potential_ft(1, q) * sinc) * aa
+        kv = kv * bonding_factor(WATER_UA, q, sb.bonding)      # same low-q bonding correction as atomic water
         out = {"V": g.tensor(kv)}
         if sb.kernel_a is not None:
             q_cut = g.aa_cutoff - 0.5 * g.aa_taper
