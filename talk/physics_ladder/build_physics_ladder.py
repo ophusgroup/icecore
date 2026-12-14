@@ -330,6 +330,7 @@ backup(b2, [
     "The single scattering rung puts each slab at its own defocus and fixes this."))
 
 ms = BS["multislice"]
+AP = json.loads((FIG / "aperture_loss_vs_angle.json").read_text())   # aperture_loss_vs_angle.py
 backup(b3, [
     M(("ψ", "i"), ("n", "sub"), ("+1", "subr"), "(", ("r", "i"), ") = ", ("p", "i"), ("Δz", "sub"), "(", ("r", "i"),
       ") ⊗ [", ("t", "i"), ("n", "sub"), "(", ("r", "i"), ") ", ("ψ", "i"), ("n", "sub"), "(", ("r", "i"), ")]"),
@@ -348,7 +349,14 @@ backup(b3, [
     "Independent atoms give 652 nm. These are our calculations, not measurements; we found no published measurement "
     "of the total elastic mean free path of vitreous ice at 300 kV. At 400 nm, "
     f"{100 * ms['p2plus_all_400nm']:.0f}% of electrons scatter elastically more than once, "
-    f"but only {100 * ms['p2plus_inside_400nm']:.0f}% do so inside the 10 mrad aperture."))
+    f"but only {100 * ms['p2plus_inside_400nm']:.0f}% do so inside the 10 mrad aperture.\n\n"
+    "How does this compare with experiment? Rice et al. measured an attenuation length of 322 nm on a Krios with a 20 eV "
+    "slit and a 100 µm objective aperture. Their inelastic mean free path with the same slit, 435 nm, combined with "
+    f"our loss outside the aperture gives 322 nm if the aperture is near {AP['theta_mrad_for_322_with_L_in_435']:.0f} "
+    f"mrad, or {AP['theta_mrad_for_322_with_L_in_465']:.1f} to {AP['theta_mrad_for_322_with_L_in_405']:.1f} mrad "
+    "within their uncertainty. This is consistent, but not confirmed: Rice does not state the aperture angle, and "
+    f"their number without a filter, from another microscope, would need about "
+    f"{AP['theta_mrad_for_unfiltered_3329']:.0f} mrad."))
 
 inl = BS["inelastic"]
 backup(b4, [

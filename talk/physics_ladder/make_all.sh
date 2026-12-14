@@ -14,6 +14,7 @@ $PY fig_ladder_images.py $TAG $CROP
 $PY fig_ladder_diff.py $TAG $CROP
 $PY fig_backups.py $TAG
 $PY fig_convergence_slide.py
+$PY aperture_loss_vs_angle.py
 /Users/cophus/miniconda3/bin/python3 build_physics_ladder.py
 /Users/cophus/miniconda3/bin/python3 ~/Library/CloudStorage/Dropbox/Talks/2026_ACOM_Covalent/check_text.py \
   ~/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/20261215_CZI_cryoET_physics_ladder_v01.pptx
