@@ -26,16 +26,19 @@ Run from `ICE_CWD=$B/repo/talk/protein` after syncing this folder. `--zlp 0.699`
 
 ## Benchmark row (a), from the forward session
 
-Row (a), the residue beads, was lost in the Mac crash. The forward session reruns it on mallard under a new tag (for example `cell1000m_rowa`) and will say which. The slide needs only two of its images and the matching row (b) images, about 270 MB in all. They go into this topic's data folder, not into `forward/runs`:
+Row (a), the residue beads, was lost in the Mac crash at slice 1200 of 3200 (`cell1000s_rowa` is an empty folder). The forward session reruns it on mallard as `cell1000m_rowa` and copies the run folder to the Mac, into `~/data/icecore/forward/runs/`; it says when. Nothing needs fetching from mallard for this slide.
+
+When it is there, check that it used the same scene snapshot as the Mac's row (b): `seed1/summary.json` must show `scene_fingerprint.instances_sha1` = `0c86c335693a`, `cellscene.py` = `bdaefc153c88`, `water.py` = `b5f615231a9e`. Then, on the CPU, analysis and figures only:
 ```bash
-A=cell1000m_rowa; Bt=cell1000m_rowb      # the tags the forward session gives; row (b) best from the same machine
-for T in $A $Bt; do mkdir -p ~/data/icecore/talk/protein/mallard/$T/images; for t in 250 1000; do
-  rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" \
-    cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/forward/runs/$T/images/r5_t$t.npy \
-    ~/data/icecore/talk/protein/mallard/$T/images/; done; done
-ROWA=~/data/icecore/talk/protein/mallard/$A ROWB=~/data/icecore/talk/protein/mallard/$Bt SKIP_BOX=1 ./make_all.sh
+cd ~/repos/icecore/talk/protein && PYTHONPATH=~/repos/abTEM:~/repos/abTEM/.venv/lib/python3.12/site-packages ~/repos/tempest/.venv/bin/python check_rows.py --pair cell1000m_rowc cell1000s_rowc --pair cell1000m_rowa cell1000s_rowb
 ```
-The last line is analysis and figures only, on the CPU. The bead curve in the left panel of the representation figure then changes from an estimate (dashed) to rows (a) minus (b) (solid), and the notes say so. If mallard has no row (b), the Mac's `cell1000s_rowb` serves (the two machines agree to a correlation of 0.99992).
+```bash
+cd ~/repos/icecore/talk/protein && ROWA=cell1000m_rowa ROWB=cell1000s_rowb SKIP_BOX=1 ./make_all.sh
+```
+`check_rows.py` prints the fingerprints, then the machine difference (first pair) and the bead error (second pair) in the 20 A and 4 A bands, in units of the counting noise of one tilt; it writes `check_rows.json`.
+The bead curve in the left panel of the representation figure then changes from an estimate (dashed) to rows (a) minus (b) (solid), and the notes say so.
+
+**Why (a) minus (b) and not (a) minus (c).** Rows (a) and (b) both use continuum water and differ only in the macromolecules (beads against atoms), so their difference is the protein representation error. Row (c) has atomic water as well, so (a) minus (c) mixes in the water representation, which is the water slide's question. The forward session suggests `cell1000m_rowc` as the reference for row (a); that is the right reference for the whole forward model, and it is the source for the mean zero-loss intensity if the Mac's `cell1000s_rowc` is missing. Rows (a) on mallard and (b) on the Mac come from two machines. Earlier row (b) runs on the two agreed to a correlation of 0.99992 (orchestrator's comparison). Check it for this pair: once `cell1000m_rowc` is on the Mac, the same comparison between `cell1000m_rowc` and `cell1000s_rowc` images gives the machine difference directly, which must be far below the bead error in the 20 Å band.
 
 ## Optional: stamps in the full lamella (not run, needs forward code)
 
