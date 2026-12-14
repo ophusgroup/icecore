@@ -5,7 +5,7 @@
 No simulation is rerun. Reads
   forward/runs/hydrogen_study/macromolecules_t<t>.npz   exit waves, explicit H ('ex') and united atom ('ua'),
                                                         proteins and RNA alone (no water, no lipids), 25 and 100 nm
-  forward/runs/cell1000s_rowa/images, cell1000s_rowb/images   rung 5 contrast images, beads and atomic solutes,
+  forward/runs/<rowa>/images, <rowb>/images            rung 5 contrast images, beads and atomic solutes,
                                                         both in continuum water (if row a has finished)
   forward/runs/cell1000s_rowc/analysis.npz (else rowb)  mean zero-loss intensity <I_zlp>(t) for the counting noise
 Images use the benchmark optics (3 um underfocus at the mid-plane, Cs 2.7 mm, 10 mrad).
@@ -18,6 +18,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -59,11 +61,20 @@ def mean_zlp():
     return "exp(-t/395 nm)", None
 
 
+def run_dir(tag):
+    p = Path(tag).expanduser()
+    return p if p.is_absolute() else RUNS / tag
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--device", default=C.DEVICE, help="torch device (default $ICEFWD_DEVICE, else cpu)")
     ap.add_argument("--maps", type=float, nargs="*", default=[4.0, 8.0, 20.0])
     ap.add_argument("--nbins", type=int, default=240)
+    ap.add_argument("--rowa", default=os.environ.get("ROWA", "cell1000s_rowa"),
+                    help="run folder of benchmark row (a), beads; a tag under forward/runs or a path")
+    ap.add_argument("--rowb", default=os.environ.get("ROWB", "cell1000s_rowb"),
+                    help="run folder of row (b), atomic solutes in continuum water; best from the same machine as row (a)")
     args = ap.parse_args()
     src, zlp = mean_zlp()
     out = {"zlp_source": src}
@@ -84,11 +95,12 @@ def main():
         for dm in args.maps:
             out[f"map{dm:g}_{t}"] = (1.0 - C.map_transfer(q, dm)) ** 2 * sig
         # beads: row (a) minus row (b), rung 5, both in continuum water
-        fa = RUNS / "cell1000s_rowa" / "images" / f"r5_t{t}.npy"
-        fb = RUNS / "cell1000s_rowb" / "images" / f"r5_t{t}.npy"
+        fa = run_dir(args.rowa) / "images" / f"r5_t{t}.npy"
+        fb = run_dir(args.rowb) / "images" / f"r5_t{t}.npy"
         if fa.exists() and fb.exists():
             ca, cb = np.load(fa).astype(np.float64), np.load(fb).astype(np.float64)
             out[f"beads_{t}"] = psd_t(ca - cb, dx, idx, nb, args.device)
+            out["rows_ab"] = f"{args.rowa} minus {args.rowb}"
             out[f"sig_b_{t}"] = psd_t(cb, dx, idx, nb, args.device)
         for key in [k for k in out if k.endswith(f"_{t}") and isinstance(out[k], np.ndarray)]:
             for band in C.BANDS:

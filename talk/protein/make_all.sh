@@ -16,7 +16,7 @@ fi
 $PY analyze_box.py box_proteasome_20S_n1024_L256 --t 1000
 $PY analyze_box.py box_proteasome_20S_n1024_L256_stamps --t 1000
 $PY analyze_box.py box_ribosome_80S_n1024_L512 --t 1000
-$PY lamella_errors.py --device $DEV
+$PY lamella_errors.py --device $DEV   # ROWA=<tag> ROWB=<tag> pick the bead and atomic runs
 $PY fig_representation.py
 $PY fig_stamp.py
 $PY slide_numbers.py > /dev/null

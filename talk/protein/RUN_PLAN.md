@@ -1,6 +1,6 @@
 # Run plan: protein slides
 
-Target machine: `mallard.stanford.edu`, one L40S through `$B/submit.sh` (`B=/data/users/cophus/icecore`). Nothing runs until Colin releases the hold. The slides as they stand need none of these jobs; they add an orientation average to the stamp result and check the pixel size of the ribosome box.
+Target machine: `mallard.stanford.edu`, one L40S through `$B/submit.sh` (`B=/data/users/cophus/icecore`). Nothing runs until Colin releases the hold, and the forward session's reruns of the benchmark go first in the same queue. Connection (since the Mac crash on 13 December): `ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes cophus@mallard.stanford.edu '<command>'`, with the same `-e` option for rsync. No GPU work of this topic on the Mac while the forward runs are going. The slides as they stand need none of these jobs; they add an orientation average to the stamp result and check the pixel size of the ribosome box.
 
 ## Tested on mallard (13 December, 17:58, through `run.sh`, under a minute each)
 
@@ -19,13 +19,23 @@ Run from `ICE_CWD=$B/repo/talk/protein` after syncing this folder. `--zlp 0.699`
 
 - **Orientation sweeps.** The slide reports one orientation per molecule. In the scene orientation the 20S barrel axis lies almost along the beam, which makes this nearly the thickest case. The sweep gives the distribution of stamps needed over random orientations (orientation 0 is the scene orientation). Outputs: `$B/data/talk/protein/orient_<target>_n1024_L<box>.npz` and `.json`, saved after every orientation.
 - **Ribosome at 0.25 Å.** The ribosome box used 0.5 Å pixels to keep the Mac run short. This job repeats it at 0.25 Å, the benchmark pixel size. Output: `box_ribosome_80S_n2048_L512_px025.npz`, then `analyze_box.py box_ribosome_80S_n2048_L512_px025 --t 1000` (a run of a few seconds, which can go through `run.sh`).
-- **Copy back:** `rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard -o BatchMode=yes" cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/talk/protein/ ~/data/icecore/talk/protein/mallard/`
+- **Sync before:** `rsync -a --exclude __pycache__ -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" ~/repos/icecore/talk/protein/ cophus@mallard.stanford.edu:/data/users/cophus/icecore/repo/talk/protein/`
+- **Copy back:** `rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/talk/protein/ ~/data/icecore/talk/protein/mallard/`
 
 **Inputs on mallard (all present):** `$B/data/forward/scene_snapshots/cell1000_0c86c335` (scene files, templates, frozen scene code) and `$B/repo/forward` (`icefwd`, read-only). Device and data paths come from `run.sh` (`ICEFWD_DEVICE`, `ICECORE_DATA`). Without the Dropbox talk folder, figures go to `$ICECORE_DATA/talk/protein/figs`.
 
-## Already queued elsewhere
+## Benchmark row (a), from the forward session
 
-- **Benchmark row (a), residue beads**, on the Mac (forward session, `runs/cell1000s_rowa`). When it finishes, run `SKIP_BOX=1 ./make_all.sh` on the Mac. The bead curve in the left panel of the representation figure then changes from an estimate (dashed) to rows (a) minus (b) (solid). At 17:55 it was at slice 980 of 3200, with about 2 to 3 hours left.
+Row (a), the residue beads, was lost in the Mac crash. The forward session reruns it on mallard under a new tag (for example `cell1000m_rowa`) and will say which. The slide needs only two of its images and the matching row (b) images, about 270 MB in all. They go into this topic's data folder, not into `forward/runs`:
+```bash
+A=cell1000m_rowa; Bt=cell1000m_rowb      # the tags the forward session gives; row (b) best from the same machine
+for T in $A $Bt; do mkdir -p ~/data/icecore/talk/protein/mallard/$T/images; for t in 250 1000; do
+  rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" \
+    cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/forward/runs/$T/images/r5_t$t.npy \
+    ~/data/icecore/talk/protein/mallard/$T/images/; done; done
+ROWA=~/data/icecore/talk/protein/mallard/$A ROWB=~/data/icecore/talk/protein/mallard/$Bt SKIP_BOX=1 ./make_all.sh
+```
+The last line is analysis and figures only, on the CPU. The bead curve in the left panel of the representation figure then changes from an estimate (dashed) to rows (a) minus (b) (solid), and the notes say so. If mallard has no row (b), the Mac's `cell1000s_rowb` serves (the two machines agree to a correlation of 0.99992).
 
 ## Optional: stamps in the full lamella (not run, needs forward code)
 
