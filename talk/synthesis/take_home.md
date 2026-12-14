@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-13 20:36 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, reference run `cell1000m_rowc`). Format: slide title, then the sentence for the first line of its speaker notes. Text in [brackets] after a line is provenance, not part of the sentence.
+Updated 2026-12-13 20:39 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, reference run `cell1000m_rowc`). Format: slide title, then the sentence for the first line of its speaker notes. Text in [brackets] after a line is provenance, not part of the sentence.
 
 - **Benchmark: Atomic Model of a Cell Lamella**: One atomic model of a slab of cell, 1000 × 1000 Å across, is cut into nested lamellae from 25 to 800 nm that share one mid-plane; the 800 nm lamella holds 790 million atoms, 586 million of them water. [forward README (7.9e8 atoms, row c); water slide notes (586 million water)]
 - **Benchmark: How We Score Each Model**: An error that differs from particle to particle is compared with the noise of one 3 e/Å² tilt; an error that repeats in every copy is read as N_max, the number of particles we can average before it shows. [noise slide notes (N_max definition, approved by Colin 17:50)]
@@ -9,7 +9,7 @@ Updated 2026-12-13 20:36 by the synthesis session from `talk/synthesis/take_home
 - **Sample: Atomic Potentials and Pixel Size**: With the absorptive term, 0.25 Å pixels give the transmission through 800 nm to within 0.2%. [sample potential piece; forward README pixel study (-0.22%)]
 - **Physics: Coarse Pixels, Absorbed Electrons**: With the absorbed electrons added back, 0.98 Å pixels keep N_max at 12 or more near 20 Å and 4 Å up to 800 nm, and an 800 nm image takes 41 s instead of 528 s at 0.49 Å; coarser pixels run no faster. [sample potential piece v02 slide 4, coarse_pixel_summary.json (zero-loss counting noise, lowest N_max near 400 nm); [cell1000m_rowc, two water seeds]]
 - **Sample: Explicit or United-Atom Hydrogen**: United atoms cut the atom count 3 times for water and 2 times for proteins; for proteins the error at 4 Å is 2.0% of the signal and repeats in every copy. [sample potential piece; forward README hydrogen study]
-- **Sample: Water Representation**: Continuum water is adequate for one tomogram at every thickness, but its contrast bias limits a 4 Å average to about 360 particles at 200 nm. [water piece and talk/water continuum_error.npz; [cell1000m_rowc, two water seeds] [continuum-water contrast split from water seed 1 only; the water session reruns it with seed 2]]
+- **Sample: Water Representation**: Continuum water is adequate for one tomogram at every thickness, but its contrast bias limits a 4 Å average to about 300 particles at 200 nm. [water piece and talk/water continuum_error.npz; [cell1000m_rowc, two water seeds] ]
 - **Sample: Protein Representation**: Residue beads are adequate for one tomogram, but near 4 Å the 20S needs every atom: N_max is about 120 for beads and 4,200 for united atoms. [protein numbers.json (20S alone, 100 nm counting noise); slide says '10^4 copies ... 2.4x', same numbers]
 - **Physics: From Projection to Multislice**: Near 20 Å every rung stays below the noise of one tilt up to 800 nm; near 4 Å the projections fail above about 150 nm, and multislice reaches N_max of 30,000 at 200 nm. [[slide still shows the 256 Å stand-in scene; number is cell1000] [cell1000m_rowc, two water seeds]]
 - **Physics: Slice and Pixel Size Convergence**: 2.5 Å slices keep N_max above 30,000 and 0.25 Å pixels above 600, up to 800 nm. [physics ladder piece (64 Å column)]
@@ -25,6 +25,6 @@ Updated 2026-12-13 20:36 by the synthesis session from `talk/synthesis/take_home
 
 - One tomogram, 20 Å: even the weak phase projection holds to 800 nm
 - Averaging, 4 Å: N_max 30,000 for multislice, 0.7 for projection
-- Continuum water: its contrast bias limits averages to 360 particles
+- Continuum water: its contrast bias limits averages to 300 particles
 - Cost: making the atomic water takes 2 to 3× as long as all the physics
 - Motion: water moves 1.8 Å in each tilt, which matters at 4 Å only

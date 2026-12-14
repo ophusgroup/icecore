@@ -10,7 +10,7 @@ counting noise of one tilt, 1/(3 e/A^2 <I_zlp>). N_max = noise / error.
 - 20 A, one tomogram: t_max = thickest lamella with N_max >= 1 (log interpolation, as grid.py).
 - 4 A, averaging: N_max at 200 nm of the SYSTEMATIC error only (the part that repeats in every copy).
   Row (c): the whole error is systematic (same water in cell and reference).
-  Row (b), rung 5: the water session's split (talk/water/continuum_error.py, `band_4A_sys1`).
+  Row (b), rung 5: the water session's split (talk/water/continuum_error.py, `band_4A_sys` with two seeds, else `band_4A_sys1`).
   Row (b), rung 4: rung-5 split combined with the rung 4 vs 5 error of row (c) (estimate).
   Rows (a), (b), rungs 1-3: the total error includes random solvent texture, so total N_max is a lower bound.
 - Cost: physics per image from cost_table.json (rung k / rung 5, 800 nm, atoms in memory);
@@ -121,6 +121,8 @@ def main():
         W = np.load(wf, allow_pickle=True)
         w_rowc = str(W["rowc"]) if "rowc" in W.files else "cell1000s_rowc"
         w_seed2 = bool(W["have_seed2"]) if "have_seed2" in W.files else False
+        # two seeds: Sys = PSD(c_b - mean seed) - S/2 (unbiased); one seed: |1 - H|^2 PSD(c_b)
+        w_key = "sys" if (w_seed2 and f"band_4A_sys_{int(T_STATED)}" in W.files) else "sys1"
 
     for row, E in errs.items():
         for r, e in E.items():
@@ -137,13 +139,13 @@ def main():
             if row == "c":
                 cell.update(nmax4=n4[k200], nmax4_kind="systematic, full field")
             elif row == "b" and r == 5 and W is not None:
-                sys4 = float(W[f"band_4A_sys1_{int(T_STATED)}"])
+                sys4 = float(W[f"band_4A_{w_key}_{int(T_STATED)}"])
                 cell.update(nmax4=float(shot[k200] / sys4), nmax4_kind="systematic part (water session split)",
-                            nmax4_source=f"talk/water continuum_error.npz (rowc {w_rowc}, seed 2 {'yes' if w_seed2 else 'no'})")
+                            nmax4_source=f"talk/water continuum_error.npz (rowc {w_rowc}, {w_key}, seed 2 {'yes' if w_seed2 else 'no'})")
                 if not w_seed2 and "seed1" not in prov:
                     prov.append("seed1")
             elif row == "b" and r == 4 and W is not None and "c" in errs:
-                sys4 = float(W[f"band_4A_sys1_{int(T_STATED)}"])
+                sys4 = float(W[f"band_4A_{w_key}_{int(T_STATED)}"])
                 c4 = errs["c"][4]["4A"][k200]
                 cell.update(nmax4=float(shot[k200] / (sys4 + c4)), nmax4_kind="estimate: rung-5 split plus rung 4 vs 5",
                             nmax4_source="talk/water continuum_error.npz + row c rung 4")

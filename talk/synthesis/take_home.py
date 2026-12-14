@@ -156,7 +156,7 @@ The motion row is not run on the benchmark. The closed-form estimates for a 100 
 
 The reference is converged to about the same level: on a 64 Å column, 0.25 Å pixels keep N_max above 600 up to 800 nm and 2.5 Å slices above 30,000, so N_max values far above that measure agreement with the reference, not accuracy.
 
-Provenance: the reference and row (c) are from {G['rowc']}{', one water seed' if seed1 else ', two water seeds'}; row (b) is {G['rowb']}. The continuum-water contrast split (the 360) {'still uses water seed 1 only' if PROV_W else 'uses both water seeds'}. Row (a) {'is running' if G['rows'].get('a', {}).get('status') == 'pending' else 'is from ' + G['rows']['a']['tag']}. Daggers on the slide mark the stand-in cost numbers, the double dagger a number from one water seed, the star an estimate."""
+Provenance: the reference and row (c) are from {G['rowc']}{', one water seed' if seed1 else ', two water seeds'}; row (b) is {G['rowb']}. The continuum-water contrast split (the {n(C['b5']['nmax4'])}) {'still uses water seed 1 only' if PROV_W else 'uses both water seeds'}. Row (a) {'is running' if G['rows'].get('a', {}).get('status') == 'pending' else 'is from ' + G['rows']['a']['tag']}. Daggers on the slide mark the stand-in cost numbers, the double dagger a number from one water seed, the star an estimate."""
 
 NOTES_TH = "\n\n".join([
     "Five things to take home, each from one of the earlier slides.",

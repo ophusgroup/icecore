@@ -1,5 +1,5 @@
 {
- "made": "2026-12-13T20:35",
+ "made": "2026-12-13T20:38",
  "rowc": "cell1000m_rowc",
  "rowb": "cell1000s_rowb",
  "rowa": "cell1000m_rowa",
@@ -229,11 +229,10 @@
    "t_max20_nm": 800.0,
    "t_max20_flag": ">",
    "nmax20_min": 4.114398283723382,
-   "nmax4": 357.11018305966473,
+   "nmax4": 299.6756718711642,
    "nmax4_kind": "estimate: rung-5 split plus rung 4 vs 5",
    "nmax4_source": "talk/water continuum_error.npz + row c rung 4",
    "prov": [
-    "seed1",
     "estimate"
    ]
   },
@@ -257,12 +256,10 @@
    "t_max20_nm": 800.0,
    "t_max20_flag": ">",
    "nmax20_min": 4.09653408531164,
-   "nmax4": 361.3600533751368,
+   "nmax4": 302.6627304190589,
    "nmax4_kind": "systematic part (water session split)",
-   "nmax4_source": "talk/water continuum_error.npz (rowc cell1000s_rowc, seed 2 no)",
-   "prov": [
-    "seed1"
-   ]
+   "nmax4_source": "talk/water continuum_error.npz (rowc cell1000m_rowc, sys, seed 2 yes)",
+   "prov": []
   }
  },
  "rows": {
@@ -310,10 +307,10 @@
  },
  "protein_20S": {
   "source": "talk/protein numbers.json (20S alone in vacuum, 100 nm counting noise)",
-  "nmax4_beads": 116.50546139014432,
-  "nmax4_ua": 4189.561694146691,
-  "nmax4_map4": 340.2013460774774,
-  "nmax20_beads_lamella": 14.889424795151792,
+  "nmax4_beads": 116.49975965500069,
+  "nmax4_ua": 4189.356658512628,
+  "nmax4_map4": 340.18469674664186,
+  "nmax20_beads_lamella": 14.887967464684516,
   "build_beads": 2.9180188007940706,
   "build_ua": 0.8433488199191034
  },
