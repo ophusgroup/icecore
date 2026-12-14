@@ -66,7 +66,7 @@ def main():
     top = ax.secondary_xaxis("top", functions=(lambda d: 1e3 * lam / (3 * d), lambda t: 1e3 * lam / (3 * t)))
     top.set_xticks([50, 20, 10, 5])
     top.set_xticklabels(["50", "20", "10", "5"])
-    top.set_xlabel("Band limit (mrad)", fontsize=16, color=C.INK2)
+    top.set_xlabel("Band limit θ$_{max}$ at $f$ = 2/3 (mrad)", fontsize=16, color=C.INK2)
     top.tick_params(colors=C.INK2)
     top.spines["top"].set_color(C.AXIS)
     C.save(fig, "fig_bandlimit.png")

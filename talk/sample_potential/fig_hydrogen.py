@@ -8,8 +8,10 @@ the difference of the two contrast images (I / <I> - 1), on the rings of forward
 The shot noise of one tilt is 1 / (D <I_zl>) with D = 3 e/A^2 and the mean zero-loss intensity of the full
 lamella at that thickness (mean_I5 in runs/cell1000s_rowc/analysis.npz), as on the Tradeoffs grid.
 Curves are cached in $ICECORE_DATA/talk/sample_potential/hydrogen_shot_curves.npz. CPU only.
-The right panel is the GPU time per slice of forward/scripts/h_cost.py (runs/h_cost/h_cost_t1000.json): rung 4 of
+The middle panel is the GPU time per slice of forward/scripts/h_cost.py (runs/h_cost/h_cost_t1000.json): rung 4 of
 one 100 nm lamella of the cell, 4096^2, explicit hydrogens against united atoms, on the Mac (M3 Max) GPU.
+The right panel is the potential build of one 2.5 A water slice by three methods (potential_cost.py on the Mac GPU,
+Talks/.../sample_potential/potential_cost_mps.json, 1024 A field at 0.25 A, busy machine).
 """
 from __future__ import annotations
 
@@ -77,7 +79,8 @@ def main():
     print(json.dumps(S, indent=1))
     bands = list(C.BANDS)
     x = np.arange(len(bands))
-    fig, (ax, bx) = C.plt.subplots(1, 2, figsize=(9.6, 4.7), gridspec_kw=dict(width_ratios=[2.0, 1.7], wspace=0.42))
+    fig, (ax, bx, cx) = C.plt.subplots(1, 3, figsize=(15.4, 4.5),
+                                       gridspec_kw=dict(width_ratios=[2.0, 1.55, 1.35], wspace=0.5))
     ax.axhspan(C.PASS, 10, color="#f3f3f3", zorder=0, lw=0)
     ax.axhline(C.PASS, color=C.INK, lw=1.6, zorder=2)
     ax.text(-0.3, C.PASS * 1.3, "pass line: 10% of the shot noise", fontsize=14, color=C.INK, va="bottom")
@@ -100,6 +103,7 @@ def main():
     ax.set_ylabel("Error / shot noise of one tilt")
     ax.set_title("Error of united atoms", fontsize=17)
     cost_panel(bx)
+    method_panel(cx)
     C.save(fig, "fig_hydrogen.png")
 
 
@@ -132,9 +136,41 @@ def cost_panel(bx):
     bx.spines["bottom"].set_visible(False)
     bx.grid(axis="x", visible=False)
     bx.set_ylabel("GPU time per slice (ms)")
-    bx.set_title("Compute", fontsize=17)
+    bx.set_title("Compute per slice", fontsize=17)
     print("cost per slice (ms):", {m: round(1e3 * sum(rows[m]["per_slice_s"][k] for k, _, _ in STAGES), 1)
                                    for m, _ in order})
+
+
+
+def method_panel(cx):
+    """Potential build of one water slice: Fourier lookup table against real-space table and direct integration."""
+    d = json.loads((C.SLIDES / "potential_cost_mps.json").read_text())
+    case = next(c for c in d["cases"] if c["footprint_A"] == 1024.0)
+    small = next(c for c in d["cases"] if c["footprint_A"] == 256.0)
+    rows = (("lookup_s", "lookup\ntable"), ("realspace_table_s", "real-space\ntable"),
+            ("direct_s", "direct\nintegration"))
+    for i, (key, name) in enumerate(rows):
+        v = 1e3 * case[key]
+        cx.bar(i, v, width=0.7, color="#555555", edgecolor="white", zorder=3)
+        txt = f"{v:.0f} ms" if v < 1000 else f"{v / 1e3:.1f} s"
+        cx.text(i, v * 1.25, txt, ha="center", va="bottom", fontsize=14, color=C.INK)
+    cx.set_yscale("log")
+    cx.set_ylim(1, 3e4)
+    cx.set_yticks([1, 10, 100, 1000, 10000])
+    cx.set_yticklabels(["1", "10", "100", "1000", "10000"])
+    cx.yaxis.set_minor_formatter(C.plt.NullFormatter())
+    cx.text(-0.45, 9000, "direct integration:\nabout 150 to 300×\nthe lookup table", fontsize=13, color=C.INK,
+            va="top", linespacing=1.15)
+    cx.set_xlim(-0.6, 2.6)
+    cx.set_xticks(range(3))
+    cx.set_xticklabels([n for _, n in rows], fontsize=13, color=C.INK, linespacing=1.1)
+    cx.tick_params(axis="x", length=0)
+    cx.grid(axis="x", visible=False)
+    cx.spines["bottom"].set_visible(False)
+    cx.set_ylabel("GPU time per slice (ms)")
+    cx.set_title("Building the potential", fontsize=17)
+    print("potential build (ms):", {k: round(1e3 * case[k], 1) for k, _ in rows},
+          "direct / lookup:", round(small["ratio"]), "to", round(case["ratio"]))
 
 
 if __name__ == "__main__":

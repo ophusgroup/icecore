@@ -39,6 +39,9 @@ OXY = RGBColor(0xC8, 0x3A, 0x32)
 CARB = RGBColor(0x5A, 0x5A, 0x5A)
 HYD = RGBColor(0xFF, 0xFF, 0xFF)
 SHELL = RGBColor(0xA9, 0xC8, 0xEC)
+BLUE_L = RGBColor(0x92, 0xBE, 0xF0)        # BLUE at 50% on white, drawn solid so zones do not mix
+ORANGE_L = RGBColor(0xF9, 0xB8, 0x97)
+GREY_L = RGBColor(0xDD, 0xDD, 0xDD)
 
 FIG_Y, FIG_H = 1.1, 4.45                   # right-hand figure, inches
 TEXT_Y = 5.72                               # top of the bullet box
@@ -56,10 +59,13 @@ def set_alpha(shape, alpha):
 
 
 def fill(shape, rgb, alpha=None, line=None, line_w=1.0, dash=False):
-    shape.fill.solid()
-    shape.fill.fore_color.rgb = rgb
-    if alpha is not None:
-        set_alpha(shape, alpha)
+    if rgb is None:                          # outline only
+        shape.fill.background()
+    else:
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = rgb
+        if alpha is not None:
+            set_alpha(shape, alpha)
     if line is None:
         shape.line.fill.background()
     else:
@@ -129,6 +135,9 @@ DX = [("Δ", "m"), ("x", "mi")]
 LAM = [("λ", "mi")]
 TMAX = [("θ", "mi"), ("max", "ms")]
 QMAX = [("q", "mi"), ("max", "ms")]
+FF = [("f", "mi")]
+TMAX_EQ = TMAX + [(" = ", "m")] + FF + LAM + [(" / (2", "m")] + DX + [(")", "m")]
+LAM_300 = 0.019687                          # A, 300 kV
 
 
 def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
@@ -157,6 +166,17 @@ def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6):
         etree.SubElement(pPr, qn("a:buChar")).set("char", "§")
         add_runs(p, runs, size)
     return tb
+
+
+def lines(slide, items, size=20, x=0.35, y=1.05, w=12.6, color=BLACK, dy=0.42):
+    """Plain sentences, no bullets, one per line (rule 12)."""
+    for i, runs in enumerate(items):
+        label(slide, x, y + i * dy, w, dy, runs, size, color)
+
+
+def take_home(slide, items, size=20, y=6.55):
+    """The take-home line(s) at the bottom (rule 11)."""
+    lines(slide, items, size, y=y if len(items) == 1 else y - 0.21)
 
 
 def picture(slide, name, x=None, y=FIG_Y, h=FIG_H, right=13.05):
@@ -209,25 +229,91 @@ def zones_sketch(s, k=1.0, ox=0.6, oy=1.2, size=16):
     legend_row(s, ox, y + 2 * dy, GREY, 0.3, "Outside the 10 mrad aperture: absorbed and blocked", size)
 
 
+def leader(s, x0, y0, x1, y1, rgb=INK2):
+    line(s, x0, y0, x1, y1, rgb, 1.0)
+
+
+def kplane_pixels(s, cx, cy, h, size=16):
+    """In-plane scattering (kx, ky) for 0.25 A pixels, to scale: the anti-aliasing aperture is the band limit.
+
+    Solid square: 0.25 A pixels (Nyquist 1/(2 dx)), with f = 2/3 of it kept. Dashed square: the larger
+    pixels that keep the same theta_max with f = 0.95. Ring: the 10 mrad objective aperture."""
+    dx = 0.25
+    t_nyq = 1e3 * LAM_300 / (2 * dx)        # mrad at the square's edge
+    r_bl = (2 / 3) * h
+    h95 = r_bl / 0.95
+    r_ap = 10.0 / t_nyq * h
+    rect(s, cx - h, cy - h, cx + h, cy + h, SLAB, None, SLAB_LINE, line_w=1.5)
+    circle(s, cx, cy, r_bl, BLUE, 0.35, BLUE, line_w=1.5)
+    rect(s, cx - h95, cy - h95, cx + h95, cy + h95, None, None, DARK, line_w=1.5, dash=True)
+    circle(s, cx, cy, r_ap, None, None, DARK, line_w=2.5)
+    line(s, cx - h - 0.15, cy, cx + h + 0.15, cy, INK2, 0.75)
+    line(s, cx, cy - h - 0.15, cx, cy + h + 0.15, INK2, 0.75)
+    label(s, cx + h + 0.12, cy - 0.2, 0.6, 0.4, [("k", "mi"), ("x", "ms")], size, INK2)
+    label(s, cx - 0.3, cy - h - 0.55, 0.6, 0.4, [("k", "mi"), ("y", "ms")], size, INK2)
+    # labels, right of the square, with horizontal leaders
+    xl = cx + h + 0.55
+    rows = (
+        (cx + h, cy - h + 0.18, cy - h + 0.18, [("0.25 Å pixels, ", ""), ("f", "mi"), (" = 2/3", "")]),
+        (cx + h95, cy - 0.62, cy - 0.62, [("0.35 Å pixels, ", ""), ("f", "mi"), (" = 0.95", "")]),
+        (cx + math.sqrt(r_bl ** 2 - 0.45 ** 2), cy + 0.45, cy + 0.45,
+         TMAX + [(f" = {(2 / 3) * t_nyq:.0f} mrad: kept in the wave", "")]),
+        (cx + r_ap * 0.7071, cy + r_ap * 0.7071, cy + h - 0.3, [("Objective aperture, 10 mrad", "")]),
+    )
+    for x_at, y_at, y, runs in rows:
+        line(s, x_at, y_at, xl - 0.08, y, INK2, 1.0)
+        label(s, xl, y - 0.19, 3.6, 0.4, runs, size)
+    label(s, cx - h - 0.1, cy + h + 0.12, 5.5, 0.34, "Scattering angles in the plane, 300 kV, drawn to scale", 13, INK2)
+
+
+def kplane_zones(s, cx, cy, h, size=15):
+    """In-plane scattering (kx, ky) for 0.98 A pixels, to scale, with the three zones of the coarse-pixel model."""
+    dx = 1000.0 / 1024
+    t_nyq = 1e3 * LAM_300 / (2 * dx)
+    r_bl = (2 / 3) * h
+    r_ap = 10.0 / t_nyq * h
+    circle(s, cx, cy, 1.38 * h, GREY_L)
+    circle(s, cx, cy, r_ap, ORANGE_L)
+    circle(s, cx, cy, r_bl, BLUE_L)
+    rect(s, cx - h, cy - h, cx + h, cy + h, None, None, SLAB_LINE, line_w=1.5)
+    circle(s, cx, cy, r_ap, None, None, DARK, line_w=2.5)
+    line(s, cx - 1.38 * h - 0.1, cy, cx + 1.38 * h + 0.1, cy, INK2, 0.75)
+    line(s, cx, cy - 1.38 * h - 0.1, cx, cy + 1.38 * h + 0.1, INK2, 0.75)
+    label(s, cx + 1.38 * h + 0.05, cy - 0.2, 0.6, 0.4, [("k", "mi"), ("x", "ms")], size, INK2)
+    label(s, cx + 0.05, cy - 1.38 * h - 0.25, 0.6, 0.4, [("k", "mi"), ("y", "ms")], size, INK2)
+    xl = cx + 1.38 * h + 0.3
+    line(s, cx + h, cy - h, xl - 0.06, cy - 1.15 * h, INK2, 1.0)
+    label(s, xl, cy - 1.15 * h - 0.32, 1.9, 0.6, "1 Å pixels\n(to scale)", 14, INK2)
+    line(s, cx + 0.7071 * r_ap, cy + 0.7071 * r_ap, xl - 0.06, cy + 1.1 * h, INK2, 1.0)
+    label(s, xl, cy + 1.1 * h - 0.32, 1.9, 0.6, "10 mrad\naperture", 14, INK2)
+    return cy + 1.38 * h
+
+
 def slide_potential(s):
-    """Atomic potentials and pixel size: what the band limit removes, and where it goes."""
-    zones_sketch(s, k=0.88, ox=0.5, oy=1.15)
-    picture(s, "fig_bandlimit.png", h=4.2)
-    bullets(s, [
-        [("The pixel size ", "")] + DX + [(" sets the band limit ", "")] + TMAX + [(" = ", "m")] + LAM +
-        [(" / 3", "m")] + DX + [(", where ", "")] + LAM + [(" = 0.020 Å is the wavelength at 300 kV", "")],
-        [("Electrons scattered past ", "")] + TMAX + [(" are lost, so thick samples transmit too much", "")],
-        "With an absorptive potential, 0.25 Å pixels give the transmission through 800 nm to 0.2%",
-    ], y=5.42)
-    notes(s, (
-        "- Band limit: 2/3 of the Nyquist frequency 1/(2Δx) to avoid aliasing, so q_max = 1/(3Δx); "
-        "θ_max = 26 mrad at 0.25 Å, 13 mrad at 0.5 Å, equal to the 10 mrad aperture at 0.66 Å\n"
-        "- Plot: elastic cross-section beyond θ_max over the total, first Born, Kirkland isolated atoms; "
-        "O loses 5%, 16%, 44% at 0.125, 0.25, 0.5 Å\n"
-        "- Pixel study: 64 Å column of water with ubiquitin against 0.05 Å pixels; without the absorptive term, "
-        "0.25 Å pixels transmit 21% too much at 800 nm\n"
-        "- Cost per slice, 1024 Å field, engine benchmark (slice_cost_F1024): 0.033 s at 0.25 Å, 0.95 s at 0.0625 Å\n"
-        "- Coarser than 0.66 Å: absorbed electrons inside the aperture are added back (coarse-pixel slide)"))
+    """Atomic potentials and pixel size: the band limit in the (kx, ky) plane, and what it removes."""
+    lines(s, [
+        [("The band limit is ", "")] + TMAX_EQ + [(" for pixel size ", "")] + DX + [(", fraction ", "")] + FF +
+        [(" of Nyquist kept, ", "")] + LAM + [(" = 0.02 Å", "")],
+        FF + [(" = 2/3 (abTEM, Kirkland) gives ", "")] + LAM + [(" / (3", "m")] + DX + [(")", "m"), ("; ", "")] + FF +
+        [(" = 1/2 (PRISM tutorial) gives ", "")] + LAM + [(" / (4", "m")] + DX + [(")", "m")],
+    ])
+    kplane_pixels(s, cx=1.85, cy=4.0, h=1.45)
+    picture(s, "fig_bandlimit.png", y=2.05, h=4.0)
+    take_home(s, [TAKE_HOME_8])
+    notes(s, NOTES_8)
+
+
+TAKE_HOME_8 = [("f", "mi"), (" = 2/3 is conservative: ", ""), ("f", "mi"),
+               (" = 0.95 halves the pixel count at the same ", "")] + TMAX + [(" (error test running)", "")]
+NOTES_8 = (
+    "- Anti-aliasing: the transmission step multiplies the wave by exp(iσV), which doubles the frequencies; "
+    "keeping f = 2/3 of Nyquist stops them folding back into the kept band (Kirkland)\n"
+    "- Same θmax with f = 0.95: pixels 1.42× larger, 2× fewer, about 2× faster\n"
+    "- Plot: elastic cross-section beyond θmax over the total, first Born, Kirkland isolated atoms, f = 2/3; "
+    "O loses 5%, 16%, 44% at 0.125, 0.25, 0.5 Å\n"
+    "- Absorptive potential: 0.25 Å pixels give the transmission through 800 nm to 0.2% (64 Å column against "
+    "0.05 Å pixels); without it, 21% too much\n"
+    "- Cost per slice, 1024 Å field, engine benchmark: 0.033 s at 0.25 Å, 0.95 s at 0.0625 Å")
 
 
 def molecule(s, cx, cy, heavy_rgb, r_heavy, r_h, bond, angles, united):
@@ -252,48 +338,38 @@ def united_eq(heavy, n, bond):
 
 
 def slide_hydrogen(s):
-    """Explicit or united-atom hydrogen: sketches of both, the error of united atoms in one tilt, and the cost."""
-    xe, xu = 1.5, 4.3
-    label(s, xe - 1.0, 1.08, 2.0, 0.4, "explicit", 18, INK2, PP_ALIGN.CENTER)
-    label(s, xu - 1.0, 1.08, 2.0, 0.4, "united atom", 18, INK2, PP_ALIGN.CENTER)
-    # water: H-O-H 104.5 degrees
-    yw, bw = 2.05, 0.62
-    molecule(s, xe, yw, OXY, 0.3, 0.17, bw, (90 - 52.25, 90 + 52.25), False)
-    molecule(s, xu, yw, OXY, 0.3, 0.17, bw, (), True)
-    arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.62), emu(yw - 0.14), emu(0.62), emu(0.28))
-    fill(arrow, GREY)
-    label(s, 0.25, yw - 0.2, 0.9, 0.4, [("H", ""), ("2", "s"), ("O", "")], 18, INK2)
-    label(s, 0.3, 2.72, 4.8, 0.4, united_eq("O", 2, "OH"), 18, BLACK, PP_ALIGN.CENTER)
-    # methyl group, in projection along the C-R bond
-    yc, bc = 3.97, 0.62
-    molecule(s, xe, yc, CARB, 0.3, 0.17, bc, (-90, 30, 150), False)
-    molecule(s, xu, yc, CARB, 0.3, 0.17, bc, (), True)
-    arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.62), emu(yc - 0.14), emu(0.62), emu(0.28))
-    fill(arrow, GREY)
-    label(s, 0.25, yc - 0.2, 0.9, 0.4, [("CH", ""), ("3", "s")], 18, INK2)
-    label(s, 0.3, 4.62, 4.8, 0.4, united_eq("C", 3, "CH"), 18, BLACK, PP_ALIGN.CENTER)
-    label(s, 0.2, 5.0, 5.0, 0.32, [("f", "mi"), (": scattering factor,  ", ""), ("q", "mi"),
-                                  (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")],
-          13, INK2, PP_ALIGN.CENTER)
-    picture(s, "fig_hydrogen.png", h=3.9)
-    bullets(s, [
-        "United atoms fold each hydrogen into its heavy atom, with errors below 2% of the shot noise",
-        "But explicit hydrogens cost only 1% more GPU time per slice, so we just use them",
-        "Building the potential takes about 3/4 of each multislice slice, and nearly all of a projection",
-    ], y=5.42)
+    """Explicit or united-atom hydrogen: sketches in a row, then error, compute per slice and potential build."""
+    k = 0.8                                  # molecule scale
+    yr = 2.0                                 # row centre
+    pairs = ((0.95, "H₂O", OXY, (90 - 52.25, 90 + 52.25)), (4.95, "CH₃", CARB, (-90, 30, 150)))
+    for x0, name, rgb, angles in pairs:
+        xe, xu = x0 + 0.95, x0 + 2.45
+        label(s, x0 - 0.75, yr - 0.2, 0.9, 0.4, name, 18, INK2)
+        molecule(s, xe, yr, rgb, 0.3 * k, 0.17 * k, 0.62 * k, angles, False)
+        molecule(s, xu, yr, rgb, 0.3 * k, 0.17 * k, 0.62 * k, (), True)
+        arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(xe + 0.47), emu(yr - 0.11), emu(0.5), emu(0.22))
+        fill(arrow, GREY)
+        label(s, xe - 0.8, 1.02, 1.6, 0.34, "explicit", 15, INK2, PP_ALIGN.CENTER)
+        label(s, xu - 0.8, 1.02, 1.6, 0.34, "united atom", 15, INK2, PP_ALIGN.CENTER)
+    label(s, 8.35, 1.38, 4.9, 0.4, united_eq("O", 2, "OH"), 18)
+    label(s, 8.35, 1.86, 4.9, 0.4, united_eq("C", 3, "CH"), 18)
+    label(s, 8.35, 2.34, 4.9, 0.32, [("f", "mi"), (": scattering factor,  ", ""), ("q", "mi"),
+                                     (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")], 13, INK2)
+    pic = picture(s, "fig_hydrogen.png", y=2.78, h=3.65)
+    pic.left = emu((13.333 - pic.width / 914400) / 2)
+    take_home(s, ["Explicit hydrogens cost only 1% more GPU time per slice than united atoms, so we just use them"])
     notes(s, (
         "- United atom: orientation-averaged f_X(q) + n f_H(q) sinc(2π q r_XH); a PDB model then needs only the "
         "hydrogen count per heavy atom\n"
         "- Error: water alone and proteins and RNA alone, cut from cell1000 (25 and 100 nm); 0.244 Å pixels, 2.5 Å "
-        "slices, 3 µm underfocus at the lamella mid-plane, 10 mrad; shot noise of one tilt, 3 e/Å²; worst is water, "
-        "100 nm, 3 Å band, 1.4%\n"
-        "- Compute: forward h_cost, multislice (rung 4) through 100 nm of the cell, 4096², Mac M3 Max GPU, "
-        "396 slices: 83.3 against 82.3 ms per slice, 33 s per lamella either way; CPU scene streaming 0.24 s per "
-        "slice in both (busy machine)\n"
-        "- No gain because one FFT per species sets the cost: united atoms cut atoms 2.7 times (247k to 91k per "
-        "slice) but add channels (whole water, bonded H per element)\n"
-        "- Potential share: weak and strong phase are one projected potential, single scattering one per 50 Å "
-        "slab; multislice 77% on the Mac GPU, about 70% on the L40S (estimate from the row (c) pass)"))
+        "slices, 3 µm underfocus at the lamella mid-plane, 10 mrad; worst is water, 100 nm, 3 Å band, 1.4% of the "
+        "shot noise of one tilt (3 e/Å²)\n"
+        "- Compute per slice: multislice through 100 nm of the cell, 4096², Mac M3 Max GPU: 83.3 against 82.3 ms, "
+        "33 s per lamella either way; one FFT per species sets the cost, so 2.7× fewer atoms gain nothing\n"
+        "- Building the potential is about 3/4 of each multislice slice (77% Mac GPU, about 70% L40S, estimate) "
+        "and nearly all of a projection\n"
+        "- Potential of one 2.5 Å water slice, 1024 Å at 0.25 Å, 247k atoms, Mac GPU under load: lookup table "
+        "13.6 ms, real-space table 0.23 s, direct integration along z 4.3 s; about 150 to 300× (256 and 1024 Å fields)"))
 
 
 def slide_mip(s):
@@ -316,29 +392,42 @@ def slide_mip(s):
         "lower. If both protein and ice are 8% below isolated atoms, protein to ice contrast also drops by 8%."))
 
 
+LOSS_025 = {50: 1.2, 200: 5.2, 800: 22}     # % removed by the absorptive term at 0.244 A (cell1000mip_rowc, seed 1)
+TAKE_HOME_9 = "With the add-back, 1 Å pixels pass in the 20 and 7 Å bands all the way to 800 nm"
+SPEEDUP_9 = None                            # clean L40S ratio from coarse_pixel_mip_timing, when it lands
+
+
 def slide_coarse(s):
     """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
-    zones_sketch(s, k=0.76, ox=0.45, oy=1.1, size=15)
-    picture(s, "fig_coarse_pixel.png", h=3.75)
-    bullets(s, [
-        "With coarse sampling, we're band limited to lower scattering angles",
-        [("Band limit ", "")] + QMAX + [(" = 1/(3", "m")] + DX + [(")", "m"), (", 2/3 of the pixels' ", ""),
-         ("1/(2", "m")] + DX + [(")", "m"), (" to avoid aliasing; angle ", "")] + TMAX + [(" = ", "m")] + LAM + QMAX,
-        [("Above ", "")] + DX + [(" = 0.66 Å, ", "")] + TMAX +
-        [(" is inside the 10 mrad aperture, so we add back the absorbed electrons", "")],
-        "With the add-back, 1 Å pixels pass in the 20 Å band all the way to 800 nm",
-    ], y=5.02)
-    notes(s, (
-        "- 2/3 of Nyquist so that multiplying by the transmission function does not alias (Kirkland); "
-        "θ_max = λ q_max = 10 mrad at Δx = 0.66 Å\n"
-        "- Add-back: absorbed intensity binned by depth; the part inside the aperture is added as an incoherent "
-        "background, blurred by the defocus at that depth; it does not scatter again\n"
-        "- At 800 nm, 0.98 / 1.95 Å: transmission +96% / +102% without absorption, −29% / −44% absorption only, "
-        "−7.7% / −8.2% with the add-back\n"
-        "- Speed-up not quoted yet: the Mac times were memory-bound or shared the GPU; the L40S rerun times each "
-        "pixel size alone\n"
-        "- Reference: multislice at 0.24 Å, same water; 3 µm underfocus at the lamella mid-plane, 10 mrad; "
-        "shot noise of one tilt, 3 e/Å², zero-loss; 1.95 Å fails at 400 nm (13% of the shot noise)"))
+    l50, l200, l800 = (LOSS_025[t] for t in (50, 200, 800))
+    lines(s, [
+        f"Absorptive potential with 0.25 Å pixels will lose {l50:g}%, {l200:g}%, {l800:g}% of the e⁻ "
+        f"at 50, 200, 800 nm",
+        [("With coarse sampling, we're band limited to lower scattering angles, ", "")] + TMAX_EQ +
+        [(" with ", "")] + FF + [(" = 2/3", "")],
+    ])
+    y_end = kplane_zones(s, cx=2.25, cy=3.6, h=0.95)
+    y, dy = y_end + 0.12, 0.33
+    legend_row(s, 0.45, y, BLUE_L, None, [("Inside ", "")] + TMAX + [(": kept in the multislice wave", "")], 14)
+    legend_row(s, 0.45, y + dy, ORANGE_L, None, TMAX + [(" to 10 mrad: absorbed, added back blurred", "")], 14)
+    legend_row(s, 0.45, y + 2 * dy, GREY_L, None, "Outside the aperture: absorbed and blocked", 14)
+    picture(s, "fig_coarse_pixel.png", y=2.0, h=4.1)
+    take_home(s, [TAKE_HOME_9 + (f", {SPEEDUP_9} faster than 0.25 Å pixels" if SPEEDUP_9 else "")])
+    notes(s, NOTES_9)
+
+
+NOTES_9 = (
+    "- Lost at 0.25 Å: scattered past θmax = 26 mrad, outside the aperture anyway; with energy losses as well "
+    "(absorptive multislice), 91% are gone at 800 nm and the zero-loss image keeps 5.7%\n"
+    "- θmax = fλ/(2Δx) with f = 2/3: 10 mrad at Δx = 0.66 Å; 1 Å pixels keep 6.7 mrad, so they cannot reach the 3 Å band\n"
+    "- Add-back: absorbed intensity binned by depth; the part inside the aperture is added as an incoherent "
+    "background, blurred by the defocus at that depth; it does not scatter again\n"
+    "- Largest error at 400 nm: 0.98 Å 7.6% (20 Å) and 7.5% (7 Å) of the shot noise of one tilt with the add-back, "
+    "10.2% and 8.5% absorption only; 1.95 Å fails, 11.4% with the add-back\n"
+    "- Transmission at 800 nm, 0.98 / 1.95 Å: +95% / +100% without absorption, −29% / −45% absorption only, "
+    "−8.2% / −9.2% with the add-back\n"
+    "- Reference: multislice at 0.24 Å, same water (bonding-corrected, L40S); 3 µm underfocus at the lamella "
+    "mid-plane, 10 mrad; shot noise of one tilt, 3 e/Å², zero-loss")
 
 
 # ---------------------------------------------------------------- build
