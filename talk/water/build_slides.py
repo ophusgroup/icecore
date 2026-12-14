@@ -204,9 +204,9 @@ def slide_water(s):
     label(s, pic.left / 914400, 1.1 + 4.04, 8.6, 0.3,
           "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells", 13, INK2)
     bullets(s, [
-        "Continuum water keeps the error below the counting noise of one tilt up to 800 nm",
-        "It has no water scattering, so solute contrast is 4% too high at 100 nm and 50% at 800 nm",
-        "United-atom water is adequate for averaging, with one third of the atoms of explicit water",
+        "Continuum water misses solvent texture: random, at most a third of the noise of one tilt",
+        "Missing water scattering is a bias: solute contrast 5% too high at 100 nm, 50% at 800 nm",
+        "United-atom water adds 1.4% to the noise of one tilt at 100 nm, with a third of the atoms",
     ])
     notes(s, (
         "Water is most of the atoms in a lamella. In our 800 nm benchmark lamella (1000 × 1000 Å), 586 million of "
@@ -221,17 +221,18 @@ def slide_water(s):
         "thickness, to 0.96 at 100 nm and 0.67 at 800 nm. Atomic water scatters electrons out of the unscattered "
         "wave, into a diffuse background inside the aperture and out of the aperture. Continuum water does "
         "neither, so it transmits 44% too much at 800 nm and its solute contrast is too high.\n\n"
-        "On the right is N_max, the counting noise of one tilt at 3 e/Å² divided by the error power, as defined on "
-        "the noise slide. It is the number of images or particles we can average before the error shows. The "
-        "solvent noise that continuum water leaves out has N_max of 3 to 12 at 4 Å and 5 to 25 at 20 Å, so for one "
-        "tomogram at 20 Å continuum water is adequate at every thickness we simulated. That missing noise is random "
-        "between particles, so it averages away. The contrast error is the same in every copy of a particle, so it "
-        "limits averaging: at 4 Å, N_max is about 1,900 particles at 100 nm, 360 at 200 nm and 77 at 800 nm. "
-        "Because it is a scale factor that is flat in spatial frequency, it could be corrected with one number per "
-        "thickness.\n\n"
-        "United-atom water changes the solvent noise by about 5% of its power at 4 Å (N_max 72 at 100 nm) and "
-        "does not change the signal: transmission and unscattered intensity agree with explicit water to 0.3% and "
-        "0.5% at 100 nm. Its error is random between particles, so it averages away.\n\n"
+        "On the right, each error is divided by the counting noise of one tilt at 3 e/Å², as on the noise slide. "
+        "There are two kinds of error. The solvent texture that continuum water leaves out is random: it is "
+        "different in every copy of a particle, so it averages down with the noise and never stops an average. It "
+        "adds 9% to 33% to the noise of one tilt at 4 Å and 4% to 20% at 20 Å, so continuum water is adequate for "
+        "one tomogram at every thickness we simulated. The contrast error is systematic: it is the same in every "
+        "copy, so it limits averaging. The right axis reads it as N_max, the number of particles we can average "
+        "before it shows: at 4 Å about 1,900 at 100 nm, 360 at 200 nm and 77 at 800 nm. Because it is a scale "
+        "factor that is flat in spatial frequency, it could be corrected with one number per thickness.\n\n"
+        "United-atom water changes the solvent texture by about 5% of its power at 4 Å. That error is random and "
+        "adds 1.4% to the noise of one tilt at 100 nm. Its systematic part is small: transmission and unscattered "
+        "intensity agree with explicit water to 0.3% and 0.5% at 100 nm, against 5% for continuum water. We have "
+        "not run united-atom water in the full benchmark.\n\n"
         "Cost: in our runs a slice costs more to make the water (0.57 s, explicit) or to rasterize the solvent "
         "mask (0.51 s, continuum as we coded it) than to build the potential and run the multislice. These times "
         "come from the benchmark runs on a laptop GPU that was running other jobs, so they are approximate.\n\n"

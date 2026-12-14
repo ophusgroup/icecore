@@ -4,10 +4,11 @@
 
 Inputs: <ICECORE_DATA>/talk/water/continuum_error.npz (continuum_error.py) and ua_water_check.json
 (ua_water_check.py). Left: solute contrast in atomic water over continuum water, H(q), per thickness.
-Right: N_max = P_noise / P_err (band means), the number of images or particles that can be averaged
-before the error shows, with P_noise the counting noise of one tilt at 3 e/A^2 (noise session's rule,
-approved by Colin): for the solvent noise that continuum water leaves out, its systematic (contrast)
-error, and the error of united-atom water. Line at 1: one tilt (tomogram at 20 A needs N_max >= 1).
+Right: band-mean error power over the counting noise of one tilt at 3 e/A^2 (noise session's rule,
+approved by Colin). Random errors (the solvent noise continuum water leaves out, united-atom water) differ
+in every copy and average down with the noise, so they are read against one tilt (line at 100%).
+Systematic error (the contrast scale) repeats in every copy, so it is read as N_max = P_noise / P_err on
+the right axis: the number of particles that can be averaged before it shows.
 """
 from __future__ import annotations
 
@@ -66,29 +67,38 @@ def main():
             solv = np.array([float(d[f"band_{b}_res1_{int(t)}"]) for t in th]) / shot
             sysm = np.array([float(d[f"band_{b}_sys1_{int(t)}"]) for t in th]) / shot
         lab = "20 Å" if b == "20A" else "4 Å"
-        # N_max = counting noise / error power (noise session, approved by Colin 13 Dec)
-        a2.plot(tnm, 1 / solv, "-o", color=col[b], ms=7)
-        a2.plot(tnm, 1 / np.maximum(sysm, 1e-12), "--o", color=col[b], ms=7, mfc="white")
+        # random parts: error / counting noise of one tilt; systematic part: also read as N_max = 1 / y
+        a2.plot(tnm, solv, "-o", color=col[b], ms=7)
+        a2.plot(tnm, np.maximum(sysm, 1e-12), "--o", color=col[b], ms=7, mfc="white")
         ut = [25, 100]
         uv = [ua["250"][f"err_over_shot_{b}"], ua["1000"][f"err_over_shot_{b}"]]
-        a2.plot(ut, 1 / np.array(uv), "s", color=col[b], ms=10, mfc="white", mew=2.2)
+        a2.plot(ut, uv, "s", color=col[b], ms=10, mfc="white", mew=2.2)
     a2.axhline(1.0, color=C.INK, lw=1.6)
-    a2.text(900, 1.25, "one tilt", ha="right", fontsize=15, color=C.INK)
+    a2.text(900, 1.25, "noise of one tilt", ha="right", fontsize=15, color=C.INK)
     a2.set_xscale("log")
     a2.set_yscale("log")
     a2.set_xticks([25, 50, 100, 200, 400, 800])
     a2.set_xticklabels(["25", "50", "100", "200", "400", "800"])
-    a2.minorticks_off()
     a2.set_xlim(20, 1000)
-    a2.set_ylim(0.5, 2e5)
+    a2.set_ylim(1.5e-5, 2.2)
+    yt = [1e-4, 1e-3, 1e-2, 1e-1, 1]
+    a2.set_yticks(yt)
+    a2.set_yticklabels(["0.01%", "0.1%", "1%", "10%", "100%"])
+    a2.minorticks_off()
     a2.set_xlabel("Lamella thickness (nm)")
-    a2.set_ylabel(r"$N_{max}$ = counting noise / error")
+    a2.set_ylabel("Error / noise of one tilt")
+    # systematic error: N_max on the right axis (same positions, N = 1 / y)
+    r = a2.secondary_yaxis("right", functions=(lambda y: 1 / np.maximum(y, 1e-30), lambda n: 1 / np.maximum(n, 1e-30)))
+    r.set_yticks([1e4, 1e3, 1e2, 10, 1])
+    r.set_yticklabels(["10,000", "1,000", "100", "10", "1"])
+    r.minorticks_off()
+    r.set_ylabel(r"Particles averaged, $N_{max}$ (systematic)")
     # direct labels instead of a legend
-    a2.text(28, 1.35, "solvent noise left out", fontsize=15, color=C.INK)
-    a2.text(230, 2.2e3, "contrast error", fontsize=15, color=C.INK)
-    a2.text(26, 95, "united atom", fontsize=15, color=C.INK)
-    a2.text(900, 6.5e4, "20 Å band", fontsize=15, color=C.BLUE, ha="right")
-    a2.text(900, 2.4e4, "4 Å band", fontsize=15, color=C.ORANGE, ha="right")
+    a2.text(28, 0.42, "solvent noise left out, random", fontsize=15, color=C.INK)
+    a2.text(215, 2.3e-4, "contrast error,\nsystematic", fontsize=15, color=C.INK, va="center")
+    a2.text(23.5, 1.45e-2, "united atom,\nrandom", fontsize=15, color=C.INK, va="center")
+    a2.text(900, 4.5e-5, "20 Å band", fontsize=15, color=C.BLUE, ha="right")
+    a2.text(900, 2.2e-5, "4 Å band", fontsize=15, color=C.ORANGE, ha="right")
     C.save(fig, "fig_continuum.png")
     print("seed 2 split" if two else "seed 1 split (H)")
 

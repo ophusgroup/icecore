@@ -28,6 +28,8 @@ Continuum water (row b) against atomic water (row c, seed 1), cell1000, 300 kV, 
 
 The split uses seed 1 only (the part of the error correlated with the continuum image is the contrast error, the rest is solvent noise). It will be redone with seed 2.
 
+How to read it (noise session's rule): the solvent noise left out and the united-atom error are random, different in every copy, so they add to the noise of one tilt and average down with it. The contrast error is systematic and limits averaging at N_max = counting noise / error: about 1,900 particles at 100 nm, 360 at 200 nm and 77 at 800 nm (4 Å).
+
 United-atom water against explicit water (water of cell1000 alone, 25 and 100 nm): image error / counting noise 5e-4 and 2.5e-3 at 20 Å, 4.5e-3 and 1.4e-2 at 4 Å, about 5% of the water's own power at 4 Å; transmission +0.07% and +0.28%.
 
 Surrogate test, 128 Å box, 512² of 0.25 Å, 2.5 Å slices, two seeds each, 25 to 200 nm: transmission inside 10 mrad within 0.1% of explicit water. Solvent noise in the image: independent slices 25% to 29% too high at 4 Å and 33% to 52% at 20 Å; with the neighbour-slice correlation (−0.17 between 0.05 and 0.2 1/Å) 2% to 4% at 4 Å and 2% to 10% at 20 Å, inside the seed-to-seed spread of explicit water in this box. Phase and amplitude spread of the exit wave within 1% and 2%. Uniform water transmits 12% too much at 200 nm.
