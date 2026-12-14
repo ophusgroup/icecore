@@ -89,65 +89,7 @@ ct = G["coarse_timing"]["gpu_s"]
 cpx = ct["4096"] / ct["1024"]                 # 0.24 A over 0.98 A with the add-back, GPU time, L40S alone
 e20 = cp1["add-back"]["error_over_shot_20A"]
 e7 = cp1["add-back"]["error_over_shot_7A"]
-LINES = [
-    # Keyed by the current title of each v05 piece slide; numbers as the slide shows them (orchestrator, 14 Dec).
-    ("Benchmark: Scoring Each Model",
-     f"Error power / shot noise power of one 3 e/Å² tilt, 20, 7, 3 Å bands; pass line 10% {SN}, "
-     "10%/N for an average of N",
-     "recommendations piece slide 3; CONVENTIONS.md v05"),
-    ("Example Benchmark: Atomic Cell Lamella",
-     "100 × 100 nm slab of cell, up to 800 nm thick: 800 M atoms, about 30 min to build on one laptop",
-     "scene piece slide 1"),
-    ("Example Benchmark: Thicker Lamellae",
-     f"Zero-loss electrons inside the 10 mrad aperture: {100 * mI[0]:.0f}% at 25 nm, {100 * mI[k]:.0f}% at "
-     f"{T:.0f} nm, {100 * mI[-1]:.0f}% at 800 nm",
-     f"hero piece slide 1; {G['rowc']} analysis.npz"),
-    ("Sample: Tilt Geometry and Minimum Volume",
-     "At 60° tilt the projected thickness is 2t; 41 tilts of an 800 nm field, 200 nm lamella: 102 h on one GPU "
-     "at 0.244 Å pixels, 11 h at 0.98 Å",
-     "tilt piece slide 1"),
-    ("Sample: Atomic Potentials and Pixel Size",
-     "0.25 Å pixels with the absorptive term: transmission through 800 nm within 0.2% of 0.05 Å pixels",
-     "sample potential piece slide 1; forward README pixel study (-0.22%)"),
-    ("Physics: Coarse Pixels, Absorbed Electrons",
-     f"With the absorbed electrons added back, 1 Å pixels stay under 10% {SN} in the 20 and 7 Å bands to "
-     f"800 nm, {cpx:.1f}× faster than 0.25 Å pixels",
-     f"sample potential piece slide 4; coarse_pixel_summary.json (coarse_pixel_mip: {pct(max(e20))} and "
-     f"{pct(max(e7))} at worst); GPU time {ct['4096']:.0f} s against {ct['1024']:.0f} s, {G['coarse_timing']['source']}"),
-    ("Sample: Explicit or United-Atom Hydrogen",
-     f"United atoms: error under 2% {SN}; explicit hydrogens cost only 1% more GPU time per slice",
-     "sample potential piece slide 2"),
-    ("Sample: Mean Inner Potential of Ice",
-     "Liquid water measures 8% below isolated atoms (4.48 against 4.87 V); 4.2 ± 0.2 V recommended for "
-     "vitreous ice",
-     "mip piece slide 1; Yesibolati et al. 2020"),
-    ("Sample: Water Representation",
-     f"Continuum water leaves out solvent noise, up to {pct(solv['3A'])} {SN}; united-atom water at most 1.4%",
-     "water piece slide 1; error_table.json"),
-    ("Sample: Protein Representation",
-     f"One tilt, 100 nm: coarse-grained proteins under 10% {SN} only at 20 Å; averages of 10,000 at 3 Å "
-     "need explicit H",
-     "protein piece slide 1 (protein model alone; the grid's row (a) also has continuum water)"),
-    ("Physics: From Projection to Multislice",
-     f"Above 100 nm only multislice stays under 10% {SN} in all three bands",
-     "physics ladder piece slide 1; forward grid.json"),
-    ("Noise: Poisson, Solvent, and Crowding",
-     "Crowding exceeds the shot noise of one tilt at 20 Å from 200 to 400 nm, not at 7 or 3 Å; "
-     "L = 280 nm (322 nm in ice, Rice et al. 2018)",
-     "noise piece slide 1"),
-    ("Beam and Detection: Effects by Priority",
-     f"Over 10% {SN} if left out: CTF, magnification, tilt geometry in every band; focus through the lamella "
-     "at 7 Å; Cs and astigmatism at 3 Å",
-     "beam and detection piece slide 1"),
-    ("Sample: Beam Induced Motion and Charging",
-     f"Water and tilt need 10 frames per tilt, {G['motion']['frames_cost']:.1f}× the cost of a static image; "
-     "damage and charging do not",
-     "motion piece slide 1; talk/motion/cost_model.json"),
-    ("Golden Tests for Correctness Validation",
-     "Only measurements find missing physics: compare at the same aperture angle and energy slit",
-     "golden tests piece slide 1"),
-]
-
+# Per-slide entries of take_home.md come from each slide's own bottom line (deck_lines.py), below.
 # ------------------------------------------------------------------ the 100% grid
 RUNG = {"1": "weak phase", "2": "strong phase", "3": "single scattering", "4": "multislice"}
 ROW = {"a": "coarse-grained ", "b": "continuum-water ", "c": ""}
@@ -209,15 +151,6 @@ TAKE = {
             f"{' and '.join(b[:-1] for b in fail_bands)} Å" if only_phase
             else f"At 100%, {len(full_fail)} of {3 * len(TM) - 3} cells exceed it"),
 }
-LINES += [
-    (TITLE["10"], f"Under 10% {SN}: only multislice with atomic water passes to 800 nm; all others fail by "
-                  f"{rest10:.0f} nm", "this piece; forward grid.json"),
-    (TITLE["30"], f"Under 30% {SN}: single scattering with atomic water passes at 200 nm "
-                  f"({', '.join(tt('30', 'c3', b) for b in B)} nm); no model fails at 25 nm",
-     "this piece; grid.json error, same first-crossing rule"),
-    (TITLE["100"], f"Under 100% {SN}: every model passes to 800 nm except {ff}",
-     "this piece; forward grid.json t_max_1x_nm and error"),
-]
 
 # ------------------------------------------------------------------ the two take-home slides
 # ------------------------------------------------------------------ savings measured elsewhere in the talk (one at a time)
@@ -347,6 +280,16 @@ NOTES_GRID100 = "\n".join([
     f"- Source: forward runs/{G['rowc']}/grid.json (t_max_1x_nm, error / shot_psd)",
 ])
 
+# ------------------------------------------------------------------ one entry per main-line slide: its own bottom line
+DL = json.loads((HERE / "deck_lines.json").read_text())           # deck_lines.py, from the assembled deck
+by_title = {d["title"]: d for d in DL["lines"]}
+for p_ in TAKE:                                                   # this piece's grid lines must be what the deck shows
+    d = by_title.get(TITLE[p_])
+    assert d is None or d["line"] == TAKE[p_], (TITLE[p_], d and d["line"], TAKE[p_])
+LINES = [(d["title"], d["line"], f"{d['piece']} piece slide {d['piece_slide']}; {DL['version']} slide {d['slide']}")
+         for d in DL["lines"]]
+assert all(" [" not in t for _, t, _ in LINES)                   # assemble.py cuts the fragment at " ["
+
 GRIDS = [dict(pct=p_, title=TITLE[p_], take=TAKE[p_], notes=n_)
          for p_, n_ in (("10", NOTES_GRID), ("30", NOTES_GRID30), ("100", NOTES_GRID100))]
 out = dict(made=datetime.now().strftime("%Y-%m-%d %H:%M"), lines=LINES, grids=GRIDS, accuracy=ACC, cost=COST)
@@ -355,11 +298,11 @@ out = dict(made=datetime.now().strftime("%Y-%m-%d %H:%M"), lines=LINES, grids=GR
 md = [
     "# Take-home messages, one per main-line slide",
     "",
-    f"Updated {out['made']} by the synthesis session from `talk/synthesis/take_home.py` (numbers: "
-    f"`grid_numbers.json`, `error_table.json`; reference run `{G['rowc']}`, two water seeds). Units follow "
-    "talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, "
-    "pass line 10% of the shot noise of one tilt (proposed), with grids also at 30% and 100%; thicknesses from the forward session's grid.json rule (first crossing). "
-    "Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is "
+    f"Updated {out['made']} by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a "
+    f"main-line slide of the assembled {DL['version']} deck (`{Path(DL['deck']).name}`), keyed by its title, with "
+    "its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by \"; \"). Slides "
+    "without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its "
+    "first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is "
     "provenance, not part of the fragment.",
     "",
 ]
