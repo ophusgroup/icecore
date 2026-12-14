@@ -213,6 +213,8 @@ notes(s7, (
     f"The inelastic attenuation itself barely changes the contrast image, N_max above {floor1(1 / inel_max)}. "
     "It costs dose, not contrast.\n\n"
     + ("NUMBERS ARE FROM THE 256 Å STAND-IN SCENE, NOT THE cell1000 BENCHMARK. " if STANDIN else "")
+    + "The images are at 3 µm underfocus, with defocus measured at the lamella mid-plane, Cs 2.7 mm and a 10 mrad "
+    "aperture. They have no shot noise and are low-pass filtered at about 7 Å for display. "
     + f"Wall times: one 800 nm image, {LS['n']}² pixels, Apple M3 Max GPU."))
 
 notes(s7b, (
@@ -225,7 +227,9 @@ notes(s7b, (
     "The last column is the image through a 20 eV slit minus our inelastic model, an estimate. It is almost white: "
     f"at 800 nm the leaked electrons add {100 * LK['leak_fraction_of_zl'][-1]:.0f}% to the image, but their image is "
     "close to the zero-loss one.\n\n"
-    + ("Stand-in scene numbers. " if STANDIN else "") + "Low-pass filtered at about 7 Å for display."))
+    + ("Stand-in scene numbers. " if STANDIN else "")
+    + "Images at 3 µm underfocus, with defocus measured at the lamella mid-plane, no shot noise, low-pass "
+    "filtered at about 7 Å for display."))
 
 # ====================================================================== slide 8: convergence
 bx, by, bw, bh = 0.85, 1.95, 2.6, 3.0

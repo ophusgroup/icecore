@@ -5,11 +5,13 @@
 Reads the noise-free contrast images $ICECORE_DATA/forward/runs/TAG/images/r{rung}_t{A}.npy
 written by forward/scripts/run_ladder.py, centers them on the reference target, low-pass
 filters them with a Gaussian of 1/e^0.5 radius 0.15 1/Å (about 7 Å) and shows each row on
-the gray scale of its multislice image (±3 standard deviations). fig_ladder_diff.py uses the
-same grid, so the two figures line up when the slide flips from one to the other.
+the gray scale of its multislice image (±3 standard deviations). Below the panels: the defocus
+(3 um underfocus, measured at the lamella mid-plane). The images have no shot noise.
+fig_ladder_diff.py uses the same grid, so the two figures line up when the slide flips.
 """
 import json
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -17,6 +19,14 @@ from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize
 
 import slide_style as S
+
+sys.path.insert(0, str(Path.home() / "repos/icecore/forward"))
+from icefwd.optics import Optics  # noqa: E402  (the forward runs use the default optics)
+
+OPT = Optics()
+# Defocus is referenced to the lamella mid-plane (icefwd/optics.py): the exit wave is propagated
+# back to the mid-plane before the transfer function is applied.
+DEFOCUS_LABEL = f"{OPT.defocus_A / 1e4:g} µm underfocus at the lamella mid-plane, no shot noise"
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else "standin_F256_px0.25_dz2.5"
 CROP = float(sys.argv[2]) if len(sys.argv) > 2 else 200.0
@@ -57,7 +67,7 @@ def grid_figure(titles):
     """3 thickness rows x 4 image columns plus a colorbar strip, shared by both figures."""
     fig = plt.figure(figsize=(5.35, 3.4))
     gs = fig.add_gridspec(len(THICK), 5, width_ratios=[1, 1, 1, 1, 0.07], wspace=0.04, hspace=0.04,
-                          left=0.065, right=0.86, bottom=0.03, top=0.92)
+                          left=0.065, right=0.86, bottom=0.085, top=0.92)
     axs = [[fig.add_subplot(gs[i, j]) for j in range(4)] for i in range(len(THICK))]
     for i, t in enumerate(THICK):
         for j, (title, color) in enumerate(titles):
@@ -72,6 +82,8 @@ def grid_figure(titles):
                 ax.set_title(title, fontsize=11, color=color, pad=3, fontweight="bold")
             if j == 0:
                 ax.set_ylabel(f"{t // 10} nm", fontsize=13)
+    fig.text(0.065 + 0.5 * (0.86 - 0.065) * 4 / 4.07, 0.035, DEFOCUS_LABEL, ha="center", va="center", fontsize=10,
+             color=S.INK2)
     return fig, axs, fig.add_subplot(gs[:, 4])
 
 
