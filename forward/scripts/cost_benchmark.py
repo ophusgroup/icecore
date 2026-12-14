@@ -26,7 +26,7 @@ from icefwd import physics as ph
 from icefwd.ladder import LadderConfig, run_lamellae
 from icefwd.optics import Optics
 from icefwd.paths import RUNS
-from icefwd.potential import Grid, InelasticModel, SliceBuilder, sync
+from icefwd.potential import Grid, InelasticModel, SliceBuilder, device_memory, sync
 from icefwd.standin import ArrayScene
 
 warnings.filterwarnings("ignore", message="An output with one or more elements was resized")
@@ -42,7 +42,7 @@ def materialize(scene, z0, z1, slab=200.0):
 
 
 def mem_gb(dev):
-    return torch.mps.driver_allocated_memory() / 1e9 if str(dev).startswith("mps") else float("nan")
+    return device_memory(dev) / 1e9 if str(dev) != "cpu" else float("nan")
 
 
 def timed(dev, fn):

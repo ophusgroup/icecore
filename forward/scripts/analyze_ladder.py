@@ -27,6 +27,7 @@ from icefwd.ladder import images
 from icefwd.optics import Optics
 
 from icefwd.paths import RUNS
+from icefwd.potential import default_device
 FIGS = Path(__file__).resolve().parents[1] / "figs"
 BANDS = M.BANDS
 
@@ -87,7 +88,7 @@ def main():
     ap.add_argument("--dqe", type=float, default=1.0, help="detector DQE, constant (1 = ideal)")
     ap.add_argument("--target", type=float, nargs=3, default=None, metavar=("X", "Y", "R"),
                     help="target window centre and radius (A); default from the scene manifest")
-    ap.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
+    ap.add_argument("--device", default=default_device())
     args = ap.parse_args()
     root = RUNS / args.tag
     seeds = sorted(root.glob("seed*"))

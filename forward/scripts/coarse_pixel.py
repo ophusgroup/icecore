@@ -27,6 +27,7 @@ from icefwd import style
 from icefwd.ladder import LadderConfig, images, run_lamellae
 from icefwd.optics import Optics
 from icefwd.paths import RUNS
+from icefwd.potential import default_device
 from icefwd.realscene import RealScene
 
 OUT = RUNS / "coarse_pixel"
@@ -78,11 +79,11 @@ def main():
                     forward_s=sum(v for k, v in tm.items() if k != "scene_bin"), wall_s=time.time() - t0)
                 if absorb:
                     for name, ab in (("term", False), ("add-back", True)):
-                        im = images(res, optics, device="mps", rungs=(4,), addback=ab)
+                        im = images(res, optics, device=default_device(), rungs=(4,), addback=ab)
                         ims[name] = {t: im[(4, t)].cpu().numpy() for t in th}
                     q_cut = res["q_cut"]
                 else:
-                    im = images(res, optics, device="mps", rungs=(4,))
+                    im = images(res, optics, device=default_device(), rungs=(4,))
                     ims["no term"] = {t: im[(4, t)].cpu().numpy() for t in th}
                 del res
             dx = F / n

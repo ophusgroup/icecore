@@ -29,7 +29,7 @@ import torch
 
 from . import physics as ph
 from .optics import Optics
-from .potential import Grid, InelasticModel, SliceBuilder, sync
+from .potential import Grid, InelasticModel, SliceBuilder, device_memory, sync
 
 Z_MID = 4000.0
 
@@ -195,8 +195,7 @@ def run_lamellae(scene, cfg: LadderConfig, progress: bool = True) -> dict:
                                 psi[v][k] = None
                     timer.add("multislice", t0)
         s_index += n_in_slab
-        if str(dev).startswith("mps"):
-            peak_mem = max(peak_mem, torch.mps.driver_allocated_memory())
+        peak_mem = max(peak_mem, device_memory(dev))
         if progress and (s_index % max(1, int(round(500 / cfg.slab_A))) == 0 or s_index >= n_slices):
             el = time.perf_counter() - t_start
             print(f"  z = {z_top + s_index * dz:7.0f} A  slices {min(s_index, n_slices)}/{n_slices}  "

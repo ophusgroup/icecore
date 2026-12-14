@@ -22,6 +22,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+import os
+
 import numpy as np
 import torch
 
@@ -37,12 +39,29 @@ def _sigma_out(z, q_cut, energy_ev):
 
 
 def default_device() -> str:
+    """$ICEFWD_DEVICE if set (e.g. cuda:1), else CUDA, then the Apple GPU (MPS), then the CPU."""
+    env = os.environ.get("ICEFWD_DEVICE")
+    if env:
+        return env
+    if torch.cuda.is_available():
+        return "cuda"
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
 def sync(device) -> None:
     if str(device).startswith("mps"):
         torch.mps.synchronize()
+    elif str(device).startswith("cuda"):
+        torch.cuda.synchronize(device)
+
+
+def device_memory(device) -> float:
+    """Memory the GPU driver holds for this process, in bytes (0 on the CPU)."""
+    if str(device).startswith("mps"):
+        return float(torch.mps.driver_allocated_memory())
+    if str(device).startswith("cuda"):
+        return float(torch.cuda.max_memory_allocated(device))
+    return 0.0
 
 
 @dataclass
