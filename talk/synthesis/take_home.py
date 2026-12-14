@@ -158,9 +158,18 @@ TW = json.loads((DATA / "talk/water/time_water.json").read_text())              
 w_make = TW["make_s_per_slice"]
 w_atomic = w_make + TW["per_slice_s"]["explicit"]                                    # making + explicit potential
 w_sur = TW["per_slice_s"]["surrogate"]
+CVS = json.loads((Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder"
+                  / "convergence_summary.json").read_text())                    # physics ladder: slice convergence
+DZ_BAND = {b: max(float(d) for d, bd in CVS["slice"].items() if max(bd[b]) <= 0.1) for b in ("20A", "7A", "3A")}
+DZ_ALL = min(DZ_BAND.values())                                                   # passes in every band
+CVSL = {float(k): v for k, v in CVS["slice"].items()}
+dz_err = {b: max(CVSL[DZ_ALL][b]) for b in ("20A", "7A", "3A")}  # worst over the lamellae
+dz_next = max(float(d) for d in CVS["slice"])                                    # thickest tested (160 A)
 SDZ = {r["dz"]: r for r in json.loads((DATA / "talk/physics_ladder/slice_cost_dz_F1024.json").read_text())
        if r.get("kind") == "dz" and r["pixel"] == 0.25}                              # physics ladder, one L40S, water only
 sl25, sl80 = SDZ[2.5]["s_800nm"] / 4, SDZ[80.0]["s_800nm"] / 4                       # one 200 nm image
+_cs = {float(k): v for k, v in CVS["s_200nm_F1024_slice"].items()}
+assert DZ_ALL == 80.0 and abs(_cs[2.5] - sl25) < 0.05 and abs(_cs[80.0] - sl80) < 0.05 and CVS["cost_device"].endswith("L40S")
 AAD = DATA / "talk/sample_potential/mallard_runs/aa_fraction"                        # sample potential piece, one L40S
 aa_fast = json.loads((AAD / "aa_2880_f0.948.json").read_text())
 aa_ref = json.loads((AAD / "aa_4096_f0.667.json").read_text())
@@ -247,7 +256,7 @@ COST = dict(
         dict(header="Savings shown in this talk"),
         dict(icon="noise", lead="Bulk water: ",
              text=f"a random-field surrogate cuts water time per slice {w_atomic / w_sur:.0f}× (L40S, 32 CPU threads)"),
-        dict(icon="slices", lead="Slices: ", text=f"80 Å slices run {sl25 / sl80:.0f}× faster than 2.5 Å slices (one L40S)"),
+        dict(icon="slices", lead="Slices: ", text=f"{DZ_ALL:g} Å slices pass every band and run {sl25 / sl80:.0f}× faster than 2.5 Å (one L40S)"),
         dict(icon="pixels", lead="Pixels: ",
              text=f"1 Å pixels run {cpx:.1f}× faster than 0.25 Å, for 20 and 7 Å work (one L40S)"),
         dict(icon="nyquist", lead="Band limit: ",
@@ -268,7 +277,9 @@ COST = dict(
         f"{cached_min:.0f} min with the water cached, about {pass_min:.0f} min with it made ({make_min:.0f} min)",
         f"- Savings measured one at a time, not combined: surrogate {w_sur * 1e3:.1f} against {w_atomic * 1e3:.0f} ms "
         f"per slice ({w_make * 1e3:.0f} ms of it making water on 32 CPU threads), error under 3% {SN} (water piece); "
-        f"80 Å slices {sl80:.1f} against {sl25:.0f} s per 200 nm image, water only, 102 × 102 nm field (physics ladder piece)",
+        f"80 Å slices {sl80:.1f} against {sl25:.0f} s per 200 nm image, water only, 102 × 102 nm field; worst error "
+        f"{pct(max(dz_err.values()))} at 3 Å; {dz_next:g} Å slices pass only 20 and 7 Å ({pct(max(CVSL[dz_next]['3A']))} "
+        "at 3 Å); full cell about 4× (estimate) (physics ladder piece)",
         f"- 1 Å pixels with the add-back: GPU time {ct['1024']:.0f} against {ct['4096']:.0f} s, under 10% {SN} at 20 "
         f"and 7 Å to 800 nm ({pct(max(e20))} at worst); band limit at 95% of Nyquist instead of 2/3, {aa_fast['theta_max_mrad']:.0f} mrad: "
         f"{aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, multislice 25 to 200 nm (sample potential piece)",
