@@ -2,14 +2,17 @@
 
     python fig_ranked.py
 
-Reads effects_table.json (effects_table.py). Each row is one effect left out of the forward model: the dot is a
-200 nm lamella, the bar spans 100 to 400 nm. Three panels, one per deck band (20, 7 and 3 A). Tiers (a proposal):
-the coarsest band where the error exceeds the 10% pass line (10% of the shot noise power of one tilt).
+Reads effects_table.json (effects_table.py) and, for the tilt-geometry cost, talk/tilt_geometry/numbers.json
+(rotated atoms, 200 nm lamella, 800 nm field, 41 tilts over +-60 deg, against 41 untilted lamellae). Each row is
+one effect left out of the forward model: the dot is a 200 nm lamella, the bar spans 100 to 400 nm. Three panels,
+one per deck band (20, 7 and 3 A). Tiers (a proposal): the coarsest band where the error exceeds the 10% pass line
+(10% of the shot noise power of one tilt).
 Output: beam_detection/fig_ranked.png, drawn at slide size (12.5 x 4.3 in) so font sizes are slide points.
 """
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 
@@ -18,7 +21,7 @@ import common as cm
 LABELS = {
     "ctf": ("Defocus and CTF", "one multiply"),
     "mag": ("Magnification distortion, 0.5%", "one resampling"),
-    "path": ("Longer path at 60° tilt", "1.3× slices at ±60°"),
+    "path": ("Longer path at 60° tilt", "{tilt:.1f}× slices, ±60°"),
     "gradient": ("Defocus gradient, 1 µm field", "one CTF per strip"),
     "cs": ("Spherical aberration", "same multiply"),
     "dof": ("Focus through the lamella", "multislice"),
@@ -31,8 +34,14 @@ LABELS = {
     "coincidence": ("Coincidence loss, 9%", "one per-pixel map"),
     "temporal": ("Energy spread, 0.7 eV", "3 images"),
 }
-BANDS = [("20A", "20 Å: structures", cm.BLUE), ("7A", "7 Å: helices, β sheets", cm.GREEN),
-         ("3A", "3 Å: residues", cm.ORANGE)]
+BANDS = [("20A", "20 Å: shape", cm.BLUE), ("7A", "7 Å: helices, sheets", cm.GREEN),
+         ("3A", "3 Å: side chains", cm.ORANGE)]
+TILT = Path(__file__).resolve().parent.parent / "tilt_geometry" / "numbers.json"
+
+
+def tilt_slices():
+    """Slices of a +-60 deg series with rotated atoms over those of untilted lamellae (200 nm, 800 nm field)."""
+    return json.loads(TILT.read_text())["lamellae"]["200"]["slices_ratio_rotate_vs_lamella_slices"]
 TIERS = [("Above 10% at 20 Å", cm.BLUE), ("Above 10% at 7 Å", cm.GREEN), ("Above 10% at 3 Å", cm.ORANGE),
          ("Below 10%\nin all bands", cm.GREY)]
 
@@ -41,6 +50,7 @@ def main():
     plt = cm.apply_style()
     tab = json.loads((cm.CACHE / "effects_table.json").read_text())["rows"]
     keys = [k for k in LABELS if k in tab]
+    tilt = tilt_slices()
 
     def val(k, b, t="2000"):
         return tab[k][t][b] if t in tab[k] else np.nan
@@ -104,7 +114,7 @@ def main():
     for j, (ti, k) in enumerate(lines):
         y = (bot + (nl - 0.5 - j) * pitch) / H
         fig.text(x_lab / W, y, LABELS[k][0], ha="left", va="center", fontsize=13.5, color=cm.INK)
-        fig.text((x_cost + 0.02) / W, y, LABELS[k][1], ha="left", va="center", fontsize=13.5, color=cm.INK2)
+        fig.text((x_cost + 0.02) / W, y, LABELS[k][1].format(tilt=tilt), ha="left", va="center", fontsize=13.5, color=cm.INK2)
         if j == 0 or lines[j - 1][0] != ti:
             name, col = TIERS[ti]
             axes[min(ti, 2)].text(5e-9, j + (0.5 if ti == 3 else 0), name, ha="left", va="center", fontsize=12.5,

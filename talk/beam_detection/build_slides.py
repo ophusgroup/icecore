@@ -27,6 +27,7 @@ TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
 SRC = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
 FIGS = TALK / "beam_detection"
 DATA = Path(os.environ.get("ICECORE_DATA", Path.home() / "data" / "icecore")) / "talk" / "beam_detection"
+TILT = Path(__file__).resolve().parent.parent / "tilt_geometry" / "numbers.json"   # slide-tilt cost model
 VERSION = sys.argv[1] if len(sys.argv) > 1 else "v01"
 OUT = TALK / f"20261215_CZI_cryoET_beam_detection_{VERSION}.pptx"
 KEEP = [10, 23, 24, 25, 29]
@@ -229,13 +230,26 @@ def nmax(err):
 
 
 def fmt(v):
-    """Short number for notes: 0.012, 1.3e-4 style."""
+    """Plain number for notes, two significant figures (one below 0.001): 1.3, 0.012, 0.0006."""
     if v >= 0.095:
         return f"{v:.2g}"
     e = int(math.floor(math.log10(v)))
-    if e >= -3:
-        return f"{v:.2g}"
-    return f"{v / 10 ** e:.1g}e{e}"
+    sig = 2 if e >= -3 else 1
+    return f"{round(v, sig - 1 - e):.{sig - 1 - e}f}"
+
+
+def cost():
+    """L40S times from the slide-tilt cost model (forward cost.json, clean GPU): ms per 4096^2 slice and per
+    propagation step (one FFT pair and a multiply), s per 200 nm benchmark image, tilt slice ratio."""
+    n = json.loads(TILT.read_text())
+    c = n["cost_model"]
+    return {"slice_ms": c["per_slice_s_4096"] * 1e3, "fft_ms": c["propagation_s"] * 1e3,
+            "image_s": n["benchmark_200nm"]["time_s"], "slices": n["benchmark_200nm"]["slices"],
+            "tilt": n["lamellae"]["200"]["slices_ratio_rotate_vs_lamella_slices"],
+            "path": n["mean_path_factor"]}
+
+
+SLICE_WHAT = "absorptive multislice, lookup-table projected potentials, 2.5 Å slices, benchmark atoms"
 
 
 # ---------------------------------------------------------------- slides
@@ -253,26 +267,33 @@ def take_home(slide, text):
 
 def slide_main(s):
     """Beam and detection: effects by priority, against the 10% line in the 20, 7 and 3 A bands."""
+    c = cost()
     top_lines(s, [
         "Tier: coarsest band where leaving the effect out costs more than 10% of the shot noise of one tilt",
-        "Averaging N particles lowers the line to 10% / N; one image costs about one multislice slice",
+        f"Most effects cost under one multislice slice per image: {c['slice_ms']:.0f} ms for 4096² pixels on one "
+        "L40S GPU",
     ])
     picture(s, "fig_ranked.png", x=0.64, y=1.9, h=4.15)
-    take_home(s, "Every band: CTF, magnification, tilt geometry; 7 Å: focus through lamella; 3 Å: Cs and astigmatism")
+    take_home(s, mx("Every band: CTF, magnification, tilt geometry; 7 Å: focus through lamella; 3 Å: *C*_s and "
+                    "astigmatism", False))
     r = table()["rows"]
     bt = r["beam_tilt"]["2000"]["3A"]
     notes(s, fragments([
         "Example: cell1000 exit waves from absorptive multislice (atomic water), 100, 200, 400 nm; one effect on "
         "at a time; dot 200 nm, bar 100 to 400 nm; 3 µm underfocus at the mid-plane",
-        "Axis: band mean of error power / shot noise power of one tilt (3 e/Å², zero-loss image); bands 16 to 25, "
-        "5.6 to 8.75, 2.4 to 3.75 Å",
-        f"10% line and tiers: proposals; beam tilt is {fmt(bt)} at 3 Å, just under the line; focus through lamella = "
-        "focus change through the thickness",
-        "Cost: one image is about one multislice slice, 800 slices at 200 nm; Poisson noise, dose fractionation "
-        "and charging: noise and motion slides",
-        "Sources: Glaeser 2021 (Cs, Cc, 1 to 2 µrad), Nakane 2020 (0.7, 0.3 eV), Mastronarde 2024, Zivanov 2018, "
-        "Himes and Grigorieff 2021, Falcon 4i datasheet; estimates: 1 µm field, 1 Å pixel, 50 nm astigmatism, "
-        "0.2 mrad beam tilt, 0.5% magnification, 9% coincidence, MTF from DQE",
+        "Axis: band mean of error power / shot noise power of one tilt (3 e/Å², zero-loss image); 20 Å shape "
+        "16 to 25 Å, 7 Å helices, sheets 5.6 to 8.75 Å, 3 Å side chains 2.4 to 3.75 Å",
+        f"10% line and tiers: proposals; average of N particles: 10% / N; beam tilt is {fmt(bt)} of the shot noise "
+        "of one tilt at 3 Å, just under the line; focus through lamella = focus change through the thickness",
+        f"Times: one L40S GPU, clean, forward cost.json ({SLICE_WHAT}); slice {c['slice_ms']:.0f} ms at 4096²; "
+        f"one multiply in Fourier space is one FFT pair, {c['fft_ms']:.0f} ms; 200 nm image {c['slices']} slices, "
+        f"{c['image_s']:.0f} s",
+        f"Tilt cost: rotated atoms, 200 nm lamella, 800 nm field, 41 tilts over ±60°: {c['tilt']:.1f} times the "
+        f"slices of 41 untilted lamellae (tilt slides); the path alone, t / cos θ, is {c['path']:.2f} times",
+        "Poisson noise, dose fractionation and charging: noise and motion slides",
+        "Sources: Glaeser 2021 (spherical and chromatic aberration, 1 to 2 µrad), Nakane 2020 (0.7, 0.3 eV), "
+        "Mastronarde 2024, Zivanov 2018, Himes and Grigorieff 2021, Falcon 4i datasheet; estimates: 1 µm field, "
+        "1 Å pixel, 50 nm astigmatism, 0.2 mrad beam tilt, 0.5% magnification, 9% coincidence, MTF from DQE",
     ]))
 
 
@@ -283,7 +304,8 @@ EQ_Y, PLOT_Y = 2.05, 1.95
 
 def slide_aberrations(s):
     top_lines(s, [
-        "Cost: each aberration is one multiply on the wave, with values from the CTF fit of each tilt",
+        f"Cost: all aberrations are one multiply in Fourier space, {cost()['fft_ms']:.0f} ms per 4096² image on one "
+        "L40S GPU",
         "Defocus error reaches 10% of the shot noise of one tilt at 95, 27 and 6 nm for 20, 7 and 3 Å",
     ])
     lines_box(s, 0.4, EQ_Y, 5.15, [
@@ -299,26 +321,30 @@ def slide_aberrations(s):
         mx("defocus Δ*f*, astigmatism *A*, beam tilt *τ*", False),
     ], size=DEF_SIZE, color=INK2, spacing=1.25)
     picture(s, "fig_aberrations.png", y=PLOT_Y, h=SHARED_H)
-    take_home(s, "Cs and astigmatism cost more than 10% of the shot noise of one tilt only at 3 Å")
+    take_home(s, mx("*C*_s and astigmatism cost more than 10% of the shot noise of one tilt only at 3 Å", False))
     r = table()["rows"]
     v = lambda k, b: fmt(r[k]["2000"][b])
     notes(s, fragments([
         "Curves: error spectrum of the 200 nm example exit wave, each point the mean over ±25% in frequency "
         "(the band width), so the band values match the ranked chart",
-        "Cs 2.7 mm (Glaeser 2021); 50 nm astigmatism and 0.2 mrad beam tilt are estimates (tilt series show "
-        "20 to 220 nm, Mastronarde 2024; up to 0.25 mrad, Zivanov 2018)",
-        f"Cs / astigmatism / beam tilt: 20 Å {v('cs', '20A')} / {v('astig', '20A')} / {v('beam_tilt', '20A')}; "
+        "Values from the CTF fit of each tilt; spherical aberration 2.7 mm (Glaeser 2021); 50 nm astigmatism and "
+        "0.2 mrad beam tilt are estimates (tilt series show 20 to 220 nm, Mastronarde 2024; up to 0.25 mrad, "
+        "Zivanov 2018)",
+        f"Spherical aberration / astigmatism / beam tilt, of the shot noise of one tilt: 20 Å {v('cs', '20A')} / {v('astig', '20A')} / {v('beam_tilt', '20A')}; "
         f"7 Å {v('cs', '7A')} / {v('astig', '7A')} / {v('beam_tilt', '7A')}; 3 Å {v('cs', '3A')} / "
         f"{v('astig', '3A')} / {v('beam_tilt', '3A')}",
         "Beam tilt: leading term shown; the run shifts the full χ and removes the image shift; defocus error at "
         "10%: interpolated from runs at 2.5 to 900 nm",
         "Defocus error differs from tilt to tilt, so it averages like an envelope over a tilt series",
+        f"Time: one FFT pair and a multiply at 4096², one L40S GPU, clean (forward cost.json); "
+        f"a multislice slice is {cost()['slice_ms']:.0f} ms",
     ]))
 
 
 def slide_incoherence(s):
     top_lines(s, [
-        "Cost: sum 3 images over defocus and 9 over illumination angle, each about one multislice slice",
+        f"Cost: 3 images over defocus and 9 over illumination angle, each {cost()['fft_ms']:.0f} ms at 4096² on one "
+        "L40S GPU",
         "Simulators use 30 to 100 µrad; an envelope on the wave overstates the 20 Å error 60 to 390 times",
     ])
     lines_box(s, 0.4, EQ_Y, 5.15, [
@@ -334,16 +360,21 @@ def slide_incoherence(s):
     ], size=DEF_SIZE, color=INK2, spacing=1.25)
     picture(s, "fig_incoherence.png", y=PLOT_Y, h=SHARED_H)
     take_home(s, "Measured coherence is under 10% of the shot noise of one tilt; focus through lamella fails at 7, 3 Å")
+    eff = json.loads((DATA / "effects" / "effects_t2000.json").read_text())
+    ex, pc = eff["errors"], eff["P_count"]
     notes(s, fragments([
         "Exact sums: 3 defocus values (same as 7) and 3 × 3 tilts (7 × 7 to 0.5%); focus through lamella: 58 nm rms "
         "at 200 nm, coherent, so multislice includes it and a projection leaves it out",
         "Measured: 0.71 and 0.28 eV (Nakane 2020), 1 to 2 µrad (Glaeser 2021); 2 µrad as the 1/e angle is our "
-        "reading; Cc 2.7 mm",
+        "reading; chromatic aberration 2.7 mm",
         "Simulators: 30 to 50 µrad in the InSilicoTEM code, 100 µrad in Parakeet (Parkhurst 2021); 3 Å error "
-        "0.16, 0.29, 0.15 of shot noise at 30, 50, 100 µrad",
+        "0.16, 0.29, 0.15 of the shot noise of one tilt at 30, 50, 100 µrad",
         "Envelope on the wave at 20 µrad: 57 to 388 times too large at 20 Å, 11 to 41% too small at 3 Å "
         "(100 to 400 nm); it damps the interference between scattered beams",
-        "X-FEG energy spread 6e-4 of shot noise at 3 Å, cold FEG 3e-5",
+        f"Energy spread at 3 Å: X-FEG {fmt(ex['temporal_exact']['3A'] / pc)}, cold FEG "
+        f"{fmt(ex['temporal_exact_cfeg']['3A'] / pc)} of the shot noise of one tilt",
+        "Time: each image one FFT pair and a multiply from the same exit wave, 4096², one L40S GPU, clean "
+        "(forward cost.json)",
     ]))
 
 
@@ -404,7 +435,8 @@ def slide_tilt(s):
 
 def slide_detector(s):
     top_lines(s, [
-        "Cost: MTF is one multiply on the image and DQE one multiply on the noise",
+        f"Cost: MTF is one multiply on the image, {cost()['fft_ms']:.0f} ms at 4096² on one L40S GPU; DQE is one on "
+        "the noise",
         "With 1 Å pixels, 3 Å sits at 0.67 of Nyquist, where the Falcon 4i DQE is about 0.65",
     ])
     lines_box(s, 0.4, EQ_Y, 6.2, [
@@ -415,7 +447,7 @@ def slide_detector(s):
     lines_box(s, 0.4, EQ_Y + 1.85, 6.2, [
         mx("MTF modulation transfer function", False),
         mx("DQE detective quantum efficiency", False),
-        mx("NPS noise power spectrum over shot noise", False),
+        mx("NPS noise power spectrum in units of *P*_shot", False),
         mx("*P*_shot shot noise power of one tilt", False),
         mx("Falcon 4i DQE: 0.92, 0.72, 0.50 at 0, ½, 1 Nyquist", False),
     ], size=DEF_SIZE + 1, color=INK2, spacing=1.25)
@@ -425,7 +457,7 @@ def slide_detector(s):
     notes(s, fragments([
         "Falcon 4i DQE from the datasheet; no published MTF; dashed MTF = √(DQE / DQE(0)), assumes a flat NPS",
         "1 Å pixel is an estimate: the 3 Å band reaches 2.4 Å, so pixels must be 1.2 Å or less",
-        f"MTF left out, 200 nm: {fmt(r['mtf']['2000']['3A'])} of shot noise at 3 Å, "
+        f"MTF left out, 200 nm: {fmt(r['mtf']['2000']['3A'])} of the shot noise of one tilt at 3 Å, "
         f"{fmt(r['mtf']['2000']['20A'])} at 20 Å; noise power × 1 / 0.65 = 1.5 at 3 Å",
         "Coincidence loss scales the contrast by 1 − loss: 17% at 8 e/px/s (Falcon 4i application note), "
         "9% at 4 e/px/s our estimate",

@@ -19,7 +19,7 @@ All parameters are in `common.py`, with a source or the word ESTIMATE next to ea
 | `build_slides.py` | Copies the five slides of the v02 deck and adds figures, equations, sketches, bullets and notes | `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_beam_detection_vNN.pptx` |
 | `render.sh`, `one_slide.py` | Quick Look renders of each slide | |
 
-Slide text follows the v04 review (`talk/deck/FEEDBACK.md`, rules 11 to 20): two plain sentences under the title (the tier definition on the main slide, the compute cost on every slide), figures and equations in the middle, and one take-home line at the bottom. Notes are short fragments without empty lines.
+Slide text follows the v04 review (`talk/deck/FEEDBACK.md`, rules 11 to 20): two plain sentences under the title (the tier definition on the main slide, the compute cost on every slide), figures and equations in the middle, and one take-home line at the bottom. Notes are short fragments without empty lines. v06 (accuracy review): every time names its GPU and what it counts; "of one tilt" after every "shot noise"; real subscripts (C_s) in slide text and figures, words in the notes; band names as on the scoring slide (20 Å shape, 7 Å helices, sheets, 3 Å side chains); plain numbers in the notes.
 
 Figures go to `Talks/2026_CZI_cryoET/beam_detection/`. Run the numerical scripts with any Python that has numpy, scipy and matplotlib (we used `/Users/cophus/repos/tempest/.venv/bin/python`), and `build_slides.py` with python-pptx (`/Users/cophus/miniconda3/bin/python3`). Nothing needs a GPU. Data paths follow `ICECORE_DATA` or the command line arguments. The whole chain runs in about three minutes on one CPU.
 
@@ -60,7 +60,7 @@ Tier rule (a proposal): the coarsest band where the error at 200 nm reaches the 
 - Multiplying the wave by a partial coherence envelope overstates the 20 Å error 57 / 122 / 388 times (100 / 200 / 400 nm, at 20 µrad) and understates the 3 Å error by 11 / 23 / 41%, because it also damps the interference between scattered beams. Summing images over 3 × 3 illumination angles and 3 defocus values is correct and costs 9 and 3 images.
 - Defocus error at the 10% line: 95 nm at 20 Å, 27 nm at 7 Å, 6 nm at 3 Å (interpolated from the defocus scan of `effects.py`).
 - Phase error δ uniform over a band at the 10% line: δ < 0.26 / 0.42 / 0.43 rad at 20 / 7 / 3 Å (δ² P_sig / P_shot = 0.1).
-- Apart from multislice itself, each effect costs under 1% of a 200 nm run (one image formation is about one multislice slice, 800 slices for 200 nm). The longer path over ±60° costs 1.28 times more slices.
+- Cost, on one L40S GPU (clean, forward `cost.json`, read from `talk/tilt_geometry/numbers.json`): one slice of absorptive multislice with lookup-table projected potentials, 2.5 Å thick, 4096² pixels with the benchmark atoms, takes 45 ms; a multiply in Fourier space is one FFT pair, 4 ms per 4096² image; a 200 nm image is 800 slices, 36 s. Apart from multislice itself, every effect costs under one slice per image. Tilt geometry with rotated atoms (200 nm lamella, 800 nm field, 41 tilts over ±60°) needs 4.2 times the slices of 41 untilted lamellae; the path through the slab alone, t / cos θ, is 1.28 times.
 
 ## Parameters and sources
 

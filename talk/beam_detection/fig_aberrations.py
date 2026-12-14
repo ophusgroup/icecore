@@ -14,7 +14,7 @@ import numpy as np
 
 import common as cm
 
-CURVES = [("cs_off", "Cs left out (2.7 mm)", cm.INK, "-"),
+CURVES = [("cs_off", r"$C_\mathrm{s}$ left out, 2.7 mm", cm.INK, "-"),
           ("astig", "Astigmatism, 50 nm", cm.BLUE, "-"),
           ("defocus", "Defocus error, 50 nm", cm.GREEN, "-"),
           ("beam_tilt", "Beam tilt, 0.2 mrad", cm.ORANGE, "-")]
