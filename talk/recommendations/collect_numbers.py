@@ -108,10 +108,7 @@ SOURCED = {
                          what="measured mean inner potentials: liquid water (Yesibolati et al. 2020), vitreous ice "
                          "(Harscher and Lichte 1998, holography with latex spheres), none for protein",
                          src="talk/mip/literature.md; talk/mip/build_slide.py"),
-    "attenuation_length_model_14mrad_nm": dict(value=346.4, what="L of ice in this model at 14 mrad (100 um aperture) "
-                                               "with the 20 eV L_in 435 nm: calculated L_out 1.70 um gives 346.4 nm "
-                                               "(1 / (1/435 + 1/1700)), 8% above Rice's 322 nm (346.4 / 322 = 1.076)", src="talk/physics_ladder/"
-                                               "build_physics_ladder.py notes; talk/deck/LITERATURE.md"),
+    "attenuation_length_model_14mrad_nm": None,               # filled by ice_L_14mrad() from the ladder's JSON
     "benchmark_slit_eV": dict(value=15, what="energy slit of the benchmark: L_in = 395 nm (forward/icefwd/"
                               "potential.py mean_free_path_A 3950)", src="forward/icefwd/potential.py"),
     "absorptive_contrast_change": dict(value=3e-4, what="the absorptive term changes the contrast by under 3e-4 "
@@ -246,6 +243,24 @@ def water_numbers():
                        "src": f"{tw}: per 2.5 A slice of pure water, 1000 x 1000 A at 4096^2; making the water on "
                               "CPU threads, potential and Gaussian field draw on the GPU (water piece slide 2)"}
     return out
+
+
+def ice_L_14mrad():
+    """L of pure ice at Rice's 14 mrad and 20 eV: 1/L = 1/L_in + 1/L_out, L_out from the physics ladder's
+    aperture_loss_vs_angle.py (ice at 0.94 g/cm^3 with the scene's water S(q))."""
+    f = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/aperture_loss_vs_angle.json"
+    J = json.loads(f.read_text())
+    i = J["theta_mrad"].index(14.0)
+    L_in, L_out = 435.0, J["L_out_nm_interference"][i]
+    L = 1 / (1 / L_in + 1 / L_out)
+    return dict(value=L, L_in_nm=L_in, L_out_nm=L_out, above_rice=L / 322.0 - 1,
+                what=f"L of pure ice in this model at 14 mrad (100 um aperture) and 20 eV: L_in {L_in:.0f} nm, "
+                     f"L_out {L_out:.0f} nm (ice 0.94 g/cm^3, scene's water S(q)) give {L:.1f} nm, "
+                     f"{100 * (L / 322 - 1):.1f}% above Rice's 322 nm",
+                src=f"{f} (talk/physics_ladder/aperture_loss_vs_angle.py); talk/deck/LITERATURE.md")
+
+
+SOURCED["attenuation_length_model_14mrad_nm"] = ice_L_14mrad()
 
 
 def hpc_times():

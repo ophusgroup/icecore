@@ -1560,9 +1560,12 @@
    "src": "talk/mip/literature.md; talk/mip/build_slide.py"
   },
   "attenuation_length_model_14mrad_nm": {
-   "value": 346.4,
-   "what": "L of ice in this model at 14 mrad (100 um aperture) with the 20 eV L_in 435 nm: calculated L_out 1.70 um gives 346.4 nm (1 / (1/435 + 1/1700)), 8% above Rice's 322 nm (346.4 / 322 = 1.076)",
-   "src": "talk/physics_ladder/build_physics_ladder.py notes; talk/deck/LITERATURE.md"
+   "value": 343.776491156228,
+   "L_in_nm": 435.0,
+   "L_out_nm": 1639.3008287925418,
+   "above_rice": 0.06762885452244727,
+   "what": "L of pure ice in this model at 14 mrad (100 um aperture) and 20 eV: L_in 435 nm, L_out 1639 nm (ice 0.94 g/cm^3, scene's water S(q)) give 343.8 nm, 6.8% above Rice's 322 nm",
+   "src": "/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/aperture_loss_vs_angle.json (talk/physics_ladder/aperture_loss_vs_angle.py); talk/deck/LITERATURE.md"
   },
   "benchmark_slit_eV": {
    "value": 15,

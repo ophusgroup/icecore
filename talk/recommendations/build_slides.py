@@ -678,7 +678,8 @@ def slide_sketch(s):
     notes(s, "\n".join([
         f"• Shot noise power of one tilt 1 / (D⟨I⟩), white; each image divided by its mean ⟨I⟩ = exp(−t / L); "
         f"L = {L_NM:.0f} nm fitted to the benchmark cell (10 mrad, 15 eV slit); Rice 2018: 322 nm at 20 eV, 14 mrad, "
-        f"where this model gives {S['attenuation_length_model_14mrad_nm']['value']:.0f} nm (8% above); {sr[I200]:.1f}× at 200 nm, "
+        f"where this model gives {S['attenuation_length_model_14mrad_nm']['value']:.0f} nm "
+        f"({100 * S['attenuation_length_model_14mrad_nm']['above_rice']:.0f}% above); {sr[I200]:.1f}× at 200 nm, "
         f"{sr[-1]:.1f}× at 800 nm",
         "• Axis is power: an average of N has 1 / N of the noise power; 10% / N in power = √(0.1 / N) in amplitude, "
         "about 32% / √N; random errors (water around each particle) average down with the noise",
