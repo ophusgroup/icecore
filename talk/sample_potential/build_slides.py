@@ -234,36 +234,39 @@ def leader(s, x0, y0, x1, y1, rgb=INK2):
 
 
 def kplane_pixels(s, cx, cy, h, size=16):
-    """In-plane scattering (kx, ky) for 0.25 A pixels, to scale: the anti-aliasing aperture is the band limit.
+    """In-plane scattering (kx, ky) for 0.25 A pixels at 300 kV, to scale, with the band-limit masks in use.
 
-    Solid square: 0.25 A pixels (Nyquist 1/(2 dx)), with f = 2/3 of it kept. Dashed square: the larger
-    pixels that keep the same theta_max with f = 0.95. Ring: the 10 mrad objective aperture."""
+    Square: everything the pixels hold, up to Nyquist 1/(2 dx) (f = 1, no band limit: MULTEM, Parakeet).
+    Disk: round mask at f = 2/3 (abTEM, Kirkland). Dashed square: square mask at f = 1/2 (PRISM, Prismatic).
+    Ring: the 10 mrad objective aperture."""
     dx = 0.25
     t_nyq = 1e3 * LAM_300 / (2 * dx)        # mrad at the square's edge
     r_bl = (2 / 3) * h
-    h95 = r_bl / 0.95
+    hp = 0.5 * h
     r_ap = 10.0 / t_nyq * h
     rect(s, cx - h, cy - h, cx + h, cy + h, SLAB, None, SLAB_LINE, line_w=1.5)
-    circle(s, cx, cy, r_bl, BLUE, 0.35, BLUE, line_w=1.5)
-    rect(s, cx - h95, cy - h95, cx + h95, cy + h95, None, None, DARK, line_w=1.5, dash=True)
+    circle(s, cx, cy, r_bl, BLUE_L, None, BLUE, line_w=1.5)
+    rect(s, cx - hp, cy - hp, cx + hp, cy + hp, None, None, DARK, line_w=1.75, dash=True)
     circle(s, cx, cy, r_ap, None, None, DARK, line_w=2.5)
     line(s, cx - h - 0.15, cy, cx + h + 0.15, cy, INK2, 0.75)
     line(s, cx, cy - h - 0.15, cx, cy + h + 0.15, INK2, 0.75)
     label(s, cx + h + 0.12, cy - 0.2, 0.6, 0.4, [("k", "mi"), ("x", "ms")], size, INK2)
     label(s, cx - 0.3, cy - h - 0.55, 0.6, 0.4, [("k", "mi"), ("y", "ms")], size, INK2)
-    # labels, right of the square, with horizontal leaders
     xl = cx + h + 0.55
+    yd = -0.6
     rows = (
-        (cx + h, cy - h + 0.18, cy - h + 0.18, [("0.25 Å pixels, ", ""), ("f", "mi"), (" = 2/3", "")]),
-        (cx + h95, cy - 0.62, cy - 0.62, [("0.35 Å pixels, ", ""), ("f", "mi"), (" = 0.95", "")]),
-        (cx + math.sqrt(r_bl ** 2 - 0.45 ** 2), cy + 0.45, cy + 0.45,
-         TMAX + [(f" = {(2 / 3) * t_nyq:.0f} mrad: kept in the wave", "")]),
+        (cx + h, cy - h + 0.18, cy - h + 0.18, FF + [(" = 1, no limit (MULTEM, Parakeet)", "")]),
+        (cx + math.sqrt(r_bl ** 2 - yd ** 2), cy + yd, cy + yd, FF + [(" = 2/3, round (abTEM, Kirkland)", "")]),
+        (cx + hp, cy + 0.15, cy + 0.15, FF + [(" = 1/2, square (PRISM)", "")]),
         (cx + r_ap * 0.7071, cy + r_ap * 0.7071, cy + h - 0.3, [("Objective aperture, 10 mrad", "")]),
     )
     for x_at, y_at, y, runs in rows:
         line(s, x_at, y_at, xl - 0.08, y, INK2, 1.0)
-        label(s, xl, y - 0.19, 3.6, 0.4, runs, size)
-    label(s, cx - h - 0.1, cy + h + 0.12, 5.5, 0.34, "Scattering angles in the plane, 300 kV, drawn to scale", 13, INK2)
+        label(s, xl, y - 0.19, 4.0, 0.4, runs, size)
+    label(s, cx - h - 0.1, cy + h + 0.12, 6.0, 0.34,
+          [("0.25 Å pixels, 300 kV, to scale: ", "")] + TMAX +
+          [(f" = {t_nyq:.0f}, {(2 / 3) * t_nyq:.0f}, {0.5 * t_nyq:.0f} mrad for ", "")] + FF +
+          [(" = 1, 2/3, 1/2", "")], 13, INK2)
 
 
 def kplane_zones(s, cx, cy, h, size=15):
@@ -294,8 +297,8 @@ def slide_potential(s):
     lines(s, [
         [("The band limit is ", "")] + TMAX_EQ + [(" for pixel size ", "")] + DX + [(", fraction ", "")] + FF +
         [(" of Nyquist kept, ", "")] + LAM + [(" = 0.02 Å", "")],
-        FF + [(" = 2/3 (abTEM, Kirkland) gives ", "")] + LAM + [(" / (3", "m")] + DX + [(")", "m"), ("; ", "")] + FF +
-        [(" = 1/2 (PRISM tutorial) gives ", "")] + LAM + [(" / (4", "m")] + DX + [(")", "m")],
+        FF + [(" = 2/3 keeps aliased products out of the band (Orszag 1971); weak objects alias at second order",
+               "")],
     ])
     kplane_pixels(s, cx=1.85, cy=4.0, h=1.45)
     picture(s, "fig_bandlimit.png", y=2.05, h=4.0)
@@ -306,14 +309,15 @@ def slide_potential(s):
 TAKE_HOME_8 = [("f", "mi"), (" = 2/3 is conservative: ", ""), ("f", "mi"),
                (" = 0.95 halves the pixel count at the same ", "")] + TMAX + [(" (error test running)", "")]
 NOTES_8 = (
-    "- Anti-aliasing: the transmission step multiplies the wave by exp(iσV), which doubles the frequencies; "
-    "keeping f = 2/3 of Nyquist stops them folding back into the kept band (Kirkland)\n"
+    "- θmax = fλ/(2Δx), f = fraction of Nyquist kept: f = 2/3 round with a cosine taper (abTEM, Kirkland's book); "
+    "f = 1/2 square (PRISM, Prismatic: S-matrix 4× smaller, Ophus 2017); f = 1, no band limit (MULTEM, Parakeet)\n"
+    "- Why 2/3: the transmission step multiplies the wave by exp(iσV); wrapped products land at |k| ≥ (1 − f)/Δx, "
+    "outside the kept band for f ≤ 2/3 (Orszag 1971); no published study relaxes f toward 1\n"
     "- Same θmax with f = 0.95: pixels 1.42× larger, 2× fewer, about 2× faster\n"
+    "- At 1 Å pixels θmax is 4.9, 6.6, 9.8 mrad for f = 1/2, 2/3, 1; reaching the 10 mrad aperture needs "
+    "Δx ≤ 0.66 Å at f = 2/3\n"
     "- Plot: elastic cross-section beyond θmax over the total, first Born, Kirkland isolated atoms, f = 2/3; "
-    "O loses 5%, 16%, 44% at 0.125, 0.25, 0.5 Å\n"
-    "- Absorptive potential: 0.25 Å pixels give the transmission through 800 nm to 0.2% (64 Å column against "
-    "0.05 Å pixels); without it, 21% too much\n"
-    "- Cost per slice, 1024 Å field, engine benchmark: 0.033 s at 0.25 Å, 0.95 s at 0.0625 Å")
+    "O loses 5%, 16%, 44% at 0.125, 0.25, 0.5 Å")
 
 
 def molecule(s, cx, cy, heavy_rgb, r_heavy, r_h, bond, angles, united):
