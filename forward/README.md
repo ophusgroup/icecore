@@ -8,10 +8,10 @@ Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward
 
 | Run (`runs/<tag>`) | Sample | Contents | Status |
 |---|---|---|---|
-| `cell1000s_rowc` | Row (c) | `seed1`, `seed2` (second water seed), `target_seed1` (reference target in water only), `images`, `analysis.npz` | Running: seed 1 about 17:50, all about 20:00 |
-| `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Running: about 17:20 |
-| `cell1000s_rowa` | Row (a) | `seed1`, `images`, `analysis.npz` | Queued after row (b): about 18:30 |
-| `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` | Queued after row (c) seed 1: about 18:45 |
+| `cell1000s_rowc` | Row (c) | `seed1`, `seed2` (second water seed), `target_seed1` (reference target in water only), `images`, `analysis.npz` | Seed 1 done and analyzed; seed 2 running; all about 20:00 |
+| `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Done |
+| `cell1000s_rowa` | Row (a) | `seed1`, `images`, `analysis.npz` | Running: about 19:00 |
+| `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` (written after each grid) | Running: about 19:00 |
 | `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info`; `summary.json` | Done |
 | `pixel_study` | 64 Å stand-in column | `engine_dx*.npz`, `abtem_dx*.npz`, `metrics.json` | Done |
 | `slice_convergence.json` | 64 Å stand-in column | Errors for 1.25, 2.5 and 5 Å slices | Done |
@@ -31,12 +31,12 @@ A run folder holds:
 | Pixel size and absorptive term | `figs/pixel_study_error.png`, `figs/pixel_study_transmission.png` | Done |
 | Slice and pixel convergence | `figs/convergence.png` | Done |
 | United-atom hydrogens | `figs/hydrogen_study.png` | Done |
-| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | About 18:45 |
+| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | About 19:00 |
 | Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000s_rowc/` | About 20:00 |
 | Benchmark grid, t_max against dose, cost table | `figs/grid/` | About 20:30 |
 | Images of the three rows and their differences | `figs/grid/rows_images.png` | About 20:30 |
 
-We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
+`runs/cell1000s_rowc/grid.json` now holds a provisional grid of rows (b) and (c), without costs; it will be rewritten when row (a) and the cost benchmark are done. We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
 
 ## The benchmark grid
 
