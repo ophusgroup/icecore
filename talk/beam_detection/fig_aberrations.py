@@ -24,7 +24,7 @@ def main():
     snr20 = r["P_sig"]["20A"] / r["P_count"]
     snr4 = r["P_sig"]["4A"] / r["P_count"]
     lim_tomo = math.sqrt(1 / snr20)
-    lim_avg = math.sqrt(1 / (cm.N_PARTICLES * snr4))
+    lim_avg = math.sqrt(1 / (cm.NMAX_MULTISLICE["2000"] * snr4))   # N_max = P_count / (delta^2 P_sig)
     d = np.geomspace(2.5, 60, 400)          # resolution in A
     q = 1 / d
     lam = cm.LAM
@@ -41,8 +41,8 @@ def main():
         ax.plot(d, y, color=c, label=name)
     ax.axhline(lim_tomo, color=cm.GREY, lw=1.6, ls="--")
     ax.axhline(lim_avg, color=cm.GREY, lw=1.6, ls="--")
-    ax.text(57, lim_tomo * 1.2, "noise of one tilt at 20 Å", ha="left", va="bottom", color=cm.INK2, fontsize=14)
-    ax.text(2.6, lim_avg / 1.2, "noise of 10$^4$ copies at 4 Å", ha="right", va="top", color=cm.INK2,
+    ax.text(57, lim_tomo * 1.2, "counting noise of one tilt at 20 Å", ha="left", va="bottom", color=cm.INK2, fontsize=14)
+    ax.text(2.6, lim_avg / 1.2, "$N_{\\rm max}$ of multislice at 4 Å", ha="right", va="top", color=cm.INK2,
             fontsize=14)
     ax.text(4.0, 25, "4 Å", ha="center", color=cm.INK2, fontsize=14)
     ax.text(20, 25, "20 Å", ha="center", color=cm.INK2, fontsize=14)
@@ -59,7 +59,7 @@ def main():
     ax.grid(True, which="minor", color="#f4f4f4", lw=0.5)
     cm.save(fig, "fig_aberrations.png")
     print(f"limits: one tilt {lim_tomo:.3g} rad (P_sig/P_count {snr20:.3g} at 20 A); "
-          f"average {lim_avg:.3g} rad (P_sig/P_count {snr4:.3g} at 4 A)")
+          f"multislice N_max {lim_avg:.3g} rad (P_sig/P_count {snr4:.3g} at 4 A)")
 
 
 if __name__ == "__main__":

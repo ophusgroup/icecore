@@ -182,6 +182,15 @@ def table():
     return json.loads((DATA / "effects_table.json").read_text())
 
 
+def nmax(err):
+    """N_max = counting noise of one tilt / error power, from err = P_err / P_count; two significant figures."""
+    n = 1.0 / err
+    if n < 10:
+        return f"{n:.2g}"
+    e = int(math.floor(math.log10(n))) - 1
+    return f"{round(n / 10 ** e) * 10 ** e:,.0f}"
+
+
 def fmt(v):
     """Short number for notes: 0.012, 1.3e-4 style."""
     if v >= 0.095:
@@ -205,24 +214,26 @@ def slide_main(s):
     r = t["rows"]
 
     def v(k, b, th="2000"):
-        return fmt(r[k][th][b])
+        return nmax(r[k][th][b])
 
     notes(s, (
         "This slide ranks everything between the exit wave and the recorded counts. For each effect we take the "
         "exit wave of the cell1000 benchmark (multislice with atomic water and zero-loss attenuation, 300 kV), "
         "form the image with and without that one effect, and measure the power of the difference near 20 Å and "
-        "near 4 Å. We divide by the counting noise of one tilt at 3 e/Å², which is the axis the noise slide uses. "
+        "near 4 Å. The axis is N_max, the counting noise of one tilt at 3 e/Å² over that error power: the number of "
+        "particles we can average before leaving the effect out shows. Below 1, a single tomogram already sees it. "
         "The dot is a 200 nm lamella and the bar spans 100 to 400 nm. The setup is a typical Krios: 3 µm "
         "underfocus, measured from the mid-plane of the lamella, Cs and Cc of 2.7 mm, 10 mrad aperture, a 1 µm field and ±60° in 3° steps.\n\n"
-        "The tiers are my proposal. Version one is anything within ten times the noise of one tilt near 20 Å, "
-        "since it changes a single tomogram. Later is anything above the noise of 10⁴ averaged copies near 4 Å. "
-        f"Near 20 Å only four effects qualify: the CTF itself ({v('ctf', '20A')} of the noise), magnification "
-        f"distortion ({v('mag', '20A')}), the longer path at 60° ({v('path', '20A')}) and the defocus gradient "
-        f"across the field ({v('gradient', '20A')} averaged over the tilt series). Near 4 Å almost everything is "
-        f"above the averaging line: Cs {v('cs', '4A')}, focus through the thickness {v('dof', '4A')}, astigmatism "
-        f"{v('astig', '4A')}, the detector MTF {v('mtf', '4A')} and beam tilt {v('beam_tilt', '4A')}. With "
-        f"measured values, the energy spread ({v('temporal', '4A')}) and the illumination angle "
-        f"({v('spatial', '4A')}) fall below the averaging line.\n\n"
+        "The tiers are my proposal. Version one is anything with N_max below 10 near 20 Å, since it changes a "
+        "single tomogram. Later is anything with N_max near 4 Å below that of multislice itself, 30,000 at 200 nm "
+        "on the Tradeoffs grid: once we pay for multislice, these are the weakest link of a 4 Å average. "
+        f"Near 20 Å four effects qualify: magnification distortion (N_max {v('mag', '20A')}), the CTF itself "
+        f"({v('ctf', '20A')}), the longer path at 60° ({v('path', '20A')}) and the defocus gradient across the field "
+        f"({v('gradient', '20A')}, averaged over the tilt series). Near 4 Å, Cs ({v('cs', '4A')}), focus through "
+        f"the thickness ({v('dof', '4A')}) and the defocus gradient ({v('gradient', '4A')}) are near 1, astigmatism "
+        f"is {v('astig', '4A')}, beam tilt {v('beam_tilt', '4A')} and the detector MTF {v('mtf', '4A')}. The energy "
+        f"spread of an X-FEG gives {v('temporal', '4A')}, just below multislice. Only the illumination angle, at a "
+        f"measured 2 µrad, is above it ({v('spatial', '4A')}).\n\n"
         "The cost column is the part I want to stress. Everything after the exit wave is a multiply, a resampling "
         "or a sum of a few images, and one image costs about the same as one multislice slice. A 200 nm lamella "
         "needs 800 slices. The real cost of version one is measuring the parameters: defocus "
@@ -247,30 +258,31 @@ def slide_aberrations(s):
         [("Δ", ""), ("f", "i"), (" defocus, ", ""), ("A", "i"), (" astigmatism, ", ""), ("τ", "i"), (" beam tilt", "")],
     ], size=18, color=INK2)
     lines_box(s, 0.45, 3.35, 6.0, [
-        [("Phase error ", ""), ("δ", "i"), (" gives ", ""), ("P", "i"), ("err", "s"), (" ≈ ", ""), ("δ", "i"), ("² ", ""), ("P", "i"), ("sig", "s")],
+        [("Phase error ", ""), ("δ", "i"), (":  ", ""), ("N", "i"), ("max", "s"), (" = ", ""), ("P", "i"), ("count", "s"),
+         (" / (", ""), ("δ", "i"), ("² ", ""), ("P", "i"), ("sig", "s"), (")", "")],
         [("One tilt at 20 Å:  ", ""), ("δ", "i"), (" < 0.8 rad", "")],
-        [("10⁴ copies at 4 Å:  ", ""), ("δ", "i"), (" < 0.013 rad", "")],
+        [("Multislice level at 4 Å:  ", ""), ("δ", "i"), (" < 0.0075 rad", "")],
     ], size=20, spacing=1.3)
     picture(s, "fig_aberrations.png")
     bullets(s, [
         "Cs and astigmatism are in the same multiply as defocus, with values from the CTF fit of each tilt",
-        "None reach the noise of one tilt at 20 Å; at 4 Å all exceed the averaging limit",
-        "Defocus to 0.5 µm is enough for one tomogram; a systematic 4 Å comparison needs 0.4 nm",
+        "At 20 Å none reach the counting noise of one tilt; at 4 Å all fall below multislice",
+        "Defocus to 0.4 µm is enough for one tomogram; matching multislice at 4 Å needs 0.2 nm",
     ])
     notes(s, (
         "The coherent aberrations enter as one phase χ(q) in the wave transfer function exp(−iχ). We use the "
         "Krios values Cs = 2.7 mm and 3 µm underfocus, measured from the mid-plane of the lamella. For astigmatism we assume a residual defocus difference "
         "of 50 nm and for beam tilt 0.2 mrad, which are typical values after alignment, not measurements.\n\n"
-        "A small phase error δ changes the band-averaged image power by about δ² times the signal. Near 20 Å the "
-        "signal of a 200 nm lamella is 1.45 times the counting noise of one tilt, so an error stays below that "
-        "noise while δ < 0.8 rad. Near 4 Å the signal is 0.59 times the noise and averaging 10⁴ copies lowers the "
-        "noise by 10⁴, so a systematic error must stay below 0.013 rad.\n\n"
+        "A small phase error δ gives an error power of about δ² times the signal, so N_max is the counting "
+        "noise of one tilt over δ² times the signal. Near 20 Å the signal of a 200 nm lamella is 1.45 times the "
+        "counting noise of one tilt, so a single tomogram is fine while δ < 0.8 rad. Near 4 Å the signal is 0.59 "
+        "times the noise. Multislice itself reaches N_max of 30,000 there, and an aberration matches that only "
+        "below 0.0075 rad.\n\n"
         "Cs, astigmatism and beam tilt are all well below 0.8 rad at 20 Å. At 4 Å, Cs gives about 1 rad, 50 nm of "
         "astigmatism 1 rad and 0.2 mrad of beam tilt 0.2 rad. In the cell1000 images, leaving out Cs gives an error "
-        "near 4 Å equal to the noise of one tilt.\n\n"
-        "For defocus, the simulations give an error equal to the noise of one tilt at 0.5 µm near 20 Å and at 40 "
-        "nm near 4 Å. A systematic comparison at 4 Å with 10⁴ copies would need 0.4 nm, which no CTF fit "
-        "reaches. In practice the defocus error of each tilt is random, so it acts more like an envelope than a "
+        "near 4 Å with N_max of 0.93.\n\n"
+        "For defocus, the simulations give N_max of 1 at 0.4 µm near 20 Å and at 35 nm near 4 Å. Matching the "
+        "30,000 of multislice at 4 Å would need 0.2 nm, which no CTF fit reaches. In practice the defocus error of each tilt is random, so it acts more like an envelope than a "
         "repeated error."))
 
 
@@ -288,7 +300,7 @@ def slide_incoherence(s):
     ], size=18, color=INK2, spacing=1.3)
     picture(s, "fig_incoherence.png")
     bullets(s, [
-        "Measured: 0.7 eV for an X-FEG and 1 to 2 µrad of illumination; both are below the 4 Å limit",
+        [("N", "i"), ("max", "s"), (" at 4 Å: 12,000 for 0.7 eV, 280,000 for 0.3 eV, 330,000 for 2 µrad", "")],
         "Simulators assume 30 to 100 µrad, which cuts the 4 Å transfer by 40 to 99%",
         "An envelope on the wave overstates the 20 Å error 60 to 390 times; sum 9 tilted images",
     ])
@@ -304,9 +316,11 @@ def slide_incoherence(s):
         "The focus spread of the lamella itself is much larger than the energy spread. Through 200 nm it is "
         "580 Å rms, 15 times the focal spread of the gun. This term is coherent, so multislice or a CTF per slab "
         "includes it, and a projection model leaves it out. It is the orange curve.\n\n"
-        "On the cell1000 exit waves, the full incoherent sums give: energy spread "
-        f"{fmt(r['temporal']['2000']['4A'])} of the counting noise of one tilt near 4 Å, and illumination at "
-        f"2 µrad {fmt(r['spatial']['2000']['4A'])}. Both are below the line for 10⁴ averaged copies.\n\n"
+        "On the cell1000 exit waves at 200 nm, the full incoherent sums give N_max near 4 Å of "
+        f"{nmax(r['temporal']['2000']['4A'])} for the energy spread of an X-FEG, 280,000 for a cold FEG and "
+        f"{nmax(r['spatial']['2000']['4A'])} for 2 µrad of illumination. Multislice itself reaches 30,000, so the "
+        "X-FEG energy spread is worth including for a 4 Å average and the measured illumination angle is not. "
+        "At the simulator values of 50 and 100 µrad, N_max drops to about 4 and 5.\n\n"
         "One failure mode: multiplying the wave by the envelope, which is the usual one-line shortcut, also damps "
         "the interference between scattered beams. Partial coherence leaves that interference almost intact. At "
         "100 nm and 0.02 mrad, the shortcut gives an error near 20 Å 60 times larger than the effect it models. "
@@ -356,17 +370,17 @@ def slide_tilt(s):
         "the tilt axis, measured from the mid-plane of the lamella. In a tilted lamella the "
         "defocus changes across the field as x tan θ, with x the distance from the tilt axis. For a 1 µm field "
         "at 60° that is a 1.7 µm range. The plot shows the error of a twin that uses the defocus of the tilt axis "
-        "for the whole field, averaged over the field, from the cell1000 exit waves. Near 20 Å it reaches the "
-        "noise of one tilt at about 60°. Near 4 Å it exceeds it from about 10°. Averaged over a ±60° "
-        f"series near 20 Å it is {fmt(g['gradient']['2000']['20A']['series_mean'])} of the noise for 200 nm.\n\n"
-        "Near 20 Å one defocus is adequate up to about 0.5 µm of error, so one CTF per tilt is fine below 45° "
+        "for the whole field, averaged over the field, from the cell1000 exit waves, as N_max. Near 20 Å it falls "
+        "to 1 at about 60°. Near 4 Å it is near 1 from about 10°. Averaged over a ±60° series near 20 Å, N_max is "
+        f"{nmax(g['gradient']['2000']['20A']['series_mean'])} for 200 nm.\n\n"
+        "Near 20 Å one defocus is adequate up to about 0.4 µm of error, so one CTF per tilt is fine below 45° "
         "and two strips are enough at 60°. Near 4 Å the defocus must follow each pixel. A multislice through the "
         "tilted lamella, in the frame of the beam, does this automatically: the field depth just becomes empty "
         "slices, which are one propagation each.\n\n"
         "The path through the lamella grows as 1/cos θ, a factor of 2 at 60°. Averaged over ±60° in 3° steps it "
         f"is {g['mean_path_factor']:.2f}, so a tilt series costs 28% more slices than the untilted lamella. "
-        "Leaving out the longer path is like imaging a 100 nm lamella where the beam sees 200 nm: the error near "
-        f"20 Å is {fmt(g['path60']['1000']['20A'])} of the noise of one tilt, and the zero-loss intensity drops "
+        "Leaving out the longer path is like imaging a 100 nm lamella where the beam sees 200 nm: N_max near "
+        f"20 Å is {nmax(g['path60']['1000']['20A'])}, and the zero-loss intensity drops "
         f"from {g['path60']['1000']['mean_I_t']:.2f} to {g['path60']['1000']['mean_I_2t']:.2f}."))
 
 
@@ -397,8 +411,8 @@ def slide_detector(s):
         "The Falcon 4i datasheet gives a DQE of 0.92 at zero, 0.72 at half Nyquist and 0.50 at Nyquist. I found "
         "no published MTF, so the dashed curve is an estimate: the square root of DQE over its zero value, which "
         "holds if the noise spectrum is flat. With 1.5 Å pixels, an estimate, 4 Å is at 0.75 of Nyquist. Leaving "
-        f"out this MTF gives an error of {fmt(r['mtf']['2000']['4A'])} of the noise of one tilt near 4 Å for "
-        "200 nm, above the averaging line.\n\n"
+        f"out this MTF gives N_max near 4 Å of {nmax(r['mtf']['2000']['4A'])} for 200 nm, far below the 30,000 "
+        "of multislice.\n\n"
         "Coincidence loss: the Falcon 4i application note gives 17% at 8 e per pixel per second. At 4 e per pixel "
         "per second we estimate 9%. It lowers the contrast by the same factor at all frequencies, so it is one "
         "number per dose rate."))

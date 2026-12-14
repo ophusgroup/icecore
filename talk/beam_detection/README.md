@@ -2,7 +2,7 @@
 
 Scripts for the main slide "Beam and Detection: Effects by Priority" and the backup slides "Beam Effects: Coherent Wave Aberrations", "Beam Effects: Incoherence and CTF Variation", "Sample: Scan and Tilt Geometry" and "Detection: Detector Response Function" of the Biohub digital twin talk (Dec 15 2026).
 
-Every effect is sized the same way. We take the saved rung 5 exit waves of the `cell1000` benchmark (`forward/runs/cell1000s_rowc/seed1`: multislice, atomic water, zero-loss attenuation, 300 kV, 0.244 Å pixels), form the image with the reference optics of the forward runs (3 µm underfocus at the mid-plane, Cs 2.7 mm, 10 mrad aperture, coherent), then form it again with one effect switched on. The error is the power spectrum of the difference in contrast, averaged near 20 Å (16 to 25 Å) and near 4 Å (3.2 to 5 Å), and divided by the counting noise of one tilt, P_count = 1/(D⟨I⟩) with D = 3 e/Å². These are the bands and the noise of `icefwd.metrics` and of the noise slide.
+Every effect is sized the same way. We take the saved rung 5 exit waves of the `cell1000` benchmark (`forward/runs/cell1000s_rowc/seed1`: multislice, atomic water, zero-loss attenuation, 300 kV, 0.244 Å pixels), form the image with the reference optics of the forward runs (3 µm underfocus at the mid-plane, Cs 2.7 mm, 10 mrad aperture, coherent), then form it again with one effect switched on. The error is the power spectrum of the difference in contrast, averaged near 20 Å (16 to 25 Å) and near 4 Å (3.2 to 5 Å), and reported as N_max = P_count / P_err, with P_count = 1/(D⟨I⟩) the counting noise of one tilt and D = 3 e/Å². These are the bands and the noise of `icefwd.metrics` and of the noise slide.
 
 All parameters are in `common.py`, with a source or the word ESTIMATE next to each.
 
@@ -30,31 +30,32 @@ python build_slides.py v01
 
 ## Findings
 
-P_err / P_count at 200 nm, near 20 Å / near 4 Å (bars in the figure span 100 to 400 nm):
+N_max = counting noise of one tilt / error power, the number of particles that can be averaged before leaving the effect out shows (deck convention, `talk/deck/CONVENTIONS.md`). 200 nm lamella, near 20 Å / near 4 Å; bars in the figure span 100 to 400 nm.
 
 | Tier (proposal) | Effect | 20 Å | 4 Å |
 |---|---|---|---|
-| Version one | Magnification distortion, 0.5% over 1 µm | 3.1 | 1.2 |
-| | Defocus and CTF left out | 1.6 | 1.2 |
-| | Longer path at 60° | 0.65 | 0.33 |
-| | Defocus gradient, 1 µm field, ±60° mean | 0.33 | 1.1 |
-| Later, for 4 Å | Focus through the thickness | 0.024 | 1.3 |
-| | Cs 2.7 mm | 0.056 | 1.1 |
-| | Astigmatism 50 nm | 0.0074 | 0.33 |
-| | Beam tilt 0.2 mrad | 6.8e-4 | 0.023 |
-| | Detector MTF (Falcon 4i, estimate) | 0.0018 | 0.022 |
-| | Objective aperture 10 mrad | 0.038 | 0.015 |
-| | Coincidence loss 9% | 0.012 | 0.0047 |
-| | Energy filter slit 15 eV | 3.2e-4 | 1.3e-4 |
-| Negligible | Energy spread 0.7 eV (X-FEG) | 1.1e-7 | 8.5e-5 |
-| | Illumination angle 2 µrad | 1.3e-8 | 3.0e-6 |
+| Version one | Magnification distortion, 0.5% over 1 µm | 0.32 | 0.85 |
+|  | Defocus and CTF left out | 0.64 | 0.86 |
+|  | Longer path at 60° | 1.5 | 3 |
+|  | Defocus gradient, 1 µm field, ±60° mean | 3 | 0.92 |
+| Later, for 4 Å | Focus through the thickness | 42 | 0.77 |
+|  | Cs 2.7 mm | 18 | 0.93 |
+|  | Astigmatism 50 nm | 140 | 3 |
+|  | Beam tilt 0.2 mrad | 1,500 | 44 |
+|  | Detector MTF (Falcon 4i, estimate) | 550 | 45 |
+|  | Objective aperture 10 mrad | 26 | 65 |
+|  | Coincidence loss 9% | 85 | 210 |
+|  | Energy filter slit 15 eV | 3,100 | 7,600 |
+|  | Energy spread 0.7 eV (X-FEG) | 8,800,000 | 12,000 |
+| Negligible | Illumination angle 2 µrad | 79,000,000 | 330,000 |
 
-Tier rule: version one if P_err ≥ 0.1 P_count near 20 Å, later if P_err ≥ 1e-4 P_count near 4 Å (10⁴ averaged copies), negligible otherwise.
+Tier rule (a proposal): version one if N_max < 10 near 20 Å; later if N_max near 4 Å is below that of multislice itself at the same thickness (124,000 / 30,400 / 11,100 at 100 / 200 / 400 nm: multislice without the zero-loss term against the reference, `talk/synthesis/grid_numbers.json`, cells c4); negligible otherwise. There is no fixed particle count.
 
-- Near 20 Å only magnification distortion, the CTF, the longer path at high tilt and the defocus gradient come within ten times the noise of one tilt. Magnification stays in version one for any distortion above 0.1% (0.30 at 0.1%).
-- With measured coherence (0.7 eV, 2 µrad) both partial coherence terms are negligible. Simulators often assume 30 to 100 µrad (InSilicoTEM code, Parakeet), which cuts the 4 Å transfer by 40 to 99% and moves illumination into the later tier (exact sum at 50 µrad: 4.6e-3 / 0.27; at 100 µrad: 0.062 / 0.20).
+- Near 20 Å only magnification distortion, the CTF, the longer path at high tilt and the defocus gradient have N_max below 10. Magnification stays in version one for any distortion above 0.1% (N_max 3.3 at 0.1%).
+- Near 4 Å the energy spread of an X-FEG (N_max 12,000) is just below multislice (30,000) and the cold FEG is above it (280,000). The measured illumination angle, 2 µrad, is far above it (330,000). Simulators often assume 30 to 100 µrad (InSilicoTEM code, Parakeet), which cuts the 4 Å transfer by 40 to 99% and gives N_max of about 4 and 5 at 50 and 100 µrad.
 - Multiplying the wave by a partial coherence envelope overstates the error near 20 Å by 60 to 390 times (100 to 400 nm, at 20 µrad) and understates it near 4 Å by 17 to 40%, because it also damps the interference between scattered beams. Summing images over 3 × 3 illumination angles and 3 defocus values is correct and costs 9 and 3 images.
-- One defocus per tilt is adequate near 20 Å to about 0.5 µm of error. Near 4 Å the error of one tilt reaches its counting noise at 40 nm; a systematic comparison with 10⁴ copies needs 0.4 nm.
+- Phase errors: N_max = P_count / (δ² P_sig). For 200 nm a single tomogram near 20 Å needs δ < 0.83 rad; matching multislice near 4 Å needs δ < 0.0075 rad.
+- Defocus: N_max of 1 at 0.44 µm error near 20 Å and 35 nm near 4 Å; matching multislice near 4 Å needs 0.17 nm.
 - Apart from multislice itself, each effect costs under 1% of a 200 nm run (one image formation is about one multislice slice, 800 slices for 200 nm). The longer path over ±60° costs 1.28 times more slices.
 
 ## Parameters and sources
@@ -84,4 +85,4 @@ Unverified (not in Crossref, taken from the subagent's reading): Falcon 4i datas
 - One exit wave per thickness, untilted. Tilt effects are applied to the untilted wave, except the longer path, which uses the nested lamella of twice the thickness.
 - Sums over illumination angle assume the exit wave does not change with the small tilt (shifts below 0.1 Å through 400 nm).
 - Image-level effects are applied analytically to the signal spectrum. The aperture and slit rows treat the extra electrons as a uniform background, which is an upper bound near 20 Å.
-- The averaging threshold uses the full-field signal, which includes the solvent, so it overstates the error of one target.
+- N_max uses the full-field signal and error, which include the solvent, so N_max for one target can be higher.

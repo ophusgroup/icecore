@@ -91,7 +91,7 @@ def main():
                                                 "aperture_B_over_I": B / r["I_ap"], "slit_B_over_I": b}
     out = {"rows": rows, "params": {k: getattr(cm, k) for k in (
         "E0", "DEFOCUS", "CS", "CC", "APERTURE_MRAD", "DE_FWHM", "ALPHA_MRAD", "ASTIG_A", "BEAM_TILT_MRAD",
-        "FIELD_A", "TILT_MAX_DEG", "TILT_STEP_DEG", "DOSE_PER_TILT", "N_PARTICLES", "PIXEL_DET_A", "MAG_ANISO",
+        "FIELD_A", "TILT_MAX_DEG", "TILT_STEP_DEG", "DOSE_PER_TILT", "NMAX_MULTISLICE", "PIXEL_DET_A", "MAG_ANISO",
         "INEL_MFP_A", "COINCIDENCE_LOSS", "SLIT_INELASTIC_FRACTION", "DET_F", "DET_MTF")},
         "focal_spread_A": cm.focal_spread(), "mean_path_factor": geo["mean_path_factor"]}
     (cm.CACHE / "effects_table.json").write_text(json.dumps(out, indent=1))

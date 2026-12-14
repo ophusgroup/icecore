@@ -53,7 +53,9 @@ FIELD_A = 1.0e4                  # A, field across the tilt axis: 0.5 to 1.25 um
 TILT_MAX_DEG = 60.0              # tilt range +-60 deg (Hagen et al., JSB 197:191, 2017)
 TILT_STEP_DEG = 3.0              # 3 deg steps (dose-symmetric scheme)
 DOSE_PER_TILT = 3.0              # e/A^2, the noise session's dose per tilt (41 tilts, 123 e/A^2)
-N_PARTICLES = 1.0e4              # copies averaged in the subtomogram average (noise session's example)
+# N_max near 4 A of multislice without the zero-loss term against the reference (row c, cell1000s_rowc seed 1),
+# from talk/synthesis/grid_numbers.json cells/c4/nmax4_total. Used as the reference level for 4 A, not as a particle count.
+NMAX_MULTISLICE = {"1000": 124336.0, "2000": 30394.0, "4000": 11129.0}
 PIXEL_DET_A = 1.5                # A, detector pixel at the specimen; lamella studies use 1.2-2.2 A (ESTIMATE)
 MAG_ANISO = 0.005                # anisotropic magnification: vendor spec below 0.5% (Krios G4 datasheet);
                                  # measured 0.5-2.7% (Grant and Grigorieff 2015; Zivanov 2020; Dickerson et al., Ultramicroscopy 256:113883, 2024)
