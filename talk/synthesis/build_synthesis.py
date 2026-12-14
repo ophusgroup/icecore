@@ -84,7 +84,7 @@ COLS = [1, 2, 3, 4, 5]
 COL_NAME = {1: ["weak phase", "projection"], 2: ["strong phase", "projection"], 3: ["single", "scattering"],
             4: ["multislice"], 5: ["absorptive", "multislice"]}
 ROWS = ["a", "b", "c"]
-ROW_NAME = {"a": ["coarse-grained", "proteins"], "b": ["atomic proteins,", "continuum water"],
+ROW_NAME = {"a": ["coarse-grained", "proteins,", "continuum water"], "b": ["atomic proteins,", "continuum water"],
             "c": ["atomic proteins,", "atomic water"]}
 T_GOOD = 200.0                          # nm: green if the cell passes at this thickness
 

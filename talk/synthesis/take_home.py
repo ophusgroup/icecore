@@ -86,63 +86,61 @@ r_ms = cols["4"]["s"] / cols["1"]["s"]        # multislice / weak phase projecti
 r_abs = cols["5"]["s"] / cols["4"]["s"] - 1   # absorptive multislice over multislice
 a20 = max(TM[f"a{r}"]["20A"]["t"] for r in range(1, 6))
 LINES = [
+    # Keyed by the current title of each v05 piece slide; numbers as the slide shows them (orchestrator, 14 Dec).
     ("Benchmark: Scoring Each Model",
      f"Error power / shot noise power of one 3 e/Å² tilt, 20, 7, 3 Å bands; pass line 10% {SN}, "
-     "10%/N for N particles averaged",
-     "CONVENTIONS.md v05; FEEDBACK.md"),
-    ("Example Benchmark: Atomic Model of a Cell Lamella",
-     "One 1000 × 1000 Å slab of cell, 25 to 800 nm; 800 M atoms at 800 nm",
-     "forward README (790 M atoms, row c)"),
-    ("Benchmark: Images of Thicker Lamellae",
-     f"Zero-loss beam {100 * mI[0]:.0f}% at 25 nm, {100 * mI[-1]:.0f}% at 800 nm; shot noise of one tilt "
-     f"{shot[-1] / shot[0]:.0f}× higher at 800 nm than at 25 nm",
-     f"{G['rowc']} analysis.npz (mean zero-loss intensity)"),
+     "10%/N for an average of N",
+     "recommendations piece slide 3; CONVENTIONS.md v05"),
+    ("Example Benchmark: Atomic Cell Lamella",
+     "100 × 100 nm slab of cell, up to 800 nm thick: 800 M atoms, about 30 min to build on one laptop",
+     "scene piece slide 1"),
+    ("Example Benchmark: Thicker Lamellae",
+     f"Zero-loss electrons inside the 10 mrad aperture: {100 * mI[0]:.0f}% at 25 nm, {100 * mI[k]:.0f}% at "
+     f"{T:.0f} nm, {100 * mI[-1]:.0f}% at 800 nm",
+     f"hero piece slide 1; {G['rowc']} analysis.npz"),
     ("Sample: Tilt Geometry and Minimum Volume",
-     "At 60° tilt the projected thickness is 2× the thickness at 0°",
-     "1 / cos 60°"),
+     "At 60° tilt the projected thickness is 2t; 41 tilts of an 800 nm field, 200 nm lamella: 102 h on one GPU "
+     "at 0.244 Å pixels, 11 h at 0.98 Å",
+     "tilt piece slide 1"),
     ("Sample: Atomic Potentials and Pixel Size",
      "0.25 Å pixels with the absorptive term: transmission through 800 nm within 0.2% of 0.05 Å pixels",
-     "forward README pixel study (-0.22%)"),
-]
-if cp1:
-    e1 = cp1["add-back"]["error_over_shot_20A"]
-    LINES.append(("Physics: Coarse Pixels, Absorbed Electrons",
-                  f"{cp1['dx']:.2f} Å pixels, absorbed electrons added back: 20 Å band under 10% {SN} to 800 nm",
-                  f"sample_potential/coarse_pixel_summary.json ({pct(max(e1))} at worst); speed-up held until the "
-                  "coarse_pixel_mip rerun times each pixel size alone on the L40S; 7 and 3 Å bands to come"))
-LINES += [
+     "sample potential piece slide 1; forward README pixel study (-0.22%)"),
+    ("Physics: Coarse Pixels, Absorbed Electrons",
+     f"With the absorbed electrons added back, 1 Å pixels stay under 10% {SN} in the 20 Å band to 800 nm",
+     "sample potential piece slide 4; coarse_pixel_summary.json; speed-up held until the coarse_pixel_mip rerun "
+     "times each pixel size alone on the L40S"),
     ("Sample: Explicit or United-Atom Hydrogen",
-     "United atoms: 3× fewer atoms than explicit hydrogen for water, 2× for proteins",
-     "sample potential piece; error and cost to come from that piece"),
+     f"United atoms: error under 2% {SN}; explicit hydrogens cost only 1% more GPU time per slice",
+     "sample potential piece slide 2"),
     ("Sample: Mean Inner Potential of Ice",
-     "Isolated-atom water: 4.87 V, 8.7% above the 4.48 ± 0.19 V measured for liquid water",
-     "CONVENTIONS.md; Yesibolati et al. 2020"),
+     "Liquid water measures 8% below isolated atoms (4.48 against 4.87 V); 4.2 ± 0.2 V recommended for "
+     "vitreous ice",
+     "mip piece slide 1; Yesibolati et al. 2020"),
     ("Sample: Water Representation",
-     f"Continuum water misses solvent noise; under 10% {SN} only to {tmax('b5', '20A')} at 20 Å, "
-     "over it at 3 Å even at 25 nm",
-     f"forward grid.json; solvent noise {pct(solv['20A'])} to {pct(solv['3A'])} {SN} at {T:.0f} nm, "
-     "error_table.json"),
+     f"Continuum water leaves out solvent noise, up to {pct(solv['3A'])} {SN}; united-atom water at most 1.4%",
+     "water piece slide 1; error_table.json"),
     ("Sample: Protein Representation",
-     f"Coarse-grained proteins: under 10% {SN} only to {a20:.0f} nm at 20 Å; over it at 7 and 3 Å even at 25 nm",
-     "forward grid.json, cell1000m_rowa"),
+     f"One tilt, 100 nm: coarse-grained proteins under 10% {SN} only at 20 Å; averages of 10,000 at 3 Å "
+     "need explicit H",
+     "protein piece slide 1 (protein model alone; the grid's row (a) also has continuum water)"),
     ("Physics: From Projection to Multislice",
-     f"Projections and single scattering: under 10% {SN} only to {min(proj):.0f} to {max(proj):.0f} nm; "
-     "multislice past 800 nm",
-     "forward grid.json, cell1000m_rowc (atomic water)"),
+     f"Above 100 nm only multislice stays under 10% {SN} in all three bands",
+     "physics ladder piece slide 1; forward grid.json"),
     ("Noise: Poisson, Solvent, and Crowding",
-     f"Zero-loss image decays with attenuation length L ≈ 280 nm (Rice et al. 2018: 322 nm); shot noise of one "
-     f"tilt {shot[-1] / shot[k]:.0f}× higher at 800 nm than at {T:.0f} nm",
-     f"CONVENTIONS.md; {G['rowc']} analysis.npz"),
+     "Crowding exceeds the shot noise of one tilt at 20 Å from 200 to 400 nm, not at 7 or 3 Å; "
+     "L = 280 nm (322 nm in ice, Rice et al. 2018)",
+     "noise piece slide 1"),
     ("Beam and Detection: Effects by Priority",
-     "Magnification distortion first: 0.5% over 1 µm gives an error 3.1× the shot noise of one tilt at 20 Å",
-     "beam and detection piece v03; 7 and 3 Å bands to come from that piece"),
+     f"Over 10% {SN} if left out: CTF, magnification, tilt geometry in every band; focus through the lamella "
+     "at 7 Å; Cs and astigmatism at 3 Å",
+     "beam and detection piece slide 1"),
     ("Sample: Beam Induced Motion and Charging",
-     f"Water moves 1.8 Å per tilt, 11 Å per series; 10 frames per tilt cost {G['motion']['frames_cost']:.1f}× "
-     "a static image",
-     "motion piece (closed form, not run on the benchmark); talk/motion/cost_model.json"),
+     f"Water and tilt need 10 frames per tilt, {G['motion']['frames_cost']:.1f}× the cost of a static image; "
+     "damage and charging do not",
+     "motion piece slide 1; talk/motion/cost_model.json"),
     ("Golden Tests for Correctness Validation",
-     "Scattering outside 10 mrad: multislice 1.21 to 1.23 µm, first Born 1.21 µm",
-     "golden tests piece; CONVENTIONS.md"),
+     "Only measurements find missing physics: compare at the same aperture angle and energy slit",
+     "golden tests piece slide 1"),
     ("Tradeoffs: Accuracy and Computational Cost",
      f"Under 10% {SN}: only multislice with atomic water passes at 800 nm; all others fail by {max(proj):.0f} nm",
      "this piece; forward grid.json"),
@@ -180,7 +178,7 @@ ACC = dict(
         f"- Pass: error under 10% {SN} (3 e/Å²), against absorptive multislice with atomic water",
         "- Example: 1000 × 1000 Å cell lamella, 25 to 800 nm, 20, 7, 3 Å bands",
         f"- Thickest passing: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; "
-        f"continuum water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins {a20:.0f} nm at 20 Å",
+        f"continuum water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins with continuum water {a20:.0f} nm at 20 Å",
         f"- Averaging: multislice repeating error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])} {SN}, "
         f"so N up to {rnd(n3)}",
         "- Source: talk/synthesis/take_home.md, grid_numbers.json",
