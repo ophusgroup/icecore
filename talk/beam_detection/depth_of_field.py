@@ -7,7 +7,7 @@ Both rungs are linear (weak phase) images of the same slices, so their differenc
     rung 3:  I(q) = 2 sigma |H| [sin(chi) C(q) + cos(chi) S(q)]
 with V, C, S the half spectra stored in lamella.npz (C and S weight each slice by cos and sin of the Fresnel
 phase pi lambda q^2 d to the mid-plane). We report the band power of the difference relative to the rung 3
-signal, which effects_table.py rescales to the rung 5 signal and the counting noise.
+signal, which effects_table.py rescales to the rung 5 (absorptive multislice) signal and the shot noise.
 
 Writes <out>/dof.json. CPU only; one thickness takes a few seconds.
 """

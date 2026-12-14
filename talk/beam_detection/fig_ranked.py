@@ -21,7 +21,7 @@ LABELS = {
     "path": ("Longer path at 60° tilt", "1.3× slices at ±60°"),
     "gradient": ("Defocus gradient, 1 µm field", "one CTF per strip"),
     "cs": ("Spherical aberration", "same multiply"),
-    "dof": ("Focus through the thickness", "multislice"),
+    "dof": ("Focus through the lamella", "multislice"),
     "astig": ("Astigmatism, 50 nm", "same multiply"),
     "mtf": ("Detector MTF", "one multiply"),
     "spatial": ("Illumination angle, 2 µrad", "9 images"),

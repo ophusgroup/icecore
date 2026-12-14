@@ -2,7 +2,7 @@
 
     python effects.py --t 1000 [--waves DIR] [--out DIR]
 
-For one lamella thickness, forms the energy-filtered image of the rung 5 exit wave (multislice, atomic
+For one lamella thickness, forms the energy-filtered image of the rung 5 exit wave (absorptive multislice, atomic
 water, zero-loss attenuation) with the reference optics of the forward runs (300 kV, 3 um underfocus at the
 mid-plane, Cs 2.7 mm, 10 mrad aperture, coherent), then with one effect switched on at a time. For every
 effect the error is the contrast difference between the two images, and we report its band-mean power

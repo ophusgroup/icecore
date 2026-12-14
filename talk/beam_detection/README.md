@@ -2,7 +2,7 @@
 
 Scripts for the main slide "Beam and Detection: Effects by Priority" and the backup slides "Beam Effects: Coherent Wave Aberrations", "Beam Effects: Incoherence and CTF Variation", "Sample: Scan and Tilt Geometry" and "Detection: Detector Response Function" of the Biohub digital twin talk (Dec 15 2026).
 
-Every effect is sized the same way. We take the saved rung 5 exit waves of the `cell1000` benchmark (`forward/runs/cell1000s_rowc/seed1`: multislice, atomic water, zero-loss attenuation, 300 kV, 0.244 Å pixels), form the image with the reference optics of the forward runs (3 µm underfocus at the mid-plane, Cs 2.7 mm, 10 mrad aperture, coherent), then form it again with one effect switched on. The error is the power spectrum of the difference in contrast, averaged over the deck bands 20 Å (16 to 25 Å), 7 Å (5.6 to 8.75 Å) and 3 Å (2.4 to 3.75 Å), and reported as error power / shot noise power of one tilt, with the shot noise P_shot = 1/(D⟨I⟩) and D = 3 e/Å² (deck convention, `talk/deck/CONVENTIONS.md` and `FEEDBACK.md`). The 3 Å band lies inside the 10 mrad aperture (0.42 against 0.51 Å⁻¹).
+Every effect is sized the same way. We take the saved rung 5 exit waves of the `cell1000` benchmark (`forward/runs/cell1000s_rowc/seed1`: absorptive multislice, that is multislice plus an absorptive potential that removes the electrons a zero-loss filter rejects; atomic water, 300 kV, 0.244 Å pixels), form the image with the reference optics of the forward runs (3 µm underfocus at the mid-plane, Cs 2.7 mm, 10 mrad aperture, coherent), then form it again with one effect switched on. The error is the power spectrum of the difference in contrast, averaged over the deck bands 20 Å (16 to 25 Å), 7 Å (5.6 to 8.75 Å) and 3 Å (2.4 to 3.75 Å), and reported as error power / shot noise power of one tilt, with the shot noise P_shot = 1/(D⟨I⟩) and D = 3 e/Å² (deck convention, `talk/deck/CONVENTIONS.md` and `FEEDBACK.md`). The 3 Å band lies inside the 10 mrad aperture (0.42 against 0.51 Å⁻¹).
 
 All parameters are in `common.py`, with a source or the word ESTIMATE next to each.
 
@@ -18,6 +18,8 @@ All parameters are in `common.py`, with a source or the word ESTIMATE next to ea
 | `fig_tilt.py` | Tilt backup figure of v03 (N_max version). Slide 4 now belongs to the slide-tilt session; this script still expects the old 4 Å band and is not rerun | `fig_tilt.png` |
 | `build_slides.py` | Copies the five slides of the v02 deck and adds figures, equations, sketches, bullets and notes | `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_beam_detection_vNN.pptx` |
 | `render.sh`, `one_slide.py` | Quick Look renders of each slide | |
+
+Slide text follows the v04 review (`talk/deck/FEEDBACK.md`, rules 11 to 20): two plain sentences under the title (the tier definition on the main slide, the compute cost on every slide), figures and equations in the middle, and one take-home line at the bottom. Notes are short fragments without empty lines.
 
 Figures go to `Talks/2026_CZI_cryoET/beam_detection/`. Run the numerical scripts with any Python that has numpy, scipy and matplotlib (we used `/Users/cophus/repos/tempest/.venv/bin/python`), and `build_slides.py` with python-pptx (`/Users/cophus/miniconda3/bin/python3`). Nothing needs a GPU. Data paths follow `ICECORE_DATA` or the command line arguments. The whole chain runs in about three minutes on one CPU.
 
@@ -39,7 +41,7 @@ Error power / shot noise power of one tilt, 200 nm lamella, in the 20 / 7 / 3 Å
 |  | Defocus and CTF left out | 1.6 | 0.98 | 1.1 |
 |  | Longer path at 60° | 0.65 | 0.34 | 0.30 |
 |  | Defocus gradient, 1 µm field, ±60° mean | 0.33 | 0.83 | 1.0 |
-| Above 10% at 7 Å | Focus through the thickness | 0.024 | 0.33 | 1.1 |
+| Above 10% at 7 Å | Focus through the lamella | 0.024 | 0.33 | 1.1 |
 | Above 10% at 3 Å | Cs 2.7 mm left out | 0.056 | 0.080 | 1.3 |
 |  | Astigmatism 50 nm | 0.0074 | 0.062 | 0.73 |
 | Below 10% in all bands | Beam tilt 0.2 mrad | 6.8e-4 | 0.0042 | 0.089 |

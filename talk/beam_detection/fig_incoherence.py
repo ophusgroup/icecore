@@ -30,7 +30,7 @@ def main():
     for k, lab, c, ls in CURVES:
         qc, y = cm.band_smooth(q, np.array(rad[k]) / pc)
         ax.plot(1 / qc, y, color=c, ls=ls, label=lab)
-    # focus change through the 200 nm lamella (projection against a CTF per slab), scaled to the rung 5 signal
+    # focus change through the 200 nm lamella (projection against a CTF per slab), scaled to the rung 5 (absorptive multislice) signal
     d = json.loads((cm.CACHE / "dof.json").read_text())["2000"]["radial"]
     qs, ps = cm.band_smooth(q, np.array(r["psd_sig"]) / pc)
     _, de = cm.band_smooth(d["q"], d["err"])

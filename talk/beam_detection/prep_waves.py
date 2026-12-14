@@ -8,7 +8,7 @@ does, and keeps the centred crop x crop of its spectrum. With crop = n/2 the cro
 up to 2 x 10 mrad, so the intensity of an aperture-limited wave is exact on the crop grid (no aliasing).
 
 Writes, per thickness, `<out>/<tag>_t<thickness>.npz` with
-    spec    complex64 crop x crop spectrum of the rung 5 wave (numpy fft order, scaled so that
+    spec    complex64 crop x crop spectrum of the rung 5 (absorptive multislice) wave (numpy fft order, scaled so that
             ifft2 on the crop grid gives the wave itself)
     extent, thickness, lam, dx_crop
     I_total_ms, I_ap_ms, I_total_ms_in, I_ap_ms_in   mean intensity of rung 4 and rung 5, all and
