@@ -75,17 +75,16 @@ L40S = {m: (HS["water_1000"]["potential_s"][m] + HS["macromolecules_1000"]["pote
 # 1 - exp(-2 pi^2 u^2 q^2) = 1 - exp(-B / (4 d^2)), B = 8 pi^2 u^2 = 1.1 A^2.
 U_VIB = 0.12                                                         # A per axis, ice O
 DW_LOSS = {d: 1 - math.exp(-2 * math.pi ** 2 * U_VIB ** 2 / d ** 2) for d in (3.0, 7.0)}   # 3.1%, 0.6%
-# Forward frozen-phonon test (mallard logs phonon_effect_lit, ticket 11, 14 Dec 08:17; phonon_effect, ticket 10):
-# cell1000 row c, rungs 4 and 5 identical, 12 configurations against static atoms, u = 0.12 A heavy atoms and 0.16 A H
-# per axis, one L40S. Error power / shot noise power of one tilt, bands 20, 7, 3 A.
-PHONON = dict(
-    mean={"100": (0.00078, 0.0012, 0.0029), "200": (0.0020, 0.0025, 0.0044)},     # 12-config mean vs static
-    bias={"100": (0.00037, 0.00036, 0.00083), "200": (0.00098, 0.00093, 0.0015)},  # its systematic part
-    one={"200": (0.013, 0.019, 0.037)},                                          # one configuration vs static
-    trans={"100": -0.0013, "200": -0.00246},                                     # zero-loss inside 10 mrad
-    static_s=97, config_s=(101, 102, 101, 102, 101, 102, 102, 101, 101, 101, 101, 101),
-)
-PHONON["cost"] = sum(PHONON["config_s"]) / PHONON["static_s"]                     # 12.5
+# Forward frozen-phonon test (forward README "Thermal vibration", commit a7afac1; runs/phonon_effect_lit): cell1000 row c
+# seed 1, rung 5 (rung 4 the same), Einstein model, 12 configurations, u = 0.12 A heavy atoms and 0.16 A H per axis,
+# one unshared L40S. Over the shot noise power of one tilt: bias = static atoms against the thermal average
+# (systematic), var = one configuration against the thermal average. Frozen phonons with N configurations are closer
+# to the thermal average than static atoms only when var / N < bias.
+_PH = json.loads((DATA / "forward" / "runs" / "phonon_effect_lit" / "phonon_effect.json").read_text())
+_PR = _PH["results"][0]
+PHONON = dict(u=_PR["u_A"], u_h=_PR["u_H_A"], configs=_PR["configs"], static_s=_PH["wall_static_s"],
+              config_s=_PR["wall_one_s"], rows={int(r["thickness_nm"]): r for r in _PR["rows"] if r["rung"] == 5})
+PHONON["break_even"] = {t: r["var_over_shot"]["3A"] / r["bias_over_shot"]["3A"] for t, r in PHONON["rows"].items()}
 
 
 def sig2(v):
@@ -244,13 +243,16 @@ def slide_water(s):
     # making explicit water for one benchmark slice: water molecules per slice / clean making rate (estimate)
     make_s = (WATER_ATOMS_PER_SLICE / 3) / TIMING["make_molecules_per_s"] if TIMING else None
     cost_e = f"{make_s:.1f} s per slice to make (CPU)" if make_s else ""
+    bias200 = PHONON["rows"][200]["bias_over_shot"]
+    n_lo, n_hi = min(PHONON["break_even"].values()), max(PHONON["break_even"].values())
+    c_lo, c_hi = (n * PHONON["config_s"] / PHONON["static_s"] for n in (n_lo, n_hi))
     top_text(s, [
         "Errors against explicit atomic water, as a fraction of the shot noise of one tilt (3 e/Å²)",
         "Water arrangement: fixed during imaging, different around each particle, so random errors average out",
-        f"Thermal vibration ({U_VIB:g} Å at 100 K) changes the image by under "
-        f"{math.ceil(200 * max(PHONON['mean']['200'])) / 2:g}% of the shot noise of one tilt at 200 nm",
-        f"Averaging {len(PHONON['config_s'])} phonon configurations costs {PHONON['cost']:.1f}× a static run, "
-        "so static atoms are enough for one tilt",
+        f"Thermal vibration ({PHONON['u']:g} Å at 100 K): static atoms are off by under "
+        f"{math.ceil(2000 * max(bias200.values())) / 20:g}% of the shot noise of one tilt at 200 nm",
+        f"Frozen phonons need over {n_lo:.0f} to {n_hi:.0f} configurations at 3 Å to do better than static atoms: "
+        f"{c_lo:.0f} to {c_hi:.0f}× the time",
     ])
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
              ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms"] + cost_u),
@@ -287,14 +289,15 @@ def slide_water(s):
         + (f"; making explicit water {TIMING['make_molecules_per_s'] / 1e6:.2f} M molecules/s on "
            f"{TIMING['cpu_threads']} CPU threads (time_water.py, mallard), so {make_s:.2f} s per slice, estimate"
            if make_s else ""),
-        "Vibration: benchmark atoms static (water displaced once by 0.05 Å per axis); ice "
-        f"{U_VIB:g} Å heavy, 0.16 Å H per axis at 100 K (Herrero & Ramírez 2011), Debye-Waller "
-        f"{100 * DW_LOSS[3.0]:.0f}% at 3 Å; forward frozen phonons, L40S, row c: 12-config mean vs static "
-        + "/".join(f"{100 * v:.2g}" for v in PHONON["mean"]["100"]) + "% (100 nm), "
-        + "/".join(f"{100 * v:.2g}" for v in PHONON["mean"]["200"]) + "% (200 nm) at 20/7/3 Å; systematic part "
-        + "/".join(f"{100 * v:.2g}" for v in PHONON["bias"]["200"]) + "% at 200 nm, so 10%/N passes to N ≈ "
-        f"{sig2(0.1 / max(PHONON['bias']['200']))}; transmission −{-100 * PHONON['trans']['200']:.2f}% at 200 nm; "
-        f"static {PHONON['static_s']} s, each configuration {min(PHONON['config_s'])}–{max(PHONON['config_s'])} s",
+        "Vibration: benchmark atoms static (water displaced once by 0.05 Å per axis); thermal "
+        f"{PHONON['u']:g} Å heavy, {PHONON['u_h']:g} Å H per axis at 100 K (Herrero & Ramírez 2011); forward test "
+        f"(Einstein model, {PHONON['configs']} configurations, row c, one L40S): static vs thermal average "
+        + "/".join(f"{100 * v:.2g}" for v in PHONON["rows"][100]["bias_over_shot"].values()) + "% (100 nm), "
+        + "/".join(f"{100 * v:.2g}" for v in bias200.values()) + "% (200 nm) at 20/7/3 Å, the Debye-Waller "
+        f"damping; one configuration vs thermal average {100 * PHONON['rows'][200]['var_over_shot']['3A']:.1f}% at "
+        f"3 Å, 200 nm; 10%/N passes to N ≈ {sig2(0.1 / max(bias200.values()))}; transmission "
+        f"−{-PHONON['rows'][200]['transmission_change_pct']:.2f}% at 200 nm; static {PHONON['static_s']:.0f} s, each "
+        f"configuration {PHONON['config_s']:.0f} s",
     ]
     notes(s, "\n".join("• " + f for f in frag))
 
