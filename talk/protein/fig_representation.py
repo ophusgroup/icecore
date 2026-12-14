@@ -1,21 +1,18 @@
-"""Slide figure: error of each macromolecule representation against all atoms with explicit hydrogens,
-in units of the counting noise of one tilt (3 e/A^2, 100 nm lamella).
+"""Slide figure: error of each protein model against all atoms with explicit hydrogens, as error power over
+the shot noise power of one tilt (3 e/A^2), in the deck's three bands (20, 7 and 3 A; CONVENTIONS.md).
 
     python fig_representation.py
 
-Left, whole field of a 100 nm lamella (single tomogram, threshold 1):
-  united atom   forward hydrogen study (saved exit waves, proteins and RNA, no water)
-  beads         rows (a) minus (b) of the benchmark if row (a) has finished, else an estimate:
-                the 20S box ratio error/signal times the image signal of the hydrogen-study lamella
-  maps          estimate, (1 - T_d)^2 times the same image signal
-Right, 20S proteasome in its window (subtomogram averaging): every curve from the box study
-  (analyze_box.py), computed. The error repeats in every copy, so the right axis gives
-  N_max = counting noise of one tilt / error power, the number of particles before it shows (deck CONVENTIONS.md).
+Left, one tilt, whole field of a 100 nm lamella (errors that differ from place to place; pass line 10%):
+  united atom      forward hydrogen study (saved exit waves, proteins and RNA, no water)
+  coarse-grained   benchmark rows (a) minus (b): one bead per residue against atomic proteins, both in
+                   continuum water, rung 5 images (if row (a) is there; else an estimate from the 20S box)
+  maps             estimate, (1 - T_d)^2 times the image signal of the same proteins and RNA (dashed)
+Right, one 20S proteasome in its window, from the box study (analyze_box.py). This error is the same in every
+copy, so for an average of N particles the pass line is 10% / N; lines for N = 100 and 10,000 are drawn.
 Inputs: $ICECORE_DATA/talk/protein/lamella_errors.npz and box_proteasome_20S_n1024_L256_errors.npz.
 """
 from __future__ import annotations
-
-import json
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -23,9 +20,8 @@ import numpy as np
 import common as C
 import style as S
 
-REPS = ["beads", "map20", "map8", "map4", "ua"]
-KL = 7          # lamella spectra: average over 7 bins (0.015/A), about one CTF ring at 20 A
-Q_MIN = 0.02    # frequencies below 1/(50 A) are outside both bands and not shown
+REPS = ["beads", "map20", "map7", "map3", "ua"]
+X = np.arange(len(C.BANDS))
 
 
 def main():
@@ -33,57 +29,53 @@ def main():
     L = np.load(C.OUT / "lamella_errors.npz")
     B = np.load(C.OUT / "box_proteasome_20S_n1024_L256_errors.npz")
     t = 1000
-    qL, Pc = L["q"], float(L[f"Pcount_{t}"])
-    qB = B["q"]
-    sigL = L[f"sig_{t}"]
-    have_rowa = f"beads_{t}" in L.files
-    curves_L, est_L = {}, {}
+    Pc = float(L[f"Pcount_{t}"])
+    have_rowa = f"band20A_beads_{t}" in L.files
+    left, est = {}, {}
     for k in REPS:
-        if k == "ua":
-            curves_L[k], est_L[k] = S.smooth(L[f"ua_{t}"], KL) / Pc, False
-        elif k == "beads":
-            if have_rowa:
-                curves_L[k], est_L[k] = S.smooth(L[f"beads_{t}"], KL) / Pc, False
-            else:
-                rel = S.smooth(B["img_beads"], 5) / S.smooth(B["sig_img"], 5)
-                curves_L[k], est_L[k] = np.interp(qL, qB, rel) * S.smooth(sigL, KL) / Pc, True
+        if k == "beads" and not have_rowa:          # estimate: box ratio error / signal times the lamella signal
+            sig_box = [float(C.band_mean(B["sig_img"], B["q"], b)) / float(B["P_count"]) for b in C.BANDS]
+            left[k] = np.array([float(B[f"band{b}_beads"]) / s * float(L[f"band{b}_sig_{t}"]) / Pc
+                                for b, s in zip(C.BANDS, sig_box)])
+            est[k] = True
         else:
-            curves_L[k], est_L[k] = S.smooth(L[f"{k}_{t}"], KL) / Pc, True
-    curves_B = {k: S.smooth(B[f"ratio_{k}"], 3) for k in REPS}
+            left[k] = np.array([float(L[f"band{b}_{k}_{t}"]) / Pc for b in C.BANDS])
+            est[k] = k.startswith("map")
+    right = {k: np.array([float(B[f"band{b}_{k}"]) for b in C.BANDS]) for k in REPS}
 
-    fig, axs = plt.subplots(1, 2, figsize=(6.35, 4.45), sharey=True)
-    for ax, curves, est, q, thr, title, thr_label in (
-            (axs[0], curves_L, est_L, qL, 1.0, "Whole 100 nm lamella", "one tomogram"),
-            (axs[1], curves_B, {k: False for k in REPS}, qB, None, "One 20S proteasome", None)):
-        S.band(ax, "20A")
-        S.band(ax, "4A")
-        S.resolution_lines(ax)
-        m = q > Q_MIN
+    fig, axs = plt.subplots(1, 2, figsize=(6.1, 4.7), sharey=True, gridspec_kw=dict(wspace=0.1))
+    for ax, vals, title in ((axs[0], left, "One tilt, 100 nm"),
+                            (axs[1], right, "One 20S, every copy")):
+        ax.axhspan(C.PASS, 10, color=S.BAND, lw=0, zorder=0)
+        ax.axhline(C.PASS, color=S.INK, lw=1.8, zorder=1)
         for k in REPS:
-            ax.semilogy(q[m], curves[k][m], color=S.COLOR[k], ls="--" if est[k] else "-", label=S.LABEL[k])
-        if thr is not None:
-            ax.axhline(thr, color=S.INK, lw=1.6, ls=(0, (4, 3)))
-            ax.text(0.315, thr * 1.5, thr_label, ha="right", va="bottom", fontsize=14, color=S.INK)
-        ax.set_xlim(0, 0.32)
-        ax.set_xticks([0, 0.1, 0.2, 0.3])
-        ax.set_xlabel("Spatial frequency (1/Å)")
-        ax.set_title(title, pad=24, fontsize=16)
-    axs[0].set_ylim(1e-7, 80)
-    axs[0].set_ylabel("Error power / noise of one tilt")
-    h, lab = axs[1].get_legend_handles_labels()
-    order = [lab.index(S.LABEL[k]) for k in REPS]
-    axs[0].legend([h[i] for i in order], [lab[i] for i in order], loc="lower right", fontsize=13,
-                  handlelength=1.6, borderaxespad=0.2, labelspacing=0.25)
-    for ax in axs:                                    # defocus: lamella mid-plane (left), molecule centre (right)
-        ax.text(0.012, 38.0, "3 µm underfocus", fontsize=13, color=S.INK2, va="center")
-    if any(est_L.values()):
-        axs[0].text(0.012, 11.0, "dashed: estimate", fontsize=13, color=S.INK2, va="center")
-    S.nmax_axis(axs[1])
-    fig.subplots_adjust(wspace=0.08)
+            e = est[k] and ax is axs[0]
+            ax.semilogy(X, vals[k], "--" if e else "-", color=S.COLOR[k], lw=2.4, zorder=3)
+            ax.semilogy(X, vals[k], "o", color=S.COLOR[k], ms=8, mfc="white" if e else S.COLOR[k], mew=2, zorder=4)
+        ax.set_xticks(X)
+        ax.set_xticklabels([C.BAND_LABEL[b] for b in C.BANDS], fontsize=13)
+        ax.tick_params(axis="x", length=0, pad=6)
+        ax.set_xlim(-0.35, len(X) - 0.65)
+        ax.set_title(title, fontsize=16, pad=8)
+        ax.grid(visible=False)
+    axs[0].set_ylim(3e-7, 3.0)
+    axs[0].set_ylabel("Error / shot noise of one tilt")
+    # curves: one legend, in the empty lower part of the left panel
+    from matplotlib.lines import Line2D
+    hs = [Line2D([], [], color=S.COLOR[k], lw=2.4, marker="o", ms=7) for k in REPS[::-1]]
+    leg = axs[0].legend(hs, [S.LABEL[k] for k in REPS[::-1]], loc="lower left", fontsize=12, handlelength=1.8,
+                        labelspacing=0.2, borderaxespad=0.3, frameon=False,
+                        title="dashed, open: estimate" if any(est.values()) else None, title_fontsize=12)
+    leg._legend_box.align = "left"
+    # pass lines: 10% of the shot noise of one tilt; for an error repeated in every copy of an average of N, 10% / N
+    for N in (1e2, 1e4):
+        axs[1].axhline(C.PASS / N, color=S.INK, lw=1.4, ls=(0, (2, 2)), zorder=1)
+    for yv, txt in ((C.PASS, "one tilt: 10%"), (C.PASS / 1e2, "average of 100"), (C.PASS / 1e4, "average of 10,000")):
+        axs[1].text(len(X) - 0.6, yv, txt, fontsize=13, ha="left", va="center", color=S.INK)
     S.save(fig, "fig_representation.png")
-    info = json.loads(str(B["info"]))
-    print("row (a) used" if have_rowa else "row (a) not finished: beads on the left are an estimate (dashed)")
-    print(f"P_count 100 nm {Pc:.3f} A^2; box {info['n']}^2 of {info['dx']} A, window radius {info['radius']:.1f} A")
+    print("row (a) used" if have_rowa else "row (a) not there: coarse-grained on the left is an estimate (dashed)")
+    for k in REPS:
+        print(f"{k:6s} left " + " ".join(f"{v:.2e}" for v in left[k]) + "   right " + " ".join(f"{v:.2e}" for v in right[k]))
 
 
 if __name__ == "__main__":

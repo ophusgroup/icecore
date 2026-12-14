@@ -13,9 +13,9 @@ INK2 = "#666666"
 GRID = "#e7e7e7"
 AXIS = "#b0b0b0"
 BAND = "#f1f1f1"
-COLOR = {"ua": "#6a4ce2", "beads": "#f47230", "map4": "#0f4a96", "map8": "#519ced", "map20": "#a9cdf3",
+COLOR = {"ua": "#6a4ce2", "beads": "#f47230", "map3": "#0f4a96", "map7": "#519ced", "map20": "#a9cdf3",
          "20S": "#257de0", "ribosome": "#f47230"}
-LABEL = {"ua": "United atom", "beads": "Residue beads", "map4": "Map at 4 Å", "map8": "Map at 8 Å",
+LABEL = {"ua": "United atom", "beads": "Coarse-grained", "map3": "Map at 3 Å", "map7": "Map at 7 Å",
          "map20": "Map at 20 Å"}
 
 
@@ -52,17 +52,6 @@ def smooth(y, k=3):
     w = np.ones(k) / k
     yp = np.pad(y, (k // 2, k // 2), mode="edge")
     return np.convolve(yp, w, mode="valid")
-
-
-def nmax_axis(ax):
-    """Right axis N_max = 1 / (error power / counting noise of one tilt), for errors that repeat in every copy."""
-    sec = ax.secondary_yaxis("right", functions=(lambda y: 1.0 / np.clip(y, 1e-30, None),
-                                                  lambda n: 1.0 / np.clip(n, 1e-30, None)))
-    sec.set_ylabel(r"$N_\mathrm{max}$", rotation=0, labelpad=30, va="center")
-    y0, y1 = ax.get_ylim()
-    ticks = [1.0 / t for t in ax.get_yticks() if y0 <= t <= y1 and t <= 1.0]   # on the left gridlines; N_max >= 1
-    sec.set_yticks(ticks)
-    return sec
 
 
 def save(fig, name):

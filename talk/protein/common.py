@@ -26,8 +26,13 @@ FIGS = Path(os.environ.get("PROTEIN_FIGS", _TALK / "protein" if _TALK.exists() e
 DEVICE = os.environ.get("ICEFWD_DEVICE", "cpu")     # set by mallard's run.sh to cuda:0
 
 DOSE = 3.0           # e/A^2 per tilt, as the forward README and the noise slide
-N_AVG = 1e4          # particles in a subtomogram average (noise slide, proposed)
-BANDS = {"20A": (1 / 25.0, 1 / 16.0), "4A": (1 / 5.0, 1 / 3.2)}
+N_AVG = 1e4          # old fixed particle count (v03); not used on the v04 slides
+PASS = 0.1           # proposed pass line: error power below 10% of the shot noise power of one tilt (deck CONVENTIONS.md);
+                     # for an average of N particles a systematic error must stay below PASS / N
+# resolution bands of the deck (CONVENTIONS.md): 1.25x either side of 20 A (structures), 7 A (helices and
+# beta sheets) and 3 A (residues)
+BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
+BAND_LABEL = {"20A": "20 Å\nstructures", "7A": "7 Å\nhelices,\nβ sheets", "3A": "3 Å\nresidues"}
 
 
 def map_transfer(q, d):

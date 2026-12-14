@@ -10,9 +10,9 @@ export PYTHONPATH=~/repos/abTEM:~/repos/abTEM/.venv/lib/python3.12/site-packages
 DEV=${DEVICE:-cpu}
 if [[ -z "$SKIP_BOX" ]]; then
   $PY box_study.py --target proteasome_20S --box 256 --n 1024 --device $DEV
-  $PY box_study.py --target proteasome_20S --box 256 --n 1024 --device $DEV --no-reps --stamps 1 2 3 4 5 6 8 10 12 16 --tag _stamps
-  $PY box_study.py --target ribosome_80S --box 512 --n 1024 --device $DEV --no-reps --stamps 1 2 3 4 5 6 8 10 12 16
-  $PY timing_split.py --repeat 2 --device $DEV      # build times for the table, about 1 minute
+  $PY box_study.py --target proteasome_20S --box 256 --n 1024 --device $DEV --no-reps --stamps 1 2 3 4 5 6 8 10 12 16 24 32 --tag _stamps
+  $PY box_study.py --target ribosome_80S --box 512 --n 1024 --device $DEV --no-reps --stamps 1 2 3 4 5 6 8 10 12 16 24 32
+  $PY timing_split.py --repeat 3 --device $DEV      # build times for the table, about 1 minute
 fi
 $PY analyze_box.py box_proteasome_20S_n1024_L256 --t 1000
 $PY analyze_box.py box_proteasome_20S_n1024_L256_stamps --t 1000

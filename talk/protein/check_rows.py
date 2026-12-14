@@ -4,7 +4,7 @@
 
 For every run: the scene fingerprint from seed1/summary.json (it must be the same for all runs).
 For every pair: the difference of the rung 5 contrast images at 25 and 100 nm, as a correlation and as
-error power in the 20 A and 4 A bands over the counting noise of one tilt (same definitions as
+error power in the 20, 7 and 3 A bands over the shot noise of one tilt (same definitions as
 lamella_errors.py). A pair of the same row on two machines gives the machine difference; a pair of
 rows (a) and (b) gives the bead error, which must be far above it. CPU, a few seconds per pair.
 """
@@ -72,8 +72,8 @@ def main():
                 row[f"sig_{band}"] = C.band_mean(sig, q, band) / P
             out["pairs"].append(row)
             print(f"{r1} - {r2}  t = {t / 10:g} nm  corr {corr:.6f}  "
-                  f"20 A: err {row['err_20A']:.2e} sig {row['sig_20A']:.2e}  "
-                  f"4 A: err {row['err_4A']:.2e} sig {row['sig_4A']:.2e}  (of P_count)", flush=True)
+                  + "  ".join(f"{b}: err {row['err_' + b]:.2e} sig {row['sig_' + b]:.2e}" for b in C.BANDS)
+                  + "  (of the shot noise of one tilt)", flush=True)
     f = C.OUT / "check_rows.json"
     f.write_text(json.dumps(out, indent=1))
     print("wrote", f)

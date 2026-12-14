@@ -6,7 +6,8 @@
 Orientation 0 is the scene orientation; orientation i > 0 adds a rotation drawn uniformly from SO(3)
 (seed + i). For each orientation: all-atom multislice (2.5 A slices) and K stamps at the potential-weighted
 depth of each slab, as box_study.py; then the error in the target window over the counting noise of one tilt,
-band means near 20 A and 4 A, as analyze_box.py. Only these numbers are kept (no exit waves).
+band means in the 20, 7 and 3 A bands (common.BANDS) and the windowed error spectrum over the shot noise of
+one tilt for every orientation and K, so other bands can be taken later. No exit waves are kept.
 
 --zlp: mean zero-loss intensity of the lamella for the counting noise. Pass the value of benchmark row (c)
 (0.699 at 100 nm) on a machine that does not hold that run; without it the run's own analysis is read, else
@@ -42,7 +43,7 @@ def main():
     ap.add_argument("--dz", type=float, default=2.5)
     ap.add_argument("--n-orient", type=int, default=20)
     ap.add_argument("--seed", type=int, default=1000)
-    ap.add_argument("--stamps", type=int, nargs="*", default=[1, 2, 3, 4, 5, 6, 8, 10, 12, 16])
+    ap.add_argument("--stamps", type=int, nargs="*", default=[1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32])
     ap.add_argument("--t", type=float, default=1000.0, help="lamella thickness for the counting noise (A)")
     ap.add_argument("--zlp", type=float, default=None, help="mean zero-loss intensity at --t")
     ap.add_argument("--device", default=C.DEVICE)
@@ -67,7 +68,7 @@ def main():
     w = C.window(n, dx, box / 2, box / 2, T0.radius)
     rng = np.random.default_rng(args.seed)
     name = f"orient_{T0.name}_n{n}_L{box:g}"
-    res = dict(R=[], thick=[], band20=[], band4=[], rel4=[], seconds=[])
+    res = dict(R=[], thick=[], rel4=[], seconds=[], img=[], **{f"band{b}": [] for b in C.BANDS})
     print(f"{T0.name}: {args.n_orient} orientations, grid {n}^2 of {dx:.4f} A, device {args.device}, "
           f"P_count {P_count:.3f} A^2 (<I_zlp> {I:.3f}, {src})", flush=True)
     for i in range(args.n_orient):
@@ -80,25 +81,26 @@ def main():
         ref = C.multislice(sb, V, A, args.dz).cpu().numpy()
         c_ref = C.image(ref, n, box, z1)
         sig_wave = C.psd(ref - ref.mean(), dx, idx, nb)
-        b20, b4, r4 = [], [], []
+        bands, r4, imgs = {b: [] for b in C.BANDS}, [], []
         for K in args.stamps:
             wK = C.stamps(sb, V, A, args.dz, K).cpu().numpy()
             img = C.window_psd(C.image(wK, n, box, z1) - c_ref, w, dx, idx, nb)
-            b20.append(C.band_mean(img, q, "20A") / P_count)
-            b4.append(C.band_mean(img, q, "4A") / P_count)
+            imgs.append(img / P_count)                      # error spectrum / shot noise, any band later
+            for b in C.BANDS:
+                bands[b].append(C.band_mean(img, q, b) / P_count)
             with np.errstate(invalid="ignore", divide="ignore"):
                 r4.append(float(np.interp(0.25, q, C.psd(wK - ref, dx, idx, nb) / sig_wave)))
         del V, A
         res["R"].append(R.tolist())
         res["thick"].append(z1 - z0)
-        res["band20"].append(b20)
-        res["band4"].append(b4)
+        for b in C.BANDS:
+            res[f"band{b}"].append(bands[b])
+        res["img"].append(imgs)
         res["rel4"].append(r4)
         res["seconds"].append(time.time() - ti)
-        ok = [K for K, v in zip(args.stamps, b4) if v < 1 / C.N_AVG]
-        print(f"  {i:4d}  thickness {(z1 - z0) / 10:5.1f} nm  one stamp {b4[0]:.2e}  K needed at 4 A "
-              f"{min(ok) if ok else '>' + str(max(args.stamps))}  {time.time() - ti:.1f} s", flush=True)
-        np.savez(C.OUT / f"{name}.npz", stamps=np.array(args.stamps), P_count=P_count, zlp=I,
+        print(f"  {i:4d}  thickness {(z1 - z0) / 10:5.1f} nm  one stamp, error / shot noise: "
+              + "  ".join(f"{b} {bands[b][0]:.2e}" for b in C.BANDS) + f"  {time.time() - ti:.1f} s", flush=True)
+        np.savez(C.OUT / f"{name}.npz", stamps=np.array(args.stamps), P_count=P_count, zlp=I, q=q,
                  **{k: np.array(v) for k, v in res.items()})
     summ = dict(target=T0.name, n=n, box=box, dx=dx, n_orient=len(res["thick"]), P_count=P_count, zlp=I,
                 zlp_source=src, device=str(args.device), wall_s=time.time() - t0, stamps=args.stamps,

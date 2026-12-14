@@ -167,6 +167,14 @@ def about(x):
     return f"{round(x, 1 - e):,.0f}"
 
 
+def sig1(x):
+    """One significant figure (timings from a shared CPU)."""
+    e = int(math.floor(math.log10(abs(x))))
+    v = round(x, -e)
+    e = int(math.floor(math.log10(abs(v))))          # 0.099 rounds to 0.1: one figure, not "0.10"
+    return f"{v:.{max(0, -e)}f}"
+
+
 def fmt(n):
     return f"{n:,.0f}"
 
@@ -174,34 +182,41 @@ def fmt(n):
 # ---------------------------------------------------------------- slide 1
 def slide_representation(s):
     r = N["rep"]
-    cols = [(0.35, 1.55, PP_ALIGN.LEFT), (1.85, 1.6, PP_ALIGN.RIGHT), (3.5, 1.1, PP_ALIGN.RIGHT),
-            (4.75, 1.85, PP_ALIGN.LEFT)]
-    head = ["", "Per 20S", "Build time", "Input"]
-    rows = [
-        ["Residue beads", f"{fmt(r['beads'])} beads", f"{r['build_beads']:.1f}×", "residue positions"],
-        ["Map at 20 Å", f"{fmt(r['vox20'])} voxels", "not timed", "EM map"],
-        ["Map at 4 Å", f"{fmt(r['vox4'])} voxels", "not timed", "EM map"],
-        ["United atom", f"{fmt(r['ua'])} atoms", f"{r['build_ua_field']:.1f}×", "atomic model"],
-        ["All atoms + H", f"{fmt(r['all'])} atoms", "1", "model + H"],
-    ]
-    y0, dy = 1.35, 0.56
+    lam = r["lamella"]
+    # every claim on the slide is checked against the numbers here (pass line 10%, 10% / N for averages)
+    assert lam["20A_beads"] < 0.1 < min(lam["7A_beads"], lam["3A_beads"]), "coarse-grained bullet"
+    assert lam["20A_map20"] > 0.1, "20 A map bullet"
+    assert r["box3A_ua"] < 1e-3 < r["box3A_map3"] and r["box3A_ua"] > 1e-5, "averages bullet"
+    cols = [(0.35, 1.45, PP_ALIGN.LEFT), (1.7, 1.7, PP_ALIGN.RIGHT), (3.45, 0.75, PP_ALIGN.RIGHT),
+            (4.25, 0.8, PP_ALIGN.RIGHT), (5.2, 1.35, PP_ALIGN.LEFT)]
+    head = ["", "Per 20S", "Make", "Build", "Input"]
+    rows = [["Coarse-grained", f"{fmt(r['beads'])} beads", "", f"{sig1(r['build_beads'])}×", "residues"]]
+    for d in ("20", "7", "3"):
+        rows.append([f"Map at {d} Å", f"{fmt(r['vox' + d])} voxels", f"{sig1(r['make_map' + d])}×",
+                     f"{sig1(r['build_map' + d])}×", "EM map"])
+    rows += [["United atom", f"{fmt(r['ua'])} atoms", "", f"{r['build_ua']:.1f}×", "atomic model"],
+             ["All atoms + H", f"{fmt(r['all'])} atoms", "", "1", "model + H"]]
+    y0, dy = 1.15, 0.43
     for (x, w, al), h in zip(cols, head):
-        label(s, x, y0, w, 0.36, h, 15, INK2, al)
-    line(s, 0.4, y0 + 0.42, 6.55, y0 + 0.42, RULE, 1.0)
+        label(s, x, y0, w, 0.34, h, 14, INK2, al)
+    line(s, 0.4, y0 + 0.4, 6.45, y0 + 0.4, RULE, 1.0)
     for i, row in enumerate(rows):
-        y = y0 + 0.55 + i * dy
+        y = y0 + 0.47 + i * dy
         for (x, w, al), txt in zip(cols, row):
-            label(s, x, y, w, 0.36, txt, 15, BLACK, al)
-    yb = y0 + 0.55 + len(rows) * dy
-    line(s, 0.4, yb - 0.08, 6.55, yb - 0.08, RULE, 1.0)
-    label(s, 0.35, yb, 5.6, 0.3, "Build time, united atoms: whole lamella (hydrogen study)", 12, INK2)
-    label(s, 0.35, yb + 0.26, 5.6, 0.3, "Build time, beads: 20S alone, 256 Å box, one CPU", 12, INK2)
-    label(s, 0.35, yb + 0.52, 5.6, 0.3, "Map voxels: bounding box at half the resolution (estimate)", 12, INK2)
-    picture(s, "fig_representation.png")
+            label(s, x, y, w, 0.34, txt, 14, BLACK, al)
+    yb = y0 + 0.47 + len(rows) * dy
+    line(s, 0.4, yb - 0.03, 6.45, yb - 0.03, RULE, 1.0)
+    label(s, 0.35, yb + 0.02, 6.2, 0.3, "Time against all atoms: make the map from a model, build the potential", 12,
+          INK2)
+    defs = ["Coarse-grained: one bead per residue, at its centre of mass",
+            "Map at d: atomic potential blurred to half amplitude at 1/d",
+            "United atom: each H merged into the heavy atom it is bonded to"]
+    for i, t in enumerate(defs):
+        label(s, 0.35, yb + 0.34 + i * 0.28, 6.2, 0.3, t, 14, BLACK)
+    picture(s, "fig_representation.png", h=4.35)
     bullets(s, [
-        "Near 20 Å, beads or a 20 Å map stay below the noise of one tilt in a 100 nm lamella",
-        [("Near 4 Å the 20S needs every atom: N", ""), ("max", "s"),
-         (f" is about {about(r['nmax4_beads'])} for beads, {about(r['nmax4_ua'])} for united atoms", "")],
+        "One tilt, 100 nm: coarse-grained passes at 20 Å, not at 7 or 3 Å; a 20 Å map fails at 20 Å",
+        "Averages at 3 Å: united atoms pass for 100 particles, but 10,000 need all atoms",
     ])
     notes(s, N["notes_rep"])
 
@@ -236,14 +251,17 @@ def slide_stamp(s):
     molecule_column(s, 3.1, "1 stamp", 1)
     molecule_column(s, 5.05, "2 stamps", 2)
     label(s, 0.05, 5.08, 2.2, 0.35, f"20S: {st['slices_20S']} slices", 14, INK2, PP_ALIGN.CENTER)
-    label(s, 2.15, 5.08, 1.9, 0.35, "one transmission", 14, INK2, PP_ALIGN.CENTER)
+    label(s, 2.15, 5.08, 1.9, 0.35, "one phase grating", 14, INK2, PP_ALIGN.CENTER)
     label(s, 4.1, 5.08, 1.9, 0.35, "each at its depth", 14, INK2, PP_ALIGN.CENTER)
-    picture(s, "fig_stamp.png")
+    picture(s, "fig_stamp.png", h=4.15)
+    k20, kr = st["K_3A_N10000_20S"], st["K_3A_N10000_ribo"]
+    assert st["K_3A_N100_20S"] == 1 and st["K_3A_N100_ribo"] == 1 and k20 and kr, "stamp bullet"
     bullets(s, [
-        f"Near 20 Å one stamp per molecule is enough; near 4 Å the 20S needs {st['K_20S']} stamps, a ribosome "
-        f"{st['K_ribo']}",
-        "Not covered: one stamp per beam direction, flexible molecules, and the hydration shell",
-    ])
+        "Stamp: the projected potential of a molecule, or a slab of it, applied as one phase grating",
+        f"3 Å: one stamp passes for 100 particles; 10,000 need {k20} stamps for the 20S, {kr} for a ribosome",
+        f"Per copy, {st['copy1_ms']:.0f} ms per stamp against {st['atoms_deposit_ms']:.0f} ms for its atoms; making "
+        f"one takes {st['make_s']:.0f} s per direction",
+    ], y=5.45)
     notes(s, N["notes_stamp"])
 
 

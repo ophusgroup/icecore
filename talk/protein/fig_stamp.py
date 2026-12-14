@@ -2,12 +2,14 @@
 
     python fig_stamp.py
 
-A molecule of thickness t along the beam is split into K slabs; each slab becomes one transmission
-(stamp) at its potential-weighted depth. x: stamp thickness t/K. y: error power of the image in the
-molecule's window over the counting noise of one tilt (3 e/A^2, 100 nm lamella), band means near 4 A
-(solid) and near 20 A (dashed). Right axis: N_max = 1/y, the number of particles we can average before the
-error shows (deck CONVENTIONS.md); the dashed line marks N_max = 1e4, the 4 A threshold of the Tradeoffs grid.
+A stamp is the projected potential of a molecule, or of one slab of it, computed once and applied as one
+phase grating. A molecule of thickness t along the beam is split into K slabs; each slab becomes one stamp at
+its potential-weighted depth, with free-space propagation between stamps. x: stamp thickness t/K.
+y: error power of the image in the molecule's window over the shot noise power of one tilt (3 e/A^2, 100 nm
+lamella), mean over the 3 A band (2.4 to 3.75 A), which sets the stamp count; the 20 and 7 A bands go to the summary. The error is the same in every copy,
+so for an average of N particles the pass line is 10% / N (CONVENTIONS.md); lines for N = 100 and 10,000.
 Inputs: $ICECORE_DATA/talk/protein/box_*_errors.npz from analyze_box.py (--t 1000).
+Writes stamp_summary.json: the largest stamp thickness and the stamps needed for each pass line and band.
 """
 from __future__ import annotations
 
@@ -22,47 +24,56 @@ import style as S
 FILES = {"20S": "box_proteasome_20S_n1024_L256_stamps_errors.npz",
          "ribosome": "box_ribosome_80S_n1024_L512_errors.npz"}
 NAMES = {"20S": "20S proteasome", "ribosome": "Ribosome"}
+NS = (1, 100, 10000)
 
 
 def load(f):
     d = np.load(C.OUT / f)
     info = json.loads(str(d["info"]))
     thick = info["z1"] - info["z0"]
-    Ks = sorted(int(k[len("band4A_stamp"):]) for k in d.files if k.startswith("band4A_stamp"))
+    Ks = sorted(int(k[len("band3A_stamp"):]) for k in d.files if k.startswith("band3A_stamp"))
     x = np.array([thick / K / 10 for K in Ks])                       # nm
-    b4 = np.array([float(d[f"band4A_stamp{K}"]) for K in Ks])
-    b20 = np.array([float(d[f"band20A_stamp{K}"]) for K in Ks])
-    return Ks, x, b4, b20, thick, float(d["P_count"])
+    bands = {b: np.array([float(d[f"band{b}_stamp{K}"]) for K in Ks]) for b in C.BANDS}
+    return Ks, x, bands, thick
 
 
 def main():
     S.apply()
-    fig, ax = plt.subplots(figsize=(6.2, 4.45))
+    fig, ax = plt.subplots(figsize=(5.1, 4.45))
     summary = {}
+    ax.axhspan(C.PASS, 10, color=S.BAND, lw=0, zorder=0)
+    ax.axhline(C.PASS, color=S.INK, lw=1.8, zorder=1)
+    for N in NS[1:]:
+        ax.axhline(C.PASS / N, color=S.INK, lw=1.4, ls=(0, (2, 2)), zorder=1)
+    for yv, txt in ((C.PASS, "one tilt: 10%"), (C.PASS / 1e2, "average of 100"), (C.PASS / 1e4, "average of 10,000")):
+        ax.text(1.03, yv, txt, fontsize=13, ha="left", va="center", color=S.INK, transform=ax.get_yaxis_transform())
+    ends = []
     for key, f in FILES.items():
-        Ks, x, b4, b20, thick, Pc = load(f)
+        Ks, x, bands, thick = load(f)
         c = S.COLOR[key]
-        ax.loglog(x, b4, "-o", color=c, ms=6, label=f"{NAMES[key]}, 4 Å")
-        ax.loglog(x, b20, "--o", color=c, ms=5, mfc="white", label=f"{NAMES[key]}, 20 Å")
-        off, ha, va = ((0, 9), "center", "bottom") if key == "ribosome" else ((9, 0), "left", "center")
-        ax.annotate("1 stamp", (x[0], b4[0]), xytext=off, textcoords="offset points", ha=ha, va=va,
-                    fontsize=13, color=c)
-        ok = [K for K, v in zip(Ks, b4) if v < 1 / C.N_AVG]
-        summary[key] = dict(thickness_nm=thick / 10, K_needed_4A=min(ok) if ok else None,
-                            band4A=dict(zip(Ks, b4.tolist())), band20A=dict(zip(Ks, b20.tolist())))
-    ax.axhline(1 / C.N_AVG, color=S.INK, lw=1.6, ls=(0, (4, 3)))
-    ax.text(1.05, 1.5 / C.N_AVG, r"$N_\mathrm{max} = 10^4$", fontsize=14, color=S.INK, va="bottom")
-    ax.text(1.05, 1.6e-3, "3 µm underfocus", fontsize=13, color=S.INK2, va="center")   # at the molecule centre
+        ax.loglog(x, bands["3A"], "-o", color=c, ms=6, lw=2.4, zorder=3,
+                  label=f"{NAMES[key]}, {thick / 10:.0f} nm")
+        ends.append(x[0])
+        s = dict(thickness_nm=thick / 10, stamps=Ks)
+        for b in C.BANDS:
+            s[f"band{b}"] = dict(zip(Ks, bands[b].tolist()))
+            for N in NS:
+                ok = [K for K, v in zip(Ks, bands[b]) if v < C.PASS / N]
+                s[f"K_{b}_N{N}"] = min(ok) if ok else None
+        summary[key] = s
+    ax.text(float(np.sqrt(np.prod(ends))), 2.2e-3, "1 stamp", fontsize=13, ha="center", va="bottom", color=S.INK)
     ax.set_xlim(1.0, 40)
-    ax.set_ylim(1e-7, 3e-3)
+    ax.set_ylim(3e-7, 3.0)
     ax.set_xticks([1, 2, 5, 10, 20])
     ax.set_xticklabels(["1", "2", "5", "10", "20"])
     ax.set_xlabel("Stamp thickness along the beam (nm)")
-    ax.set_ylabel("Error power / noise of one tilt")
-    ax.legend(loc="lower right", fontsize=13, handlelength=2.2, labelspacing=0.25, borderaxespad=0.2)
-    S.nmax_axis(ax)
+    ax.set_ylabel("Error / shot noise of one tilt")
+    ax.set_title("One molecule, 3 Å band, same in every copy", fontsize=15, pad=8)
+    ax.grid(visible=False)
+    ax.legend(loc="lower right", fontsize=12, handlelength=1.8, labelspacing=0.25, borderaxespad=0.3, frameon=False)
     S.save(fig, "fig_stamp.png")
-    print(json.dumps(summary, indent=1))
+    print(json.dumps({k: {kk: v for kk, v in s.items() if kk.startswith("K_") or kk == "thickness_nm"}
+                      for k, s in summary.items()}, indent=1))
     (C.OUT / "stamp_summary.json").write_text(json.dumps(summary, indent=1))
 
 

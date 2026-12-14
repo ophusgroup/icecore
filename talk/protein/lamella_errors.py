@@ -70,9 +70,9 @@ def run_dir(tag):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--device", default=C.DEVICE, help="torch device (default $ICEFWD_DEVICE, else cpu)")
-    ap.add_argument("--maps", type=float, nargs="*", default=[4.0, 8.0, 20.0])
+    ap.add_argument("--maps", type=float, nargs="*", default=[3.0, 7.0, 20.0])
     ap.add_argument("--nbins", type=int, default=240)
-    ap.add_argument("--rowa", default=os.environ.get("ROWA", "cell1000s_rowa"),
+    ap.add_argument("--rowa", default=os.environ.get("ROWA", "cell1000m_rowa"),
                     help="run folder of benchmark row (a), beads; a tag under forward/runs or a path")
     ap.add_argument("--rowb", default=os.environ.get("ROWB", "cell1000s_rowb"),
                     help="run folder of row (b), atomic solutes in continuum water; best from the same machine as row (a)")
@@ -108,9 +108,8 @@ def main():
                 out[f"band{band}_{key}"] = C.band_mean(out[key], q, band)
         print(f"t = {t / 10:g} nm  <I_zlp> {I:.3f} ({src})  P_count {P_count:.3f} A^2", flush=True)
         for key in sorted(k for k in out if k.endswith(f"_{t}") and isinstance(out[k], np.ndarray)):
-            b20, b4 = out[f"band20A_{key}"], out[f"band4A_{key}"]
-            print(f"   {key:12s} 20 A band {b20:.3e} ({b20 / P_count:.2e} of P_count)   "
-                  f"4 A band {b4:.3e} ({b4 / P_count:.2e})", flush=True)
+            print(f"   {key:12s} error / shot noise: "
+                  + "  ".join(f"{b} {out[f'band{b}_{key}'] / P_count:.2e}" for b in C.BANDS), flush=True)
     np.savez(C.OUT / "lamella_errors.npz", **{k: np.asarray(v) for k, v in out.items()})
 
 

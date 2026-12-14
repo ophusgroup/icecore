@@ -3,10 +3,10 @@
     python slide_numbers.py
 
 Reads $ICECORE_DATA/talk/protein/: box_*.npz and box_*_errors.npz (box_study.py, analyze_box.py --t 1000),
-lamella_errors.npz (lamella_errors.py), stamp_summary.json (fig_stamp.py), and timing_proteasome_20S.json
-(timing_split.py) for the build times if it exists. Writes numbers.json there.
-N_max = counting noise of one tilt / error power: the number of particles we can average before an error
-that repeats in every copy shows (deck CONVENTIONS.md).
+lamella_errors.npz (lamella_errors.py), stamp_summary.json (fig_stamp.py), timing_proteasome_20S.json
+(timing_split.py), and forward/runs/hydrogen_study/summary.json for the united-atom build time.
+Errors are error power over the shot noise power of one tilt (3 e/A^2) in the deck's bands (CONVENTIONS.md);
+the proposed pass line is 10%, and 10% / N for an error that is the same in every copy of an average of N.
 """
 from __future__ import annotations
 
@@ -17,9 +17,7 @@ import numpy as np
 
 import common as C
 
-
-def band(y, q, name):
-    return C.band_mean(y, q, name)
+REPS = ("ua", "beads", "map3", "map7", "map20")
 
 
 def main():
@@ -31,168 +29,108 @@ def main():
     T = C.Target("proteasome_20S", beads=False)
     ext = T.pos.max(0) - T.pos.min(0)
     vol = float(np.prod(ext))
-    tp = info["t_potential"]
     r = dict(all=info["counts"]["all"], ua=info["counts"]["ua"], beads=info["counts"]["beads"],
-             vox20=round(vol / 10.0 ** 3, -2), vox8=round(vol / 4.0 ** 3, -3), vox4=round(vol / 2.0 ** 3, -4),
-             bbox_A=ext.tolist(), mass_kDa=info["mass_kDa"], t_all=tp["all"], t_ua=tp["ua"], t_beads=tp["beads"],
-             build_ua=tp["ua"] / tp["all"], build_beads=tp["beads"] / tp["all"], P_count=float(E["P_count"]),
+             vox20=round(vol / 10.0 ** 3, -2), vox7=round(vol / 3.5 ** 3, -3), vox3=round(vol / 1.5 ** 3, -4),
+             bbox_A=ext.tolist(), mass_kDa=info["mass_kDa"], P_count=float(E["P_count"]),
              thick_A=info["z1"] - info["z0"], slices=info["n_slices"])
-    for k in ("ua", "beads", "map4", "map8", "map20"):
-        r[f"box20_{k}"] = float(E[f"band20A_{k}"])
-        r[f"box4_{k}"] = float(E[f"band4A_{k}"])
-        r[f"rel_{k}"] = {f"{d}A": float(np.interp(1 / d, E["q"], E[f"rel_{k}"])) for d in (20, 8, 4)}
-    for k in ("ua", "beads", "map4", "map8", "map20"):
-        r[f"nmax4_{k}"] = 1.0 / r[f"box4_{k}"]
-    r["timing_source"] = "box_study.py t_potential (busy CPU)"
-    tf = C.OUT / "timing_proteasome_20S.json"
-    if tf.exists():                       # cleaner timing, with the FFT share (timing_split.py)
-        R = json.loads(tf.read_text())["reps"]
-        r.update(t_all=R["all"]["full"], t_ua=R["ua"]["full"], t_beads=R["beads"]["full"],
-                 build_ua=R["ua"]["full"] / R["all"]["full"], build_beads=R["beads"]["full"] / R["all"]["full"],
-                 fft_share_all=R["all"]["ffts"] / R["all"]["full"], deposits_ua=R["ua"]["deposits"],
-                 species_all=R["all"]["channels_per_slice"], species_beads=R["beads"]["channels_per_slice"],
-                 timing_source="timing_split.py, best of 2, CPU")
-    # united atoms in the table: the deck's number, from the forward hydrogen study (proteins and RNA of the
-    # whole cell1000 lamella, potential build on the Mac GPU, explicit and united atoms back to back)
+    for k in REPS:
+        for b in C.BANDS:
+            r[f"box{b}_{k}"] = float(E[f"band{b}_{k}"])
+    for b in C.BANDS:
+        r[f"box{b}_sig"] = C.band_mean(E["sig_img"], E["q"], b) / float(E["P_count"])
+    # build times: united atoms from the hydrogen study (whole lamella, Mac GPU); the rest from timing_split.py
     hs = json.loads((C.DATA / "forward" / "runs" / "hydrogen_study" / "summary.json").read_text())
     sp = [hs[f"macromolecules_{t}"]["speedup_potential"] for t in (250, 1000)]
-    r.update(speedup_ua_field=sp, build_ua_field=1.0 / float(np.mean(sp)), build_ua_box=r["build_ua"])
-    r["sig20_target"] = band(E["sig_img"], E["q"], "20A") / float(E["P_count"])
-    r["sig4_target"] = band(E["sig_img"], E["q"], "4A") / float(E["P_count"])
+    tj = json.loads((C.OUT / "timing_proteasome_20S.json").read_text())
+    R, a = tj["reps"], tj["reps"]["all"]["full"]
+    r.update(speedup_ua_field=sp, build_ua=1.0 / float(np.mean(sp)), build_beads=R["beads"]["full"] / a,
+             build_ua_box=R["ua"]["full"] / a, t_all=a, fft_share_all=R["all"]["ffts"] / a,
+             species_all=R["all"]["channels_per_slice"], species_beads=R["beads"]["channels_per_slice"],
+             deposit_ms=1e3 * tj["stamps"]["atoms_deposit_s"], timing_load=tj["load_avg"])
+    for d, m in tj["maps"].items():
+        r[f"make_map{d}"], r[f"build_map{d}"] = m["make_s"] / a, m["build_s"] / a
     # ---------------------------------------------------------------- whole lamella, 100 nm
     L = np.load(C.OUT / "lamella_errors.npz")
     t = 1000
     Pc = float(L[f"Pcount_{t}"])
-    qL = L["q"]
-    lam = dict(P_count=Pc, zlp=float(L[f"zlp_{t}"]))
-    lam["ua20"] = band(L[f"ua_{t}"], qL, "20A") / Pc
-    lam["sig20"] = band(L[f"sig_{t}"], qL, "20A") / Pc
-    for k in ("map4", "map8", "map20"):
-        lam[f"{k}20"] = band(L[f"{k}_{t}"], qL, "20A") / Pc
-    if f"beads_{t}" in L.files:
-        lam["beads20"] = band(L[f"beads_{t}"], qL, "20A") / Pc
-        lam["beads_source"] = "rows (a) minus (b), rung 5"
-    else:
-        rel = E["img_beads"] / E["sig_img"]
-        lam["beads20"] = band(np.interp(qL, E["q"], rel) * L[f"sig_{t}"], qL, "20A") / Pc
-        lam["beads_source"] = "estimate from the 20S box"
+    lam = dict(P_count=Pc, zlp=float(L[f"zlp_{t}"]), rows_ab=str(L["rows_ab"]) if "rows_ab" in L.files else None)
+    for k in REPS + ("sig",):
+        for b in C.BANDS:
+            key = f"band{b}_{k}_{t}"
+            if key in L.files:
+                lam[f"{b}_{k}"] = float(L[key]) / Pc
     r["lamella"] = lam
     out["rep"] = r
     # ---------------------------------------------------------------- stamps
     S = json.loads((C.OUT / "stamp_summary.json").read_text())
-    st = dict(atoms_20S=r["all"], slices_20S=r["slices"], K_20S=S["20S"]["K_needed_4A"],
-              K_ribo=S["ribosome"]["K_needed_4A"], t_20S_nm=S["20S"]["thickness_nm"],
-              t_ribo_nm=S["ribosome"]["thickness_nm"],
-              one20_20S=S["20S"]["band20A"]["1"], one20_ribo=S["ribosome"]["band20A"]["1"],
-              one4_20S=S["20S"]["band4A"]["1"], one4_ribo=S["ribosome"]["band4A"]["1"])
-    st["nmax4_one_20S"] = 1.0 / st["one4_20S"]
-    st["nmax4_one_ribo"] = 1.0 / st["one4_ribo"]
-    st["nmax4_K_20S"] = 1.0 / S["20S"]["band4A"][str(st["K_20S"])]
-    st["nmax4_K_ribo"] = 1.0 / S["ribosome"]["band4A"][str(st["K_ribo"])]
-    st["slab_20S_nm"] = st["t_20S_nm"] / st["K_20S"]
-    st["slab_ribo_nm"] = st["t_ribo_nm"] / st["K_ribo"]
-    lam_A = 0.019687
-    st["dof4_nm"] = 16.0 / lam_A / 10
-    rel1 = r["rel_stamp1"] if "rel_stamp1" in r else None
-    Es = np.load(C.OUT / "box_proteasome_20S_n1024_L256_stamps_errors.npz")
-    st["rel4_one_20S"] = float(np.interp(0.25, Es["q"], Es["rel_stamp1"]))
-    st["rel4_at40"] = st["rel4_one_20S"] * (40 / st["t_20S_nm"]) ** 2
-    st["rel4_at80"] = st["rel4_one_20S"] * (80 / st["t_20S_nm"]) ** 2
-    st["dirs20"] = round(4 * math.pi / (20.0 / 90.0) ** 2, -1)
-    st["dirs4"] = round(4 * math.pi / (4.0 / 90.0) ** 2, -2)
+    ts = tj["stamps"]
+    st = dict(atoms_20S=r["all"], slices_20S=r["slices"], t_20S_nm=S["20S"]["thickness_nm"],
+              t_ribo_nm=S["ribosome"]["thickness_nm"], summary=S,
+              make_s=r["t_all"] + ts["K1"]["make_s"] - ts["atoms_s"], copy1_ms=1e3 * ts["K1"]["copy_s"],
+              copy_ms={K[1:]: 1e3 * v["copy_s"] for K, v in ts.items() if K.startswith("K")},
+              atoms_deposit_ms=1e3 * ts["atoms_deposit_s"], atoms_potential_s=r["t_all"])   # one all-atom time for the deck: the table's
+    for key, name in (("20S", "20S"), ("ribosome", "ribo")):
+        for b in C.BANDS:
+            st[f"one_{b}_{name}"] = S[key][f"band{b}"]["1"]
+            for N in (1, 100, 10000):
+                K = S[key][f"K_{b}_N{N}"]
+                st[f"K_{b}_N{N}_{name}"] = K
+                st[f"slab_{b}_N{N}_{name}"] = S[key]["thickness_nm"] / K if K else None
+    st["dirs"] = {d: round(4 * math.pi / (d / 90.0) ** 2, -1 if d > 10 else -2 if d > 5 else -3) for d in (20, 7, 3)}
     out["stamp"] = st
-    out["notes_rep"] = notes_rep(r)
-    out["notes_stamp"] = notes_stamp(st, r)
+    out["notes_rep"] = notes_rep(r, tj)
+    out["notes_stamp"] = notes_stamp(st, tj)
     (C.OUT / "numbers.json").write_text(json.dumps(out, indent=1))
-    print(json.dumps({k: v for k, v in out.items() if not k.startswith("notes")}, indent=1))
+    print(json.dumps({k: v for k, v in out.items() if not k.startswith("notes")}, indent=1)[:3000])
     print(out["notes_rep"])
     print()
     print(out["notes_stamp"])
 
 
-def about(x):
-    """Two significant figures, with thousands separators: 4189 -> '4,200', 116.5 -> '120'."""
+def sig1(x):
+    """One significant figure, for timing ratios from a shared CPU."""
     e = int(math.floor(math.log10(abs(x))))
-    return f"{round(x, 1 - e):,.0f}"
+    v = round(x, -e)
+    e = int(math.floor(math.log10(abs(v))))          # 0.099 rounds to 0.1: one figure, not "0.10"
+    return f"{v:.{max(0, -e)}f}"
 
 
 def sci(x):
     e = int(math.floor(math.log10(x)))
     m = x / 10 ** e
-    return f"{m:.0f} × 10^{e}" if round(m, 1) != 1 else f"10^{e}"
+    return f"{m:.0f}e{e}" if round(m, 1) != 1 else f"1e{e}"
 
 
-def notes_rep(r):
+def notes_rep(r, tj):
     lam = r["lamella"]
-    beads_note = ("comes from benchmark rows (a) and (b)" if "rows" in lam["beads_source"]
-                  else "is an estimate until benchmark row (a) finishes")
-    return (
-        "This slide asks how much detail the macromolecules need, and at which resolution. We compare residue "
-        "beads, a density map at a stated resolution, and united atoms against all atoms with explicit hydrogens. "
-        "The y axis is the error power of the image over the counting noise of one tilt, at 3 e/Å² through a "
-        "100 nm lamella. This is the adequacy test from the noise slide. The images use 3 µm underfocus, measured "
-        "at the mid-plane of the lamella on the left and at the center of the molecule on the right.\n\n"
-        "The left panel is the whole field of a 100 nm lamella, which is what matters for one tomogram near 20 Å. "
-        "The united-atom curve comes from our hydrogen study (proteins and RNA, without water). The map curves are "
-        "estimates: an ideal map at resolution d multiplies the potential by its blur, so its error is (1 - T)² "
-        f"times the signal. The bead curve {beads_note}. In the 20 Å band (16 to 25 Å), united atoms sit at "
-        f"{sci(lam['ua20'])} of the noise, beads at {sci(lam['beads20'])}, and a 20 Å map at "
-        f"{lam['map2020']:.1f}. All of them are adequate for one tomogram.\n\n"
-        "The right panel is one 20S proteasome in its window, which is what matters for subtomogram averaging. "
-        "This error repeats in every copy, so averaging does not remove it. We read it as N_max, the counting "
-        "noise of one tilt over the error power, which is the number of particles we can average before the "
-        f"error shows; the right axis gives it. In the 4 Å band (3.2 to 5 Å), N_max is about {about(r['nmax4_beads'])} "
-        f"for beads, {about(r['nmax4_map4'])} for a 4 Å map and {about(r['nmax4_ua'])} for united atoms. A 4 Å "
-        "average of more than a few thousand particles needs the full atomic model, hydrogens included.\n\n"
-        f"The table gives the cost and the input of each option for the 20S ({r['mass_kDa']:.0f} kDa). Build times "
-        "are relative to all atoms with hydrogens. United atoms build the potential of the proteins and RNA in the "
-        f"whole lamella about {1 / r['build_ua_field']:.1f} times faster, from our "
-        "hydrogen study at 25 and 100 nm. We timed beads only for the 20S alone, in a 256 Å box on one CPU. There "
-        f"the Fourier transforms take {100 * r['fft_share_all']:.0f}% of the time, one per element or bead type in "
-        f"each slice. Beads have {r['all'] / r['beads']:.0f} times fewer scatterers than atoms, but on average "
-        f"{r['species_beads']:.0f} bead types per slice instead of {r['species_all']:.0f} elements, so they take "
-        f"{r['build_beads']:.1f} times longer. In the same box united atoms save only "
-        f"{100 * (1 - r['build_ua_box']):.0f}%, because the transforms do not change. A map at 20 Å has about {r['vox20']:,.0f} voxels, while a map at 4 Å has about "
-        f"{r['vox4']:,.0f}, more than five times the number of atoms. A map from cryoEM also needs an absolute "
-        "scale in volts, which the map itself does not give.\n\n"
-        "Limits: the 20S sits alone in vacuum, in its scene orientation, on 0.25 Å pixels with 2.5 Å slices. "
-        "The maps are ideal maps, the exact potential blurred so that the amplitude halves at the stated "
-        "resolution. Our reference uses neutral, isolated atoms, "
-        "with no bonding or charge, and these change the potential at low resolution as well.")
+    return "\n".join([
+        "- Error: image error power / shot noise power of one tilt (3 e/Å², <I_zlp> "
+        f"{lam['zlp']:.3f} at 100 nm, from cell1000m_rowc); band means 16-25, 5.6-8.75, 2.4-3.75 Å",
+        f"- Left: coarse-grained = benchmark rows (a) - (b), both continuum water ({lam['rows_ab']}); united atom = "
+        "hydrogen study; maps estimated as (1 - T)² × signal",
+        "- Right: 20S alone in vacuum, scene orientation, 0.25 Å pixels, 2.5 Å slices, 3 µm underfocus at its "
+        "centre; maps = exact potential blurred to half amplitude at 1/d",
+        f"- Build: united atom {1 / r['build_ua']:.1f}× faster (hydrogen study, whole lamella, Mac GPU; 20S box "
+        f"{r['build_ua_box']:.1f}×); rest: 20S alone, 1024² × {r['slices']} slices, laptop CPU, all atoms "
+        f"{r['t_all']:.1f} s, {r['deposit_ms']:.0f} ms of it spreading atoms, the rest FFTs",
+        "- Reference atoms are neutral and isolated; the mean inner potential correction is not applied",
+    ])
 
 
-def notes_stamp(st, r):
-    return (
-        "The idea here is to skip atoms and potentials for the macromolecules. Each molecule becomes a "
-        "precomputed complex transmission, a stamp, that we multiply into the wave at the depth of the "
-        f"molecule. The 20S proteasome is {st['atoms_20S']:,} atoms and {st['slices_20S']} slices of 2.5 Å; "
-        "as a stamp it is one complex image.\n\n"
-        "We tested how thin a stamp has to be. We took the 20S and a ribosome from the scene, in their scene "
-        "orientations, alone in a small box, and compared stamps with full multislice through the same molecule. "
-        "A molecule of thickness t is split into K slabs of thickness t/K, and each slab becomes one transmission "
-        f"at its potential-weighted depth. Along the beam the 20S is {st['t_20S_nm']:.0f} nm thick and the "
-        f"ribosome {st['t_ribo_nm']:.0f} nm. The y axis is the same as on the protein slide: error power in the "
-        "molecule's window over the counting noise of one tilt, and N_max on the right axis, with images at 3 µm underfocus measured at the "
-        "center of the molecule.\n\n"
-        f"At 20 Å one stamp is far below every threshold, {sci(st['one20_20S'])} of the noise for the 20S and "
-        f"{sci(st['one20_ribo'])} for the ribosome. Near 4 Å one stamp gives N_max of about "
-        f"{about(st['nmax4_one_20S'])} for the 20S and {about(st['nmax4_one_ribo'])} for the ribosome. To keep "
-        f"N_max above 10^4, a stamp can be at most about {st['slab_20S_nm']:.0f} nm thick for the 20S and about "
-        f"{st['slab_ribo_nm']:.0f} nm for the ribosome, so the 20S needs {st['K_20S']} stamps "
-        f"(N_max {about(st['nmax4_K_20S'])}) and the ribosome {st['K_ribo']} (N_max {about(st['nmax4_K_ribo'])}). The larger "
-        "molecule needs thinner stamps because its signal, and therefore its error, is larger.\n\n"
-        f"The usual depth of field, d²/λ, is {st['dof4_nm']:.0f} nm at 4 Å and 300 kV. One stamp of the 20S "
-        f"already has an error of {100 * st['rel4_one_20S']:.1f}% of its signal power at 4 Å. Scaling this as the "
-        f"square of the thickness, a 40 nm stamp would be near {100 * st['rel4_at40']:.0f}% and an 80 nm stamp "
-        f"near {100 * st['rel4_at80']:.0f}% (rough estimates). The depth of field is the right scale for one "
-        "image, but averaging needs stamps several times thinner.\n\n"
-        "The stamp leaves several problems open. A rotation about the beam only rotates the stamp, but every "
-        "beam direction needs its own stamp, or a 3D potential that we rotate and project for every copy. "
-        "If neighboring directions are spaced by the resolution over the radius, the 20S needs roughly "
-        f"{st['dirs20']:,.0f} directions at 20 Å and {st['dirs4']:,.0f} at 4 Å (estimate). Flexible molecules have "
-        "no single stamp. The hydration shell belongs to the water question. We have not trained anything: "
-        "a learned surrogate would predict these stamps from a coarse description of each molecule, and this "
-        "test sets how accurate it has to be.")
+def notes_stamp(st, tj):
+    d = st["dirs"]
+    k = {b: f"{st[f'K_{b}_N10000_20S']} and {st[f'K_{b}_N10000_ribo']}" for b in ("20A", "7A", "3A")}
+    return "\n".join([
+        "- Stamp: slab sum of the all-atom potential, exp(iσV - A/2), at the potential-weighted depth; free "
+        "propagation between stamps",
+        f"- Box: 20S ({st['t_20S_nm']:.0f} nm along the beam) and ribosome ({st['t_ribo_nm']:.0f} nm), scene "
+        "orientations, alone in vacuum, 3 µm underfocus at the centre",
+        f"- Stamps for an average of 10,000 (20S and ribosome): {k['20A']} at 20 Å, {k['7A']} at 7 Å, {k['3A']} at 3 Å",
+        f"- Laptop CPU: one copy {st['copy1_ms']:.0f} ms per stamp, {st['atoms_deposit_ms']:.0f} ms to spread the "
+        f"atoms; FFTs ({st['atoms_potential_s']:.1f} s for the 20S alone) are shared by every molecule in a slice",
+        f"- Beam directions per molecule, spaced d / radius (estimate): {d[20]:,.0f} at 20 Å, {d[7]:,.0f} at 7 Å, "
+        f"{d[3]:,.0f} at 3 Å",
+    ])
 
 
 if __name__ == "__main__":

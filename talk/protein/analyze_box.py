@@ -43,19 +43,21 @@ def main():
     out = dict(q=q, P_count=P_count, zlp=I, zlp_source=src, t=args.t, info=json.dumps(info),
                sig_wave=C.psd(ref - ref.mean(), dx, idx, nb), sig_img=C.window_psd(c_ref, w, dx, idx, nb))
     print(f"{info['target']}  P_count {P_count:.3f} A^2 (t = {args.t / 10:g} nm, <I_zlp> {I:.3f} from {src})")
-    print(f"  {'':8s} {'rel 20A':>9s} {'rel 8A':>9s} {'rel 4A':>9s}   {'err/Pc 20A band':>15s} {'err/Pc 4A band':>15s}")
+    print(f"  {'':8s} {'rel 20A':>9s} {'rel 7A':>9s} {'rel 3A':>9s}   error / shot noise in the bands "
+          + "  ".join(C.BANDS))
     for k in d.files:
         if k in ("info", "all"):
             continue
         rel = C.psd(d[k] - ref, dx, idx, nb) / out["sig_wave"]
         img = C.window_psd(C.image(d[k], n, box, z_exit) - c_ref, w, dx, idx, nb)
         out[f"rel_{k}"], out[f"img_{k}"], out[f"ratio_{k}"] = rel, img, img / P_count
-        at = {r: float(np.interp(1 / r, q, rel)) for r in (20, 8, 4)}
-        b20, b4 = C.band_mean(img, q, "20A") / P_count, C.band_mean(img, q, "4A") / P_count
-        out[f"band20A_{k}"], out[f"band4A_{k}"] = b20, b4
-        print(f"  {k:8s} {at[20]:9.2e} {at[8]:9.2e} {at[4]:9.2e}   {b20:15.2e} {b4:15.2e}")
-    s20, s4 = C.band_mean(out["sig_img"], q, "20A") / P_count, C.band_mean(out["sig_img"], q, "4A") / P_count
-    print(f"  signal of the target in its window / P_count: 20 A band {s20:.2e}, 4 A band {s4:.2e}")
+        at = {r: float(np.interp(1 / r, q, rel)) for r in (20, 7, 3)}
+        for b in C.BANDS:
+            out[f"band{b}_{k}"] = C.band_mean(img, q, b) / P_count
+        print(f"  {k:8s} {at[20]:9.2e} {at[7]:9.2e} {at[3]:9.2e}   "
+              + "  ".join(f"{out[f'band{b}_{k}']:9.2e}" for b in C.BANDS))
+    print("  signal of the target in its window / shot noise: "
+          + ", ".join(f"{b} {C.band_mean(out['sig_img'], q, b) / P_count:.2e}" for b in C.BANDS))
     np.savez(C.OUT / f"{args.name}_errors.npz", **out)
 
 

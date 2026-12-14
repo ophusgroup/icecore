@@ -35,7 +35,7 @@ def main():
     ap.add_argument("--dz", type=float, default=2.5)
     ap.add_argument("--device", default=C.DEVICE, help="torch device (default $ICEFWD_DEVICE, else cpu)")
     ap.add_argument("--root", default=None, help="scene snapshot (default: the benchmark snapshot)")
-    ap.add_argument("--maps", type=float, nargs="*", default=[4.0, 8.0, 20.0])
+    ap.add_argument("--maps", type=float, nargs="*", default=[3.0, 7.0, 20.0])
     ap.add_argument("--stamps", type=int, nargs="*", default=[1, 2, 3, 4, 6, 8, 12])
     ap.add_argument("--no-reps", action="store_true", help="stamps only (no ua, beads, maps)")
     ap.add_argument("--threads", type=int, default=0)
