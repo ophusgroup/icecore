@@ -62,3 +62,62 @@ His summary: "overall a good start, but quite poorly written and inconsistent". 
 ## Status
 
 Updated as pieces land.
+
+---
+
+# Colin's review of the v04 draft (14 December 2026, about 06:00)
+
+His summary: "Overall this is VERY good, keep up the good work and make 05 even better. Main point is less bullets, much of the text can be moved up to top or middle, ideally 1 take home message at the bottom for each slide." Slide numbers below are v04 numbers.
+
+## New rules for every slide (added to the ten above)
+
+11. **One take-home line at the bottom of each slide, two only if you must.** Everything else moves to the top of the slide, beside or above the plots, or into the plot titles. The bottom is only for the take-home line.
+12. **Fewer bullets.** Write a plain sentence where it is not a list. Stacks of 3 or 4 bullets are hard to read.
+13. **No AI phrasing, in titles or text.** His rewrites:
+    - "A digital twin needs a sample model and a forward model; both set error and cost" becomes "Digital twin needs sample model and forward model; evaluate errors and costs from both".
+    - "Benchmark: How We Score Each Model" becomes "Benchmark: Scoring Each Model".
+    - "At 60° the beam crosses 2t, and the field covers twice its width plus a walk of t tan θ" becomes "At 60° tilt the projected sample thickness is 2t; width required increases by [a plain number]".
+14. **Every statement says what it is compared with.** "Under 10%" is always "under 10% of the shot noise of one tilt".
+15. **Label every color, on every chart,** in a legend or directly on the data.
+16. **Speaker notes: no empty lines** (they don't fit on the presenter screen).
+17. **Plain numbers:** 800 M atoms, not 8 × 10⁸; λ = 0.02 Å, not "where λ = 0.020 Å is the wavelength at 300 kV".
+18. **No "our" numbers in general advice.** The audience wants advice for any cryoET digital twin.
+19. **Define L and L_in wherever they appear,** with a citation.
+20. **Every slide gives a compute cost** next to its accuracy (motion slide 19 had none).
+
+## Decisions for v05 (Colin can override)
+
+- **Rung 5 is renamed "absorptive multislice":** multislice plus an absorptive potential that removes the electrons a zero-loss energy filter rejects. It is not an inelastic multislice. A full inelastic calculation, which propagates the energy-loss electrons, is far more costly and nobody does it at this scale. Phonon losses are meV, so those electrons pass the energy filter and add to the zero-loss image as thermal diffuse scattering. "Inelastic" on our slides means energy losses the filter removes (plasmon and valence, about 20 eV in ice).
+- **Anti-aliasing:** θ_max = f λ / (2Δx), where f is the fraction of the Nyquist frequency kept. f = 2/3 (abTEM, Kirkland) gives λ/(3Δx); f = 1/2 (PRISM tutorial) gives λ/(4Δx). Colin wrote λ/(2fΔx), which inverts f. For a fixed θ_max, going from f = 0.67 to 0.95 makes the pixels 1.42× larger and the pixel count 2× smaller, so about 2× faster. The error that costs needs a test.
+- **Ice MIP:** our model gives 4.22 V for vitreous ice at 0.94 g/cm³ (liquid 4.48 V × 0.94/0.997). Colin's 3.5 V question goes to slide-mip with a fresh literature check: if a vitreous ice measurement near 3.5 V exists, the slide must reconcile it with ours.
+- **Acknowledgements:** Stanford (his group, postdocs and PhD students, from `~/repos/site/landing/people.md`, 18 Nov 2026) and Berkeley Lab only. Logos for TU Delft, Ruhr Bochum and Max Planck go too.
+- **New slides:** a grid at 100% of shot noise after the 10% grid (synthesis); two take-home slides, Accuracy and Computational Cost (synthesis); the mid-plane targets become a noise-source image grid, one slide per protein (hero).
+
+## Per slide (v04 number, owner, fix)
+
+| v04 | Slide | Owner | Fix |
+|---|---|---|---|
+| 2 | Opening | slide-recommend | "more physics" label at the arrow's head, not its tail; his rewrite of the subtitle line |
+| 3 | Scoring | slide-recommend | title "Benchmark: Scoring Each Model"; bands checked by literature; pass line made clearer; the chart has no x axis, so either give it one or drop it; define L with a citation |
+| 4 | Atomic cell lamella | lamella-scene | 800 M atoms |
+| 5 | Thicker lamellae | slide-hero | say why the Gaussian filter (display only?) and why a 10 mrad aperture (literature check) |
+| 6 | Tilt geometry | slide-tilt | overlapping text, clearer plot labels, his rewrite of the width bullet with a plain number |
+| 7 | Mid-plane targets | slide-hero (+ noise data) | new figure: columns are the thickness series; signal rows are no noise, solvent noise, solvent + Poisson noise (3×6); below them, the two residuals against no noise (2×6); ribosome and proteasome on separate slides, or side by side |
+| 8 | Atomic potentials, pixel size | slide-potential | θ_max = fλ/(2Δx) with f defined; f = 2/3 conservative; cost against error from f = 0.67 to 0.95; λ = 0.02 Å; replace the cone sketch with the in-plane (kx, ky) disk with the square or round anti-aliasing aperture drawn; one take-home line |
+| 9 | Coarse pixels, absorbed electrons | slide-potential | label the colors; his line "Absorptive potential with 0.25 Å pixels will lose 99.8% of the e⁻ at 800 nm", also for 50 and 200 nm (check the numbers) |
+| 10 | Hydrogens | slide-potential | add the lookup table against integration timing to the cost chart |
+| 11 | Mean inner potential | slide-mip | is 4.2 V the recommendation and the best study; liquid water against vitreous ice (density; his 3.5 V); where 0.92 comes from, naming the model; check "no vitreous ice value since 1998"; notes without empty lines |
+| 12 | Water representation | slide-water (+ forward for phonons) | labels a reader can follow: what random and systematic mean (water arrangement? vibration? does it change during imaging?); what we do about thermal vibration (frozen phonons, about 0.05 Å rms at 100 K?) and whether TDS matters |
+| 13 | Protein representation | slide-synthesis (take_home.md) | take-home lines say "of the shot noise of one tilt" |
+| 14, 15 | Projection to multislice | slide-physics | rung 5 renamed; move the lower-left crop about 30% toward lower left to include round and membrane structures; sketches as 1 + iσV, exp(iσV), with σ and V defined |
+| 16 | Slice and pixel convergence | slide-physics | slices up to 10, 20 and 40 Å, to find where the error reaches 10% of the shot noise of one tilt; log axis for slice thickness |
+| 17 | Noise | slide-noise | label the colors; three of the bullets go to the top; bottom only the take-home line |
+| 18 | Beam and detection | slide-beam | the tier definition becomes the heading at the top; sentences instead of bullet stacks |
+| 19 | Motion and charging | slide-motion | add a compute cost estimate |
+| 20 | Golden tests | slide-golden | define L (attenuation length) and L_in; no "ours" numbers; rewrite "a randomly placed solvent must not keep its seeding grid" |
+| 21 | Water surrogate | slide-water | needs numbers, error and cost; estimates if not measured |
+| 22 | Protein surrogate | slide-protein | no comment; apply the general rules |
+| 23 | Tradeoffs grid | slide-synthesis | add the same grid at 100% of shot noise on the next slide |
+| 24 | Take home | slide-synthesis | split into "Take Home Messages: Accuracy" and "Take Home Messages: Computational Cost" |
+| 25 | Recommendations | slide-recommend | rung 5 naming; make the point that a 3 meV loss is not different in contrast from the zero-loss peak, so be careful what we call inelastic |
+| 26 | Acknowledgements | orchestrator | Stanford group and Berkeley only |

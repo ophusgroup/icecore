@@ -22,7 +22,7 @@ from pptx.oxml.ns import qn
 
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 BASE = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
-OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v04.pptx"
+OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v05.pptx"
 
 
 def piece(name: str) -> Path:
@@ -45,6 +45,7 @@ SRC = {
     "golden": piece("golden_tests_v01"),
     "synthesis": piece("synthesis_v01"),
     "recommend": piece("recommendations_v01"),
+    "acks": piece("acks_v01"),
 }
 
 # Each entry: ("v02", slide number in v02), (source key, slide number in that piece, fallback title),
@@ -76,7 +77,7 @@ MAIN = [
     (("synthesis", 1, "Tradeoffs: Accuracy and Computational Cost"), ""),
     (("synthesis", 2, "Take Home Messages"), ""),
     (("recommend", 2, "Recommendations for the Roadmap"), ""),
-    (("v02", 17), ""),
+    (("acks", 1, "Acknowledgements"), ""),
 ]
 BACKUP = [
     (("v02", 18), ""),
