@@ -118,8 +118,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--grid", default=None, help="run tag holding grid.json and analysis.npz (default: "
                     "cell1000m_rowc if it has grid.json, else the provisional cell1000s_rowc)")
-    ap.add_argument("--cost", default="cell1000s_rowc", help="run tag holding cost.json")
+    ap.add_argument("--cost", default=None, help="run tag holding cost.json (default: cell1000m_rowc, the clean "
+                    "L40S pass, else cell1000s_rowc, a Mac pass that shared the GPU)")
     a = ap.parse_args()
+    if a.cost is None:
+        a.cost = next(t for t in ("cell1000m_rowc", "cell1000s_rowc") if (RUNS / t / "cost.json").exists())
     if a.grid is None:
         a.grid = next(t for t in ("cell1000m_rowc", "cell1000s_rowc") if (RUNS / t / "grid.json").exists())
 
@@ -144,13 +147,24 @@ def main():
     coarse = {}
     cp = RUNS / "coarse_pixel/metrics.json"
     if cp.exists():
+        Ac = np.load(RUNS / "cell1000s_rowc/analysis.npz")          # coarse_pixel.py --ref cell1000s_rowc
+        mean_I4c = [float(Ac[f"mean_I4_{t}"]) for t in th_A]
         M = json.loads(cp.read_text())
         for n, v in M.items():
             var = v["variants"].get("add-back") or v["variants"]["term"]
             coarse[f"{v['dx']:.2f}"] = {
-                b: [float(1 / (grid["dose"] * m) / e) if e else None for m, e in zip(mean_I4, var["band"][b])]
+                b: [float(1 / (grid["dose"] * m) / e) if e else None for m, e in zip(mean_I4c, var["band"][b])]
                 for b in var["band"]}
 
+    machine = {"cell1000m_rowc": "NVIDIA L40S GPU on a Linux workstation, water on 32 CPU threads, GPU used by "
+                                 "nothing else (clean)",
+               "cell1000s_rowc": "Apple M3 Max GPU (MacBook Pro, MPS) shared with other runs (not clean)"}[a.cost]
+    split["machine"] = machine
+    per_rung = {}
+    ct = RUNS / "cost_mac/cost_table.json"
+    if ct.exists():                                  # each rung alone on the M3 Max, atoms in memory, clean
+        C = json.loads(ct.read_text())
+        per_rung = {f"{r['thickness_nm']:.0f}": {k: r[k] for k in r if k.endswith("_s")} for r in C["rows"]}
     out = dict(
         provenance=dict(grid_tag=a.grid, cost_tag=a.cost, grid_file=str(RUNS / a.grid / "grid.json"),
                         grid_mtime=os.path.getmtime(RUNS / a.grid / "grid.json"),
@@ -158,10 +172,11 @@ def main():
                               else "")),
         thickness_nm=grid["thicknesses_nm"], dose=grid["dose"],
         mean_I_zlp=mean_I5, mean_I_elastic=mean_I4,
-        time_split=split, nmax=nmax_rows(grid), coarse_pixel_nmax=coarse, sourced=SOURCED)
+        time_split=split, per_rung_mac_s=per_rung, nmax=nmax_rows(grid), coarse_pixel_nmax=coarse, sourced=SOURCED)
     (HERE / "numbers.json").write_text(json.dumps(out, indent=1))
 
     f = split["frac"]
+    print(f"grid {a.grid}; cost {a.cost} ({machine})")
     print(f"run {a.cost}: wall {wall:.0f} s; scene+water {stream:.0f} s ({100 * f['scene_and_water']:.1f}%), "
           f"potential {potential:.0f} s ({100 * f['potential']:.1f}%), multislice 12 waves {waves:.0f} s "
           f"({100 * f['multislice']:.1f}%), rungs 1-3 {proj:.0f} s ({100 * f['rungs123']:.1f}%)")

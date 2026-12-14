@@ -347,10 +347,13 @@ def bar_chart(s, x0, x1, y0, rows, color, lo=-1, hi=6, pitch=0.4, bh=0.26, label
 def time_bar(s, x0, x1, y, h=0.36):
     T = N["time_split"]
     f = T["frac"]
-    parts = [("scene_and_water", "scene and water"), ("potential", "potential"), ("multislice", "multislice"),
+    parts = [("scene_and_water", "making the water"), ("potential", "potential"), ("multislice", "multislice"),
              ("rungs123", "projections")]
-    label(s, x0, y - 0.2, x1 - x0,
-          "Share of one benchmark pass, 25 to 800 nm, Apple M3 Max GPU (provisional)", 12, INK2)
+    if "(clean)" in T["machine"]:
+        head = f"One benchmark pass, 25 to 800 nm: {T['wall_s'] / 60:.0f} min on an NVIDIA L40S GPU, water on 32 CPU threads"
+    else:
+        head = "Share of one benchmark pass, 25 to 800 nm, Apple M3 Max GPU (provisional)"
+    label(s, x0, y - 0.2, x1 - x0, head, 12, INK2)
     x = x0
     below = []
     for key, name in parts:
@@ -360,7 +363,7 @@ def time_bar(s, x0, x1, y, h=0.36):
         if text_width_in(txt, 12, True) + 0.12 < w:
             lines_box(s, x, y, w, h, [(txt, 12, WHITE if key != "potential" else BLACK, True)])
         else:
-            below.append((x + w / 2, txt, TIME[key]))
+            below.append((x + w / 2, txt, RGBColor(0x3E, 0x6E, 0x9E) if key == "potential" else TIME[key]))
         x += w
     xr = x1
     for xc, txt, col in reversed(below):                       # right-aligned labels under the thin segments
@@ -429,24 +432,25 @@ def slide_recommendations(s):
     T = N["time_split"]
     f = T["frac"]
     c = N["nmax"]
+    M200 = N["per_rung_mac_s"]["200"]
     S = N["sourced"]
     notes(s, (
         "These are the recommendations I would make to this group. Each one comes from the benchmark, and the "
         "errors are relative to our best model, not to experiment.\n\n"
         "Physics. Near 20 Å every model we tried, down to the weak phase projection, keeps its error below the "
-        "noise of one 3 e/Å² tilt up to 800 nm. Near 4 Å, in a 200 nm lamella, the projections reach N_max of "
+        "counting noise of one 3 e/Å² tilt up to 800 nm. Near 4 Å, in a 200 nm lamella, the projections reach N_max of "
         f"{sig(c['c1']['4A'][i200])} and {sig(c['c2']['4A'][i200])}, below one tilt, and single scattering "
         f"{sig(c['c3']['4A'][i200])}. The projections fail one tilt above about 150 nm because they have no depth "
         "of field, and single scattering, which has it, still misses multiple scattering. Leaving the zero-loss "
         f"term out of multislice gives N_max of {sig(c['c4']['4A'][i200])}, so the term barely changes the "
         f"contrast. It does change the dose: at 800 nm it raises the counting noise power {S['inelastic_dose_800']['value']} "
-        "times. Multislice also costs little. In one benchmark pass of all six lamellae, on the Apple M3 Max GPU "
-        "of a MacBook Pro, the multislice waves take "
-        f"{100 * f['multislice']:.0f}% "
-        f"of the time and the projections {100 * f['rungs123']:.0f}%, while streaming the scene and making its "
-        f"water takes {100 * f['scene_and_water']:.0f}% and building the potential {100 * f['potential']:.0f}%. "
-        "This split is provisional: other jobs shared the GPU during that run, and the clean cost table will "
-        "replace it. So for version one I recommend inelastic multislice, which is multislice with zero-loss "
+        f"times. Run alone on the M3 Max GPU with the atoms already in memory, one 200 nm multislice image takes "
+        f"{M200['rung4_s']:.0f} s against {M200['rung1_s']:.1f} s for the weak phase projection. In a full benchmark "
+        f"pass, all six lamellae on one NVIDIA L40S GPU, that difference matters little: the pass takes "
+        f"{T['wall_s'] / 60:.0f} minutes, of which making the atomic water on 32 CPU threads takes "
+        f"{100 * f['scene_and_water']:.0f}%, building the potential {100 * f['potential']:.0f}%, the multislice "
+        f"waves {100 * f['multislice']:.0f}% and the projections {100 * f['rungs123']:.0f}%. Once the potential "
+        "exists, multislice is cheap. So for version one I recommend inelastic multislice, which is multislice with zero-loss "
         "attenuation, at every thickness. Near 20 Å the "
         "microscope terms that matter are the defocus of each tilt, the tilt geometry and the magnification "
         "distortion (0.5% over 1 µm gives 3.1 times the noise of one tilt at 200 nm). Each costs under 1% of a "
@@ -471,7 +475,7 @@ def slide_recommendations(s):
         "amplitude, which showed up only after it added coherently through 25 nm of ice. Any code can have errors "
         "like this, so we propose a shared reference: the scene code and seeds (about 70 MB of inputs), "
         "reference outputs for every forward model (about 3.5 GB per sample representation and water seed), and "
-        "the same scoring. What "
+        f"the same scoring. One reference pass of row (c) takes {T['wall_s'] / 60:.0f} minutes on one L40S GPU. What "
         "is missing is experiment. The anchors we can compare today are the mean inner potential, where isolated "
         "atoms are 2σ above the liquid-water measurement, and the aperture loss of Rice et al. (2018), which "
         "agrees only if their aperture is 9 to 13 mrad, an angle they do not state. The inelastic mean free "
