@@ -63,8 +63,9 @@ def crop(img):
 
 
 def reference(t):
-    """Low-pass multislice image, centred, and its display scale (3 standard deviations in the crop)."""
-    ref = lowpass(centred(np.load(root / "images" / f"r4_t{t}.npy")))
+    """Low-pass absorptive multislice image (rung 5, the grid's reference), centred, and its display
+    scale (3 standard deviations in the crop)."""
+    ref = lowpass(centred(np.load(root / "images" / f"r5_t{t}.npy")))
     return ref, 3 * crop(ref).std()
 
 
@@ -103,14 +104,14 @@ def colorbar(fig, cax, cmap, label):
 
 
 if __name__ == "__main__":
-    rungs = (1, 2, 3, 4)
-    short = {1: "Weak phase", 2: "Strong phase", 3: "Single scatt.", 4: "Multislice"}
+    rungs = (1, 2, 3, 5)
+    short = {1: "Weak phase", 2: "Strong phase", 3: "Single scatt.", 5: "Abs. multislice"}
     fig, axs, cax = grid_figure([(short[r], S.RUNG_COLOR[r]) for r in rungs])
     for i, t in enumerate(THICK):
         ref, vmax = reference(t)
         for j, r in enumerate(rungs):
-            img = ref if r == 4 else lowpass(centred(np.load(root / "images" / f"r{r}_t{t}.npy")))
+            img = ref if r == 5 else lowpass(centred(np.load(root / "images" / f"r{r}_t{t}.npy")))
             axs[i][j].imshow(crop(img).T / vmax, cmap="gray", vmin=-1, vmax=1, origin="lower", interpolation="lanczos")
-    colorbar(fig, cax, "gray", "contrast, in rms of the\nmultislice image")
+    colorbar(fig, cax, "gray", "contrast, in rms of the\nabsorptive multislice image")
     fig.savefig(S.OUT / "ladder_images.png")
     print("crop", CROP, "A, dx", dx)

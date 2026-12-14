@@ -119,6 +119,9 @@ else:   # older Mac table: ms per 2.5 Å slice, 0.25 Å... pixels; 3200 slices f
     indent=1))
 
 
+GPU_SHORT = cost_dev.replace("NVIDIA ", "")
+
+
 def secs(v):
     return f"{v:.2g}" if v < 10 else f"{v:.0f}"
 
@@ -131,10 +134,12 @@ for ax, data, xlabel, chosen in ((axs[0], slc, "Slice thickness (Å)", 2.5), (ax
     S.error_axis(ax, 1e-8, 10, label=(ax is axs[0]))
     for b in S.BAND_KEYS:
         ax.plot(xs, [max(data[x][b]) for x in xs], "-", marker=S.BAND_MARKER[b], color=S.BAND_COLOR[b], ms=5.5,
-                label=f"{S.BAND_SHORT[b]} band")
+                label=S.BAND_LABEL[b])
     ax.set_xscale("log")
     ax.minorticks_off()
     ax.set_xlabel(xlabel)
+    # the grey band marks the benchmark setting (2.5 Å slices, 0.244 Å pixels)
+    ax.text(chosen, 2.0, "benchmark", ha="center", va="bottom", fontsize=11, color=S.INK2)
 axs[0].text(1.0, S.PASS * 1.3, "10%", fontsize=12, color=S.INK, va="bottom")
 dz = sorted(slc)
 axs[0].set_xticks(dz)
@@ -150,7 +155,7 @@ for ax, cost, xs in ((axs[0], cost_slice, dz), (axs[1], cost_pix, px_t)):
         if x in cost:
             ax.text(x, 1.02, secs(cost[x]), ha="center", va="bottom", fontsize=12, color=S.INK2,
                     transform=ax.get_xaxis_transform())
-    ax.text(0.5, 1.12, "seconds per 200 nm image, 1024 Å field", transform=ax.transAxes, ha="center", fontsize=12,
+    ax.text(0.5, 1.12, f"{GPU_SHORT} seconds per 200 nm image", transform=ax.transAxes, ha="center", fontsize=12,
             color=S.INK2)
 if not cost_slice:
     for x in dz:

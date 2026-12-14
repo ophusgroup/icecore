@@ -12,7 +12,7 @@ backup_multislice.png   fraction of electrons scattered elastically once and mor
                         (Poisson statistics, elastic_mfp_ice.json, scene water with interference).
 backup_inelastic.png    mean intensity inside the aperture without and with the zero-loss
                         attenuation (rungs 4 and 5, analysis.npz), and the estimated error of
-                        our model against a 20 eV slit (inelastic_leak.py, run it first).
+                        the absorptive model against a 20 eV slit (inelastic_leak.py, run it first).
 """
 import json
 import math
@@ -83,7 +83,7 @@ ax = axs[1]
 S.error_axis(ax, 1e-4, 10)
 for b in S.BAND_KEYS:
     ax.plot(t_nm, nl[b], "-", marker=S.BAND_MARKER[b], color=S.BAND_COLOR[b], ms=5,
-            label=f"{S.BAND_SHORT[b]} band ({S.BANDS_TXT[b]})")
+            label=S.BAND_NAME[b])
 S.thickness_axis(ax)
 ax.text(22, S.PASS * 1.3, "10%", fontsize=11, color=S.INK, va="bottom")
 ax.set_title("Weak phase against strong phase", fontsize=13, pad=4)
@@ -107,10 +107,11 @@ ax.axhline(0, color=S.AXIS, lw=0.8)
 ax.set_xlabel("Spatial frequency (1/Å)")
 ax.set_ylabel("CTF envelope")
 ax.set_xlim(0, 0.45)
-ax.set_ylim(-0.3, 1.25)
+ax.set_ylim(-0.3, 1.5)
 ax.set_yticks([0, 0.5, 1])
 for b, (lo, hi) in S.BANDS.items():
-    ax.text((lo + hi) / 2, 1.1, f"{S.BAND_SHORT[b]}\nband", ha="center", fontsize=12, color=S.INK2, linespacing=1.0)
+    ax.text((lo + hi) / 2, 1.05, f"{S.BAND_SHORT[b]}\n" + S.BAND_WHAT[b].replace(", ", ",\n"), ha="center",
+            va="bottom", fontsize=11, color=S.INK2, linespacing=1.0)
 ax.set_xticks([0, 0.1, 0.2, 0.3, 0.4])
 ax.set_xticklabels(["0", "0.1", "0.2", "0.3", "0.4"])
 ax.legend(loc="center left", fontsize=11, bbox_to_anchor=(1.0, 0.5), handlelength=1.4)
@@ -157,18 +158,18 @@ ax.set_ylim(0, 1.05)
 ax.set_ylabel("Fraction of the beam")
 ax.set_xlabel("Lamella thickness (nm)")
 ax.legend(loc="lower left", fontsize=11)
-ax.set_title("Beam left in the image", fontsize=13, pad=4)
+ax.set_title("Beam left in the\nzero-loss image", fontsize=12.5, pad=4, linespacing=1.05)
 ax = axs[1]
 S.error_axis(ax, 1e-6, 1)
 for b in S.BAND_KEYS:
     ax.plot(LEAK["thickness_nm"], LEAK[f"ratio_{b}"], "-", marker=S.BAND_MARKER[b], color=S.BAND_COLOR[b], ms=5,
-            label=f"{S.BAND_SHORT[b]} band")
+            label=S.BAND_LABEL[b])
 S.thickness_axis(ax)
 ax.text(22, S.PASS * 1.3, "10%", fontsize=11, color=S.INK, va="bottom")
 ax.set_xlabel("Lamella thickness (nm)")
-ax.set_title("20 eV slit against our model (estimate)", fontsize=13, pad=4)
+ax.set_title("20 eV slit against the\nabsorptive model (estimate)", fontsize=12.5, pad=4, linespacing=1.05)
 ax.legend(loc="lower right", fontsize=11, handlelength=1.6, labelspacing=0.3)
-fig.subplots_adjust(wspace=0.36, left=0.08, right=0.99, bottom=0.17, top=0.9)
+fig.subplots_adjust(wspace=0.36, left=0.08, right=0.99, bottom=0.17, top=0.85)
 fig.savefig(S.OUT / "backup_inelastic.png")
 out["inelastic"] = {"I4": I4.tolist(), "I5": I5.tolist(), "noise_penalty_800nm": float(I4[-1] / I5[-1]),
                     **{f"leak_ratio_{b}": LEAK[f"ratio_{b}"] for b in S.BAND_KEYS},
