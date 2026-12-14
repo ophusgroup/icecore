@@ -60,7 +60,7 @@ def zero_loss(n):
         for a, tt in ((0, t), (60, 2 * t)):
             if tt in meas:
                 ax.plot(a, meas[tt], "o", ms=9, mfc="white", mec="#257de0", mew=2.2, zorder=5)
-    ax.plot([], [], "o", ms=9, mfc="white", mec="#257de0", mew=2.2, label="cell1000 images: $t$ at 0°, 2$t$ at 60°")
+    ax.plot([], [], "o", ms=9, mfc="white", mec="#257de0", mew=2.2, label="Simulated images: $t$ at 0°, 2$t$ at 60°")
     ax.legend(loc="lower left", handletextpad=0.3, borderaxespad=0.2)
     ax.set_yscale("log")
     ax.set_ylim(0.04, 1.0)
