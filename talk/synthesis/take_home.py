@@ -146,9 +146,6 @@ LINES = [
     ("Golden Tests for Correctness Validation",
      "Only measurements find missing physics: compare at the same aperture angle and energy slit",
      "golden tests piece slide 1"),
-    ("Tradeoffs: Accuracy and Computational Cost",
-     f"Under 10% {SN}: only multislice with atomic water passes at 800 nm; all others fail by {max(proj):.0f} nm",
-     "this piece; forward grid.json"),
 ]
 
 # ------------------------------------------------------------------ the 100% grid
@@ -160,7 +157,7 @@ for kk, b in sorted(full_fail, key=lambda x: (x[0], -int(x[1][:-1]))):
     ff_by.setdefault(kk, []).append(b[:-1])
 ff = "; ".join(f"{ROW[kk[0]]}{RUNG[kk[1]]} at {' and '.join(v)} Å" for kk, v in ff_by.items())
 only_phase = all(kk in ("c1", "c2") for kk, _ in full_fail)
-TITLE_100 = "Tradeoffs: Pass Line at the Full Shot Noise"
+TITLE = {p_: f"Tradeoffs: Pass Line at {p_}% of Shot Noise" for p_ in ("10", "30", "100")}
 # grid.json thicknesses are first crossings; the ratio peaks at 200 to 400 nm and falls again at 800 nm,
 # because the shot noise grows faster than the error, so a cell can be back under the line at 800 nm.
 RT = G["ratio"]
@@ -176,12 +173,51 @@ rng = {r: {b: (min(min(RT[f"{r}{c}"][b]) for c in range(1, 6) if f"{r}{c}" in RT
                max(max(RT[f"{r}{c}"][b]) for c in range(1, 6) if f"{r}{c}" in RT)) for b in B} for r in "ab"}
 over_t = sorted({TH_[i] for kk, b in full_fail for i in range(len(TH_)) if RT[kk][b][i] >= 1}) or [0]
 fail_bands = sorted({b for _, b in full_fail}, key=lambda b: -int(b[:-1]))
-LINES.append((TITLE_100,
-              f"At 100% {SN}: every model stays under it at every thickness except {ff}",
-              "this piece; forward grid.json t_max_1x_nm and error"))
-TAKE_100 = (f"At the full shot noise of one tilt, only the phase projections exceed it, at "
+
+# ------------------------------------------------------------------ the 30% grid: what changes from 10%
+TA = G["tmax_at"]                         # same first-crossing rule as grid.json, at 10, 30 and 100%
+T_GOOD = 200.0                            # green: passes at 200 nm (build_synthesis.py)
+
+
+def ok(pct_, key, b, t=T_GOOD):
+    v = TA[pct_][key][b]
+    return v["flag"] == ">" or (v["flag"] == "" and v["t"] >= t)
+
+
+def tt(pct_, key, b):
+    v = TA[pct_][key][b]
+    return {">": "past 800", "<": "under 25"}.get(v["flag"], f"{v['t']:.0f}")
+
+
+grid_keys = [kk for kk in TA["10"] if kk != "c5"]
+past10 = [kk for kk in grid_keys if all(TA["10"][kk][b]["flag"] == ">" for b in B)]
+assert past10 == ["c4"], past10
+rest10 = max(TA["10"][kk][b]["t"] for kk in grid_keys if kk != "c4" for b in B if TA["10"][kk][b]["flag"] == "")
+red30 = [(kk, b) for kk in grid_keys for b in B if TA["30"][kk][b]["flag"] == "<"]
+ss30 = all(ok("30", "c3", b) for b in B) and not all(ok("10", "c3", b) for b in B)
+assert ss30 and not red30, (ss30, red30)
+ms_cw30 = [b for b in B if TA["30"]["b4"][b]["flag"] == ">"]
+slow30 = {kk: [TA["30"][kk][b]["t"] for b in B if not ok("30", kk, b)] for kk in grid_keys}
+cg30 = [t for kk in grid_keys if kk[0] == "a" for t in slow30[kk]]
+pj30 = [TA["30"][kk][b]["t"] for kk in ("b1", "b2", "c1", "c2") for b in ("7A", "3A")]
+assert all(not ok("30", kk, b) for kk in ("b1", "b2", "c1", "c2") for b in ("7A", "3A"))
+
+TAKE = {
+    "10": f"At 10%, only multislice with atomic water passes to 800 nm; the rest fail by {rest10:.0f} nm",
+    "30": "At 30%, single scattering with atomic water passes at 200 nm; no model fails at 25 nm",
+    "100": (f"At 100%, every model passes to 800 nm except the projections at "
             f"{' and '.join(b[:-1] for b in fail_bands)} Å" if only_phase
-            else f"At the full shot noise of one tilt, {len(full_fail)} of {3 * len(TM) - 3} cells exceed it")
+            else f"At 100%, {len(full_fail)} of {3 * len(TM) - 3} cells exceed it"),
+}
+LINES += [
+    (TITLE["10"], f"Under 10% {SN}: only multislice with atomic water passes to 800 nm; all others fail by "
+                  f"{rest10:.0f} nm", "this piece; forward grid.json"),
+    (TITLE["30"], f"Under 30% {SN}: single scattering with atomic water passes at 200 nm "
+                  f"({', '.join(tt('30', 'c3', b) for b in B)} nm); no model fails at 25 nm",
+     "this piece; grid.json error, same first-crossing rule"),
+    (TITLE["100"], f"Under 100% {SN}: every model passes to 800 nm except {ff}",
+     "this piece; forward grid.json t_max_1x_nm and error"),
+]
 
 # ------------------------------------------------------------------ the two take-home slides
 ACC = dict(
@@ -193,16 +229,18 @@ ACC = dict(
         dict(icon="water", lead="Water: ", text="use atomic water; continuum water misses the solvent noise"),
         dict(icon="beads", lead="Proteins: ", text="use atomic models; coarse-grained proteins fail at 7 and 3 Å"),
         dict(icon="average", lead="Averaging N particles: ", text="keep the repeating error under 10%/N"),
-        dict(icon="passline", lead="Pass line: ", text="at the full shot noise, most models pass"),
+        dict(icon="passline", lead="Pass line: ", text="at 30%, single scattering with atomic water passes at 200 nm"),
     ],
     notes="\n".join([
-        f"- Pass: error under 10% {SN} (3 e/Å²), against absorptive multislice with atomic water",
+        f"- Pass: error under 10% {SN} (3 e/Å²), against absorptive multislice with atomic water; "
+        "source talk/synthesis/take_home.md",
         "- Example: 1000 × 1000 Å cell lamella, 25 to 800 nm, 20, 7, 3 Å bands",
         f"- Thickest passing: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; "
         f"continuum water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins with continuum water {a20:.0f} nm at 20 Å",
         f"- Averaging: multislice repeating error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])} {SN}, "
         f"so N up to {rnd(n3)}",
-        "- Source: talk/synthesis/take_home.md, grid_numbers.json",
+        f"- Looser lines: at 30% {SN}, single scattering with atomic water passes at 200 nm "
+        f"({', '.join(tt('30', 'c3', b) for b in B)} nm); at 100%, all but the projections at 3 Å pass to 800 nm",
     ]),
 )
 COST = dict(
@@ -243,6 +281,17 @@ def rr(r):
     return ", ".join(f"{rng[r][b][0]:.2f} to {rng[r][b][1]:.2f} at {b[:-1]} Å" for b in B)
 
 
+NOTES_GRID30 = "\n".join([
+    f"- Same grid at 30% {SN}; cell: thickness up to which the error stays under it (first crossing, as grid.json)",
+    f"- From 10%: single scattering with atomic water reaches {', '.join(tt('30', 'c3', b) for b in B)} nm "
+    "(20, 7, 3 Å); no red cells",
+    f"- Multislice with continuum water: past 800 nm at {' and '.join(b[:-1] for b in ms_cw30)} Å, "
+    f"{tt('30', 'b4', '3A')} nm at 3 Å",
+    f"- Still under 200 nm: coarse-grained proteins {min(cg30):.0f} to {max(cg30):.0f} nm; projections at 7 and 3 Å "
+    f"{min(pj30):.0f} to {max(pj30):.0f} nm",
+    f"- Source: forward runs/{G['rowc']}/grid.json (error / shot_psd), grid_numbers.py t_max at 0.3",
+])
+
 NOTES_GRID100 = "\n".join([
     f"- Same grid at 100% {SN}; cell: thickness up to which the error stays under it",
     f"- Error / shot noise peaks at {peak_t[0]:.0f} to {peak_t[-1]:.0f} nm, then falls: the shot noise grows faster "
@@ -253,8 +302,9 @@ NOTES_GRID100 = "\n".join([
     f"- Source: forward runs/{G['rowc']}/grid.json (t_max_1x_nm, error / shot_psd)",
 ])
 
-out = dict(made=datetime.now().strftime("%Y-%m-%d %H:%M"), lines=LINES, title_100=TITLE_100, take_100=TAKE_100,
-           accuracy=ACC, cost=COST, notes_grid=NOTES_GRID, notes_grid100=NOTES_GRID100)
+GRIDS = [dict(pct=p_, title=TITLE[p_], take=TAKE[p_], notes=n_)
+         for p_, n_ in (("10", NOTES_GRID), ("30", NOTES_GRID30), ("100", NOTES_GRID100))]
+out = dict(made=datetime.now().strftime("%Y-%m-%d %H:%M"), lines=LINES, grids=GRIDS, accuracy=ACC, cost=COST)
 (HERE / "take_home.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
 
 md = [
@@ -263,7 +313,7 @@ md = [
     f"Updated {out['made']} by the synthesis session from `talk/synthesis/take_home.py` (numbers: "
     f"`grid_numbers.json`, `error_table.json`; reference run `{G['rowc']}`, two water seeds). Units follow "
     "talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, "
-    "pass line 10% of the shot noise of one tilt (proposed); thicknesses from the forward session's grid.json. "
+    "pass line 10% of the shot noise of one tilt (proposed), with grids also at 30% and 100%; thicknesses from the forward session's grid.json rule (first crossing). "
     "Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is "
     "provenance, not part of the fragment.",
     "",

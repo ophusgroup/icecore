@@ -1,5 +1,6 @@
-"""Build the synthesis piece from a copy of the v02 deck: the Tradeoffs grid at 10% and at 100% of the shot noise
-of one tilt, then the two take-home slides (Accuracy, Computational Cost).
+"""Build the synthesis piece from a copy of the v02 deck: the Tradeoffs grid at 10%, 30% and 100% of the shot noise
+of one tilt (identical layouts, so flipping through them shows the transition cell by cell), then the two take-home
+slides (Accuracy, Computational Cost).
 
     /Users/cophus/miniconda3/bin/python3 build_synthesis.py [v01]
 
@@ -98,8 +99,8 @@ def cell_xy(row, col, band):
     return (X0 + COLS.index(col) * CW, block_y(row) + BANDS.index(band) * (RH + RG), CW - CG, RH)
 
 
-def tmax_text(v, full=False):
-    t, f = (v["t_full"], v["flag_full"]) if full else (v["t"], v["flag"])
+def tmax_text(v):
+    t, f = v["t"], v["flag"]
     if f == ">":
         return "≥800 nm", "adequate"
     if f == "<":
@@ -115,13 +116,13 @@ def tile(s, x, y, w, h, status_, runs, size, name, bold=True):
     label(s, x, y, w, h, runs, size, text_c, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE, name=f"{name} text", inset=0.0)
 
 
-def grid_slide(s, full=False, title=None):
-    """full=False: pass line at 10% of the shot noise of one tilt; full=True: at 100% (grid.json t_max_1x_nm)."""
+def grid_slide(s, g):
+    """One grid, pass line at g["pct"]% of the shot noise of one tilt (grid_numbers.json tmax_at, forward rule).
+    Everything but the title, the threshold in the chart label, the cells and the take-away is the same on all three."""
     clear(s)
-    if title:
-        s.shapes.title.text = title
+    s.shapes.title.text = g["title"]
     # what the chart shows (top left) and what the colors mean (top right)
-    cut = "100%" if full else "10%"
+    cut = f"{g['pct']}%"
     label(s, 0.3, 0.98, 12.6, 0.4, f"Thickness up to which the error stays under {cut} of the shot noise of one tilt", 18,
           BLACK, name="Chart label")
     items = (("adequate", f"passes at {T_GOOD:.0f} nm"), ("marginal", "passes only thinner"),
@@ -151,7 +152,7 @@ def grid_slide(s, full=False, title=None):
           name="Image time label")
 
     rc = G["row_cost"]
-    T10 = G["tmax10"]
+    T10 = G["tmax_at"][g["pct"]]
     for r in ROWS:
         yb = block_y(r)
         hb = 3 * RH + 2 * RG
@@ -182,7 +183,7 @@ def grid_slide(s, full=False, title=None):
                 if key not in T10:
                     tile(s, x, y, w, h, "not run", "not run", 15, f"{nm} {b}", bold=False)
                     continue
-                txt, st = tmax_text(T10[key][b], full)
+                txt, st = tmax_text(T10[key][b])
                 tile(s, x, y, w, h, st, txt, 16, f"{nm} {b}")
 
     # motion: not on the benchmark; its cost is known
@@ -195,10 +196,7 @@ def grid_slide(s, full=False, title=None):
 
     # what to take from it
     tb = textbox(s, 0.35, 6.35, 12.6, 0.5, name="Take-away")      # bottom-line position of the other slides
-    rest = [v["t"] for k_, c_ in T10.items() if k_ not in ("c4", "c5") for v in c_.values() if v["flag"] == ""]
-    take = TH["take_100"] if full else \
-        f"Only multislice with atomic water passes at 800 nm; the rest fail by {max(rest):.0f} nm"
-    bullet_para(tb.text_frame.paragraphs[0], take, 20)
+    bullet_para(tb.text_frame.paragraphs[0], g["take"], 20)
     pPr = tb.text_frame.paragraphs[0]._p.get_or_add_pPr()     # same indent as the water slide's bottom line
     pPr.set("marL", "228600")
     pPr.set("indent", "-228600")
@@ -312,18 +310,17 @@ def main():
     prs = Presentation(OUT)
     keep_slides(prs, {15, 16})
     s_grid, s_acc = prs.slides[0], prs.slides[1]
-    s_full = prs.slides.add_slide(s_grid.slide_layout)
+    grids = [s_grid] + [prs.slides.add_slide(s_grid.slide_layout) for _ in TH["grids"][1:]]
     s_cost = prs.slides.add_slide(s_grid.slide_layout)
-    ids = prs.slides._sldIdLst                         # order: grid 10%, grid 100%, accuracy, cost
-    el = ids[2]
+    ids = prs.slides._sldIdLst                         # order: grids 10%, 30%, 100%, accuracy, cost
+    el = ids[1]
     ids.remove(el)
-    ids.insert(1, el)
-    grid_slide(s_grid)
-    grid_slide(s_full, full=True, title=TH["title_100"])
+    ids.insert(len(grids), el)
+    for sl, g in zip(grids, TH["grids"]):
+        grid_slide(sl, g)
+        notes(sl, g["notes"])
     takehome_slide(s_acc, TH["accuracy"])
     takehome_slide(s_cost, TH["cost"])
-    notes(s_grid, TH["notes_grid"])
-    notes(s_full, TH["notes_grid100"])
     notes(s_acc, TH["accuracy"]["notes"])
     notes(s_cost, TH["cost"]["notes"])
     prs.save(OUT)

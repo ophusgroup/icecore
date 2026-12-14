@@ -22,6 +22,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 DATA = Path("~/data/icecore").expanduser()
@@ -35,6 +37,23 @@ CLEAN_MACHINE = {"cell1000m_rowa": "L40S workstation, GPU not shared",
                  "cell1000mip_rowa": "L40S workstation, GPU not shared",
                  "cell1000mip_rowb": "L40S workstation, GPU not shared",
                  "cell1000mip_rowc": "L40S workstation, GPU not shared"}
+
+
+LINES = (0.1, 0.3, 1.0)          # pass lines shown on the three grid slides (10%, 30%, 100% of one tilt's shot noise)
+
+
+def t_max(tnm, ratio):
+    """Thickness up to which error / line stays under 1: the forward session's rule (forward/scripts/grid.py t_max),
+    first crossing, log-log interpolation between the simulated thicknesses. Flag '>' passes at the thickest
+    lamella, '<' fails at the thinnest, '' interpolated."""
+    r = np.log(np.asarray(ratio, float))
+    lt = np.log(np.asarray(tnm, float))
+    if r[0] >= 0:
+        return float(tnm[0]), "<"
+    for i in range(len(r) - 1):
+        if r[i] < 0 <= r[i + 1]:
+            return float(np.exp(lt[i] + (lt[i + 1] - lt[i]) * (-r[i]) / (r[i + 1] - r[i]))), ""
+    return float(tnm[-1]), ">"
 
 
 def main():
@@ -78,6 +97,18 @@ def main():
         # error power over the shot noise power of one tilt, per thickness (grid.json "error" is raw error power)
         G["ratio"] = {key: {b: [e / s for e, s in zip(c[b]["error"], FG["shot_psd"])] for b in BANDS}
                       for key, c in FG["cells"].items() if all(b in c for b in BANDS)}
+        # the same rule at each pass line; it must reproduce grid.json's own 10% and 100% values
+        tnm = FG["thicknesses_nm"]
+        G["tmax_at"] = {}
+        for frac in LINES:
+            G["tmax_at"][f"{frac * 100:.0f}"] = {
+                key: {b: dict(zip(("t", "flag"), t_max(tnm, [max(x, 1e-30) / frac for x in G["ratio"][key][b]])))
+                      for b in BANDS} for key in G["ratio"]}
+        for key, c in G["tmax10"].items():
+            for b in BANDS:
+                for pct, tk, fk in (("10", "t", "flag"), ("100", "t_full", "flag_full")):
+                    v = G["tmax_at"][pct][key][b]
+                    assert v["flag"] == c[b][fk] and abs(v["t"] - c[b][tk]) < 1e-6 * c[b][tk], (pct, key, b, v, c[b])
 
     # ---------------------------------------------------------------- physics cost per image (clean)
     cf = RUNS / a.cost / "cost_table.json"

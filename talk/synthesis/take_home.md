@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-14 07:07 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, `error_table.json`; reference run `cell1000mip_rowc`, two water seeds). Units follow talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, pass line 10% of the shot noise of one tilt (proposed); thicknesses from the forward session's grid.json. Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-14 11:26 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, `error_table.json`; reference run `cell1000mip_rowc`, two water seeds). Units follow talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, pass line 10% of the shot noise of one tilt (proposed), with grids also at 30% and 100%; thicknesses from the forward session's grid.json rule (first crossing). Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is provenance, not part of the fragment.
 
 - **Benchmark: Scoring Each Model**: Error power / shot noise power of one 3 e/Å² tilt, 20, 7, 3 Å bands; pass line 10% of the shot noise of one tilt, 10%/N for an average of N [recommendations piece slide 3; CONVENTIONS.md v05]
 - **Example Benchmark: Atomic Cell Lamella**: 100 × 100 nm slab of cell, up to 800 nm thick: 800 M atoms, about 30 min to build on one laptop [scene piece slide 1]
@@ -17,8 +17,9 @@ Updated 2026-12-14 07:07 by the synthesis session from `talk/synthesis/take_home
 - **Beam and Detection: Effects by Priority**: Over 10% of the shot noise of one tilt if left out: CTF, magnification, tilt geometry in every band; focus through the lamella at 7 Å; Cs and astigmatism at 3 Å [beam and detection piece slide 1]
 - **Sample: Beam Induced Motion and Charging**: Water and tilt need 10 frames per tilt, 2.7× the cost of a static image; damage and charging do not [motion piece slide 1; talk/motion/cost_model.json]
 - **Golden Tests for Correctness Validation**: Only measurements find missing physics: compare at the same aperture angle and energy slit [golden tests piece slide 1]
-- **Tradeoffs: Accuracy and Computational Cost**: Under 10% of the shot noise of one tilt: only multislice with atomic water passes at 800 nm; all others fail by 155 nm [this piece; forward grid.json]
-- **Tradeoffs: Pass Line at the Full Shot Noise**: At 100% of the shot noise of one tilt: every model stays under it at every thickness except weak phase at 3 Å; strong phase at 3 Å [this piece; forward grid.json t_max_1x_nm and error]
+- **Tradeoffs: Pass Line at 10% of Shot Noise**: Under 10% of the shot noise of one tilt: only multislice with atomic water passes to 800 nm; all others fail by 155 nm [this piece; forward grid.json]
+- **Tradeoffs: Pass Line at 30% of Shot Noise**: Under 30% of the shot noise of one tilt: single scattering with atomic water passes at 200 nm (210, 320, 348 nm); no model fails at 25 nm [this piece; grid.json error, same first-crossing rule]
+- **Tradeoffs: Pass Line at 100% of Shot Noise**: Under 100% of the shot noise of one tilt: every model passes to 800 nm except weak phase at 3 Å; strong phase at 3 Å [this piece; forward grid.json t_max_1x_nm and error]
 
 ## Take Home Messages: Accuracy
 
@@ -28,7 +29,7 @@ Top line: Pass: error under 10% of the shot noise of one tilt; numbers from the 
 - Water: use atomic water; continuum water misses the solvent noise
 - Proteins: use atomic models; coarse-grained proteins fail at 7 and 3 Å
 - Averaging N particles: keep the repeating error under 10%/N
-- Pass line: at the full shot noise, most models pass
+- Pass line: at 30%, single scattering with atomic water passes at 200 nm
 
 ## Take Home Messages: Computational Cost
 
