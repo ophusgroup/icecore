@@ -47,3 +47,5 @@ Timing (`time_water.py`, one unshared GPU, 1000 × 1000 Å slice at 4096²): mak
 - The surrogate test is a 128 Å box to 200 nm; the 20 Å band has few Fourier samples in such a box.
 
 United-atom time (forward h_cost, whole multislice through 100 nm of cell1000, 4096², Mac M3 Max, clean): 83.3 ms per slice with explicit H, 82.3 ms with united atoms for water and proteins, so a water-only saving is at most about 1%. This replaces the earlier 1.4× (potential build only).
+
+Thermal vibration (v05): the benchmark uses static atoms (forward README, "Independent neutral atoms"). Each water molecule is displaced once by a Gaussian of 0.05 Å per axis when the water is made (`scene/water.py`, `sigma_thermal`), so that displacement is part of the frozen water arrangement, not a frozen-phonon average. Proteins sit at their model positions. Estimate for vibration of u = 0.05 Å per axis (Colin's 100 K value): the coherent signal at 3 Å drops by 1 − exp(−2π²u²q²) = 0.55%. That goes on slide 12 until the forward frozen-phonon test lands (`PHONON_TEST` in `build_slides.py`).

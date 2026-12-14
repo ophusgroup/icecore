@@ -6,10 +6,12 @@ Inputs: <ICECORE_DATA>/talk/water/continuum_error.npz (continuum_error.py) and u
 (ua_water_check.py). Error axis (CONVENTIONS.md): error power over the shot noise power of one tilt
 (Poisson noise of a 3 e/A^2 energy-filtered image), band means in the 20, 7 and 3 A bands, log scale,
 pass line at 10%; for an average of N particles a systematic error must be below 10% / N.
-Left, random errors (different in every copy, they average down with the noise): the solvent noise
-that continuum water leaves out (two water seeds, PSD((c1 - c2)/sqrt 2)), and the error of
-united-atom water against explicit water (water only; proteins keep every atom).
-Right, systematic error (the same in every copy): the contrast error of continuum water, |1 - H|^2 P_b.
+Left, random errors: the water arrangement is fixed during imaging but differs around each particle, so
+these average out over particles like shot noise. The noise from the water arrangement, which continuum
+water leaves out (two water seeds, PSD((c1 - c2)/sqrt 2)), and the error of united-atom water against
+explicit water (water only; proteins keep every atom).
+Right, systematic error (the same in every image, does not average out): the protein contrast error of
+continuum water against atomic water, |1 - H|^2 P_b.
 """
 from __future__ import annotations
 
@@ -57,8 +59,8 @@ def main():
         pct(ax)
         ax.axhline(C.PASS, color=C.INK, lw=1.6, ls="--", zorder=2)
     a1.set_ylabel("Error power / shot noise power")
-    a1.set_title("Random: different in every copy", fontsize=17, pad=10)
-    a2.set_title("Systematic: same in every copy", fontsize=17, pad=10)
+    a1.set_title("Random: a different water\narrangement around each particle", fontsize=16, pad=8)
+    a2.set_title("Systematic: the same\nin every image", fontsize=16, pad=8)
     # pass lines
     a1.text(560, 0.08, "pass for one tilt", ha="right", va="top", fontsize=15, color=C.INK)
     tr = a2.get_yaxis_transform()        # x in axes units, y in data units: labels right of the plot
@@ -68,14 +70,14 @@ def main():
         a2.text(1.03, y, f"pass for an\naverage of {N:,}", transform=tr, va="center", fontsize=14, color=C.INK2,
                 clip_on=False)
     # what each mark is
-    a1.text(22, 1.35, "continuum water:\nsolvent noise left out", fontsize=15, color=C.INK, va="center")
-    a1.text(118, 3.2e-3, "united-atom water", fontsize=15, color=C.INK, va="center")
-    a2.text(22, 1.35, "continuum water:\ncontrast error", fontsize=15, color=C.INK, va="center")
+    a1.text(22, 1.35, "noise from the water arrangement,\nleft out by continuum water", fontsize=14, color=C.INK,
+            va="center")
+    a1.text(118, 3.2e-3, "united atom\nagainst explicit water", fontsize=14, color=C.INK, va="center")
+    a2.text(22, 1.0, "continuum water: protein\ncontrast 5% too high at\n100 nm, 50% at 800 nm", fontsize=14,
+            color=C.INK, va="center")
     hb = [Line2D([], [], color=C.BAND_COLOR[b], lw=3, marker="o", ms=7) for b in C.BANDS]
     a1.legend(hb, [f"{C.BAND_NAME[b]} band" for b in C.BANDS], loc="lower right", fontsize=15,
               handlelength=1.6, borderaxespad=0.3, labelspacing=0.3)
-    fig.text(0.5, 0.985, "Shot noise of one tilt (3 e/Å²); images at 3 µm underfocus",
-             ha="center", fontsize=15, color=C.INK2)
     C.save(fig, "fig_continuum.png")
     print("solvent noise from two seeds" if two else "solvent noise from the seed-1 residual")
 
