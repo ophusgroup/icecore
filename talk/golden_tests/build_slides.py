@@ -206,8 +206,8 @@ def cards_from_values(V):
     level3 = [
         ("Mean inner potential", "water 4.48 ± 0.19 V",
          f"ours {mip['V0_isolated_atoms_0997']:.2f} V, {mip['n_sigma']:.0f}σ high", "off"),
-        ("Aperture loss", "322 ± 6 nm, 10–14 mrad",
-         f"ours {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm", "pass"),
+        ("Aperture loss", f"322 ± 6 vs {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm",
+         "consistent", "consistent", "angle not stated"),
         ("Inelastic scattering", [("λ", "i"), ("in", "s"), (" = 395 or 314 nm", "")], "model input", "open"),
         ("Thon rings of ice", "3.7 Å ring, 300 kV", "not compared", "open"),
         ("Particle in thick film", "Au on 2000 Å carbon", "not compared", "open"),
@@ -225,11 +225,14 @@ def slide_golden(s, V):
         y = y0 + (lev - 1) * (h + vgap)
         shape_box(s, x_lab, y, w_lab, h, TINT[lev])
         lines_box(s, x_lab, y, w_lab, h, [(name, 18, BLACK, True), (sub, 13, INK2, False)])
-        for i, (title, ref, result, status) in enumerate(cards):
+        for i, (title, ref, result, status, *extra) in enumerate(cards):
             x = x_card + i * (w_card + gap)
             if status == "pass":
                 shape_box(s, x, y, w_card, h, CARD, LINE, line_w=1.0)
                 col = GREEN
+            elif status == "consistent":      # compared, agrees, but a condition of the experiment is unknown
+                shape_box(s, x, y, w_card, h, WHITE, GREY, line_w=1.25)
+                col = INK2
             elif status == "off":
                 shape_box(s, x, y, w_card, h, WHITE, ORANGE, line_w=1.5)
                 col = ORANGE
@@ -237,7 +240,7 @@ def slide_golden(s, V):
                 shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
                 col = GREY
             lines_box(s, x, y, w_card, h, [(title, 14, BLACK, True), (ref, 12.5, INK2, False),
-                                           (result, 14, col, True)])
+                                           (result, 14, col, True)] + [(e, 12.5, col, False) for e in extra])
     bullets(s, [
         "Tests caught a residual lattice in our water that added up coherently through thickness",
         "Proposal: a public seeded scene, fixed imaging conditions, and reference outputs",
@@ -284,9 +287,9 @@ def slide_golden(s, V):
         f"mean free path of {ms10['engine_mean_nm'] / 1000:.2f} µm and outside 14.1 mrad with "
         f"{ms14['engine_mean_nm'] / 1000:.2f} µm. With their 435 ± 30 nm inelastic mean free path for a 20 eV slit "
         f"this gives {ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad and {ms14['with_20eV_slit_nm']:.0f} nm at "
-        "14.1 mrad. Rice does not state the aperture angle. Their remark that the Krios without a filter passes "
-        "information to about 1.4 Å would mean 14.1 mrad, and their value matches ours for any angle between "
-        "about 9 and 13 mrad. Their value without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm and "
+        "14.1 mrad. Rice does not state the aperture angle, so the slide says consistent rather than pass: their "
+        "value matches ours for any angle between about 9 and 13 mrad, which is plausible but not confirmed. "
+        "Their remark that the Krios without a filter passes information to about 1.4 Å would mean 14.1 mrad. Their value without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm and "
         "would need about 23 mrad in our model, so it does not fit the same aperture.\n\n"
         "The inelastic mean free path is an input to our model, not a test, and the values in use differ: 395 nm "
         "(Rice et al. 2018, 15 eV slit, thickness from tomography), and 314 nm for ice at 0.93 g/cm³, which "
