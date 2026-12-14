@@ -198,7 +198,7 @@ def slide_representation(s):
     assert lam["20A_beads"] < 0.1 < min(lam["7A_beads"], lam["3A_beads"]), "coarse-grained take-home"
     assert lam["20A_map20"] > 0.1, "20 A map"
     assert r["box3A_ua"] < 1e-3 < r["box3A_map3"] and r["box3A_ua"] > 1e-5, "averages line"
-    assert abs(r["build_ua_lam"] - 1) < 0.05 and abs(r["build_ua"] - 1) < 0.05, "lede: explicit H costs the same"
+    assert abs(r["l40s"]["ua_ratio"] - 1) < 0.05 and abs(r["build_ua"] - 1) < 0.05, "lede: protein H costs the same"
     cols = [(0.35, 1.6, PP_ALIGN.LEFT), (2.05, 3.0, PP_ALIGN.LEFT), (5.05, 1.4, PP_ALIGN.RIGHT)]
     head = ["", "Per 20S proteasome", "Build, L40S"]
     rows = [["Coarse-grained", f"{fmt(r['beads'])} beads, 1 per residue", ms(b["beads"])]]
@@ -208,7 +208,7 @@ def slide_representation(s):
              ["All atoms + H", f"{fmt(r['all'])} atoms", ms(b["all"])]]
     lede(s, ["Error of each protein model against all atoms plus explicit H, with everything else the same",
              "For averages of N = 10,000 at 3 Å, united atoms exceed 10% / N of the shot noise of one tilt; "
-             "explicit H costs the same"])
+             "protein H costs the same"])                   # water H costs 17% more (deck slide 12)
     y0, dy = 1.85, 0.37
     for (x, w, al), h in zip(cols, head):
         label(s, x, y0, w, 0.34, h, 14, INK2, al)
@@ -282,8 +282,8 @@ def slide_stamp(s):
     label(s, 2.15, ys, 1.9, 0.35, "one phase grating", 14, INK2, PP_ALIGN.CENTER)
     label(s, 4.1, ys, 1.9, 0.35, "each at its depth", 14, INK2, PP_ALIGN.CENTER)
     picture(s, "fig_stamp.png", y=2.45, h=3.65)
-    bullets(s, [f"Stamps are faster than atoms up to {k100} per molecule: enough for averages of 100 at 3 Å, "
-                "not 10,000"])
+    bullets(s, [f"One stamp places {st['place_ratio']:.0f}× faster than atoms, so 1 or {k100} stamps pay: averages of 100 "
+                "at 3 Å, not 10,000"])
     notes(s, N["notes_stamp"])
 
 
