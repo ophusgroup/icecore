@@ -1,6 +1,6 @@
 # Sample potential slides
 
-Figures and the slide builder for slides of the Biohub digital twin talk (Dec 15 2026): "Sample: Atomic Potentials and Pixel Size", "Sample: Explicit or United-Atom Hydrogen", a backup slide on the mean inner potential of ice, "Physics: Coarse Pixels, Absorbed Electrons" (slide 4, same three-zone sketch as slide 1), and since v07 "Sample: Potential Lookup or Integration" (slide 5) and "Sample: Bonding and Charged Residues" (slide 6). HPC times only on the slides (one L40S); Mac times are no longer shown.
+Figures and the slide builder for slides of the Biohub digital twin talk (Dec 15 2026): "Physics: Pixel Size and Band Limit" (titled "Sample: Atomic Potentials and Pixel Size" before v07), "Sample: Explicit or United-Atom Hydrogen", a backup slide on the mean inner potential of ice, "Physics: Coarse Pixels, Absorbed Electrons" (slide 4, same three-zone sketch as slide 1), and since v07 "Sample: Potential Lookup or Integration" (slide 5) and "Sample: Bonding and Charged Residues" (slide 6). HPC times only on the slides (one L40S); Mac times are no longer shown.
 
 The figure scripts import `icefwd` from `../../forward` read-only and run with the forward Python (`/Users/cophus/repos/tempest/.venv/bin/python`). The slide builder needs only python-pptx (`/Users/cophus/miniconda3/bin/python3`).
 

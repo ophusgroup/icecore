@@ -136,7 +136,7 @@ DX = [("Δ", "m"), ("x", "mi")]
 LAM = [("λ", "mi")]
 TMAX = [("θ", "mi"), ("max", "ms")]
 QMAX = [("q", "mi"), ("max", "ms")]
-FF = [("f", "mi")]
+FF = [("k", "mi")]   # fraction of Nyquist kept (k, not f: f is the scattering factor)
 TMAX_EQ = TMAX + [(" = ", "m")] + FF + LAM + [(" / (2", "m")] + DX + [(")", "m")]
 LAM_300 = 0.019687                          # A, 300 kV
 
@@ -237,8 +237,8 @@ def leader(s, x0, y0, x1, y1, rgb=INK2):
 def kplane_pixels(s, cx, cy, h, size=16):
     """In-plane scattering (kx, ky) for 0.25 A pixels at 300 kV, to scale, with the band-limit masks in use.
 
-    Square: everything the pixels hold, up to Nyquist 1/(2 dx) (f = 1, no band limit: Parakeet default).
-    Disk: round mask at f = 2/3 (abTEM, Kirkland). Dashed square: square mask at f = 1/2 (PRISM, Prismatic).
+    Square: everything the pixels hold, up to Nyquist 1/(2 dx) (k = 1, no band limit: Parakeet default).
+    Disk: round mask at k = 2/3 (abTEM, Kirkland). Dashed square: square mask at k = 1/2 (PRISM, Prismatic).
     Ring: the 10 mrad objective aperture."""
     dx = 0.25
     t_nyq = 1e3 * LAM_300 / (2 * dx)        # mrad at the square's edge
@@ -251,8 +251,8 @@ def kplane_pixels(s, cx, cy, h, size=16):
     circle(s, cx, cy, r_ap, None, None, DARK, line_w=2.5)
     line(s, cx - h - 0.15, cy, cx + h + 0.15, cy, INK2, 0.75)
     line(s, cx, cy - h - 0.15, cx, cy + h + 0.15, INK2, 0.75)
-    label(s, cx + h + 0.12, cy - 0.2, 0.6, 0.4, [("k", "mi"), ("x", "ms")], size, INK2)
-    label(s, cx - 0.3, cy - h - 0.55, 0.6, 0.4, [("k", "mi"), ("y", "ms")], size, INK2)
+    label(s, cx + h + 0.12, cy - 0.2, 0.6, 0.4, [("q", "mi"), ("x", "ms")], size, INK2)
+    label(s, cx - 0.3, cy - h - 0.55, 0.6, 0.4, [("q", "mi"), ("y", "ms")], size, INK2)
     xl = cx + h + 0.55
     yd = -0.6
     rows = (
@@ -271,7 +271,7 @@ def kplane_pixels(s, cx, cy, h, size=16):
 
 
 def kplane_zones(s, cx, cy, h, size=15):
-    """In-plane scattering (kx, ky) for 0.98 A pixels, to scale, with the three zones of the coarse-pixel model."""
+    """In-plane scattering (qx, qy) for 0.98 A pixels, to scale, with the three zones of the coarse-pixel model."""
     dx = 1000.0 / 1024
     t_nyq = 1e3 * LAM_300 / (2 * dx)
     r_bl = (2 / 3) * h
@@ -283,8 +283,8 @@ def kplane_zones(s, cx, cy, h, size=15):
     circle(s, cx, cy, r_ap, None, None, DARK, line_w=2.5)
     line(s, cx - 1.38 * h - 0.1, cy, cx + 1.38 * h + 0.1, cy, INK2, 0.75)
     line(s, cx, cy - 1.38 * h - 0.1, cx, cy + 1.38 * h + 0.1, INK2, 0.75)
-    label(s, cx + 1.38 * h + 0.05, cy - 0.2, 0.6, 0.4, [("k", "mi"), ("x", "ms")], size, INK2)
-    label(s, cx + 0.05, cy - 1.38 * h - 0.25, 0.6, 0.4, [("k", "mi"), ("y", "ms")], size, INK2)
+    label(s, cx + 1.38 * h + 0.05, cy - 0.2, 0.6, 0.4, [("q", "mi"), ("x", "ms")], size, INK2)
+    label(s, cx + 0.05, cy - 1.38 * h - 0.25, 0.6, 0.4, [("q", "mi"), ("y", "ms")], size, INK2)
     xl = cx + 1.38 * h + 0.3
     line(s, cx + h, cy - h, xl - 0.06, cy - 1.15 * h, INK2, 1.0)
     label(s, xl, cy - 1.15 * h - 0.32, 1.9, 0.6, "1 Å pixels\n(to scale)", 14, INK2)
@@ -307,23 +307,23 @@ def slide_potential(s):
     notes(s, NOTES_8)
 
 
-TAKE_HOME_8 = [("At 0.25 Å pixels, ", "")] + FF + [
-    (" = 0.95 halves L40S GPU time and adds under 0.01% of the shot noise of one tilt", "")]
+TAKE_HOME_8 = [("0.35 Å pixels at ", "")] + FF + [(" = 0.95 match 0.25 Å at 2/3: half the GPU time, under 0.01% of the "
+                                                  "shot noise", "")]
 NOTES_8 = (
-    "- θmax = fλ/(2Δx), f = fraction of Nyquist kept: f = 2/3 round with a cosine taper (abTEM, Kirkland's book); "
-    "f = 1/2 square (PRISM, Prismatic: S-matrix 4× smaller, Ophus 2017); f = 1, no band limit (Parakeet default; MULTEM band-limits as an option)\n"
-    "- Why 2/3: the transmission step multiplies the wave by exp(iσV); wrapped products land at |k| ≥ (1 − f)/Δx, "
-    "outside the kept band for f ≤ 2/3 (Orszag 1971); no published study relaxes f toward 1\n"
-    "- f = 2/3 is conservative. Test on one L40S, cell, rung 4, 25 to 200 nm, against the 0.24 Å f = 2/3 reference "
-    "(cell1000mip_rowc): at θmax = 27 mrad, f = 0.95 with 0.35 Å pixels (2880² against 4096²) takes 15.5 against "
+    "- Take-home: 0.35 Å at k = 0.95 and 0.25 Å at k = 2/3 both band-limit at θmax = 27 mrad, so the coarser grid gives the same physics on 2880² instead of 4096²; k alone at a fixed pixel size changes neither grid nor time\n- θmax = kλ/(2Δx), k = fraction of Nyquist kept: k = 2/3 round with a cosine taper (abTEM, Kirkland's book); "
+    "k = 1/2 square (PRISM, Prismatic: S-matrix 4× smaller, Ophus 2017); k = 1, no band limit (Parakeet default; MULTEM band-limits as an option)\n"
+    "- Why 2/3: the transmission step multiplies the wave by exp(iσV); wrapped products land at |q| ≥ (1 − k)/Δx, "
+    "outside the kept band for k ≤ 2/3 (Orszag 1971); no published study relaxes k toward 1\n"
+    "- k = 2/3 is conservative. Test on one L40S, cell, rung 4, 25 to 200 nm, against the 0.24 Å k = 2/3 reference "
+    "(cell1000mip_rowc): at θmax = 27 mrad, k = 0.95 with 0.35 Å pixels (2880² against 4096²) takes 15.5 against "
     "30.5 s of GPU time; error at most 0.008% of the shot noise of one tilt, near the 0.003% of rerunning the "
-    "reference grid; f = 0.79 (3456²) takes 23.6 s, 0.004%\n"
-    "- At θmax = 13 mrad (0.49 Å, f = 2/3 against 0.69 Å, f = 0.95): 8.7 against 6.7 s, since building the "
+    "reference grid; k = 0.79 (3456²) takes 23.6 s, 0.004%\n"
+    "- At θmax = 13 mrad (0.49 Å, k = 2/3 against 0.69 Å, k = 0.95): 8.7 against 6.7 s, since building the "
     "potential dominates; error at 200 nm 0.46% against 0.49% (20 Å) and 0.66% against 0.74% (3 Å) of the shot "
     "noise of one tilt, both set by the band limit\n"
-    "- At 1 Å pixels θmax is 4.9, 6.6, 9.8 mrad for f = 1/2, 2/3, 1; reaching the 10 mrad aperture needs "
-    "Δx ≤ 0.66 Å at f = 2/3\n"
-    "- Plot: elastic cross-section beyond θmax over the total, first Born, Kirkland isolated atoms, f = 2/3; "
+    "- At 1 Å pixels θmax is 4.9, 6.6, 9.8 mrad for k = 1/2, 2/3, 1; reaching the 10 mrad aperture needs "
+    "Δx ≤ 0.66 Å at k = 2/3\n"
+    "- Plot: elastic cross-section beyond θmax over the total, first Born, Kirkland isolated atoms, k = 2/3; "
     "O loses 5%, 16%, 44% at 0.125, 0.25, 0.5 Å")
 
 
@@ -366,6 +366,7 @@ def slide_hydrogen(s):
     label(s, 8.35, 1.86, 4.9, 0.4, united_eq("C", 3, "CH"), 18)
     label(s, 8.35, 2.34, 4.9, 0.32, [("f", "mi"), (": scattering factor,  ", ""), ("q", "mi"),
                                      (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")], 13, INK2)
+    label(s, 0.3, 2.47, 4.5, 0.3, "united atom: H merged into its heavy atom", 13, INK2)
     pic = picture(s, "fig_hydrogen.png", y=2.78, h=3.65)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
     take_home(s, ["Explicit H: 17% more GPU time; keep it for averages"])
@@ -434,7 +435,7 @@ def slide_coarse(s):
 NOTES_9 = (
     "- Lost at 0.25 Å: scattered past θmax = 26 mrad (26.9 on the 0.244 Å grid), outside the aperture anyway; with energy losses as well "
     "(absorptive multislice), 91% are gone at 800 nm and the zero-loss image keeps 5.7%\n"
-    "- θmax = fλ/(2Δx) with f = 2/3: 10 mrad at Δx = 0.66 Å; 1 Å pixels keep 6.7 mrad, so they cannot reach the 3 Å band\n"
+    "- θmax = kλ/(2Δx) with k = 2/3: 10 mrad at Δx = 0.66 Å; 1 Å pixels keep 6.7 mrad, so they cannot reach the 3 Å band\n"
     "- Add-back: absorbed intensity binned by depth; the part inside the aperture is added as an incoherent "
     "background, blurred by the defocus at that depth; it does not scatter again\n"
     "- Largest error at 400 nm: 0.98 Å 7.6% (20 Å) and 7.5% (7 Å) of the shot noise of one tilt with the add-back, "
@@ -502,7 +503,7 @@ def slide_iam(s):
     """Atomic potentials: lookup table (infinite projection of each atom into one slice) against integration of
     each atom's 3D potential over every slice it reaches, and the real-space table; error and GPU time."""
     lines(s, [
-        [("IAM, independent atom model: neutral isolated atoms, Kirkland scattering factors", "")],
+        [("Independent atom model: neutral isolated atoms, Kirkland scattering factors", "")],
         [("The lookup table puts each atom in one slice; integration splits it at the slice faces", "")],
     ])
     y0, hs = 2.75, 0.8
@@ -551,7 +552,7 @@ def slide_charge(s):
     lines(s, [
         [("Each charge at pH 7 adds ±0.096 / ", ""), ("q", "mi"), ("² Å to the scattering factor ", ""),
          ("f", "mi"), ("(", "m"), ("q", "mi"), (")", "m"), (", ", ""), ("q", "mi"), (": spatial frequency", "")],
-        [("In vitreous ice, frozen water dipoles screen each charge; our neutral-atom water cannot", "")],
+        [("In vitreous ice, frozen water dipoles screen each charge; neutral-atom water in the model cannot", "")],
     ])
     charge_sketch(s, 0.6, 4.85, 2.7, 2.1)
     picture(s, "fig_charge.png", x=3.75, y=1.95, h=4.1)
@@ -563,7 +564,7 @@ def slide_charge(s):
 
 TAKE_HOME_IAM = "Lookup matches slice integration to 10⁻⁵ of the shot noise of one tilt; integration costs 5× the time"
 NOTES_IAM = (
-    "- IAM: isolated neutral atoms, Kirkland scattering factors, as in the benchmark\n"
+    "- Independent atom model: isolated neutral atoms, Kirkland scattering factors, as in the benchmark\n"
     "- Lookup: each atom's infinite projection, B-spline deposit, one FFT per species times the tabulated v(q); "
     "all of it goes to the slice that holds the atom\n"
     "- Integration: each atom's 3D potential integrated over every slice it reaches, analytic along z "
@@ -584,13 +585,15 @@ COST_CHARGE = [
     [("    one more channel, +4%", "")],
     [("Poisson-Boltzmann map:", "")],
     [("    minutes per structure", "")],
-    [("Full DFT, 12,000 atoms:", "")],
-    [("    2,500 core-hours", "")],
+    [("Full DFT (density", "")],
+    [("    functional theory):", "")],
+    [("    2,500 core-hours per", "")],
+    [("    12,000-atom protein", "")],
 ]
 CITE_CHARGE = ("Charged residues in maps: Yonekura 2015, Bartesaghi 2014; InSilicoTEM screened charges: Vulović 2013; "
                "DFT: Gavini 2023")
 NOTES_CHARGE = (
-    "- No published measurement of this effect on a 3 to 20 Å cryo-ET image; this simulation is the first number\n"
+    "- No published value found for this effect on a 3 to 20 Å cryo-ET image\n"
     "- Mott-Bethe: Δf = 0.023934 ΔQ / s² Å with s = q/2, so 0.096 / q² Å per charge: 38 Å at 20 Å, 4.7 Å at 7 Å, "
     "0.86 Å at 3 Å, against 2.0 to 2.5 Å for a neutral C, N or O; + and − charges mostly cancel over 20 Å\n"
     "- Vitreous ice: the water dipoles freeze in the arrangement they had around each charge, so the beam sees the "
@@ -615,10 +618,10 @@ NOTES_CHARGE = (
     "- InSilicoTEM: Poisson-Boltzmann correction changes the total potential by under 10% (Vulović 2013, JSB)\n"
     "- Time: charges per atom type, one more deposit and FFT per slice; lookup 29 ms over 16 species and 2 inverse "
     "FFTs, about 1.6 ms per channel, about 4% of the 43 ms L40S slice (forward hpc_times.json), estimate\n"
-    "- Poisson-Boltzmann once per template on a CPU, minutes, then one more channel. Full DFT: BigDFT, 12,000-atom "
+    "- Poisson-Boltzmann once per template on a CPU, minutes, then one more channel. Full DFT (density functional theory): BigDFT, 12,000-atom "
     "protein, about 2,500 core-hours per snapshot (Gavini 2023); 100,000 atoms about 20,000, before any ice "
     "(extrapolated)\n"
-    "- Same crop and optics as the previous slide (potential_models.py)")
+    "- Same crop and optics as \"Sample: Potential Lookup or Integration\" (potential_models.py)")
 
 
 # ---------------------------------------------------------------- build
@@ -632,6 +635,7 @@ def main():
             ids.remove(sld)
     prs.part.rename_slide_parts([sld.rId for sld in ids])   # slide1.xml, slide2.xml, so add_slide does not collide
     s1, s2 = prs.slides[0], prs.slides[1]
+    s1.shapes.title.text = "Physics: Pixel Size and Band Limit"
     s3 = prs.slides.add_slide(s1.slide_layout)
     for ph in list(s3.placeholders):
         if ph.placeholder_format.type != 1:     # keep the title only
