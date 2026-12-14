@@ -116,6 +116,50 @@ The scene has not been validated beyond these checks.
 
 `validate_scene.py` and `stream_benchmark.py` compute the density, composition, overlap, and timing numbers for a scene. They have not been run on the final scenes.
 
+## Using a scene on another machine
+
+The scene code runs on CPU cores only (numpy and numba). It does not use a GPU.
+
+### What it needs
+
+- Python 3.12 with `numpy`, `scipy`, and `numba`. `matplotlib` is needed for the figures only, and `biotite` and `hydride` for rebuilding the templates only. We used numpy 2.5.5, scipy 1.18.1, numba 0.68.1, biotite 2.0.0, and hydride 1.2.3.
+- The data folder. Set `ICECORE_DATA` to its location (default `~/data/icecore`); the scene files are in `$ICECORE_DATA/scene/`.
+
+| Folder in `$ICECORE_DATA/scene/` | Size | Needed for |
+|---|---|---|
+| `templates/` | 20 MB | every scene (molecule templates, lipid conformers, residue tables) |
+| `scenes/cell1000/` | 38 MB | the scene: instances, lipids, manifest, actin filaments |
+| `scenes/cell2000/` | 72 MB | the same for the larger scene |
+| `pdb/`, `lipid/` | 16 MB | rebuilding the templates |
+| `ref/` | 9 MB | `validate_water.py` |
+| `scenes/<name>/water_seed<k>_<hash>/` | about 7 GB (`cell1000`) or 27 GB (`cell2000`) per seed | optional water cache; the sizes are estimates from the atom counts |
+
+The atom stream itself is never stored. `cell1000` has about 8 x 10^8 atoms over the full 800 nm and `cell2000` about 3 x 10^9.
+
+### The same sample on two machines
+
+We have not rebuilt a scene on Linux, so the statements below are what we expect from the code and not test results.
+
+- Solutes: copy `templates/` and `scenes/<name>/` (130 MB for both scenes) and do not rebuild. The build uses seeded random numbers, but it accepts or rejects each placement with floating-point arithmetic, and one different decision changes every molecule placed after it. With the copied files the solute atoms are the stored transforms applied to the stored templates, which is the same on both machines up to rounding in the last digit of the float32 positions.
+- Water: it is regenerated from the seed. The random numbers are integer hashes and are identical on every machine. The relaxation is floating-point arithmetic. On the Mac a chunk is bit for bit identical with 2 and with 7 threads. Between processor types and library versions the last digits can differ, so we expect the same water up to rounding. A molecule that sits within rounding of the carving distance could be kept on one machine and removed on the other.
+- For water that is identical bit for bit, generate it once with `Scene.load(name, water_cache=True)` and copy the cache folder. Its name contains a hash of the scene and of the water settings, so it is only read if both match.
+- Use the same commit of `scene/` on both machines. A change to the water seeding changes every water position.
+
+### Time
+
+Measured on an Apple M3 Max (16 cores, 128 GB), mostly while other jobs were running.
+
+| Step | `cell1000` | `cell2000` |
+|---|---|---|
+| Build the templates (once) | 23 s | the same templates |
+| Build the scene | 74 s | 243 s |
+| Stream the solutes, full depth | 22 s (2.1 x 10^8 atoms) | not measured |
+| Generate one 12.7 nm chunk of water | 15 to 18 s on a quiet machine, 54 s under load | not measured, expect 4 times longer |
+| Water for the full depth (63 chunks) | 25 min, including the projection, with an earlier version of the seeding | not measured, expect 1.5 to 4 h |
+| Memory for one chunk during the relaxation | about 4 GB | about 17 GB |
+
+The memory numbers are computed from the array sizes and are not measured. The water of `cell2000` has never been generated over the full depth.
+
 ## Limitations
 
 - The water is a fast approximation. Its O-O pair distribution is close to liquid water (first peak at 2.8 A, about 4 neighbours within 3.25 A) and is less ordered than low-density amorphous ice. Its density fluctuations at wavelengths of 8 to 25 A are about twice those of liquid water. The hydrogens have random orientations and do not follow the ice rules, so there is no hydrogen-bond network.
