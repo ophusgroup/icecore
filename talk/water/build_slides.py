@@ -249,26 +249,26 @@ def slide_water(s):
     top_text(s, [
         "Errors against explicit atomic water, as a fraction of the shot noise of one tilt (3 e/Å²)",
         "Water arrangement: fixed during imaging, different around each particle, so random errors average out",
-        f"Thermal vibration ({PHONON['u']:g} Å at 100 K): static atoms are off by under "
-        f"{math.ceil(2000 * max(bias200.values())) / 20:g}% of the shot noise of one tilt at 200 nm",
-        f"Frozen phonons need over {n_lo:.0f} to {n_hi:.0f} configurations at 3 Å to do better than static atoms: "
-        f"{c_lo:.0f} to {c_hi:.0f}× the time",
+        f"Frozen phonons ({PHONON['u']:g} Å at 100 K) need over {n_lo:.0f} to {n_hi:.0f} configurations at 3 Å to "
+        f"beat static atoms: {c_lo:.0f} to {c_hi:.0f}× the time",
     ])
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
              ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms"] + cost_u),
              ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
-    x0, size, y0, step = 0.35, 1.06, 2.1, 1.24
+    x0, size, y0, step = 0.35, 1.06, 1.84, 1.24
     for i, (f, name, ls) in enumerate(tiles):
         y = y0 + i * step
         s.shapes.add_picture(str(FIGS / f), emu(x0), emu(y), width=emu(size), height=emu(size))
         lines_box(s, x0 + size + 0.1, y - 0.02, 2.9, [(name, 17, BLACK)] + [(l, 14, INK2) for l in ls if l])
     label(s, x0 - 0.05, y0 + 3 * step - 0.06, 4.2, 0.3, "Projected potential at 3 Å, enolase in water", 13, INK2)
-    fy, fh = 2.12, 3.85
+    fy, fh = 1.86, 3.7
     pic = picture(s, "fig_continuum.png", h=fh, y=fy)
     label(s, pic.left / 914400, fy + fh + 0.02, 8.0, 0.3,
           "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells; 3 µm underfocus", 13, INK2)
     bullets(s, [f"Use atomic water: continuum water misses up to {100 * CE['solvent_max']:.0f}% of the shot noise "
-                "of one tilt"], y=TAKE_Y)
+                "of one tilt",
+                f"Leaving out vibration costs {100 * bias200['3A']:.2f}% of the shot noise of one tilt at 3 Å; "
+                "static atoms are enough"], y=TAKE_Y - 0.43)
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
     h_at = {t: (min(CE["H"][t].values()), max(CE["H"][t].values())) for t in ("1000", "8000")}
     frag = [
