@@ -58,7 +58,7 @@ def contrast_cases(iam_ice, iam_prot, ratio, rec_err, dft_lo, dft_hi):
         ("Isolated atoms\nfor both", iam_prot - iam_ice, None, None, C.INK),
         ("Ice from older DFT,\nprotein isolated atoms", None, iam_prot - dft_hi, iam_prot - dft_lo, C.ORANGE),
         ("Ice corrected,\nprotein isolated atoms", iam_prot - rec, None, None, C.GREY),
-        ("Both × 0.92\n(recommended)", both, both - both_err, both + both_err, C.BLUE),
+        ("Both × 0.92\n(protein assumed)", both, both - both_err, both + both_err, C.BLUE),
     ]
 
 

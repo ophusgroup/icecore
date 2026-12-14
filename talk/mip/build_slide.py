@@ -30,7 +30,7 @@ BLACK = RGBColor(0, 0, 0)
 
 BULLETS = [
     "Liquid water measures 8% below isolated atoms; we recommend 4.2 ± 0.2 V for vitreous ice",
-    "Bonded organic solids also sit about 8% low; correcting ice alone makes protein contrast 11% high",
+    "No protein value has been measured; we assume 0.92 ± 0.04 of isolated atoms, ±9% in contrast",
     "No vitreous ice value since 1998: measure ice and protein by cryo holography at known thickness",
 ]
 
@@ -45,9 +45,9 @@ NOTES = [
     "Sellner and Kathmann, JCP 141, 18C534, 2014; Pham et al., PRB 89, 060202, 2014)",
     "Organic solids: carbamazepine DFT amplitudes 0.92 of isolated atoms (Gruza et al., Acta Cryst. A76, 92, 2020); "
     "polystyrene 6.48 ± 0.24 V at 5.3 K against 7.1 to 7.3 V isolated atoms (Lu et al., Ultramicroscopy 285, "
-    "114409, 2026); no protein measurement exists",
-    "Protein factor 0.92 ± 0.04 is ±9% in contrast; model: f(q) × [1 − 0.079 exp(−(q / 0.42 Å⁻¹)²)], all atoms, "
-    "high q unchanged",
+    "114409, 2026); no protein measurement exists, so 0.92 ± 0.04 is an assumption",
+    "Protein 7.94 V isolated atoms (1.35 g/cm³); correcting ice alone makes contrast 11% high",
+    "Model: f(q) × [1 − 0.079 exp(−(q / 0.42 Å⁻¹)²)] on water and organic atoms, ions unchanged; high q unchanged",
     "Measurement at 300 kV: 100 nm of ice gives 2.75 rad (4.22 V) or 3.00 rad (4.59 V); needs thickness to ±2 nm, "
     "vacuum reference, low dose, no charging",
 ]
