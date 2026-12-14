@@ -254,6 +254,16 @@ def icon(s, kind, x, y, sz):
         for k, (a, b) in enumerate(pts):
             oval(s, x + a * sz - 0.05 * sz, y + b * sz - 0.05 * sz, 0.1 * sz, 0.1 * sz,
                  BLUE if k == len(pts) - 1 else WATER, line=BLUE, line_w=0.5, name=f"Icon step {k}")
+    elif kind == "charge":            # a + and a - charge, each in its screening cloud
+        for k_, (fx, fy, plus, col) in enumerate(((0.32, 0.36, True, ARROW_RED), (0.68, 0.64, False, BLUE))):
+            cx, cy = x + fx * sz, y + fy * sz
+            oval(s, cx - 0.3 * sz, cy - 0.3 * sz, 0.6 * sz, 0.6 * sz, None, line=col, line_w=0.75,
+                 name=f"Icon cloud {k_}")
+            oval(s, cx - 0.13 * sz, cy - 0.13 * sz, 0.26 * sz, 0.26 * sz, PROTEIN, line=INK2, line_w=0.75,
+                 name=f"Icon charge {k_}")
+            line(s, cx - 0.07 * sz, cy, cx + 0.07 * sz, cy, BLACK, 1.25, name=f"Icon sign {k_}")
+            if plus:
+                line(s, cx, cy - 0.07 * sz, cx, cy + 0.07 * sz, BLACK, 1.25, name=f"Icon plus {k_}")
     elif kind == "beads":             # a protein as a chain of residue beads
         pts = [(0.12, 0.62), (0.27, 0.42), (0.45, 0.52), (0.58, 0.32), (0.75, 0.45), (0.86, 0.66), (0.66, 0.74)]
         for k_, (a, b) in enumerate(pts):

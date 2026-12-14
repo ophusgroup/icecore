@@ -176,16 +176,29 @@ assert all(TA["10"][f"a{r}"][b]["flag"] == "<" for r in range(1, 6) for b in ("7
 assert only_phase and fail_bands == ["3A"]                                                     # pass-line message
 
 MV = G["motion"]["timing"]
+# sample model: bonding and screened charges (sample potential piece, potential_models.json, 250 A proteasome crop)
+PMJ = json.loads((Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/sample_potential"
+                  / "potential_models.json").read_text())
+born20 = [r["error_over_shot"]["q_born"]["20A"] for r in PMJ["rows"]]       # charges screened by ions and water
+bond20 = [r["error_over_shot"]["bonding"]["20A"] for r in PMJ["rows"]]
+pm_t = [r["thickness_nm"] for r in PMJ["rows"]]
+HJ = json.loads((Path.home() / "repos/icecore/forward/hpc_times.json").read_text())["explicit_h_vs_united_atom"]
+h_more = HJ["l40s_more_pct"]                                               # 17%, estimate (forward HPC table)
+CHARGE_COST_PCT = 3        # charges per atom type: potential session's estimate (message of 14 Dec), not yet in a file
+assert round(h_more) == 17 and round(100 * min(born20)) == 3 and round(100 * max(born20)) == 6
 ACC = dict(
     title="Take Home Messages: Accuracy",
     top=f"Pass: error under 10% {SN}; numbers from the example benchmark",
-    size=20, y0=1.6, pitch=0.72, sz=0.55,
+    size=20, y0=1.55, pitch=0.64, sz=0.52,
     msgs=[
         dict(icon="tomogram", lead="Physics: ",
              text=f"use absorptive multislice; simpler models fail above {min(proj):.0f} to {max(proj):.0f} nm"),
         dict(icon="water", lead="Water: ",
              text=f"continuum water leaves out solvent noise, up to {pct(solv_max)} {SN}"),
         dict(icon="beads", lead="Proteins: ", text="use atomic models; coarse-grained proteins fail at 7 and 3 Å"),
+        dict(icon="charge", lead="Charges: ",
+             text=f"residues screened by ions and water add {100 * min(born20):.0f} to "
+                  f"{100 * max(born20):.0f}% at 20 Å; include for averages"),
         dict(icon="average", lead="Averaging N particles: ", text="keep the systematic error under 10% / N"),
         dict(icon="passline", lead="Pass line: ",
              text="at 10% only multislice; at 30% single scattering too; at 100% all but 3 Å projections"),
@@ -200,22 +213,25 @@ ACC = dict(
         f"- Thickest under 10%: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; continuum "
         f"water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins {a20:.0f} nm at 20 Å; continuum water misses "
         f"up to {pct(solv_max)} at {T:.0f} nm, 3 Å",
+        f"- Charges (sample potential piece, 250 Å proteasome crop, {min(pm_t):.0f} to {max(pm_t):.0f} nm): screened "
+        f"by 150 mM ions and the water dielectric, {pct(min(born20))} to {pct(max(born20))} at 20 Å; bonding, "
+        f"already in the model, {100 * min(bond20):.1f} to {100 * max(bond20):.1f}%",
         f"- Pass lines: at 30%, single scattering with atomic water passes at 200 nm "
         f"({', '.join(tt('30', 'c3', b) for b in B)} nm); at 100%, all but the phase projections at 3 Å pass to "
-        f"800 nm; multislice systematic error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}",
-        "- Beam and motion: from the beam and detection slide (tiers) and the motion slide (10 frames for water and "
-        f"tilt, {G['motion']['frames_cost']:.1f}× a static tilt on one L40S and 32 CPU threads)",
+        f"800 nm; multislice systematic error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}; beam and motion from their slides",
     ]),
 )
 COST = dict(
     title="Take Home Messages: Computational Cost",
     top="Example times for a 100 × 100 nm field, GPU not shared",
-    size=20, y0=1.55, pitch=0.53, sz=0.45,
+    size=20, y0=1.5, pitch=0.48, sz=0.4,
     msgs=[
         dict(icon="bars", lead="Physics: ",
              text=f"single scattering costs {r_ss:.0f}× a projection, multislice {r_ms:.0f}× (one L40S{EST})"),
         dict(icon="absorb", lead="Absorption: ",
              text=f"the absorptive potential adds {r_abs:.0%} to multislice (one L40S{EST})"),
+        dict(icon="charge", lead="Hydrogen, charges: ",
+             text=f"explicit H {h_more:.0f}% more GPU time; charges per atom type about {CHARGE_COST_PCT}% (est.)"),
         dict(icon="water", lead="Water: ",
              text=f"making atomic water takes about {make_min:.0f} of the {pass_min:.0f} min per pass (32 CPU threads)"),
         dict(icon="runs", lead="Water, once made: ",
@@ -238,7 +254,9 @@ COST = dict(
                     for r, nm in zip("1234", ("weak phase", "strong phase", "single scattering", "multislice")))
         + f" (estimates, good to about 2×), absorptive multislice {cols['5']['s']:.0f} s (potential "
         f"{HP['stages']['potential_s']:.0f} s, binning atoms {HP['stages']['binning_atoms_s']:.0f} s, transmission "
-        f"and propagation {HP['stages']['transmission_s'] + HP['stages']['propagation_s']:.0f} s)",
+        f"and propagation {HP['stages']['transmission_s'] + HP['stages']['propagation_s']:.0f} s); explicit H "
+        f"{h_more:.0f}% more per slice (L40S slice potentials timed apart, estimate); charges per atom type about "
+        f"{CHARGE_COST_PCT}% (sample potential session, estimate)",
         f"- Passes, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water "
         f"{RC['c']['wall_s']:.0f} s, continuum water {RC['b']['wall_s']:.0f} s, coarse-grained proteins "
         f"{RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s turning beads into the potential); whole pass "

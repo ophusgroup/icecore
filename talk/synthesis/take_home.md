@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-14 12:54 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-14 13:09 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
 
 - **Forward Model Choices and Compute Cost**: Digital twin needs sample model and forward model; evaluate errors and costs from both [recommendations piece slide 1; v06 slide 2]
 - **Benchmark: Shot Noise and Pass Line**: Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt [recommendations piece slide 4; v06 slide 3]
@@ -36,6 +36,7 @@ Top line: Pass: error under 10% of the shot noise of one tilt; numbers from the 
 - Physics: use absorptive multislice; simpler models fail above 35 to 155 nm
 - Water: continuum water leaves out solvent noise, up to 38% of the shot noise of one tilt
 - Proteins: use atomic models; coarse-grained proteins fail at 7 and 3 Å
+- Charges: residues screened by ions and water add 3 to 6% at 20 Å; include for averages
 - Averaging N particles: keep the systematic error under 10% / N
 - Pass line: at 10% only multislice; at 30% single scattering too; at 100% all but 3 Å projections
 - Beam: CTF, magnification, and tilt geometry matter in every band
@@ -47,6 +48,7 @@ Top line: Example times for a 100 × 100 nm field, GPU not shared
 
 - Physics: single scattering costs 6× a projection, multislice 22× (one L40S, est.)
 - Absorption: the absorptive potential adds 10% to multislice (one L40S, est.)
+- Hydrogen, charges: explicit H 17% more GPU time; charges per atom type about 3% (est.)
 - Water: making atomic water takes about 8 of the 14 min per pass (32 CPU threads)
 - Water, once made: adds 8% to a pass over continuum water (one L40S)
 - Motion: atoms made once per tilt, so 10 frames cost 2.5× a static tilt (L40S, 32 CPU threads)
