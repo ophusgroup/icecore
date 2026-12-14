@@ -8,9 +8,11 @@ Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward
 
 | Run (`runs/<tag>`) | Sample | Contents | Status |
 |---|---|---|---|
-| `cell1000s_rowc` | Row (c) | `seed1`, `seed2` (second water seed), `target_seed1` (reference target in water only), `images`, `analysis.npz` | Seed 1 done and analyzed; seed 2, target-only run and analysis queued, about 23:30 |
+| `cell1000s_rowc` | Row (c), on this Mac | `seed1`, `images`, `analysis.npz` | Seed 1 done and analyzed. Seed 2 and the target-only run were lost in the 18:12 panic; use `cell1000m_rowc` for anything that needs them |
+| `cell1000m_rowc` | Row (c), on the Linux workstation (L40S) | `seed1`, `seed2`, `target_seed1`, `images`, `analysis.npz` | Running: on the Mac about 20:45 |
 | `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Done |
-| `cell1000s_rowa` | Row (a) | `seed1`, `images`, `analysis.npz` | Running: about 21:45 |
+| `cell1000s_rowa` | Row (a), on this Mac | | Lost in the 18:12 panic; empty |
+| `cell1000m_rowa` | Row (a), on the Linux workstation (L40S) | `seed1`, `images`, `analysis.npz` | Queued after `cell1000m_rowc`: on the Mac about 21:15 |
 | `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` (written after each grid) | 2048² done; 1024² and 512² running, about 20:30 |
 | `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info`; `summary.json` | Done |
 | `pixel_study` | 64 Å stand-in column | `engine_dx*.npz`, `abtem_dx*.npz`, `metrics.json` | Done |
@@ -36,7 +38,7 @@ A run folder holds:
 | Benchmark grid, t_max against dose, cost table | `figs/grid/` | Rows and t_max about 22:00, costs about midnight |
 | Images of the three rows and their differences | `figs/grid/rows_images.png` | About 22:00 |
 
-This Mac stopped at 18:12 on 13 December with a kernel panic (watchdog timeout) while three of our runs and other jobs shared its memory, and the runs in progress were lost. We restarted them at 19:46 one at a time, with the MPS memory pool capped (`PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.7`, `PYTORCH_MPS_LOW_WATERMARK_RATIO=0.5`) so that a run that needs too much fails instead of stalling the machine. The water already written for seed 2 is reused. `runs/cell1000s_rowc/grid.json` now holds a provisional grid of rows (b) and (c), without costs; it will be rewritten when row (a) and the cost benchmark are done. We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
+This Mac stopped at 18:12 on 13 December with a kernel panic (watchdog timeout) while three of our runs and other jobs shared its memory, and the runs in progress were lost. We reran rows (a) and (c) on a Linux workstation with an L40S GPU under new tags (`cell1000m_*`), with all three runs of row (c) on that one machine, since water made on two machines differs by about 1% of the wave's fluctuating part and the solvent and rest-of-cell noise come from differences of runs. The coarse-pixel run stays on this Mac, alone, with the MPS memory pool capped (`PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.7`, `PYTORCH_MPS_LOW_WATERMARK_RATIO=0.5`) so that a run that needs too much fails instead of stalling the machine. It compares with `cell1000s_rowc`, made on this Mac from the same water. Run one large GPU job at a time on this Mac. `runs/cell1000s_rowc/grid.json` now holds a provisional grid of rows (b) and (c), without costs; it will be rewritten when row (a) and the cost benchmark are done. We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
 
 ## The benchmark grid
 
