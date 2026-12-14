@@ -185,17 +185,17 @@ def sci_text(x):
 # v05 (Colin's review of v04, FEEDBACK.md rules 11 to 20): general advice for any cryoET digital twin, no "ours"
 # numbers on the slide, L and L_in defined with a citation at the top, one take-home line at the bottom.
 L = ("L", "mi")
-LIN = [("L", "mi"), ("in", "ms")]
-LOUT = [("L", "mi"), ("out", "ms")]
+LIN = [("L", "mi"), ("in", "s")]               # Arial subscripts, as on the scoring slide (slide 3)
+LOUT = [("L", "mi"), ("out", "s")]
 CITE_L = "Rice et al. 2018"                 # L (their ALS coefficient) and L_in, J Struct Biol 204:38 (in notes)
 TOP_Y, TOP_SIZE = 0.98, 18
 GRID_Y = 1.86
-TAKE_Y, TAKE_SIZE = 6.36, 20                # same place as the other v05 pieces (scene)
+TAKE_Y, TAKE_SIZE = 6.26, 20                # one Wingdings-bullet line at the bottom, left aligned (v06 review)
 TOP = [
     [("Attenuation length ", ""), L, (": zero-loss intensity inside the objective aperture falls as exp(−", ""),
      ("t", "mi"), ("/", ""), L, (") with thickness ", ""), ("t", "mi")],
-    [("1/", ""), L, (" = 1/", "")] + LIN + [(" + 1/", "")] + LOUT + [(": inelastic mean free path ", "")] + LIN
-    + [(", elastic scattering outside the aperture ", "")] + LOUT + [(f" ({CITE_L})", "")],
+    [("1/", ""), L, (" = 1/", "")] + LIN + [(" + 1/", "")] + LOUT + [("; ", "")] + LIN
+    + [(" inelastic mean free path, ", "")] + LOUT + [(f" elastic scattering outside the aperture ({CITE_L})", "")],
 ]
 TAKE = "Only measurements find missing physics: compare at the same aperture angle and energy slit"
 
@@ -220,7 +220,7 @@ def cards():
         ("Inelastic mean free path", [LIN + [(" = 395 ± 11 nm, 15 eV slit", "")],
                                       LIN + [(" = 435 ± 30 nm, 20 eV slit", "")]], "measured"),
         ("Mean inner potential", ["liquid water 4.48 ± 0.19 V", "isolated atoms 4.87 V, too high"], "off"),
-        ("Still to measure", ["inner potential of vitreous ice", "inner potential of proteins"], "open"),
+        ("Vitreous ice potential", ["measured once (1998, ±1.2 V)", "remeasure at known thickness"], "open"),
     ]
     return analytic, code, experiment
 
@@ -256,16 +256,16 @@ def slide_golden(s, V):
             else:                                            # no good measurement yet
                 shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
             lines_box(s, x, y, w_card, h, [(title, 15, BLACK, True)] + body)
-    text_line(s, TAKE, TAKE_Y, TAKE_SIZE)
+    bullets(s, [TAKE], size=TAKE_SIZE, y=TAKE_Y)
     ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
     born10 = ALS["predicted"]["10.0mrad_0.94"]
     notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
-        "- L and L_in: Rice et al., J Struct Biol 204:38 (2018), Krios; L = total zero-loss attenuation, 20 eV slit, "
-        "100 µm aperture, about 14 mrad with the C-TWIN lens (f ≈ 3.5 mm); about 315 nm expected at 10 mrad (calc)",
-        "- Other L_in: 317 nm, Malis formula at 10 mrad (Martynowycz et al., PNAS 2021); 314 nm (Peet et al. 2019) "
-        "is a total effective mean free path, not L_in",
+        "- L and L_in: Rice et al., J Struct Biol 204:38 (2018), Krios; L = total zero-loss attenuation at 20 eV slit "
+        "and 100 µm aperture ≈ 14 mrad (C-TWIN lens, f ≈ 3.5 mm)",
+        "- Benchmark: 15 eV slit (L_in 395 nm) and 10 mrad, so not Rice's conditions; other L_in: 317 nm, Malis formula "
+        "at 10 mrad (Martynowycz et al., PNAS 2021); 314 nm (Peet et al. 2019) is a total mean free path, not L_in",
         "- Mean inner potential: liquid water, holography, Yesibolati et al., PRL 2020; isolated atoms 4.87 V, 8.7% high; "
-        "vitreous ice only 3.5 ± 1.2 V (Harscher and Lichte 1998); no protein value; see MIP slide",
+        "vitreous ice 3.5 ± 1.2 V (Harscher and Lichte 1998), the only value; no protein value; see MIP slide",
         f"- If asked, our model: L_out {min(ms10['engine_nm']) / 1000:.2f}–{max(ms10['engine_nm']) / 1000:.2f} µm at 10 mrad (independent atoms "
         f"{born10['elastic_outside_independent_nm'] / 1000:.2f} µm, calc 1.14 µm), {min(ms14['engine_nm']) / 1000:.2f}–{max(ms14['engine_nm']) / 1000:.2f} µm "
         f"at 14 mrad; with L_in 435 nm (same 20 eV slit) L = {ms14['with_20eV_slit_nm']:.0f} nm at 14 mrad, "
