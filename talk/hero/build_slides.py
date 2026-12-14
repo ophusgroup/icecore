@@ -150,7 +150,7 @@ def notes(slide, lines):
 
 FILTER = "20 Å Gaussian filter, for display only"
 ZERO_LOSS = "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
-# costs from forward/README.md, "HPC times" (one L40S, 32 CPU threads): a full 25 to 800 nm pass (all five models,
+# costs from forward/README.md, "HPC times" (one L40S, 32 CPU threads): a full 25 to 800 nm run (all five models,
 # one water arrangement) takes 6 min with the water cached and about 14 min with the water made in the run (480 s)
 APERTURE_NOTE = ("Aperture in cryoET papers 2021 to 2026 that state it: about 19 at 70 µm, 23 at 100 µm (Klumpe 2021, "
                  "10.7554/eLife.70506; Hou 2023, 10.1038/s41467-023-42072-1); none without one, except with a phase plate")
@@ -161,14 +161,14 @@ OPTICS_NOTE = ("Krios C-TWIN (f ≈ 3.5 mm): 70 µm ≈ 10 mrad, 100 µm ≈ 14.
 def slide_sweep(s):
     y = top_text(s, [
         "One 100 nm field, lamellae 25 to 800 nm thick; zero-loss filter, 10 mrad aperture",
-        "Cost: 14 min per pass: 8 min making water (32 CPU threads), 6 min for all five models (one L40S)",
+        "Cost: 14 min per run: 8 min making water (32 CPU threads), 6 min for all five models (one L40S)",
     ])
     figure_between(s, "fig_sweep.png", y, shape_name="Sweep figure")
     take_home(s, ZERO_LOSS)
     notes(s, [
         "Example only, not compared with experiment; 100 nm benchmark cell, water seed 1; 300 kV, 3 µm underfocus at the mid-plane, C_s 2.7 mm",
         "Absorptive multislice: removes the electrons the energy filter rejects; 0.244 Å pixels, 2.5 Å slices; one run gives every thickness, 790 M atoms at 800 nm",
-        "Pass: one water arrangement, all five models, every thickness to 800 nm (forward's HPC table); filter: without it a 3 e/Å² image shows mostly noise, scores use unfiltered images",
+        "Run: one water arrangement, all five models, every thickness to 800 nm (forward's HPC table); filter: without it a 3 e/Å² image shows mostly noise, scores use unfiltered images",
         APERTURE_NOTE,
         OPTICS_NOTE,
     ])
