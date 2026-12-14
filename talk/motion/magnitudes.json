@@ -1,0 +1,13 @@
+{
+ "table_rows": [
+  [[["Damage", ""]], [["Critical exposure 39 e/Å² at 20 Å, 5.3 at 4 Å", ""]], [["Grant and Grigorieff 2015", ""]]],
+  [[["Water", ""]], [["TBD", ""]], [["McMullan et al. 2015", ""]]],
+  [[["Dome, tilt", ""]], [["TBD", ""]], [["TBD", ""]]],
+  [[["Charging", ""]], [["TBD", ""]], [["Russo and Henderson 2018", ""]]]
+ ],
+ "main_bullets": ["An envelope matches the mean of random atom motion, not motion that depends on depth",
+                  "Not simulated yet: cell1000 at 100 nm, 8 frames per tilt, every term in one pass"],
+ "main_notes": "TBD",
+ "charging_bullets": ["TBD"], "charging_notes": "TBD",
+ "fraction_bullets": ["TBD"], "fraction_notes": "TBD"
+}

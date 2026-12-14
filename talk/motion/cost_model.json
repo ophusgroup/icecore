@@ -1,0 +1,18 @@
+{
+ "per_state_s": {
+  "potential": 6.024968232959509,
+  "transmission": 4.6280634216964245,
+  "wave": 2.729880064725876,
+  "total": 13.38291171938181,
+  "atoms_per_slice": 247113
+ },
+ "scene_stream_s": 74.0,
+ "displace_per_frame_s": 2.178,
+ "minutes": {
+  "One static image": 1.4563818619896969,
+  "One tilt in 8 frames": 3.5311700912406048,
+  "41 tilts, static": 59.71165634157757,
+  "41 tilts of 8 frames": 144.77797374086478,
+  "41 tilts of 8 frames, scene streamed once per frame": 477.6932507326206
+ }
+}
