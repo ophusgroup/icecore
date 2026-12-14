@@ -1,9 +1,9 @@
 """Build the mean inner potential slide from a copy of the main deck, so theme and layout match.
 
-    /Users/cophus/miniconda3/bin/python3 build_slide.py v01
+    /Users/cophus/miniconda3/bin/python3 build_slide.py v02
 
 Keeps slide 3 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx (title only), retitles it, adds the figure from
-fig_mip.py, bullets and speaker notes. Never edits the source deck.
+fig_mip.py, text at the top, one take-home line at the bottom and speaker notes. Never edits the source deck.
 Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_mip_<version>.pptx
 """
 from __future__ import annotations
@@ -22,36 +22,43 @@ from pptx.util import Emu, Inches, Pt
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
 SRC = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
 FIGS = TALK / "mip"
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "v01"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "v02"
 OUT = TALK / f"20261215_CZI_cryoET_mip_{VERSION}.pptx"
 TITLE = "Sample: Mean Inner Potential of Ice"
 
 BLACK = RGBColor(0, 0, 0)
 
-BULLETS = [
-    "Liquid water measures 8% below isolated atoms; we recommend 4.2 ± 0.2 V for vitreous ice",
-    "No protein value has been measured; we assume 0.92 ± 0.04 of isolated atoms, ±9% in contrast",
-    "No vitreous ice value since 1998: measure ice and protein by cryo holography at known thickness",
+# Text at the top (plain sentences, no bullets) and one take-home line at the bottom (FEEDBACK.md rules 11 and 12)
+TOP = [
+    "Vitreous ice: 4.22 ± 0.20 V, liquid water by holography (4.48 ± 0.19 V, Yesibolati 2020) at 0.94 g/cm³",
+    "The only ice measurement, 3.5 ± 1.2 V (1998), agrees within error; density explains 0.26 V of the gap",
+    "Protein: never measured; 0.92 is the water ratio, the top of the 0.70 to 0.92 range of other bonded solids",
+    "No extra compute: each element's scattering factor is scaled at low spatial frequency",
 ]
+TAKE_HOME = "Ice was last measured in 1998, protein never: measure both by cryo holography at known thickness"
 
 NOTES = [
-    "Ice values scaled to 0.94 g/cm³ (proportional to density). Liquid water 4.48 ± 0.19 V, 25 °C, off-axis holography in nanochannels of known depth; isolated atoms 4.87 V "
-    "(Yesibolati et al., PRL 124, 065502, 2020)",
-    "Vitreous ice 3.5 ± 1.2 V, relative to embedded polystyrene spheres (Harscher and Lichte, Proc. ICEM-14, vol. 1, "
-    "p. 553, 1998)",
-    "DFT 4.32 ± 0.20 V at 1 g/cm³ with core and surface terms (Remsing et al., JPCL 5, 2767, 2014); older DFT "
-    "lacks the core term or used low density (Kathmann et al., JPCB 115, 4369, 2011; Leung, JPCL 1, 496, 2010; "
-    "Sellner and Kathmann, JCP 141, 18C534, 2014; Pham et al., PRB 89, 060202, 2014)",
-    "Organic solids: carbamazepine DFT amplitudes 0.92 of isolated atoms (Gruza et al., Acta Cryst. A76, 92, 2020); "
-    "polystyrene 6.48 ± 0.24 V at 5.3 K against 7.1 to 7.3 V isolated atoms (Lu et al., Ultramicroscopy 285, "
-    "114409, 2026); no protein measurement exists, so 0.92 ± 0.04 is an assumption",
-    "Protein 7.94 V isolated atoms (1.35 g/cm³); correcting ice alone makes contrast 11% high",
-    "Model: f(q) × [1 − 0.079 exp(−(q / 0.42 Å⁻¹)²)] on water and organic atoms, ions unchanged; high q unchanged",
-    "Benchmark cell, 25 to 100 nm: 20 Å signal power 0.85 of isolated atoms (water only 1.05, the cell is not all "
-    "protein); image change 0.5% of one tilt's shot noise, but systematic, so it matters past about 20 averaged "
-    "particles",
+    "Ice: liquid 4.48 ± 0.19 V × 0.94/0.997; the only study with known thickness (fabricated nanochannels, three "
+    "channels), 25 °C (Yesibolati et al., PRL 124, 065502, 2020); DFT with core and surface terms agrees, 4.32 ± 0.20 V "
+    "at 1 g/cm³ (Remsing et al., JPCL 5, 2767, 2014); vitreous ice 0.94 ± 0.02 g/cm³ (Mishima et al., Nature 314, 76, "
+    "1985)",
+    "1998: latex spheres in vitrified ice gave 8.5 ± 0.7 V (polystyrene) and 3.5 ± 1.2 V (ice) (Harscher and Lichte, "
+    "Proc. ICEM-14, vol. 1, p. 553, 1998, as quoted in Dunin-Borkowski et al., Springer Handbook of Microscopy, p. 767, "
+    "2019); density alone would need 0.78 g/cm³ to give 3.5 V",
+    "Since 1998: no ice value found (holography, phase plates, cryo ptychography, RHEED, DFT); not read in full: Karim "
+    "et al., J. Struct. Biol. 217, 108169, 2025; Sendgikoski, PhD thesis, U. Maryland, 2022",
+    "3.5 V also matches DFT without the core term or at low density, 3.4 to 3.9 V at 1 g/cm³ (Kathmann et al., JPCB 115, "
+    "4369, 2011; Leung, JPCL 1, 496, 2010; Sellner and Kathmann, JCP 141, 18C534, 2014; Pham et al., PRB 89, 060202, "
+    "2014), and is still used in some simulations (Hettler and Arenal, Ultramicroscopy, 2021, "
+    "doi:10.1016/j.ultramic.2021.113319)",
+    "Ratios: polystyrene 6.48 ± 0.24 V at 5 K, 5.55 ± 0.07 V at 300 K (Lu et al., Ultramicroscopy 285, 114409, 2026); "
+    "amorphous carbon 9.09 V (Wanner et al., Ultramicroscopy 106, 341, 2006); anthracene 5.9, naphthalene 5.4 V by RHEED "
+    "(Lunt et al., PRL 102, 065504, 2009); carbamazepine DFT amplitudes 0.92 over 8.5 to 1.5 Å (Gruza et al., Acta "
+    "Cryst. A76, 92, 2020); Si, Ge, III-V DFT about 0.90 (Kruse et al., Ultramicroscopy 106, 105, 2006)",
+    "Protein 7.94 V as isolated atoms at 1.35 g/cm³; protein minus ice 3.09 V at 0.92; ±0.04 is ±10%, 0.80 gives −31%; "
+    "model f(q) × [1 − 0.079 exp(−(q / 0.42 Å⁻¹)²)], q = 1/d, ions unchanged",
     "Measurement at 300 kV: 100 nm of ice gives 2.75 rad (4.22 V) or 3.00 rad (4.59 V); needs thickness to ±2 nm, "
-    "vacuum reference, low dose, no charging",
+    "vacuum reference, low dose, no charging; protein crystals of known thickness in the same ice give protein minus ice",
 ]
 
 def emu(v):
@@ -86,25 +93,15 @@ def add_runs(p, runs, size, color=BLACK):
             r._r.get_or_add_rPr().set("baseline", "-25000")
 
 
-def bullets(slide, items, size=20, x=0.35, y=5.42, w=12.6):
-    """Square Wingdings bullets, 150% line spacing, one line each."""
-    tb = textbox(slide, x, y, w, 0.47 * len(items) + 0.1)
+def lines(slide, items, size, x, y, w, spacing=120):
+    """Plain text lines, no bullets; one paragraph each."""
+    tb = textbox(slide, x, y, w, 0.34 * len(items) * spacing / 120 + 0.1)
     tf = tb.text_frame
     for i, runs in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         pPr = p._p.get_or_add_pPr()
-        pPr.set("marL", "228600")
-        pPr.set("indent", "-228600")
         ln = etree.SubElement(pPr, qn("a:lnSpc"))
-        etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
-        sb = etree.SubElement(pPr, qn("a:spcBef"))
-        etree.SubElement(sb, qn("a:spcPts")).set("val", "0")
-        bf = etree.SubElement(pPr, qn("a:buFont"))
-        bf.set("typeface", "Wingdings")
-        bf.set("panose", "05000000000000000000")
-        bf.set("pitchFamily", "2")
-        bf.set("charset", "2")
-        etree.SubElement(pPr, qn("a:buChar")).set("char", "§")
+        etree.SubElement(ln, qn("a:spcPct")).set("val", str(spacing * 1000))
         add_runs(p, runs, size)
     return tb
 
@@ -119,9 +116,10 @@ def notes(slide, lines):
 
 
 def slide_mip(s, num):
-    pic = picture(s, "fig_mip.png", x=0, y=1.08, w=12.95)
+    lines(s, TOP, 18, x=0.35, y=0.95, w=12.6)
+    pic = picture(s, "fig_mip.png", x=0, y=2.38, w=12.95)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
-    bullets(s, BULLETS, y=5.38)
+    lines(s, [TAKE_HOME], 20, x=0.35, y=6.55, w=12.6)
     notes(s, NOTES)
 
 
