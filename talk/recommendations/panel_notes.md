@@ -15,7 +15,7 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - full pass on one L40S: 13 min, 76% making the water, 11% multislice
    - recommendations, time bar
 4. **Proteins: atoms for averaging, anything for one tomogram**
-   - 20S at 3 Å (100 nm noise): united-atom H 2 × 10⁻⁴, 4 Å map 3 × 10⁻³, 1 bead per residue 6 × 10⁻³
+   - 20S at 3 Å (100 nm noise): united-atom H 2 × 10⁻⁴, 3 Å map 2 × 10⁻³, 1 bead per residue 6 × 10⁻³
    - all under 10% for one tomogram; an average of 100 needs atoms
    - build time vs all atoms: united atoms 0.7×, beads 2.9× (our code)
    - recommendations, proteins chart

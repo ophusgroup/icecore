@@ -560,7 +560,7 @@ def slide_recommendations(s):
     rows = [(a, {b: v[b][I200] for b in BAND_KEYS}) for a, v in phys]
     cost = [f"{M200[k]:.1f} s" if M200[k] < 10 else f"{M200[k]:.0f} s" for k in ("rung1_s", "rung2_s", "rung3_s", "rung4_s")]
     yb = dot_chart(s, *cols[0], y0, rows, cost, "per image", 1.45)
-    samp = [("united-atom H", P["ua"]), ("4 Å density map", P["map4"]), ("1 bead per residue", P["beads"])]
+    samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
     cost2 = [f"{Bt['ua']:.1f}×", "not timed", f"{Bt['beads']:.1f}×"]
     dot_chart(s, *cols[1], y0, samp, cost2, "build time", 1.6, pitch=0.51)
     takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "At 3 Å, averages of 100 need atoms")]
@@ -588,7 +588,7 @@ def slide_recommendations(s):
         f"multislice; full L40S pass {T['wall_s'] / 60:.0f} min, {100 * f['scene_and_water']:.0f}% making the water, "
         f"{100 * f['multislice']:.0f}% multislice",
         f"• 20S at 3 Å (shot noise through {P['noise_thickness_nm']:.0f} nm): united-atom H {pow10(P['ua']['3A'])}, "
-        f"4 Å map {pow10(P['map4']['3A'])}, beads {pow10(P['beads']['3A'])} (protein piece); Gaussian water field: "
+        f"3 Å map {pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])} (protein piece); Gaussian water field: "
         "transmission within 0.1%, solvent noise within 2 to 4% to 200 nm (water piece, not yet in the benchmark)",
         f"• Mean inner potential: {mip['ours_V']} V isolated atoms vs {mip['measured_V']} ± {mip['sigma_V']} V "
         "(Yesibolati 2020); L_in 395 nm (Rice 2018) vs 314 nm (Dickerson 2022); Rice aperture angle not stated; "

@@ -172,9 +172,12 @@ def protein_bands():
     E = np.load(box, allow_pickle=True)
     S = np.load(PROTEIN / "box_proteasome_20S_n1024_L256_stamps_errors.npz", allow_pickle=True)
     out = {"noise_thickness_nm": float(E["t"]) / 10, "src": str(box)}
-    for k in ("ua", "map4", "beads"):
-        out[k] = {b: band_mean(E[f"ratio_{k}"], E["q"], lo, hi) for b, (lo, hi) in BANDS.items()}
-    out["stamp2"] = {b: band_mean(S["ratio_stamp2"], S["q"], lo, hi) for b, (lo, hi) in BANDS.items()}
+    def bands_of(F, k):                                 # the protein piece's own band values when it stores them
+        return {b: float(F[f"band{b}_{k}"]) if f"band{b}_{k}" in F.files
+                else band_mean(F[f"ratio_{k}"], F["q"], lo, hi) for b, (lo, hi) in BANDS.items()}
+    for k in ("ua", "map3", "beads"):
+        out[k] = bands_of(E, k)
+    out["stamp2"] = bands_of(S, "stamp2")
     nj = PROTEIN / "numbers.json"
     if nj.exists():
         R = json.loads(nj.read_text())["rep"]
@@ -265,7 +268,7 @@ def main():
         print(r, {b: [f"{x:.3g}" for x in v[b]] for b in BANDS}, {b: v[b + "_pass_nm"] for b in BANDS})
     print("L", f"{L_nm:.1f} nm", "shot rel", [f"{x:.2f}" for x in shot_rel])
     P = out["protein_20S"]
-    for k in ("ua", "map4", "beads", "stamp2"):
+    for k in ("ua", "map3", "beads", "stamp2"):
         if k in P:
             print("20S", k, {b: f"{x:.2g}" for b, x in P[k].items()})
     print("wrote", HERE / "numbers.json")

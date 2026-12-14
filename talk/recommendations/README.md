@@ -26,10 +26,10 @@ Piece: `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_recommendations_v01.pptx`. `pa
 ## Evidence (all in numbers.json; error / shot noise of one 3 e/Å² tilt)
 
 - Physics, 200 nm (20 / 7 / 3 Å): weak phase 0.39 / 0.50 / 1.2; strong phase 0.17 / 0.42 / 1.1; single scattering 0.37 / 0.22 / 0.19; multislice 9e-5 / 3e-5 / 3e-5. Thickest lamella under the 10% line: weak phase 85 / 82 / 34 nm, strong phase 141 / 95 / 35 nm, single scattering 87 / 113 / 131 nm, multislice 800 nm.
-- 20S (100 nm noise), 3 Å: united-atom H 2e-4, 4 Å map 3e-3, beads 6e-3; build time 0.7x and 2.9x of all atoms (protein piece).
+- 20S (100 nm noise), 3 Å: united-atom H 2e-4, 3 Å map 1.6e-3, beads 6e-3; build time 0.7x and 2.9x of all atoms (protein piece's stored band values; it replaced the 4 Å map with 3, 7 and 20 Å maps on 14 Dec).
 - Time: 13 min per L40S pass, 76% making the water; 200 nm image on the M3 Max 4.5 s (weak phase) to 99 s (multislice).
 
 ## For the orchestrator
 
-- Under the 10% line the take-home "One tomogram, 20 Å: even the weak phase projection holds to 800 nm" is no longer true: it passes to about 85 nm. `grid.json` t_max_nm still uses the old threshold of 1 (c1 20 Å 800 nm), although it carries pass_fraction 0.1.
+- Under the 10% line the take-home "One tomogram, 20 Å: even the weak phase projection holds to 800 nm" is no longer true: it passes to about 85 nm. `grid.json` now measures t_max_nm at the 10% line (forward 2b59d56) and agrees with numbers.json to the nm. The forward reruns with the mean inner potential correction (ICEFWD_BONDING=all) are expected to move the 20 Å limits of rungs 1 and 3 from about 85 to about 100 nm; rerun all three steps when they land.
 - "Making the water takes 2 to 3x as long as all the physics": the clean pass gives 3.2x.
