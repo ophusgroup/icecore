@@ -63,6 +63,11 @@ Figures are made on the Mac, because mallard has no Arial and the deck needs it.
 - The zooms stay on the existing cell1000 run (0.244 Å, already on the slides). The cell2000 run gives the wide view and its own mid-plane targets.
 - `hero_m` is the cheapest job and gives a smooth movie. The present movie only cuts between the six simulated thicknesses.
 
+## Results so far
+
+- `hero_m`: done 21:47, exit 0, 382 s wall (water already cached by the forward rerun of row c): scene binning 14 s, potential 79 s, transmission 20 s, multislice 114 s; 790 million atoms at 800 nm. `hero_m_render`: done 21:48, 31 images binned by 2 in `$B/data/talk/hero/cell1000_movie/` (zero-loss mean 0.0567 at 800 nm, as on the Mac). Not yet copied back: the `cm-mallard-b` connection closed before midnight.
+- `hero_h1`, `hero_h1_render`: queued behind the protein jobs at 22:05; state unknown since the connection closed.
+
 ## Recommendation
 
 Done: `hero_m` and `hero_m_render` first, then `hero_h1` and `hero_h1_render`, all at the default 32 threads. Expected finish from the queue at 19:56: `hero_m_render` about 22:00, `hero_h1_render` about 23:30.
