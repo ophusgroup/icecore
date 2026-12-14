@@ -59,14 +59,14 @@ def m(x, **kw):
 def main_slide(prs, notes_json, num):
     s = find(prs, MAIN)
     L = round(num["L_nm"], -1)
-    text(s, 0.55, 0.98, 12.4, 1.4, [
+    text(s, 0.55, 0.98, 12.4, 0.85, [
+        P("Crowding: all other molecules and membranes in the beam path. Solvent: random water positions.",
+          space=0),
         P("Shot noise of one tilt grows as ", m("exp(", upright=True), m("t"), m("/", upright=True), m("L"),
-          m(")", upright=True), ", with ", m("L"), " the attenuation length of the zero-loss image.", space=0),
-        P("Ice in this model at 14 mrad, 20 eV slit: 346 nm, 7% above the measured 322 nm (Rice 2018); "
-          f"benchmark cell at 10 mrad, 15 eV: ", m("L"), f" = {L:.0f} nm."),
-        P("Crowding: noise from all other molecules and membranes in the beam path; solvent: random water positions."),
+          m(")", upright=True), ", for thickness ", m("t"), " and zero-loss attenuation length ", m("L"),
+          f" = {L:.0f} nm."),
     ], name="Definitions")
-    pic(s, OUT_DIR / "noise_scaling.png", (0.45, 2.42, 12.4, 3.85), "Noise against thickness", valign="t")
+    pic(s, OUT_DIR / "noise_scaling.png", (0.45, 1.85, 12.4, 4.4), "Noise against thickness", valign="t")
     text(s, 0.55, 6.33, 12.4, 0.45, [B(finding(num), size=20)], name="Take home")
     rich_notes(s, notes_json["main_notes"])
     return s
@@ -104,8 +104,8 @@ def finding(num):
         return "Shot noise of one tilt is larger than crowding in every band"
     span = f"{min(near):g} nm" if min(near) == max(near) else f"{min(near):g}–{max(near):g} nm"
     rest = max(max(ratio["7A"]), max(ratio["3A"]))
-    tail = "; at 7 and 3 Å, below half" if rest < 0.5 else ""
-    return f"At 20 Å, crowding reaches the shot noise of one tilt at {span}{tail}"
+    tail = ", not at 7 or 3 Å" if rest < 0.9 else ""
+    return f"Crowding reaches the shot noise of one tilt at 20 Å in {span} lamellae{tail}"
 
 
 def backup_slide(prs, notes_json):

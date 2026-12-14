@@ -56,19 +56,22 @@ def main():
     def lab(b):
         return b.replace("A", " Å")
 
+    rmax = max(c / s_ for b in ("7A", "3A") if b in num for c, s_ in zip(num[b]["crowding"], num["shot_noise"]))
+
     main = "\n".join([
-        "- Noise power: power spectrum of the contrast image (Å²), mean over the band; 300 kV, energy filtered, "
-        "10 mrad aperture, 3 µm underfocus at the lamella mid-plane",
-        f"- Shot noise of one tilt 1/(D⟨I_zl⟩), D = {args.dose:g} e/Å² per tilt (whole series 100 to 150 e/Å²)",
-        f"- L, attenuation length of the zero-loss image, 1/L = 1/L_in + 1/L_out: {L:.0f} nm fit to this cell "
-        "(10 mrad, 15 eV slit). L_in, inelastic mean free path: 395 nm (Rice et al. 2018, 15 eV slit). "
-        "L_out, elastic scattering outside 10 mrad: 1.21 to 1.23 µm (golden tests)",
-        "- Solvent: same molecules, two water seeds. Crowding: full cell minus the target-only cell, same water",
-        f"- At {tt} nm, 20 Å band: shot {vals(num['shot_noise'])}, crowding {vals(num['20A']['crowding'])}, "
-        f"solvent {vals(num['20A']['solvent'])} Å²; slopes vs t: crowding {num['20A']['crowding_slope']:g}, "
-        f"solvent {num['20A']['solvent_slope']:g}",
-        "- Caveats: scene water has about 2× the density fluctuations of liquid water at 8 to 25 Å; procedural "
-        f"cell, 250 mg/mL; no damage, charging or detector DQE. Run {args.tag}, absorptive multislice",
+        "- Noise power: power spectrum of the contrast image (Å²), band mean. 300 kV, energy filtered, "
+        "10 mrad aperture, 3 µm underfocus at the mid-plane",
+        f"- Shot noise of one tilt: 1/(D⟨I_zl⟩), D = {args.dose:g} e/Å² (whole series 100 to 150 e/Å²). "
+        "Solvent: same molecules, two water seeds. Crowding: full cell minus target-only cell, same water",
+        f"- L: 1/L = 1/L_in + 1/L_out, {L:.0f} nm fit to this cell (10 mrad, 15 eV slit). L_in = 395 nm, "
+        "inelastic (Rice et al. 2018). L_out = 1.21 to 1.23 µm, elastic outside 10 mrad (golden tests). "
+        "Pure ice at 14 mrad, 20 eV slit: 346 nm in this model, 322 nm measured (Rice et al. 2018)",
+        f"- 20 Å band at {tt} nm: shot {vals(num['shot_noise'])}, crowding {vals(num['20A']['crowding'])}, "
+        f"solvent {vals(num['20A']['solvent'])} Å². Crowding and solvent grow about as t (slopes "
+        f"{num['20A']['crowding_slope']:g}, {num['20A']['solvent_slope']:g}). At 7 and 3 Å, crowding is at most "
+        f"{rmax:.0%} of the shot noise of one tilt",
+        "- Not included: damage, charging, detector DQE. Scene water has about 2× the density fluctuations of "
+        f"liquid water at 8 to 25 Å. Procedural cell, 250 mg/mL. Run {args.tag}, absorptive multislice",
     ])
     backup = "\n".join([
         "- Crossover dose D* = 1/(⟨I_zl⟩ (P_solvent + P_crowding)) ∝ exp(t/L) / t, lowest near t = L",
