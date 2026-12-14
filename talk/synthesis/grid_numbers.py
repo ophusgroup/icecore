@@ -79,6 +79,8 @@ def main():
     G["columns"] = {str(r): dict(s=row[f"rung{r}_s"], rel=row[f"rung{r}_s"] / row["rung5_s"]) for r in range(1, 6)}
     G["cost_note"] = dict(tag=a.cost, n=C["n"], pixel=C["pixel"], footprint=C["footprint"], device=C["device"],
                           thickness_nm=a.t, gpu="Apple M3 Max GPU, not shared" if C["device"] == "mps" else C["device"])
+    r800 = next((r for r in C["rows"] if r["thickness_nm"] == 800), None)
+    G["multislice_800_s"] = r800["rung4_s"] if r800 else None   # pixel 0.244 A, for the coarse-pixel comparison
 
     # ---------------------------------------------------------------- sample cost per row (clean runs only)
     for rk, tag in E["rows"].items():
