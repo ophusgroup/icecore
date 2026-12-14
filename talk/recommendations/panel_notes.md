@@ -1,0 +1,14 @@
+# Panel: How Much Physics is Enough for Version One (Tue Dec 15, after the talk)
+
+For Colin only, not a slide. Each point carries the number it rests on and the slide it is on. Errors are against our best model (multislice, atomic water, zero-loss attenuation), not experiment. Grid numbers are from the provisional cell1000 grid (`cell1000s_rowc`, rows b and c, one water seed).
+
+1. **Near 20 Å, physics is not the limit.** Every model, down to the weak phase projection, keeps its error below the noise of one 3 e/Å² tilt up to 800 nm (lowest N_max 1.2, weak phase at 400 nm). Tradeoffs grid; Physics: From Projection to Multislice.
+2. **Near 4 Å, anything that will be averaged needs multislice.** At 200 nm: projections N_max 0.7 and 0.8, single scattering 4.7, multislice without the zero-loss term 30,000. The projections lose the depth of field (the 4 Å transfer has its first zero at 163 nm); single scattering keeps it but misses multiple scattering. Roadmap slide, left chart.
+3. **Physics is cheap; the sample is not.** In one benchmark pass the multislice waves are 10% of the time and the projections 1%, while the scene and its water are 67% and the potential 22% (45 min on the busy Mac). Cutting physics saves little; cutting water generation saves most. Roadmap slide, time bar.
+4. **Zero-loss attenuation changes the dose far more than the contrast.** Leaving it out gives N_max 30,000 at 200 nm, but it raises the shot-noise power 7.6 times at 800 nm. A 20 eV slit leaks 7.5 to 10 eV losses that our 15 eV model drops: N_max 250 at 800 nm. Without an energy filter 87% of the electrons inside the aperture at 800 nm have lost energy, and we have no image model for those yet (row d). Physics: Inelastic Multislice backup.
+5. **Version one needs measured microscope numbers more than more physics.** Near 20 Å at 200 nm, a 0.5% magnification distortion is 3.1 times the noise of one tilt and leaving out the CTF 1.6 times; each costs under 1% of a run. The illumination angle is measured at 2 µrad (Glaeser 2021), while simulators assume 30 to 100 µrad, which cuts the 4 Å transfer by 40 to 99%. We found no measurement of lamella tilt during an exposure; 5 mrad halves the 4 Å signal at the faces of a 100 nm lamella. Beam and Detection; Motion; Roadmap anchors.
+
+If asked:
+- Cheaper grids for 20 Å only: with the absorbed electrons added back, 1.95 Å pixels keep N_max 1.3 near 20 Å at 800 nm, with 64 times fewer pixels than the 0.24 Å reference (Coarse Pixels slide).
+- Water does not stand still: it moves 1.8 Å rms in each 3 e/Å² tilt and 11 Å over a series, so a static water model holds near 20 Å but not near 4 Å (Motion slide; closed form, not yet run on the benchmark).
+- Magnification calibration with gold: Dickerson et al. 2024 (Ultramicroscopy 256:113883) is one of the sources the beam session used; Chris Russo's group.

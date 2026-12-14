@@ -1,0 +1,177 @@
+"""Collect every number the opening and roadmap slides use, with its source, into numbers.json.
+
+    ~/data/icecore/forward/bin/py collect_numbers.py [--grid TAG] [--cost TAG]
+
+Numbers computed here come from the forward runs under $ICECORE_DATA/forward/runs:
+  cost.json of the cost tag (time split of one benchmark pass), grid.json of the grid tag (N_max per rung and
+  thickness, N_max = shot-noise PSD of one 3 e/A^2 tilt over the band-mean error PSD), and coarse_pixel/metrics.json
+  (N_max of coarse grids with the absorbed-electron add-back, against the 0.2441 A reference of the grid tag).
+Numbers taken from the other slide pieces are copied in SOURCED with the file that states them.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+
+RUNS = Path(os.environ.get("ICECORE_DATA", Path.home() / "data/icecore")) / "forward/runs"
+HERE = Path(__file__).resolve().parent
+TALK = "talk"
+
+# Numbers stated by the other pieces. Each entry: value(s), what it is, where it is stated.
+SOURCED = {
+    "water_gen_s_per_slice": dict(value=0.57, what="making explicit water, s per 2.5 A slice at 4096^2 (busy Mac)",
+                                  src="forward/README.md, Running on another machine"),
+    "continuum_mask_s_per_slice": dict(value=0.51, what="continuum-water mask raster, s per slice (as coded)",
+                                       src="talk/water/README.md; water slide"),
+    "continuum_nmax_4A": dict(value={"100": 1900, "200": 360, "800": 77},
+                              what="systematic contrast error of continuum water, N_max near 4 A",
+                              src="talk/water/README.md line 31"),
+    "continuum_random_frac_4A": dict(value=[0.09, 0.33], what="solvent noise left out by continuum water, "
+                                     "fraction of one tilt's noise near 4 A (random)", src="talk/water/README.md"),
+    "continuum_random_frac_20A": dict(value=[0.04, 0.20], what="same near 20 A", src="talk/water/README.md"),
+    "continuum_transmission_800": dict(value=0.44, what="continuum water transmits 44% too much at 800 nm",
+                                       src="water slide notes"),
+    "ua_water_random_frac_100nm": dict(value=0.014, what="united-atom water adds 1.4% to the noise of one tilt "
+                                       "at 100 nm near 4 A", src="talk/water/README.md"),
+    "gauss_field_transmission": dict(value=0.001, what="Gaussian slice field vs explicit water, transmission "
+                                     "inside 10 mrad, 25-200 nm, 128 A box", src="talk/water/README.md line 35"),
+    "gauss_field_solvent_4A": dict(value=[0.02, 0.04], what="same, solvent noise near 4 A with neighbour-slice "
+                                   "correlation", src="talk/water/README.md line 35"),
+    "protein_20S_4A_err_over_noise": dict(value={"united_atom": 2.4e-4, "map_4A": 2.9e-3, "beads": 8.6e-3,
+                                                 "one_stamp": 2.8e-4, "two_stamps": 8.1e-5},
+                                          what="20S alone, 100 nm noise, 4 A band, error / counting noise of one "
+                                          "tilt (N_max = 1 / value)", src="talk/protein/README.md; protein notes"),
+    "protein_100nm_20A_err_over_noise": dict(value={"united_atom": 3.5e-4, "beads": 0.03, "map_20A": 0.37},
+                                             what="whole field of a 100 nm lamella, 20 A band (beads and map are "
+                                             "estimates until row a lands)", src="protein slide notes"),
+    "beads_build_slower": dict(value=2.3, what="beads build 2.3x slower than atoms in icefwd (20S box)",
+                               src="protein slide notes"),
+    "stamps_needed_4A": dict(value={"20S": 2, "ribosome": 6}, what="stamps per molecule for an average of 1e4 "
+                             "near 4 A", src="talk/protein/README.md"),
+    "beam_v1_20A_200nm": dict(value={"magnification_0.5pct": 3.1, "ctf_left_out": 1.6, "path_at_60deg": 0.65,
+                                     "defocus_gradient": 0.33},
+                              what="error / counting noise of one tilt near 20 A, 200 nm",
+                              src="talk/beam_detection/README.md; beam-detection notes"),
+    "beam_cost_each_lt": dict(value=0.01, what="each beam/detection effect costs under 1% of a 200 nm run",
+                              src="talk/beam_detection/README.md line 58"),
+    "tilt_path_extra": dict(value=0.28, what="longer path over +-60 deg costs 1.28x the slices",
+                            src="talk/beam_detection/README.md line 58"),
+    "defocus_for_one_tilt_noise": dict(value={"20A_um": 0.5, "4A_nm": 40}, what="defocus error equal to the "
+                                       "noise of one tilt", src="beam-detection notes"),
+    "illumination_angle": dict(value={"measured_urad": 2, "simulators_urad": [30, 100], "cut_4A": [0.40, 0.99]},
+                               what="illumination angle measured (Glaeser 2021) vs simulator values, and the cut "
+                               "in 4 A transfer the simulator values cause", src="beam_detection slide"),
+    "lamella_tilt": dict(value={"halves_4A_mrad": 5, "zero_4A_mrad": 8, "thickness_nm": 100},
+                         what="lamella tilt during one tilt: 5 mrad halves the 4 A amplitude at the faces of a "
+                         "100 nm lamella, 8 mrad removes it; no measurement for lamellae",
+                         src="talk/motion/magnitudes.md line 22; motion slide"),
+    "water_motion": dict(value={"per_tilt_rms_A": 1.8, "series_rms_A": 11, "solvent_power_4A": 0.67},
+                         what="water moves 1.8 A rms per 3 e/A^2 tilt, 11 A over 120 e/A^2; solvent noise power "
+                         "near 4 A in a 10-frame sum is 0.67 of static water", src="motion slide"),
+    "frames_cost": dict(value=2.9, what="one tilt in 10 frames costs 2.9x a static 100 nm image",
+                        src="motion slide 3"),
+    "imfp_in_use_nm": dict(value=[395, 314], what="inelastic mean free paths of ice in use: Rice 2018 (15 eV "
+                           "slit) and Dickerson 2022 (from Yesibolati 2020)", src="talk/golden_tests/anchors.md"),
+    "rice_aperture_angle": dict(value=[9, 13], what="Rice 2018 aperture loss matches ours if the 100 um aperture "
+                                "is 9-13 mrad; the angle is not stated", src="talk/golden_tests/anchors.md"),
+    "mip": dict(value={"ours_V": 4.87, "measured_V": 4.48, "sigma_V": 0.19},
+                what="mean inner potential of liquid water, isolated atoms vs Yesibolati 2020",
+                src="golden tests slide"),
+    "public_reference_size": dict(value={"inputs_MB": 70, "outputs_GB_per_row_seed": 3.5},
+                                  what="scene inputs regenerated from code and seed; reference images and exit "
+                                  "waves per representation and seed, float32", src="golden tests slide notes"),
+    "l40s_full_pass_min": dict(value={"own_water": 15, "copied_water": 5, "mac": 45},
+                               what="row (c) full pass estimate on one L40S (not yet run), and on the busy Mac",
+                               src="forward/README.md, Running on another machine"),
+    "water_lattice": dict(value={"amplitude": 0.0013, "x_diffuse_25nm": 30},
+                          what="residual water lattice caught by tests", src="golden tests backup slide"),
+    "inelastic_dose_800": dict(value=7.6, what="zero-loss attenuation raises shot-noise power 7.6x at 800 nm",
+                               src="physics ladder slide 7 (inelastic backup)"),
+    "slit_leak_nmax_4A": dict(value={"25": 220000, "100": 5500, "800": 250},
+                              what="20 eV slit leak (7.5-10 eV losses) vs our 15 eV model, N_max near 4 A",
+                              src="physics-ladder notes (inelastic_leak.py)"),
+    "unfiltered_loss_frac_800": dict(value=0.87, what="fraction of electrons inside the aperture that lost energy "
+                                     "at 800 nm (no filter)", src="physics ladder inelastic backup notes"),
+    "depth_zero_4A_nm": dict(value=163, what="first zero of the depth envelope sinc(lambda q^2 t/2) at 4 A",
+                             src="physics ladder strong phase backup"),
+}
+
+
+def nmax_rows(grid):
+    shot = np.array(grid["shot_psd"])
+    out = {}
+    for key, cell in grid["cells"].items():
+        out[key] = {}
+        for band in ("20A", "4A"):
+            err = cell.get(band, {}).get("error")
+            if err:
+                out[key][band] = [float(s / e) if e else None for s, e in zip(shot, err)]
+                out[key][band + "_tmax_nm"] = cell[band]["t_max_nm"]
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--grid", default=None, help="run tag holding grid.json and analysis.npz (default: "
+                    "cell1000m_rowc if it has grid.json, else the provisional cell1000s_rowc)")
+    ap.add_argument("--cost", default="cell1000s_rowc", help="run tag holding cost.json")
+    a = ap.parse_args()
+    if a.grid is None:
+        a.grid = next(t for t in ("cell1000m_rowc", "cell1000s_rowc") if (RUNS / t / "grid.json").exists())
+
+    cost = json.loads((RUNS / a.cost / "cost.json").read_text())[0]
+    T = cost["timings_s"]
+    wall = cost["wall_s"]
+    potential = T["potential"] + T["scene_bin"]
+    waves = T["transmission"] + T["multislice"]
+    proj = T["rungs123_accumulate"]
+    stream = wall - potential - waves - proj          # scene streaming, mostly making the water
+    split = dict(wall_s=wall, scene_and_water_s=stream, potential_s=potential, multislice_12_waves_s=waves,
+                 rungs123_s=proj, atoms=int(cost["atoms"]),
+                 frac={k: v / wall for k, v in dict(scene_and_water=stream, potential=potential,
+                                                     multislice=waves, rungs123=proj).items()})
+
+    grid = json.loads((RUNS / a.grid / "grid.json").read_text())
+    A = np.load(RUNS / a.grid / "analysis.npz")
+    th_A = [int(round(10 * t)) for t in grid["thicknesses_nm"]]
+    mean_I4 = [float(A[f"mean_I4_{t}"]) for t in th_A]
+    mean_I5 = [float(A[f"mean_I5_{t}"]) for t in th_A]
+
+    coarse = {}
+    cp = RUNS / "coarse_pixel/metrics.json"
+    if cp.exists():
+        M = json.loads(cp.read_text())
+        for n, v in M.items():
+            var = v["variants"].get("add-back") or v["variants"]["term"]
+            coarse[f"{v['dx']:.2f}"] = {
+                b: [float(1 / (grid["dose"] * m) / e) if e else None for m, e in zip(mean_I4, var["band"][b])]
+                for b in var["band"]}
+
+    out = dict(
+        provenance=dict(grid_tag=a.grid, cost_tag=a.cost, grid_file=str(RUNS / a.grid / "grid.json"),
+                        grid_mtime=os.path.getmtime(RUNS / a.grid / "grid.json"),
+                        note=("provisional grid: rows b and c from the Mac, no costs" if a.grid == "cell1000s_rowc"
+                              else "")),
+        thickness_nm=grid["thicknesses_nm"], dose=grid["dose"],
+        mean_I_zlp=mean_I5, mean_I_elastic=mean_I4,
+        time_split=split, nmax=nmax_rows(grid), coarse_pixel_nmax=coarse, sourced=SOURCED)
+    (HERE / "numbers.json").write_text(json.dumps(out, indent=1))
+
+    f = split["frac"]
+    print(f"run {a.cost}: wall {wall:.0f} s; scene+water {stream:.0f} s ({100 * f['scene_and_water']:.1f}%), "
+          f"potential {potential:.0f} s ({100 * f['potential']:.1f}%), multislice 12 waves {waves:.0f} s "
+          f"({100 * f['multislice']:.1f}%), rungs 1-3 {proj:.0f} s ({100 * f['rungs123']:.1f}%)")
+    for k in ("c1", "c2", "c3", "c4"):
+        r = out["nmax"][k]
+        print(k, "4A Nmax", [f"{x:.3g}" for x in r["4A"]], "| 20A", [f"{x:.3g}" for x in r["20A"]])
+    for k, v in coarse.items():
+        print("pixel", k, {b: [f"{x:.3g}" if x else "-" for x in v[b]] for b in v})
+    print("wrote", HERE / "numbers.json")
+
+
+if __name__ == "__main__":
+    main()

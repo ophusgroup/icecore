@@ -1,0 +1,539 @@
+{
+ "provenance": {
+  "grid_tag": "cell1000s_rowc",
+  "cost_tag": "cell1000s_rowc",
+  "grid_file": "/Users/cophus/data/icecore/forward/runs/cell1000s_rowc/grid.json",
+  "grid_mtime": 1797212029.50944,
+  "note": "grid.json of cell1000s_rowc is provisional (rows b and c, no costs) until the forward session rewrites it"
+ },
+ "thickness_nm": [
+  25.0,
+  50.0,
+  100.0,
+  200.0,
+  400.0,
+  800.0
+ ],
+ "dose": 3.0,
+ "mean_I_zlp": [
+  0.9146324992179871,
+  0.8364136219024658,
+  0.6990528106689453,
+  0.487947940826416,
+  0.23798227310180664,
+  0.05658711493015289
+ ],
+ "mean_I_elastic": [
+  0.9784786701202393,
+  0.957351565361023,
+  0.9160336256027222,
+  0.8383885622024536,
+  0.7024792432785034,
+  0.4934921860694885
+ ],
+ "time_split": {
+  "wall_s": 2718.967253923416,
+  "scene_and_water_s": 1828.9863671488129,
+  "potential_s": 589.9718477323186,
+  "multislice_12_waves_s": 269.9995744591579,
+  "rungs123_s": 30.009464583126828,
+  "atoms": 790072178,
+  "frac": {
+   "scene_and_water": 0.672676864537306,
+   "potential": 0.21698380033117384,
+   "multislice": 0.09930225311450655,
+   "rungs123": 0.011037082017013542
+  }
+ },
+ "nmax": {
+  "c1": {
+   "20A": [
+    64.58532351794284,
+    24.796942676366687,
+    7.827236125450183,
+    2.5613393152982398,
+    1.2350319949036543,
+    1.8742607191414395
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    48.021226712979846,
+    8.272412679882427,
+    1.7162570980891014,
+    0.711259604573647,
+    0.8454578306655932,
+    2.0076928696551524
+   ],
+   "4A_tmax_nm": 152.96486209016552
+  },
+  "c2": {
+   "20A": [
+    571.1868056393428,
+    77.50129164938889,
+    17.60898571703598,
+    5.826426090163095,
+    3.222544155157945,
+    4.5364201046717
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    63.56516582083463,
+    9.343138182214584,
+    1.8627454107585621,
+    0.7965077593044181,
+    1.0502846532672345,
+    3.139971127614335
+   ],
+   "4A_tmax_nm": 166.11654317919238
+  },
+  "c3": {
+   "20A": [
+    65.13883260786179,
+    24.950027809589248,
+    8.055190793708803,
+    2.727073712636854,
+    1.3186412393480422,
+    1.8800089160111322
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    157.74297798056406,
+    45.66875347158466,
+    13.618530908984878,
+    4.681034580497285,
+    2.2061263859938682,
+    3.256185168420302
+   ],
+   "4A_tmax_nm": 800.0
+  },
+  "c4": {
+   "20A": [
+    621346.37445305,
+    209732.7144262709,
+    54358.20634830581,
+    11373.087979475014,
+    4193.37512065118,
+    4161.141305098384
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    2040873.078570449,
+    564580.5892067517,
+    124336.20506511419,
+    30393.726889907724,
+    11128.852103398029,
+    9597.882651329306
+   ],
+   "4A_tmax_nm": 800.0
+  },
+  "c5": {
+   "20A": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "4A_tmax_nm": 800.0
+  },
+  "b1": {
+   "20A": [
+    18.537907484101638,
+    9.431078181329806,
+    4.341348190695751,
+    2.0472534651739336,
+    1.188511241449475,
+    1.9612700026897825
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    10.57695038452237,
+    4.846649308254045,
+    2.0078348957690113,
+    1.034712491420069,
+    1.2360406893112599,
+    3.139138351073536
+   ],
+   "4A_tmax_nm": 800.0
+  },
+  "b2": {
+   "20A": [
+    23.814532161162482,
+    12.502834604523974,
+    6.480494138097514,
+    3.889281413698006,
+    2.9412616113497614,
+    4.237916299151116
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    10.901013980912868,
+    5.038305428411718,
+    2.0952938774503895,
+    1.0742935634214323,
+    1.3217628697891042,
+    3.662471430758784
+   ],
+   "4A_tmax_nm": 800.0
+  },
+  "b3": {
+   "20A": [
+    18.57635512113151,
+    9.437812187346792,
+    4.415726932691642,
+    2.1324527319380606,
+    1.2553616787484005,
+    1.9721483909765578
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    11.2829811166364,
+    6.069505614450708,
+    3.5306193435198097,
+    2.4226015625103683,
+    2.124136246332476,
+    4.393336669490182
+   ],
+   "4A_tmax_nm": 800.0
+  },
+  "b4": {
+   "20A": [
+    23.995792980579704,
+    12.739502979534441,
+    6.935205883220218,
+    4.645771645568691,
+    4.118474878703795,
+    6.730178624903141
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    11.677844135953992,
+    6.438590522508661,
+    3.9225505556797224,
+    2.984007392381243,
+    3.3833496185307936,
+    8.198784963128064
+   ],
+   "4A_tmax_nm": 800.0
+  },
+  "b5": {
+   "20A": [
+    23.9961401786196,
+    12.739233099055227,
+    6.934830421433609,
+    4.636949003852564,
+    4.100561331976362,
+    6.683351656735865
+   ],
+   "20A_tmax_nm": 800.0,
+   "4A": [
+    11.677826670849708,
+    6.4386659711701615,
+    3.9228027742394516,
+    2.9845820272254504,
+    3.3859860999984788,
+    8.21278452819047
+   ],
+   "4A_tmax_nm": 800.0
+  }
+ },
+ "coarse_pixel_nmax": {
+  "0.49": {
+   "20A": [
+    8161.607941117562,
+    1987.0086131968567,
+    497.9929833388843,
+    124.45587864118826,
+    32.19325646848137,
+    9.874144399102184
+   ],
+   "4A": [
+    5709.718926482322,
+    1442.102854283529,
+    371.3767920301589,
+    100.54044751107708,
+    29.967409580873653,
+    10.639470469728705
+   ]
+  },
+  "0.98": {
+   "20A": [
+    541.5762612799367,
+    146.24383296021162,
+    40.53138158344447,
+    11.636497463120165,
+    4.016371707210607,
+    1.8630157437839978
+   ],
+   "4A": [
+    549.9048820340183,
+    142.8894987536634,
+    39.21553470736553,
+    11.700315211421694,
+    4.200048550025888,
+    2.080339562789519
+   ]
+  },
+  "1.95": {
+   "20A": [
+    293.47204128934635,
+    80.75944249677097,
+    22.681130755866718,
+    7.153707883036264,
+    2.6075971741477106,
+    1.3495094745790783
+   ],
+   "4A": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "sourced": {
+  "water_gen_s_per_slice": {
+   "value": 0.57,
+   "what": "making explicit water, s per 2.5 A slice at 4096^2 (busy Mac)",
+   "src": "forward/README.md, Running on another machine"
+  },
+  "continuum_mask_s_per_slice": {
+   "value": 0.51,
+   "what": "continuum-water mask raster, s per slice (as coded)",
+   "src": "talk/water/README.md; water slide"
+  },
+  "continuum_nmax_4A": {
+   "value": {
+    "100": 1900,
+    "200": 360,
+    "800": 77
+   },
+   "what": "systematic contrast error of continuum water, N_max near 4 A",
+   "src": "talk/water/README.md line 31"
+  },
+  "continuum_random_frac_4A": {
+   "value": [
+    0.09,
+    0.33
+   ],
+   "what": "solvent noise left out by continuum water, fraction of one tilt's noise near 4 A (random)",
+   "src": "talk/water/README.md"
+  },
+  "continuum_random_frac_20A": {
+   "value": [
+    0.04,
+    0.2
+   ],
+   "what": "same near 20 A",
+   "src": "talk/water/README.md"
+  },
+  "continuum_transmission_800": {
+   "value": 0.44,
+   "what": "continuum water transmits 44% too much at 800 nm",
+   "src": "water slide notes"
+  },
+  "ua_water_random_frac_100nm": {
+   "value": 0.014,
+   "what": "united-atom water adds 1.4% to the noise of one tilt at 100 nm near 4 A",
+   "src": "talk/water/README.md"
+  },
+  "gauss_field_transmission": {
+   "value": 0.001,
+   "what": "Gaussian slice field vs explicit water, transmission inside 10 mrad, 25-200 nm, 128 A box",
+   "src": "talk/water/README.md line 35"
+  },
+  "gauss_field_solvent_4A": {
+   "value": [
+    0.02,
+    0.04
+   ],
+   "what": "same, solvent noise near 4 A with neighbour-slice correlation",
+   "src": "talk/water/README.md line 35"
+  },
+  "protein_20S_4A_err_over_noise": {
+   "value": {
+    "united_atom": 0.00024,
+    "map_4A": 0.0029,
+    "beads": 0.0086,
+    "one_stamp": 0.00028,
+    "two_stamps": 8.1e-05
+   },
+   "what": "20S alone, 100 nm noise, 4 A band, error / counting noise of one tilt (N_max = 1 / value)",
+   "src": "talk/protein/README.md; protein notes"
+  },
+  "protein_100nm_20A_err_over_noise": {
+   "value": {
+    "united_atom": 0.00035,
+    "beads": 0.03,
+    "map_20A": 0.37
+   },
+   "what": "whole field of a 100 nm lamella, 20 A band (beads and map are estimates until row a lands)",
+   "src": "protein slide notes"
+  },
+  "beads_build_slower": {
+   "value": 2.3,
+   "what": "beads build 2.3x slower than atoms in icefwd (20S box)",
+   "src": "protein slide notes"
+  },
+  "stamps_needed_4A": {
+   "value": {
+    "20S": 2,
+    "ribosome": 6
+   },
+   "what": "stamps per molecule for an average of 1e4 near 4 A",
+   "src": "talk/protein/README.md"
+  },
+  "beam_v1_20A_200nm": {
+   "value": {
+    "magnification_0.5pct": 3.1,
+    "ctf_left_out": 1.6,
+    "path_at_60deg": 0.65,
+    "defocus_gradient": 0.33
+   },
+   "what": "error / counting noise of one tilt near 20 A, 200 nm",
+   "src": "talk/beam_detection/README.md; beam-detection notes"
+  },
+  "beam_cost_each_lt": {
+   "value": 0.01,
+   "what": "each beam/detection effect costs under 1% of a 200 nm run",
+   "src": "talk/beam_detection/README.md line 58"
+  },
+  "tilt_path_extra": {
+   "value": 0.28,
+   "what": "longer path over +-60 deg costs 1.28x the slices",
+   "src": "talk/beam_detection/README.md line 58"
+  },
+  "defocus_for_one_tilt_noise": {
+   "value": {
+    "20A_um": 0.5,
+    "4A_nm": 40
+   },
+   "what": "defocus error equal to the noise of one tilt",
+   "src": "beam-detection notes"
+  },
+  "illumination_angle": {
+   "value": {
+    "measured_urad": 2,
+    "simulators_urad": [
+     30,
+     100
+    ],
+    "cut_4A": [
+     0.4,
+     0.99
+    ]
+   },
+   "what": "illumination angle measured (Glaeser 2021) vs simulator values, and the cut in 4 A transfer the simulator values cause",
+   "src": "beam_detection slide"
+  },
+  "lamella_tilt": {
+   "value": {
+    "halves_4A_mrad": 5,
+    "zero_4A_mrad": 8,
+    "thickness_nm": 100
+   },
+   "what": "lamella tilt during one tilt: 5 mrad halves the 4 A amplitude at the faces of a 100 nm lamella, 8 mrad removes it; no measurement for lamellae",
+   "src": "talk/motion/magnitudes.md line 22; motion slide"
+  },
+  "water_motion": {
+   "value": {
+    "per_tilt_rms_A": 1.8,
+    "series_rms_A": 11,
+    "solvent_power_4A": 0.67
+   },
+   "what": "water moves 1.8 A rms per 3 e/A^2 tilt, 11 A over 120 e/A^2; solvent noise power near 4 A in a 10-frame sum is 0.67 of static water",
+   "src": "motion slide"
+  },
+  "frames_cost": {
+   "value": 2.9,
+   "what": "one tilt in 10 frames costs 2.9x a static 100 nm image",
+   "src": "motion slide 3"
+  },
+  "imfp_in_use_nm": {
+   "value": [
+    395,
+    314
+   ],
+   "what": "inelastic mean free paths of ice in use: Rice 2018 (15 eV slit) and Dickerson 2022 (from Yesibolati 2020)",
+   "src": "talk/golden_tests/anchors.md"
+  },
+  "rice_aperture_angle": {
+   "value": [
+    9,
+    13
+   ],
+   "what": "Rice 2018 aperture loss matches ours if the 100 um aperture is 9-13 mrad; the angle is not stated",
+   "src": "talk/golden_tests/anchors.md"
+  },
+  "mip": {
+   "value": {
+    "ours_V": 4.87,
+    "measured_V": 4.48,
+    "sigma_V": 0.19
+   },
+   "what": "mean inner potential of liquid water, isolated atoms vs Yesibolati 2020",
+   "src": "golden tests slide"
+  },
+  "public_reference_size": {
+   "value": {
+    "inputs_MB": 70,
+    "outputs_GB_per_row_seed": 3.5
+   },
+   "what": "scene inputs regenerated from code and seed; reference images and exit waves per representation and seed, float32",
+   "src": "golden tests slide notes"
+  },
+  "l40s_full_pass_min": {
+   "value": {
+    "own_water": 15,
+    "copied_water": 5,
+    "mac": 45
+   },
+   "what": "row (c) full pass estimate on one L40S (not yet run), and on the busy Mac",
+   "src": "forward/README.md, Running on another machine"
+  },
+  "water_lattice": {
+   "value": {
+    "amplitude": 0.0013,
+    "x_diffuse_25nm": 30
+   },
+   "what": "residual water lattice caught by tests",
+   "src": "golden tests backup slide"
+  },
+  "inelastic_dose_800": {
+   "value": 7.6,
+   "what": "zero-loss attenuation raises shot-noise power 7.6x at 800 nm",
+   "src": "physics ladder slide 7 (inelastic backup)"
+  },
+  "slit_leak_nmax_4A": {
+   "value": {
+    "25": 220000,
+    "100": 5500,
+    "800": 250
+   },
+   "what": "20 eV slit leak (7.5-10 eV losses) vs our 15 eV model, N_max near 4 A",
+   "src": "physics-ladder notes (inelastic_leak.py)"
+  },
+  "unfiltered_loss_frac_800": {
+   "value": 0.87,
+   "what": "fraction of electrons inside the aperture that lost energy at 800 nm (no filter)",
+   "src": "physics ladder inelastic backup notes"
+  },
+  "depth_zero_4A_nm": {
+   "value": 163,
+   "what": "first zero of the depth envelope sinc(lambda q^2 t/2) at 4 A",
+   "src": "physics ladder strong phase backup"
+  }
+ }
+}
