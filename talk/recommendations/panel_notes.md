@@ -3,7 +3,9 @@
 For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt, in the 20, 7 or 3 Å band. Reference: absorptive multislice, atomic proteins and water (not experiment). Grid `cell1000mip_rowc` (bonding correction).
 
 1. **Pass line: 10% of shot noise (proposal)**
-   - error at 10% of shot noise power = same cost as 10% less dose
+   - why 10%: an error of power ε × the shot noise acts as added noise, the same as a dose cut of ε / (1 + ε): 9% at 10%, 23% at 30%, 50% at 100%
+   - resolution: SNR ∝ exp(−B s² / 2) (Rosenthal & Henderson 2003), so losing 1 + ε moves s² by 2 ln(1 + ε) / B; with B = 100 Å² (assumed) a 3 Å average moves to 3.03 Å at 10%, 3.07 Å at 30%, 3.21 Å at 100%; also the same as needing 1 + ε times the particles
+   - caveat: this treats a systematic error like added noise; a systematic error can also bias the average, which more dose does not fix
    - average of N copies: 10% / N (100 copies: 10⁻³)
    - why 1/N, not 1/√N: the axis is power; averaging N divides noise power by N (amplitude SNR √N); a model error is the same in every copy and stays, so it needs 10% / N in power = 32% / √N in amplitude; random errors (water around each particle) average down with the noise
    - 20S as a 3 Å map (3 Å band): 1.5 × 10⁻³, passes up to N ≈ 70 (sketch slide)
@@ -12,21 +14,20 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - thickest lamella under the 10% line: weak phase 100 nm (20 Å), 35 nm (3 Å); single scattering 102 to 149 nm; multislice 800 nm in every band
    - multislice at 200 nm: 3 × 10⁻⁵ of shot noise at 3 Å, so averages up to about 3,800 copies
    - absorptive multislice: multislice + absorptive potential for the losses a zero-loss filter removes (about 20 eV); not a full inelastic calculation
-   - absorptive term: about 10% more time than multislice (109 vs 99 s, 200 nm, M3 Max GPU); sets the zero-loss dose, changes contrast under 0.03% of the shot noise of one tilt
+   - absorptive term: sets the zero-loss dose, changes contrast by under 0.03% of the shot noise of one tilt; its L40S cost from the HPC table (pending)
    - 3 meV phonon loss: passes the energy filter with the zero-loss electrons, so it is not inelastic here
    - recommendations, physics chart
 3. **Physics is cheap, water is not; keep water atomic for now**
-   - one 200 nm image, M3 Max GPU alone, potential and propagation: 4.5 s weak phase, 99 s multislice, 109 s absorptive
+   - times per image on one L40S: from forward's HPC table (pending); the Mac runs were for testing only
    - full benchmark pass on one L40S: 13 min, 76% making the water (32 CPU threads), 11% multislice
-   - continuum water misses up to 38% of the shot noise of one tilt (3 Å, 200 nm, water piece)
+   - continuum water leaves out solvent noise, up to 38% of the shot noise of one tilt (3 Å, 200 nm, water piece)
    - to test: bulk water as a Gaussian random field, 26× less water cost (5.6 ms per slice on the L40S against 146 ms: 137 ms making water on 32 CPU threads + 9.0 ms potential); border with proteins untested
    - recommended model, one tilt series (tilt piece): 41 tilts, 800 nm field, 200 nm lamella, one L40S, potential and propagation: 11.5 h at 1 Å pixels (20 and 7 Å bands); 0.25 Å pixels need 416 GB, over the L40S's 46 GB; making the water 7.4 h on 32 CPU threads
    - recommendations, water lines and cost box
 4. **Proteins: atoms for averaging, anything for one tilt**
    - 20S at 3 Å (100 nm noise, bonding correction): united-atom H 1.8 × 10⁻⁴, 3 Å map 1.5 × 10⁻³, 1 bead per residue 5.5 × 10⁻³
    - all under 10% for one tilt; an average of 100 needs atoms
-   - build time vs all atoms, 20S alone, M3 Max CPU (as protein slide 14): united atoms 1.0×, 3 Å map 0.02× (0.4× to make it from a model), beads 3.0×
-   - whole lamella: united atoms 0.97× (Mac GPU), about 0.86× (L40S estimate, 33.5 vs 28.7 ms per slice); beads 3.9× (261 vs 67 s, L40S)
+   - build time vs all atoms on one L40S, whole lamella: beads 3.9× (261 vs 67 s); united atoms about 0.86× (estimate, 33.5 vs 28.7 ms per slice); 3 Å map not timed on the L40S
    - stamps (projected potential of a slab of the molecule), 3 Å, worst of 200 beam directions: 2 for an average of 100; 12 (20S) or 24 (ribosome) for 10,000
    - stamps save time only when 1 or 2 are enough: 12 stamps about 50 ms per 20S copy vs 9 ms to place its atoms
    - recommendations, proteins chart; stamps: protein piece
