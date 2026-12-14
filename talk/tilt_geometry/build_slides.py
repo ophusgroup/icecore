@@ -1,0 +1,402 @@
+"""Build the tilt geometry slides from a copy of the main deck, so theme and layout match.
+
+    /Users/cophus/miniconda3/bin/python3 build_slides.py [v01]
+
+Keeps slides 25 and 26 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx (titles only) and fills them:
+  1. "Sample: Tilt Geometry and Minimum Volume" (main line): to-scale side view at 60 deg in native shapes,
+     the size equations, the minimum volume and its cost (numbers.json from tilt_numbers.py).
+  2. "Sample: Path Length and Defocus Gradient" (backup, replaces the beam session's "Sample: Scan and Tilt
+     Geometry"): fig_zero_loss.png and fig_defocus.png from fig_backup.py.
+Never edits the source deck. Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_tilt_geometry_vNN.pptx
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+from lxml import etree
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_LINE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.util import Emu, Inches, Pt
+
+HERE = Path(__file__).resolve().parent
+TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
+SRC = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
+FIGS = TALK / "tilt_geometry"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "v01"
+OUT = TALK / f"20261215_CZI_cryoET_tilt_geometry_{VERSION}.pptx"
+KEEP = [25, 26]
+
+BLACK = RGBColor(0, 0, 0)
+INK2 = RGBColor(0x55, 0x55, 0x55)
+BLUE = RGBColor(0x25, 0x7D, 0xE0)
+BEAM = RGBColor(0xDC, 0xEB, 0xFB)
+BEAM_LINE = RGBColor(0x8F, 0xBD, 0xF2)
+SLAB = RGBColor(0xEE, 0xF1, 0xF4)
+SLAB_LINE = RGBColor(0x9A, 0xA5, 0xB1)
+CUT = RGBColor(0xB4, 0xBE, 0xC9)
+DARK = RGBColor(0x3A, 0x3A, 0x3A)
+RULE = RGBColor(0xB0, 0xB0, 0xB0)
+TEXT_Y = 5.42
+
+
+# ---------------------------------------------------------------- helpers (as in talk/beam_detection)
+def emu(v):
+    return Emu(int(round(v * 914400)))
+
+
+def set_alpha(shape, alpha):
+    clr = shape.fill._xPr.find(qn("a:solidFill"))[0]
+    etree.SubElement(clr, qn("a:alpha")).set("val", str(int(alpha * 100000)))
+
+
+def fill(shape, rgb, alpha=None, line=None, line_w=1.0, dash=False):
+    if rgb is None:
+        shape.fill.background()
+    else:
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = rgb
+        if alpha is not None:
+            set_alpha(shape, alpha)
+    if line is None:
+        shape.line.fill.background()
+    else:
+        shape.line.color.rgb = line
+        shape.line.width = Pt(line_w)
+        if dash:
+            shape.line.dash_style = MSO_LINE.DASH
+    shape.shadow.inherit = False
+    return shape
+
+
+def rect(slide, x0, y0, x1, y1, rgb, alpha=None, line=None, shape=MSO_SHAPE.RECTANGLE, **kw):
+    s = slide.shapes.add_shape(shape, emu(x0), emu(y0), emu(x1 - x0), emu(y1 - y0))
+    return fill(s, rgb, alpha, line, **kw)
+
+
+def polygon(slide, pts, rgb, line=None, line_w=1.0):
+    ff = slide.shapes.build_freeform(emu(pts[0][0]), emu(pts[0][1]), scale=1.0)
+    ff.add_line_segments([(emu(x), emu(y)) for x, y in pts[1:]], close=True)
+    return fill(ff.convert_to_shape(), rgb, None, line, line_w=line_w)
+
+
+def line(slide, x0, y0, x1, y1, rgb, w=1.0, dash=False, head=None, tail=None):
+    c = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, emu(x0), emu(y0), emu(x1), emu(y1))
+    c.line.color.rgb = rgb
+    c.line.width = Pt(w)
+    if dash:
+        c.line.dash_style = MSO_LINE.DASH
+    ln = c.line._get_or_add_ln()
+    for tag, kind in (("a:headEnd", head), ("a:tailEnd", tail)):
+        if kind:
+            e = etree.SubElement(ln, qn(tag))
+            e.set("type", kind)
+            e.set("w", "med")
+            e.set("len", "med")
+    return c
+
+
+def textbox(slide, x, y, w, h, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
+    tb = slide.shapes.add_textbox(emu(x), emu(y), emu(w), emu(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = Inches(0.05)
+    tf.margin_top = tf.margin_bottom = Inches(0.02)
+    tf.vertical_anchor = anchor
+    tf.paragraphs[0].alignment = align
+    return tb
+
+
+def add_runs(p, runs, size, color=BLACK):
+    """runs: str, or list of (text, style); style letters: i italic, b bold, s subscript, u superscript,
+    m Cambria Math (equations)."""
+    if isinstance(runs, str):
+        runs = [(runs, "")]
+    for text, st in runs:
+        r = p.add_run()
+        r.text = text
+        f = r.font
+        f.name = "Cambria Math" if "m" in st else "Arial"
+        f.size = Pt(size)
+        f.color.rgb = color
+        f.italic = "i" in st
+        f.bold = "b" in st
+        if "s" in st:
+            r._r.get_or_add_rPr().set("baseline", "-25000")
+        if "u" in st:
+            r._r.get_or_add_rPr().set("baseline", "30000")
+
+
+def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
+    tb = textbox(slide, x, y, w, h, align, anchor)
+    add_runs(tb.text_frame.paragraphs[0], runs, size, color)
+    return tb
+
+
+def mx(s):
+    """Equation runs from a small markup: *x* italic (Cambria Math), the rest upright Cambria Math."""
+    out, ital = [], False
+    for k, part in enumerate(s.split("*")):
+        if part:
+            out.append((part, "mi" if ital else "m"))
+        ital = not ital
+    return out
+
+
+def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6):
+    tb = textbox(slide, x, y, w, 0.47 * len(items) + 0.1)
+    tf = tb.text_frame
+    for i, runs in enumerate(items):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        pPr = p._p.get_or_add_pPr()
+        pPr.set("marL", "228600")
+        pPr.set("indent", "-228600")
+        ln = etree.SubElement(pPr, qn("a:lnSpc"))
+        etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
+        sb = etree.SubElement(pPr, qn("a:spcBef"))
+        etree.SubElement(sb, qn("a:spcPts")).set("val", "0")
+        bf = etree.SubElement(pPr, qn("a:buFont"))
+        bf.set("typeface", "Wingdings")
+        bf.set("panose", "05000000000000000000")
+        bf.set("pitchFamily", "2")
+        bf.set("charset", "2")
+        etree.SubElement(pPr, qn("a:buChar")).set("char", "§")
+        add_runs(p, runs, size)
+    return tb
+
+
+def picture(slide, name, x, y, w):
+    return slide.shapes.add_picture(str(FIGS / name), emu(x), emu(y), width=emu(w))
+
+
+def notes(slide, items):
+    slide.notes_slide.notes_text_frame.text = "\n".join("- " + s for s in items)
+
+
+def sci(v, digits=2):
+    """(mantissa, exponent) runs: 3.5 × 10^10."""
+    e = int(math.floor(math.log10(v)))
+    return [(f"{v / 10 ** e:.{digits - 1}f} × 10", ""), (str(e), "u")]
+
+
+def um(nm, nd=2):
+    return f"{nm / 1000:.{nd}f}"
+
+
+def hours(h):
+    return f"{h:.0f} h"
+
+
+# ---------------------------------------------------------------- slide 1: minimum volume and cost
+def sketch(s, r, theta=60.0, scale=1.7, cx=3.15, cy=3.27):
+    """To-scale side view: beam vertical, lamella of thickness t tilted by theta (right end lower), the column of
+    beam paths that reach the field (W + 2R wide), and the part of the lamella inside it."""
+    th = math.radians(theta)
+    B, X, t = r["B_nm"] / 1000 * scale, r["X_nm"] / 1000 * scale, r["t_nm"] / 1000 * scale
+    D = B * math.tan(th) + t / math.cos(th)
+    u = (math.cos(th), math.sin(th))            # along the lamella, screen y down
+    n = (math.sin(th), -math.cos(th))           # lamella normal, toward the upper right
+    a, b = X / 2, t / 2
+
+    def P(s_, d_):                              # point at s_ along the lamella and d_ along its normal
+        return (cx + s_ * u[0] + d_ * n[0], cy + s_ * u[1] + d_ * n[1])
+
+    xl, xr, yt, yb = cx - B / 2, cx + B / 2, cy - D / 2, cy + D / 2
+    # beam column and arrows
+    rect(s, xl, yt, xr, yb, BEAM, None, BEAM_LINE, line_w=1.0)
+    for xa in (xl + 0.2, cx, xr - 0.2):
+        line(s, xa, 1.13, xa, yt - 0.06, BLUE, 2.0, tail="triangle")
+    label(s, xr + 0.05, 1.07, 1.6, 0.35, "300 kV beam", 16, INK2)
+    # lamella, and the part inside the column (the atoms simulated at this tilt)
+    corners = [P(-a, b), P(a, b), P(a, -b), P(-a, -b)]
+    polygon(s, corners, SLAB, SLAB_LINE, 1.25)
+
+    def clip(poly, x0, keep_right):
+        out = []
+        for i in range(len(poly)):
+            p, q = poly[i], poly[(i + 1) % len(poly)]
+            pin = (p[0] >= x0) if keep_right else (p[0] <= x0)
+            qin = (q[0] >= x0) if keep_right else (q[0] <= x0)
+            if pin:
+                out.append(p)
+            if pin != qin:
+                f = (x0 - p[0]) / (q[0] - p[0])
+                out.append((x0, p[1] + f * (q[1] - p[1])))
+        return out
+    inside = clip(clip(corners, xl, True), xr, False)
+    polygon(s, inside, CUT, SLAB_LINE, 1.25)
+    rect(s, cx - 0.055, cy - 0.055, cx + 0.055, cy + 0.055, DARK, shape=MSO_SHAPE.OVAL)
+    # W + 2R across the top of the column
+    yb_dim = yt - 0.0
+    line(s, xl, yb_dim, xr, yb_dim, DARK, 1.25, head="triangle", tail="triangle")
+    label(s, 0.25, yt - 0.42, xl - 0.3, 0.36, [("W", "mi"), (" + 2", "m"), ("R", "mi"),
+                                               (f" = {um(r['B_nm'])} µm", "")], 17, BLACK, PP_ALIGN.RIGHT)
+    # D, the depth of the column along the beam, on the left
+    xd = cx - a * u[0] - b * n[0] - 0.28
+    for (px, py) in ((xl, yt), (xr, yb)):
+        line(s, px, py, xd - 0.08, py, SLAB_LINE, 0.75, dash=True)
+    line(s, xd, yt, xd, yb, DARK, 1.25, head="triangle", tail="triangle")
+    label(s, 0.25, cy - 0.2, xd - 0.32, 0.4, [("D", "mi"), (f" = {um(r['D60_nm'])} µm", "")], 17, BLACK,
+          PP_ALIGN.RIGHT)
+    # X along the lamella, on its upper right side
+    off = b + 0.3
+    p0, p1 = P(-a, off), P(a, off)
+    for sgn, p in ((-1, p0), (1, p1)):
+        q = P(sgn * a, b + 0.05)
+        line(s, q[0], q[1], p[0] + 0.06 * n[0], p[1] + 0.06 * n[1], SLAB_LINE, 0.75)
+    line(s, p0[0], p0[1], p1[0], p1[1], DARK, 1.25, head="triangle", tail="triangle")
+    ym = cy + 0.45
+    xm = p0[0] + (ym - p0[1]) / math.tan(th)
+    label(s, xm + 0.08, ym + 0.25, 1.4, 0.4, [("X", "mi"), (f" = {um(r['X_nm'])} µm", "")], 17)
+    # path through the lamella, one beam path left of the tilt axis
+    xp = cx - 0.36
+    ymid = cy + (xp - cx) * math.tan(th)
+    h = b / math.cos(th)
+    line(s, xp, ymid - h, xp, ymid + h, DARK, 1.75, head="triangle", tail="triangle")
+    lab = label(s, xl - 1.45, ymid - 0.75, 1.4, 0.36,
+                [("t", "mi"), (" / cos ", "m"), ("θ", "mi"), (f" = {r['path60_nm']:.0f} nm", "")], 15)
+    # tilt angle
+    label(s, cx + 0.05, yt + 0.55, 1.2, 0.36, [("θ", "mi"), (" = 60°", "")], 17)
+    label(s, 0.3, yb + 0.06, 4.9, 0.34, f"To scale: {r['t_nm']:.0f} nm lamella, 800 nm field",
+          14, INK2)
+
+
+def equations(s, n):
+    r = n["lamellae"]["200"]
+    x0, y0, dy = 5.25, 1.22, 0.44
+    rows = [
+        (mx("*X* = (*W* + 2*R*) / cos *θ* + *t* tan *θ*"), "lamella across the tilt axis"),
+        (mx("*Y* = *W* + 2*R*"), "lamella along the tilt axis"),
+        (mx("*D* = (*W* + 2*R*) tan *θ* + *t* / cos *θ*"), "box depth along the beam"),
+        (mx("*R* = *λ* Δ*f q*"), f"CTF margin, {r['R_nm']:.0f} nm at 3 Å"),
+    ]
+    for i, (eq, desc) in enumerate(rows):
+        label(s, x0, y0 + i * dy, 4.1, 0.4, eq, 20)
+        label(s, x0 + 4.15, y0 + i * dy + 0.03, 3.6, 0.4, desc, 17, INK2)
+    label(s, x0, y0 + 4 * dy + 0.02, 7.8, 0.36,
+          [("W", "mi"), (" field, ", ""), ("t", "mi"), (" thickness, ", ""), ("θ", "mi"), (" tilt, ", ""),
+           ("λ", "mi"), (" wavelength, Δ", ""), ("f", "mi"), (" defocus, ", ""), ("q", "mi"),
+           (" spatial frequency", "")], 16, INK2)
+
+
+def table(s, n):
+    L2, L4 = n["lamellae"]["200"], n["lamellae"]["400"]
+    bench = n["benchmark_200nm"]
+    x0, y0, rh = 5.25, 3.33, 0.305
+    cw = [3.75, 1.95, 1.95]
+    xs = [x0, x0 + cw[0], x0 + cw[0] + cw[1]]
+    rows = [
+        (["800 nm field, ±60°, one L40S GPU", "200 nm", "400 nm"], "b"),
+        (["Lamella, X × Y", f"{um(L2['X_nm'])} × {um(L2['Y_nm'])} µm", f"{um(L4['X_nm'])} × {um(L4['Y_nm'])} µm"], ""),
+        (["Atoms", sci(L2["atoms_sample"]), sci(L4["atoms_sample"])], ""),
+        (["GPU memory, 0.244 / 0.98 Å pixels",
+          f"{L2['pix']['0.244']['engine_GB']:.0f} / {L2['pix']['0.98']['engine_GB']:.0f} GB",
+          f"{L4['pix']['0.244']['engine_GB']:.0f} / {L4['pix']['0.98']['engine_GB']:.0f} GB"], ""),
+        (["41 tilts, 0.244 Å pixels", hours(L2["pix"]["0.244"]["series_h"]), hours(L4["pix"]["0.244"]["series_h"])], ""),
+        (["41 tilts, 0.98 Å pixels", hours(L2["pix"]["0.98"]["series_h"]), hours(L4["pix"]["0.98"]["series_h"])], ""),
+    ]
+    for i, (cells, st) in enumerate(rows):
+        y = y0 + i * rh
+        for j, c in enumerate(cells):
+            runs = c if isinstance(c, list) else [(c, st)]
+            if j == 0 and i == 1:
+                runs = [("Lamella, ", ""), ("X", "mi"), (" × ", ""), ("Y", "mi")]
+            label(s, xs[j], y, cw[j], rh, runs, 17, BLACK, PP_ALIGN.LEFT if j == 0 else PP_ALIGN.RIGHT,
+                  MSO_ANCHOR.MIDDLE)
+        if i == 0:
+            line(s, x0, y + rh + 0.01, x0 + sum(cw), y + rh + 0.01, RULE, 1.0)
+    y = y0 + len(rows) * rh + 0.02
+    line(s, x0, y, x0 + sum(cw), y, RULE, 1.0)
+    label(s, xs[0], y + 0.02, cw[0], rh, "Benchmark: 0.1 × 0.1 µm, 200 nm", 17, BLACK, PP_ALIGN.LEFT, MSO_ANCHOR.MIDDLE)
+    label(s, xs[1], y + 0.02, cw[1] + cw[2], rh,
+          sci(bench["atoms"]) + [(f" atoms, {bench['time_s']:.0f} s per image", "")], 17, BLACK, PP_ALIGN.RIGHT,
+          MSO_ANCHOR.MIDDLE)
+
+
+def slide_main(s, n):
+    s.shapes.title.text = "Sample: Tilt Geometry and Minimum Volume"
+    r = n["lamellae"]["200"]
+    sketch(s, r)
+    equations(s, n)
+    table(s, n)
+    L2 = n["lamellae"]["200"]
+    bullets(s, [
+        [("At 60° the beam crosses 2", ""), ("t", "i"), (", and the field covers twice its width plus a walk of ", ""),
+         ("t", "i"), (" tan ", ""), ("θ", "i")],
+        f"Rotated atoms sit in a box {um(L2['D60_nm'], 1)} µm deep at 60°: "
+        f"{L2['slices_ratio_rotate_vs_lamella_slices']:.1f} times the slices of an untilted series",
+        f"Coarse 0.98 Å pixels cut a 41-tilt series from {L2['pix']['0.244']['series_h']:.0f} to "
+        f"{L2['pix']['0.98']['series_h']:.0f} hours on one GPU, and it fits in memory",
+    ])
+    cm = n["cost_model"]
+    sq = {t: ((1200 - n['lamellae'][t]['walk60_nm']) * 0.5 - 2 * n['lamellae'][t]['R_nm']) for t in ("200", "400")}
+    notes(s, [
+        "Field 800 nm, ±60° in 3° steps, 3 µm underfocus at mid-plane on the tilt axis",
+        f"R = λΔf q: {n['R_3um_nm']['20A']:.0f}, {n['R_3um_nm']['7A']:.0f}, {n['R_3um_nm']['3A']:.0f} nm at 3 µm "
+        f"(20, 7, 3 Å); {L2['R_nm']:.0f} nm at the far edge ({L2['dfmax_um']:.1f} µm)",
+        f"Square 1.2 µm lamella at ±60°: {sq['200']:.0f} nm field (200 nm thick), {sq['400']:.0f} nm (400 nm)",
+        f"L40S, cost.json: {cm['per_slice_s_4096'] * 1e3:.0f} ms per 4096² slice; time ∝ pixels × slices, plus "
+        f"{cm['deposit_s_per_atom'] * 1e9:.0f} ns per atom (Mac rung 1); memory scaled from 5.7 GB at 4096²",
+        f"Making the atoms once: {L2['water_cpu_h']:.0f} h CPU (200 nm); 0.98 Å checked at 20 Å only (coarse pixel slide)",
+    ])
+
+
+# ---------------------------------------------------------------- slide 2 (backup): path length and defocus
+def slide_backup(s, n):
+    s.shapes.title.text = "Sample: Path Length and Defocus Gradient"
+    picture(s, "fig_zero_loss.png", 0.35, 1.12, 6.2)
+    picture(s, "fig_defocus.png", 6.85, 1.12, 6.2)
+    L2, L4 = n["lamellae"]["200"], n["lamellae"]["400"]
+    g = n["gradient_200nm_800nm_field"]
+    lo, hi = n["defocus_range_60_um"]
+    pa = g["pass_angle_deg"]
+    bullets(s, [
+        f"60° tilt, 800 nm field, 200 nm lamella: {um(L2['X_nm'])} × {um(L2['Y_nm'])} µm in plane, "
+        f"box {um(L2['D60_nm'])} µm deep along the beam",
+        f"At 60° the zero-loss fraction halves for 200 nm, so the shot noise power of one tilt doubles",
+        f"Defocus spans {lo:.1f} to {hi:.1f} µm across the field at 60°: one CTF per tilt fails above "
+        f"{pa['20A']:.0f}° at 20 Å",
+        "A tilted beam with the small-angle propagator gets the defocus 8 times too small at 60°",
+    ], y=5.0)
+    lp = n["longer_path_60"]["200"]
+    st = g["strip60_nm"]
+    notes(s, [
+        f"Zero-loss: cell1000 images, 10 mrad aperture; L = {n['L_A'] / 10:.0f} nm fit; Rice 2018 322 nm gives "
+        f"{L2['zero_loss_0_rice']:.2f} → {L2['zero_loss_60_rice']:.2f} (200 nm)",
+        f"Shot noise power of one tilt × {L2['shot_noise_power_60_over_0']:.1f} at 60° for 200 nm, "
+        f"× {L4['shot_noise_power_60_over_0']:.1f} for 400 nm",
+        f"Longer path left out at 60°, 200 nm: {lp['20A']:.2f}, {lp['7A']:.2f}, {lp['3A']:.2f} of the shot noise "
+        f"(20, 7, 3 Å)",
+        f"Defocus curve: beam session's defocus errors on cell1000 exit waves, averaged over the field; one CTF "
+        f"per strip passes at 60° for strips of {st['20A']:.0f}, {st['7A']:.0f}, {st['3A']:.0f} nm; "
+        f"multislice of rotated atoms includes the gradient",
+        "Small-angle propagator: defocus Δz cos²θ across the axis, Δz along it, against Δz / cos θ; 0.4% off at 3°. "
+        "Exact propagator with oblique slices would keep t/Δz slices: untested",
+    ])
+
+
+# ---------------------------------------------------------------- build
+def main():
+    n = json.loads((HERE / "numbers.json").read_text())
+    prs = Presentation(str(SRC))
+    ids = prs.slides._sldIdLst
+    for i, sld in reversed(list(enumerate(list(ids), 1))):
+        if i not in KEEP:
+            prs.part.drop_rel(sld.rId)
+            ids.remove(sld)
+    prs.part.rename_slide_parts([sld.rId for sld in ids])
+    sl = list(prs.slides)
+    slide_main(sl[0], n)
+    slide_backup(sl[1], n)
+    prs.save(str(OUT))
+    print("wrote", OUT)
+
+
+if __name__ == "__main__":
+    main()
