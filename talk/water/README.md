@@ -75,7 +75,7 @@ Both slides:
 - Notes are shorter, use "10% / N" and US spelling, and spell out mean inner potential.
 
 HPC times (14 Dec): both slides now take their times from forward/hpc_times.json (forward README "HPC times", commit 9efa281). That means one L40S GPU, 32 CPU threads, and one 200 nm image of the 100 × 100 nm field.
-- Slide 14: "explicit H: about 15% more GPU time" (forward's 13 to 17%, an estimate); making the explicit water takes about 2 min per 200 nm.
+- Slide 14: "explicit H: 17% more GPU time" (Colin approved this wording; it matches slide 12; forward gives 13 to 17%, an estimate); making the explicit water takes about 2 min per 200 nm.
 - Slide 23 time box: making atomic water takes about 2 min on 32 CPU threads, once per tilt series. Absorptive multislice takes 34 s with atomic water and about 29 s with surrogate water.
 - The 29 s is an estimate: 34 s, minus the water share of the 29 ms potential (9.4 ms per slice, hydrogen-study proportions), plus the 5.6 ms surrogate draw, minus binning the water atoms (2.4 s). Shell water is not counted.
 - Our own time_water measurement gives 85 s to make the water for the benchmark cell, against forward's 120 s from wall-time differences.

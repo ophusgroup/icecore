@@ -71,7 +71,6 @@ HPC_SLICES = 800
 WATER_MAKE_S = HPC["water"]["l40s_s_200nm"]                                # about 2 min on 32 CPU threads
 RUNG5_S = HPC["rungs"]["5 absorptive multislice"]["l40s_s"]                # 34 s on one L40S
 _EH = HPC["explicit_h_vs_united_atom"]
-H_MORE = (_EH["l40s_more_pct"] + _EH["l40s_more_pct_vs_full_slice"]) / 200  # 13 to 17%, about 15% (estimate)
 # Thermal vibration. Benchmark atoms are static (forward README; water displaced once by 0.05 A per axis in
 # scene/water.py, part of the frozen arrangement). Ice O at 50 to 100 K: u_rms = 0.12 A per axis, mostly zero-point
 # motion (Herrero & Ramirez 2011, PRB 84:224112; talk/deck/LITERATURE.md). Contrast lost to vibration at 3 A:
@@ -245,7 +244,7 @@ def slide_water(s):
     w_k = WATER_ATOMS_PER_SLICE / 1000
     t_step = TIMING["per_slice_s"]["step"] if TIMING else 0.0
     # explicit H against united atom on one L40S (estimate): GPU time per slice, potential + multislice step
-    cost_u = [f"explicit H: about {100 * H_MORE:.0f}% more GPU time"]     # v07: Colin, no hardware, no Mac here
+    cost_u = [f"explicit H: {_EH['l40s_more_pct']:.0f}% more GPU time"]   # Colin approved this wording; slide 12 uses 17%
     ua_err = json.loads((DATA / "talk" / "water" / "ua_water_check.json").read_text())
     ua_max = max(v[f"err_over_shot_{b}"] for v in ua_err.values() for b in ("20A", "7A", "3A"))
     # making explicit water for one benchmark slice: water molecules per slice / clean making rate (estimate)
