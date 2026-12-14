@@ -226,8 +226,8 @@ def panel_lamellae(s):
               [("1000 × 1000 Å footprint", 12, INK2, False), ("3 µm underfocus at the mid-plane", 12, INK2, False)])
 
 
-COLS = [("weak", "phase"), ("strong", "phase"), ("single", "scattering"), ("multislice", ""), ("zero-loss", "multislice")]
-ROWS = [("residue beads,", "continuum water"), ("atomic proteins,", "continuum water"),
+COLS = [("weak", "phase"), ("strong", "phase"), ("single", "scattering"), ("multislice", ""), ("inelastic", "multislice")]
+ROWS = [("coarse-grained", "proteins"), ("atomic proteins,", "continuum water"),
         ("atomic proteins,", "atomic water")]
 
 
@@ -272,7 +272,7 @@ def panel_yardstick(s):
         else:
             seg(s, ax, y, x1 - 0.1, y, GREY, 0.75, dash=MSO_LINE.DASH)
         label(s, x0, y, ax - x0 - 0.06, nm, 12, BLACK, align=PP_ALIGN.RIGHT)
-    label(s, ax + 0.05, ys[0] - 0.17, x1 - ax - 0.1, "noise of one tilt, 3 e/Å²", 11, INK2)
+    label(s, ax + 0.05, ys[0] - 0.17, x1 - ax - 0.1, "counting noise of one tilt, 3 e/Å²", 11, INK2)
     # 20 A: one tomogram, error below the noise of one tilt
     yb = ys[0] + 0.25
     shape_box(s, 10.8, yb - 0.08, 0.16, 0.16, BLUE, kind=MSO_SHAPE.DIAMOND)
@@ -294,7 +294,7 @@ def slide_opening(s):
     panel_yardstick(s)
     bullets(s, [
         "One atomic model of a cell, milled into nested lamellae from 25 to 800 nm",
-        "Near 20 Å, one tomogram: a model is adequate if its error is below one tilt's noise",
+        "Near 20 Å, one tomogram: adequate if the error is below the counting noise of one tilt",
         [("Near 4 Å, averaging: ", ""), ("N", "i"), ("max", "s"),
          (" = noise / error, the particles we can average before it shows", "")],
     ])
@@ -306,12 +306,12 @@ def slide_opening(s):
         "To answer it we built one benchmark. One atomic model of a slab of cytoplasm, 1000 by 1000 Å and 800 nm "
         "thick, is cut into nested lamellae of 25, 50, 100, 200, 400 and 800 nm that share a mid-plane. We image "
         "every lamella at 300 kV with a zero-loss energy filter and 3 µm underfocus, measured at the mid-plane. "
-        "There are three sample representations: residue beads, atomic proteins in continuum water, and atomic "
-        "proteins in atomic water. There are five forward models, from the weak phase projection to multislice "
-        "with zero-loss attenuation. Each cell of this grid gets the thickest lamella that passes and what it "
-        "costs. The reference is multislice with atomic water, our best model, and every error in this talk is "
+        "There are three sample representations: coarse-grained proteins, atomic proteins in continuum water, and atomic "
+        "proteins in atomic water. There are five forward models, from the weak phase projection to inelastic "
+        "multislice, which is multislice plus zero-loss attenuation. Each cell of this grid gets the thickest lamella that passes and what it "
+        "costs. The reference is inelastic multislice with atomic water, our best model, and every error in this talk is "
         "relative to it, not to experiment.\n\n"
-        "The yardstick is the noise of one tilt at 3 e/Å². Near 20 Å (16 to 25 Å), for a single tomogram, a model "
+        "The yardstick is the counting noise of one tilt at 3 e/Å², in the zero-loss image. Near 20 Å (16 to 25 Å), for a single tomogram, a model "
         "is adequate if its error power is below that noise, because each tilt fills its own central section in "
         "3D. Near 4 Å (3.2 to 5 Å), for subtomogram averaging, the noise averages down over N particles, but an "
         "error that repeats in every copy of the target does not. We report N_max, the noise of one tilt divided "
@@ -350,7 +350,7 @@ def time_bar(s, x0, x1, y, h=0.36):
     parts = [("scene_and_water", "scene and water"), ("potential", "potential"), ("multislice", "multislice"),
              ("rungs123", "projections")]
     label(s, x0, y - 0.2, x1 - x0,
-          f"Time of one benchmark pass, 25 to 800 nm: {T['wall_s'] / 60:.0f} min on a laptop GPU", 12, INK2)
+          "Share of one benchmark pass, 25 to 800 nm, Apple M3 Max GPU (provisional)", 12, INK2)
     x = x0
     below = []
     for key, name in parts:
@@ -422,7 +422,7 @@ def slide_recommendations(s):
               [("Shared scene: 70 MB of inputs", 12, INK2, False),
                ("Reference outputs: 3.5 GB per sample and seed", 12, INK2, False)])
     bullets(s, [
-        "Version one: multislice with zero-loss attenuation and a measured defocus per tilt",
+        "Version one: inelastic multislice and a measured defocus per tilt",
         "Keep proteins atomic and model bulk water as a seeded statistical field",
         "Share a seeded benchmark with reference outputs and measure the missing anchors",
     ])
@@ -439,12 +439,15 @@ def slide_recommendations(s):
         f"{sig(c['c3']['4A'][i200])}. The projections fail one tilt above about 150 nm because they have no depth "
         "of field, and single scattering, which has it, still misses multiple scattering. Leaving the zero-loss "
         f"term out of multislice gives N_max of {sig(c['c4']['4A'][i200])}, so the term barely changes the "
-        f"contrast. It does change the dose: at 800 nm it raises the shot-noise power {S['inelastic_dose_800']['value']} "
-        f"times. Multislice also costs little. In one benchmark pass (all six lamellae, {T['wall_s'] / 60:.0f} "
-        f"minutes on a laptop GPU that was running other jobs) the multislice waves take {100 * f['multislice']:.0f}% "
+        f"contrast. It does change the dose: at 800 nm it raises the counting noise power {S['inelastic_dose_800']['value']} "
+        "times. Multislice also costs little. In one benchmark pass of all six lamellae, on the Apple M3 Max GPU "
+        "of a MacBook Pro, the multislice waves take "
+        f"{100 * f['multislice']:.0f}% "
         f"of the time and the projections {100 * f['rungs123']:.0f}%, while streaming the scene and making its "
-        f"water takes {100 * f['scene_and_water']:.0f}% and building the potential {100 * f['potential']:.0f}%. So "
-        "for version one I recommend multislice with zero-loss attenuation at every thickness. Near 20 Å the "
+        f"water takes {100 * f['scene_and_water']:.0f}% and building the potential {100 * f['potential']:.0f}%. "
+        "This split is provisional: other jobs shared the GPU during that run, and the clean cost table will "
+        "replace it. So for version one I recommend inelastic multislice, which is multislice with zero-loss "
+        "attenuation, at every thickness. Near 20 Å the "
         "microscope terms that matter are the defocus of each tilt, the tilt geometry and the magnification "
         "distortion (0.5% over 1 µm gives 3.1 times the noise of one tilt at 200 nm). Each costs under 1% of a "
         "200 nm run, and the longer path at high tilt adds 28% more slices. Any multislice code can do this "
@@ -468,7 +471,7 @@ def slide_recommendations(s):
         "amplitude, which showed up only after it added coherently through 25 nm of ice. Any code can have errors "
         "like this, so we propose a shared reference: the scene code and seeds (about 70 MB of inputs), "
         "reference outputs for every forward model (about 3.5 GB per sample representation and water seed), and "
-        f"the same scoring. One reference pass takes about {T['wall_s'] / 60:.0f} minutes on a laptop GPU. What "
+        "the same scoring. What "
         "is missing is experiment. The anchors we can compare today are the mean inner potential, where isolated "
         "atoms are 2σ above the liquid-water measurement, and the aperture loss of Rice et al. (2018), which "
         "agrees only if their aperture is 9 to 13 mrad, an angle they do not state. The inelastic mean free "

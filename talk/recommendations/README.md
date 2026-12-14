@@ -27,11 +27,15 @@ Piece: `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_recommendations_v01.pptx`, bui
 
 | Recommendation (slide line) | Evidence | Source |
 |---|---|---|
-| Version one: multislice with zero-loss attenuation and a measured defocus per tilt | Near 20 Å every rung passes one tilt to 800 nm. Near 4 Å at 200 nm: N_max 0.71 (weak phase), 0.80 (strong phase), 4.7 (single scattering), 30,000 (multislice without the zero-loss term). Multislice waves 10% of a pass, projections 1%. Beam terms under 1% each of a 200 nm run, tilt path +28% slices; magnification distortion 0.5% = 3.1x the noise of one tilt near 20 Å | `numbers.json` (grid.json, cost.json); `talk/beam_detection/README.md` |
+| Version one: inelastic multislice and a measured defocus per tilt | Near 20 Å every rung passes one tilt to 800 nm. Near 4 Å at 200 nm: N_max 0.71 (weak phase), 0.80 (strong phase), 4.7 (single scattering), 30,000 (multislice without the zero-loss term). Multislice waves 10% of a pass, projections 1% (provisional split, see Open). Beam terms under 1% each of a 200 nm run, tilt path +28% slices; magnification distortion 0.5% = 3.1x the noise of one tilt near 20 Å | `numbers.json` (grid.json, cost.json); `talk/beam_detection/README.md` |
 | Keep proteins atomic and model bulk water as a seeded statistical field | 20S near 4 Å (100 nm noise): united atoms N_max 4,200, 4 Å map 340, beads 120, two stamps 12,000. Scene and water 67% of a pass. Gaussian field: transmission 0.1%, solvent noise 2 to 4% near 4 Å to 200 nm (128 Å box). Continuum water: systematic N_max 1,900 / 360 / 77 at 100 / 200 / 800 nm; its mask costs 0.51 s per slice against 0.57 s for explicit water; beads build 2.3x slower | `talk/protein/README.md`; `talk/water/README.md`; protein and water slide notes |
 | Share a seeded benchmark with reference outputs and measure the missing anchors | Tests caught a 0.13% water lattice that grew with thickness. Inputs 70 MB, outputs 3.5 GB per representation and seed. Anchors: mean inner potential 2σ high; Rice 2018 aperture loss consistent only for 9 to 13 mrad (angle not stated); inelastic mean free paths 395 and 314 nm in use; no measurement of lamella tilt during exposure (5 mrad halves 4 Å at the faces of 100 nm); no dataset of a known particle at known thickness | `talk/golden_tests/anchors.md`; golden tests slide notes; `talk/motion/magnitudes.md` |
 
-Who and cost, where the results support it: any multislice code can run version one today (ours agrees with abTEM to 1e-3 on the exit wave), at 10% of a pass for the waves; the water field is the place for a surrogate effort, and its validation inside the benchmark is a planned run (`talk/water/RUN_PLAN.md`); the shared reference costs 70 MB of inputs and 3.5 GB per representation and seed, one pass about 45 min on the Mac. The measurements need a microscope group; we have no cost estimate for them.
+Who and cost, where the results support it: any multislice code can run version one today (ours agrees with abTEM to 1e-3 on the exit wave), at 10% of a pass for the waves; the water field is the place for a surrogate effort, and its validation inside the benchmark is a planned run (`talk/water/RUN_PLAN.md`); the shared reference costs 70 MB of inputs and 3.5 GB per representation and seed; the time of one pass comes from the forward cost table. The measurements need a microscope group; we have no cost estimate for them.
+
+## Names
+
+Follows `talk/deck/CONVENTIONS.md`: rung 5 is "inelastic multislice", the opening grid rows are "coarse-grained proteins", "atomic proteins, continuum water", "atomic proteins, atomic water", and the noise is the counting noise of one tilt. The 20S chart keeps "residue beads" as the protein slide does, since it names a protein representation, not a grid row.
 
 ## Agreement with the take-home messages
 
@@ -40,6 +44,6 @@ Checked against `talk/synthesis/take_home.md` (20:08): projection 0.7 and multis
 ## Open
 
 - The grid is provisional (`cell1000s_rowc`, rows b and c, one water seed). Rebuild when `cell1000m_rowc/grid.json` and the cost table land.
-- The time split comes from one row (c) pass on the busy Mac; the forward cost table (`cost_benchmark.py`) will replace it.
+- The time split (67 / 22 / 10 / 1%) comes from `cell1000s_rowc/cost.json`, one row (c) pass on the MacBook Pro (Apple M3 Max, MPS) while other jobs shared the GPU. The slide and notes mark it provisional and give no absolute time. Check it against the clean forward cost table (due about midnight) and drop "(provisional)" from the time-bar label in `build_slides.py` if it holds.
 - The opening slide overlaps "Benchmark: How We Score Each Model" (benchmark piece); the orchestrator may keep only one of the two yardstick explanations.
 - Offering the scene and reference outputs publicly is Colin's decision; the notes say "we propose".
