@@ -100,16 +100,12 @@ assert slc_runs, f"no slice_{SLICE_TAG}_dz*.npz"
 slc_meta = json.loads(str(slc_runs[0.625]["meta"]))
 pix = errors(pix_runs, 0.05)
 slc = errors(slc_runs, 0.625)
-cost_file = DATA / "talk/physics_ladder/slice_cost_dz_F1024.json"
-if cost_file.exists():
-    rows = json.loads(cost_file.read_text())
-    cost_slice = {r["dz"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "dz"}      # 200 nm image
-    cost_pix = {r["pixel"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "pixel"}
-    cost_dev = rows[0]["gpu"] or rows[0]["device"]
-else:   # older Mac table: ms per 2.5 Å slice, 0.25 Å... pixels; 3200 slices for 800 nm
-    rows = json.loads((DATA / "forward/runs/slice_cost_F1024.json").read_text())
-    cost_pix = {r["pixel"]: (r["potential"] + r["transmission"] + r["wave_step"]) * 0.8 for r in rows}
-    cost_slice, cost_dev = {}, "Apple M3 Max (older table)"
+# L40S times from slice_cost_dz.py (the Mac table is no longer quoted anywhere)
+rows = json.loads((DATA / "talk/physics_ladder/slice_cost_dz_F1024.json").read_text())
+cost_slice = {r["dz"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "dz"}      # 200 nm image
+cost_pix = {r["pixel"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "pixel"}
+cost_dev = rows[0]["gpu"] or rows[0]["device"]
+assert "L40S" in cost_dev, cost_dev
 (S.OUT / "convergence_summary.json").write_text(json.dumps(
     {"pixel": {str(k): v for k, v in pix.items()}, "slice": {str(k): v for k, v in slc.items()},
      "s_200nm_F1024_slice": {str(k): v for k, v in cost_slice.items()},

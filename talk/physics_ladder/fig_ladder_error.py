@@ -8,7 +8,7 @@ power of a rung is the power of its contrast image minus the absorptive multisli
 averaged over a resolution band (20 Å shape: 16-25 Å, 7 Å helices, sheets: 5.6-8.75 Å, 3 Å side
 chains: 2.4-3.75 Å; talk/deck/CONVENTIONS.md), over the shot noise power of one 3 e/Å² tilt. The
 dashed line is the pass line, 10% of the shot noise power; for an average of N particles it moves to
-10%/N. The full-field error is an upper bound on the error of the target alone.
+10% / N. The full-field error is an upper bound on the error of the target alone.
 
 The purple dotted curve is a 20 eV slit against the absorptive model (15 eV slit by construction,
 inelastic_leak.py, an estimate). Run inelastic_leak.py first.
@@ -42,25 +42,25 @@ ratio = {b: {r: np.asarray(G["cells"][f"c{r}"][b]["error"]) for r in (1, 2, 3, 4
 tmax = {b: {r: [G["cells"][f"c{r}"][b]["t_max_10pct_nm"], G["cells"][f"c{r}"][b]["flag_10pct"]] for r in (1, 2, 3, 4)}
         for b in S.BAND_KEYS}
 
-fig, axs = plt.subplots(1, 3, figsize=(8.3, 2.62), sharey=True)
+fig, axs = plt.subplots(1, 3, figsize=(6.7, 4.6), sharey=True)
 for ax, band in zip(axs, S.BAND_KEYS):
-    S.error_axis(ax, 1e-8, 10, label="error / shot noise\nof one tilt" if band == "20A" else False, step=2)
+    S.error_axis(ax, 1e-8, 10, label=(band == "20A"), step=2)
     for r in (1, 2, 3, 4):
         ax.plot(t, ratio[band][r], "-o", color=S.RUNG_COLOR[r], ms=4 if r < 4 else 3.5, lw=2.0 if r < 4 else 1.6,
                 label=SHORT[r])
     ax.plot(LEAK["thickness_nm"], LEAK[f"ratio_{band}"], ":o", color=S.RUNG_COLOR[5], ms=4, lw=2.0, mfc="white",
-            label="20 eV slit against\nthe absorptive\nmodel (estimate)")
+            label="20 eV slit against the\nabsorptive model (estimate)")
     S.thickness_axis(ax)
     ax.set_xticks([25, 100, 400])
     ax.set_xticklabels(["25", "100", "400"])
-    ax.set_title(f"{S.BAND_LABEL[band]}\n{S.BANDS_TXT[band]}", fontsize=12.5, pad=4, linespacing=1.05)
+    ax.set_title(S.BAND_LABEL[band], fontsize=12.5, pad=5)
 axs[1].set_xlabel("Lamella thickness (nm)")
 axs[0].text(22, S.PASS * 1.25, "10%", fontsize=11, color=S.INK, va="bottom")
 h, lab = axs[0].get_legend_handles_labels()
-# one legend in a column right of the panels, clear of every line
-fig.legend(h, lab, loc="center left", bbox_to_anchor=(0.795, 0.5), fontsize=10.5, handlelength=1.6,
-           labelspacing=0.45, frameon=False)
-fig.subplots_adjust(wspace=0.07, left=0.1, right=0.79, bottom=0.18, top=0.8)
+# one legend under the panels, clear of every line
+fig.legend(h, lab, loc="lower center", bbox_to_anchor=(0.55, 0.0), ncol=3, fontsize=11, handlelength=1.6,
+           labelspacing=0.35, columnspacing=1.2, frameon=False)
+fig.subplots_adjust(wspace=0.07, left=0.115, right=0.99, bottom=0.3, top=0.93)
 fig.savefig(S.OUT / "ladder_error.png")
 
 # compute cost per rung for the sketch labels

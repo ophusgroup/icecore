@@ -105,7 +105,7 @@ for t, col in zip((1000, 2000, 4000, 8000), (S.BLUE_RAMP[0], S.BLUE_RAMP[1], S.B
     ax.plot(q, np.sinc(lamb * q * q * t / 2), color=col, lw=2.0, label=f"{t // 10} nm")
 ax.axhline(0, color=S.AXIS, lw=0.8)
 ax.set_xlabel("Spatial frequency (1/Å)")
-ax.set_ylabel("CTF envelope")
+ax.set_ylabel("contrast transfer envelope")
 ax.set_xlim(0, 0.45)
 ax.set_ylim(-0.3, 1.5)
 ax.set_yticks([0, 0.5, 1])
