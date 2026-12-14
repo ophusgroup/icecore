@@ -61,10 +61,14 @@ HCOST = json.loads((DATA / "forward" / "runs" / "h_cost" / "h_cost_t1000.json").
 HC = {r["mode"]: sum(v for k, v in r["per_slice_s"].items() if k != "streaming") for r in HCOST["rows"]}
 UA_SAVING = 1 - HC["united atom"] / HC["explicit"]                    # 0.012
 # Thermal vibration. Benchmark atoms are static (forward README; water displaced once by 0.05 A per axis in
-# scene/water.py). Estimate of the contrast lost to vibration at 3 A: 1 - exp(-2 pi^2 u^2 q^2), u per axis.
-U_VIB = 0.05                                                         # A, Colin's value at 100 K
-DW_LOSS_3A = 1 - math.exp(-2 * math.pi ** 2 * U_VIB ** 2 / 3.0 ** 2)   # 0.0055
-PHONON_TEST = None    # the forward frozen-phonon result as slide text, when it lands
+# scene/water.py, part of the frozen arrangement). Ice O at 50 to 100 K: u_rms = 0.12 A per axis, mostly zero-point
+# motion (Herrero & Ramirez 2011, PRB 84:224112; talk/deck/LITERATURE.md). Contrast lost to vibration at 3 A:
+# 1 - exp(-2 pi^2 u^2 q^2) = 1 - exp(-B / (4 d^2)), B = 8 pi^2 u^2 = 1.1 A^2.
+U_VIB = 0.12                                                         # A per axis, ice O
+DW_LOSS = {d: 1 - math.exp(-2 * math.pi ** 2 * U_VIB ** 2 / d ** 2) for d in (3.0, 7.0)}   # 3.1%, 0.6%
+# Forward frozen-phonon test against static atoms, as slide text, e.g. "0.3%" and "10x"; None shows a dash.
+PHONON_ERR = None
+PHONON_COST = None
 
 
 def ms(v):
@@ -214,26 +218,27 @@ def slide_water(s):
     # making explicit water for one benchmark slice: water molecules per slice / clean making rate (estimate)
     make_s = (WATER_ATOMS_PER_SLICE / 3) / TIMING["make_molecules_per_s"] if TIMING else None
     cost_e = f"{make_s:.1f} s per slice to make (CPU)" if make_s else ""
-    vib = (PHONON_TEST if PHONON_TEST else
-           f"estimate: {100 * DW_LOSS_3A:.1f}% less contrast at 3 Å")
     top_text(s, [
-        "Errors against explicit atomic water, over the shot noise of one tilt (3 e/Å²); images at 3 µm underfocus",
+        "Errors against explicit atomic water, as a fraction of the shot noise of one tilt (3 e/Å²)",
         "Water arrangement: fixed during imaging, different around each particle, so random errors average out",
-        f"Thermal vibration (about {U_VIB:g} Å at 100 K): benchmark atoms are static; {vib}",
+        f"Thermal vibration in ice ({U_VIB:g} Å at 100 K) lowers contrast by {100 * DW_LOSS[3.0]:.0f}% at 3 Å; "
+        "benchmark atoms are static",
+        f"Frozen-phonon test against static atoms: error {PHONON_ERR or '–'} of the shot noise of one tilt, "
+        f"at {PHONON_COST or '–'} the compute time",
     ])
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
              ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms", cost_u]),
              ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
-    x0, size, y0, step = 0.35, 1.08, 1.98, 1.17
+    x0, size, y0, step = 0.35, 1.08, 2.12, 1.17
     for i, (f, name, ls) in enumerate(tiles):
         y = y0 + i * step
         s.shapes.add_picture(str(FIGS / f), emu(x0), emu(y), width=emu(size), height=emu(size))
         lines_box(s, x0 + size + 0.1, y - 0.02, 2.9, [(name, 17, BLACK)] + [(l, 14, INK2) for l in ls if l])
     label(s, x0 - 0.05, y0 + 3 * step - 0.06, 4.2, 0.3, "Projected potential at 3 Å, enolase in water", 13, INK2)
-    fy, fh = 1.98, 3.95
+    fy, fh = 2.12, 3.85
     pic = picture(s, "fig_continuum.png", h=fh, y=fy)
     label(s, pic.left / 914400, fy + fh + 0.02, 8.0, 0.3,
-          "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells", 13, INK2)
+          "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells; 3 µm underfocus", 13, INK2)
     bullets(s, ["Use atomic water with explicit H: continuum water misses up to 40% of the shot noise of one tilt"],
             y=TAKE_Y)
     frag = [
@@ -249,9 +254,12 @@ def slide_water(s):
         + (f"; making explicit water {TIMING['make_molecules_per_s'] / 1e6:.2f} M molecules/s on "
            f"{TIMING['cpu_threads']} CPU threads (time_water.py, mallard), so {make_s:.2f} s per slice, estimate"
            if make_s else ""),
-        f"Vibration: benchmark static, water displaced once by {U_VIB:g} Å per axis (scene/water.py), proteins at "
-        f"model positions (forward README); estimate exp(−2π²u²q²) = {1 - DW_LOSS_3A:.3f} at 3 Å, u = {U_VIB:g} Å; "
-        + ("frozen-phonon test: forward" if PHONON_TEST else "frozen-phonon test by forward to come"),
+        "Vibration: benchmark static (water displaced once by 0.05 Å per axis, scene/water.py; proteins at model "
+        f"positions); ice u_rms {U_VIB:g} Å O, 0.16 Å H per axis, mostly zero-point (Herrero & Ramírez 2011); "
+        f"Debye-Waller {100 * DW_LOSS[3.0]:.0f}% at 3 Å, {100 * DW_LOSS[7.0]:.1f}% at 7 Å; about 90% of TDS outside "
+        "10 mrad, static atoms already scatter it out; Parakeet static, TEM-simulator and InSilicoTEM PDB B factors "
+        "(too much blur), abTEM frozen phonons; test: forward"
+        + ("" if PHONON_ERR else ", to come"),
     ]
     notes(s, "\n".join("• " + f for f in frag))
 
