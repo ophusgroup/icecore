@@ -110,6 +110,7 @@ The scene has not been validated beyond these checks.
 - Regenerating the molecules near a chunk boundary with a different chunk grid moves them by less than 0.001 A.
 - The projection of a 25 nm water layer shows no grid (`tests/water_projection_check.py`, `figs/water_projection_check.png`).
 - On 6.5 million molecules and two seeds, the amplitude at the grid reflections was 0.1 to 1.7 times the rms diffuse amplitude in 17 of 18 measurements. One reflection, (1,1,0) for one seed, read 2.9. The second seed showed no consistent phase along z for any reflection.
+- In the water of `cell1000` (seed 1, 25 nm at the mid-plane, oxygen positions on a 4096 grid), no grid reflection stands out from the diffuse ring. Before the row offsets the (1,0,0) reflection was 30 times the ring level over the same 25 nm, with a fixed phase.
 - `figs/validation_water.png` was made before the changes to the seeding. The pair distribution numbers above are from the current water; its S(q) curve in that figure is lower than the current one.
 - A slab of `cell1000` at the mid-plane has a density of 1.01 to 1.02 g/cm^3 and about 0.1 atoms per cubic Angstrom, which is 2.5 million atoms per 25 A of z.
 
