@@ -4,7 +4,8 @@
 
 Reads $ICECORE_DATA/talk/protein/: box_*.npz and box_*_errors.npz (box_study.py, analyze_box.py --t 1000),
 lamella_errors.npz (lamella_errors.py), stamp_summary.json (fig_stamp.py), timing_proteasome_20S.json
-(timing_split.py), and forward/runs/hydrogen_study/summary.json for the united-atom build time.
+(timing_split.py), and forward/runs/h_cost/h_cost_t1000.json for the united-atom build time (clean whole-lamella
+multislice timing, explicit H against united atoms, Mac GPU; it replaces the hydrogen-study 1.5x).
 Errors are error power over the shot noise power of one tilt (3 e/A^2) in the deck's bands (CONVENTIONS.md);
 the proposed pass line is 10%, and 10% / N for an error that is the same in every copy of an average of N.
 """
@@ -39,11 +40,15 @@ def main():
     for b in C.BANDS:
         r[f"box{b}_sig"] = C.band_mean(E["sig_img"], E["q"], b) / float(E["P_count"])
     # build times: united atoms from the hydrogen study (whole lamella, Mac GPU); the rest from timing_split.py
-    hs = json.loads((C.DATA / "forward" / "runs" / "hydrogen_study" / "summary.json").read_text())
-    sp = [hs[f"macromolecules_{t}"]["speedup_potential"] for t in (250, 1000)]
+    hc = json.loads((C.DATA / "forward" / "runs" / "h_cost" / "h_cost_t1000.json").read_text())
+    hrow = {h["mode"]: h for h in hc["rows"]}
+    ex, un = hrow["explicit"], hrow["united atom"]
+    ms = lambda h: 1e3 * sum(v for k, v in h["per_slice_s"].items() if k != "streaming")   # multislice per slice
     tj = json.loads((C.OUT / "timing_proteasome_20S.json").read_text())
     R, a = tj["reps"], tj["reps"]["all"]["full"]
-    r.update(speedup_ua_field=sp, build_ua=1.0 / float(np.mean(sp)), build_beads=R["beads"]["full"] / a,
+    r.update(build_ua=un["per_slice_s"]["potential"] / ex["per_slice_s"]["potential"],
+             ms_slice_ex=ms(ex), ms_slice_ua=ms(un), atoms_slice_ex=ex["atoms_per_slice"],
+             atoms_slice_ua=un["atoms_per_slice"], build_beads=R["beads"]["full"] / a,
              build_ua_box=R["ua"]["full"] / a, t_all=a, fft_share_all=R["all"]["ffts"] / a,
              species_all=R["all"]["channels_per_slice"], species_beads=R["beads"]["channels_per_slice"],
              deposit_ms=1e3 * tj["stamps"]["atoms_deposit_s"], timing_load=tj["load_avg"])
@@ -110,8 +115,9 @@ def notes_rep(r, tj):
         "hydrogen study; maps estimated as (1 - T)² × signal",
         "- Right: 20S alone in vacuum, scene orientation, 0.25 Å pixels, 2.5 Å slices, 3 µm underfocus at its "
         "centre; maps = exact potential blurred to half amplitude at 1/d",
-        f"- Build: united atom {1 / r['build_ua']:.1f}× faster (hydrogen study, whole lamella, Mac GPU; 20S box "
-        f"{r['build_ua_box']:.1f}×); rest: 20S alone, 1024² × {r['slices']} slices, laptop CPU, all atoms "
+        f"- Build: united atom from the 100 nm lamella, 4096², Mac GPU: {r['ms_slice_ua']:.1f} against "
+        f"{r['ms_slice_ex']:.1f} ms per slice, with {r['atoms_slice_ex'] / r['atoms_slice_ua']:.1f}× fewer atoms; "
+        f"rest: 20S alone, 1024² × {r['slices']} slices, laptop CPU, all atoms "
         f"{r['t_all']:.1f} s, {r['deposit_ms']:.0f} ms of it spreading atoms, the rest FFTs",
         "- Reference atoms are neutral and isolated; the mean inner potential correction is not applied",
     ])
