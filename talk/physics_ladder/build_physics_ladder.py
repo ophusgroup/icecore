@@ -293,7 +293,7 @@ def secs(v):
 
 text(s8, 4.4, 1.12, 8.7, 0.6, [
     f"Largest error over lamellae from {th_s[0] / 10:g} to {th_s[-1] / 10:g} nm, over the shot noise of one tilt",
-    f"Reference: 0.625 Å slices, 0.05 Å pixels.  Top: {GPU} seconds per 200 nm image of water",
+    f"Reference: 0.625 Å slices, 0.05 Å pixels.  Top: seconds, water only, one 200 nm image, one {GPU}",
 ], size=14, align="c", name="Chart shows")
 pic(s8, FIG / "convergence.png", (4.3, 1.8, 8.85, 4.5), "Convergence plots", halign="r", valign="t")
 
@@ -319,8 +319,8 @@ notes(s8, bullets_note(
     f"{max(d for d in c_slc if d <= (dz_x or 0)):g} Å; thicker slices hold more atoms, so the potential changes "
     "little and only transmission and propagation scale with the number of slices",
     f"Pixels: 1 Å runs {c_pix[0.25] / c_pix[1.0]:.1f}× faster than 0.25 Å here (one wave through water). Slide 10's "
-    "5.6× is also an L40S, for the whole 25 to 800 nm benchmark pass with proteins, two waves per lamella and the "
-    "add-back; both are right for what they count",
+    "5.6× is also one L40S, for the full cell over all six lamellae (25 to 800 nm) with proteins, two waves per "
+    "lamella and the add-back; both are right for what they count",
     "Grey bands: the benchmark setting, 2.5 Å slices and 0.244 Å pixels",
     "Pixel panel: forward pixel study with isolated-atom water (before the MIP fix); benchmark 0.244 Å pixels, "
     "2.5 Å slices",

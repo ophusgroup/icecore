@@ -155,7 +155,8 @@ for ax, cost, xs in ((axs[0], cost_slice, dz), (axs[1], cost_pix, px_t)):
         if x in cost:
             ax.text(x, 1.02, secs(cost[x]), ha="center", va="bottom", fontsize=12, color=S.INK2,
                     transform=ax.get_xaxis_transform())
-    ax.text(0.5, 1.12, f"{GPU_SHORT} seconds per 200 nm image", transform=ax.transAxes, ha="center", fontsize=12,
+    ax.text(0.5, 1.12, f"seconds: water only, one 200 nm image, one {GPU_SHORT}", transform=ax.transAxes,
+            ha="center", fontsize=11,
             color=S.INK2)
 if not cost_slice:
     for x in dz:
