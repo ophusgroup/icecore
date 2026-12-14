@@ -73,12 +73,23 @@ def main():
     a1.text(22, 1.35, "noise from the water arrangement,\nleft out by continuum water", fontsize=14, color=C.INK,
             va="center")
     a1.text(118, 3.2e-3, "united atom\nagainst explicit water", fontsize=14, color=C.INK, va="center")
-    a2.text(22, 1.0, "continuum water: protein\ncontrast 5% too high at\n100 nm, 50% at 800 nm", fontsize=14,
-            color=C.INK, va="center")
+    # protein contrast in continuum water against atomic water: 1/H - 1, the largest over the three bands
+    H = {int(t): {b: float(d[f"band_{b}_H_{int(t)}"]) for b in C.BANDS} for t in th}
+    hi = {t: max(1 / h - 1 for h in H[t].values()) for t in H}
+    a2.text(22, 1.0, f"continuum water: protein\ncontrast {100 * hi[1000]:.0f}% too high at\n100 nm, "
+            f"{100 * hi[8000]:.0f}% at 800 nm", fontsize=14, color=C.INK, va="center")
     hb = [Line2D([], [], color=C.BAND_COLOR[b], lw=3, marker="o", ms=7) for b in C.BANDS]
     a1.legend(hb, [f"{C.BAND_NAME[b]} band" for b in C.BANDS], loc="lower right", fontsize=15,
               handlelength=1.6, borderaxespad=0.3, labelspacing=0.3)
     C.save(fig, "fig_continuum.png")
+    # the numbers the slide text and notes quote (build_slides.py runs without numpy)
+    solv = {b: [float(d[f"band_{b}_{key}_{int(t)}"]) / s for t, s in zip(th, shot)] for b in C.BANDS}
+    sys1 = {b: [float(d[f"band_{b}_sys1_{int(t)}"]) / s for t, s in zip(th, shot)] for b in C.BANDS}
+    summ = dict(rowb=str(d["rowb"]), rowc=str(d["rowc"]), thicknesses_A=[int(t) for t in th],
+                solvent_over_shot=solv, sys1_over_shot=sys1, H=H, contrast_too_high=hi,
+                solvent_max=max(max(v) for v in solv.values()),
+                n_pass_7A={int(t): C.PASS / v for t, v in zip(th, sys1["7A"])})
+    (C.CACHE / "continuum_summary.json").write_text(json.dumps(summ, indent=1))
     print("solvent noise from two seeds" if two else "solvent noise from the seed-1 residual")
 
 

@@ -53,6 +53,8 @@ TAKE_Y = 6.35                            # the one take-home line at the bottom
 ATOMS_ALL, ATOMS_SOLUTE, SLICES = 790_072_178, 204_183_254, 3200
 WATER_ATOMS_PER_SLICE = (ATOMS_ALL - ATOMS_SOLUTE) / SLICES          # 183k
 # Clean per-slice timings (time_water.py on one unshared GPU); none are shown until this file exists.
+# Continuum water against atomic water on the benchmark rows (continuum_error.py, then fig_continuum.py writes this).
+CE = json.loads((DATA / "talk" / "water" / "continuum_summary.json").read_text())
 TIMING_FILE = DATA / "talk" / "water" / "time_water.json"
 TIMING = json.loads(TIMING_FILE.read_text()) if TIMING_FILE.exists() else None
 # Explicit H against united atom, whole multislice (rung 4) through 100 nm of cell1000, 4096^2, Mac M3 Max GPU,
@@ -69,6 +71,11 @@ DW_LOSS = {d: 1 - math.exp(-2 * math.pi ** 2 * U_VIB ** 2 / d ** 2) for d in (3.
 # Forward frozen-phonon test against static atoms, as slide text, e.g. "0.3%" and "10x"; None shows a dash.
 PHONON_ERR = None
 PHONON_COST = None
+
+
+def sig2(v):
+    """Two significant figures, plain: 312 -> 310, 8.1 -> 8.1."""
+    return f"{float(f'{v:.2g}'):g}"
 
 
 def ms(v):
@@ -239,16 +246,22 @@ def slide_water(s):
     pic = picture(s, "fig_continuum.png", h=fh, y=fy)
     label(s, pic.left / 914400, fy + fh + 0.02, 8.0, 0.3,
           "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells; 3 µm underfocus", 13, INK2)
-    bullets(s, ["Use atomic water with explicit H: continuum water misses up to 40% of the shot noise of one tilt"],
-            y=TAKE_Y)
+    bullets(s, [f"Use atomic water with explicit H: continuum water misses up to {100 * CE['solvent_max']:.0f}% of the "
+                "shot noise of one tilt"], y=TAKE_Y)
+    rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
+    h_at = {t: (min(CE["H"][t].values()), max(CE["H"][t].values())) for t in ("1000", "8000")}
     frag = [
-        "Rows: atomic proteins in continuum water (cell1000s_rowb) vs in atomic water (cell1000m_rowc, 2 water "
-        "seeds); 300 kV, absorptive multislice, 3 µm underfocus at mid-plane; water MIP 8.7% high, being fixed",
-        "Random: water-arrangement noise = PSD of (seed 1 − seed 2)/√2; 20 Å 4–21%, 7 Å 5–24%, 3 Å 11–40% of "
-        "shot noise, 25 to 800 nm",
-        "Systematic: (1 − H)² P_b, H = protein contrast in atomic / continuum water, flat in q (0.95 at 100 nm, "
-        "0.66 at 800 nm); 10%/N passes to N ≈ 230 (7 Å) at 100 nm, 7 at 800 nm",
-        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; error from forward hydrogen study (25, "
+        f"Rows: atomic proteins in continuum water ({CE['rowb']}) vs in atomic water ({CE['rowc']}, 2 water seeds); "
+        "300 kV, absorptive multislice, 3 µm underfocus at mid-plane; MIP corrected (bonding factor on water and "
+        "proteins, ice 4.22 V)",
+        f"Random: water-arrangement noise = PSD of (seed 1 − seed 2)/√2; 20 Å {rng['20A']}, 7 Å {rng['7A']}, "
+        f"3 Å {rng['3A']} of shot noise, 25 to 800 nm",
+        "Systematic: (1 − H)² P_b, H = protein contrast in atomic / continuum water, flat in q "
+        f"({h_at['1000'][0]:.2f}–{h_at['1000'][1]:.2f} at 100 nm, {h_at['8000'][0]:.2f}–{h_at['8000'][1]:.2f} at "
+        f"800 nm); 10%/N passes to N ≈ {sig2(CE['n_pass_7A']['1000'])} (7 Å) at 100 nm, "
+        f"{sig2(CE['n_pass_7A']['8000'])} at 800 nm",
+        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; error from forward hydrogen study before "
+        "the MIP fix (25, "
         f"100 nm); h_cost {HC['explicit'] * 1e3:.1f} vs {HC['united atom'] * 1e3:.1f} ms per slice, whole multislice, "
         "100 nm, Mac M3 Max"
         + (f"; making explicit water {TIMING['make_molecules_per_s'] / 1e6:.2f} M molecules/s on "
@@ -362,8 +375,8 @@ def slide_surrogate(s):
          f"{TIMING['load_before']['cpu_count']} cores; making water on {TIMING['cpu_threads']} CPU threads; "
          f"800 nm = {SLICES} slices × per-slice times incl. the multislice step, protein potentials not included")
         if T else "Timing: time_water.py, one L40S (mallard), queued; seconds to come; CPU load and GPU use recorded",
-        "Water MIP 8.7% high in these runs, same in surrogate and atomic water; the surrogate copies the water it is "
-        "calibrated on",
+        "This test uses isolated-atom water (MIP 8.7% high) in surrogate and atomic water alike; the MIP fix scales "
+        "both noise powers by f(q)² = 0.85 at 20 Å to 0.92 at 3 Å; the surrogate copies the water it is calibrated on",
     ]
     notes(s, "\n".join("• " + f for f in frag))
 

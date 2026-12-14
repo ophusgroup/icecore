@@ -15,20 +15,22 @@ Python: the forward session's environment for everything with torch (`/Users/cop
 | `build_slides.py`, `one_slide.py` | The pptx piece from a copy of the v02 deck; one-slide copies for Quick Look |
 | `RUN_PLAN.md` | Heavy runs not yet done |
 
-## Results (13 Dec 2026)
+## Results (14 Dec 2026, MIP corrected)
 
-Continuum water (row b, `cell1000s_rowb`) against atomic water (row c, `cell1000m_rowc`, seeds 1 and 2 made on one machine), cell1000, 300 kV, 3 µm underfocus at the mid-plane, energy filtered:
+Continuum water (row b, `cell1000mip_rowb`) against atomic water (row c, `cell1000mip_rowc`, seeds 1 and 2), cell1000, 300 kV, 3 µm underfocus at the mid-plane, absorptive multislice (rung 5), bonding correction on water and proteins (`ICEFWD_BONDING=all`, ice 4.22 V). The isolated-atom results of 13 Dec (`cell1000s_rowb`, `cell1000m_rowc`) are kept in `continuum_error_premip.npz`; the fix lowers the solvent noise by about 10 to 15% and moves H toward 1.
 
 | Thickness (nm) | 25 | 50 | 100 | 200 | 400 | 800 |
 |---|---|---|---|---|---|---|
-| Solute contrast, atomic / continuum (both bands) | 0.99 | 0.98 | 0.96 | 0.91 | 0.82 | 0.67 |
-| Mean intensity, continuum / atomic | 1.011 | 1.023 | 1.047 | 1.097 | 1.203 | 1.441 |
-| Solvent noise left out / shot noise, 20 Å | 0.042 | 0.079 | 0.14 | 0.20 | 0.21 | 0.099 |
-| Solvent noise left out / shot noise, 7 Å | 0.055 | 0.10 | 0.17 | 0.24 | 0.23 | 0.10 |
-| Solvent noise left out / shot noise, 3 Å | 0.11 | 0.20 | 0.32 | 0.40 | 0.33 | 0.12 |
-| Contrast error / shot noise, 20 Å | 5.3e-5 | 2.3e-4 | 1.1e-3 | 1.1e-2 | 3.5e-2 | 5.1e-2 |
-| Contrast error / shot noise, 7 Å | 3.8e-5 | 1.0e-4 | 4.4e-4 | 2.7e-3 | 9.4e-3 | 1.5e-2 |
-| Contrast error / shot noise, 3 Å | 2.3e-5 | 7.5e-5 | 2.8e-4 | 1.4e-3 | 5.0e-3 | 7.3e-3 |
+| Solute contrast H, atomic / continuum, 7 Å (the three bands agree to 0.02) | 0.99 | 0.99 | 0.97 | 0.93 | 0.85 | 0.69 |
+| Mean intensity, continuum / atomic | 1.011 | 1.023 | 1.046 | 1.095 | 1.200 | 1.434 |
+| Solvent noise left out / shot noise, 20 Å | 0.036 | 0.067 | 0.12 | 0.18 | 0.19 | 0.092 |
+| Solvent noise left out / shot noise, 7 Å | 0.047 | 0.088 | 0.15 | 0.21 | 0.20 | 0.093 |
+| Solvent noise left out / shot noise, 3 Å | 0.10 | 0.18 | 0.29 | 0.38 | 0.31 | 0.11 |
+| Contrast error / shot noise, 20 Å | 4.3e-5 | 1.7e-4 | 7.6e-4 | 7.9e-3 | 2.6e-2 | 4.0e-2 |
+| Contrast error / shot noise, 7 Å | 3.2e-5 | 8.2e-5 | 3.2e-4 | 2.0e-3 | 7.1e-3 | 1.2e-2 |
+| Contrast error / shot noise, 3 Å | 2.1e-5 | 6.5e-5 | 2.2e-4 | 1.2e-3 | 4.0e-3 | 6.1e-3 |
+
+`fig_continuum.py` writes the numbers the slides quote to `continuum_summary.json`. The united-atom squares still come from the forward hydrogen study before the MIP fix (its rerun, `hydrogen_study_mip`, is queued on mallard). The surrogate test (slide 21) uses isolated-atom water for both the surrogate and atomic water; the fix would scale both noise powers by f(q)² = 0.85 at 20 Å to 0.92 at 3 Å.
 
 Units and bands follow `talk/deck/CONVENTIONS.md`: error power over the shot noise power of one tilt (3 e/Å², zero-loss intensity of rung 5), band means over 16 to 25 Å, 5.6 to 8.75 Å and 2.4 to 3.75 Å. Pass line 10%, or 10%/N for an average of N particles.
 
