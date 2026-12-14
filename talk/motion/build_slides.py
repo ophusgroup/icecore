@@ -4,7 +4,8 @@
 
 Keeps slides 11 ("Sample: Beam Induced Motion and Charging"), 26 ("Sample: Charging") and 28
 ("Detection: Dose Fractionation") of 20261215_CZI_cryoET_DigitalTwin_v02.pptx (titles only) and adds
-native-shape sketches, figures from fig_*.py, a table of magnitudes, short text and speaker notes.
+native-shape sketches, figures from fig_*.py, a line of facts under the title, one take-home line at the
+bottom (talk/deck/FEEDBACK.md rule 11) and short speaker notes.
 Never edits the source deck. Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_motion_vNN.pptx
 """
 from __future__ import annotations
@@ -18,7 +19,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
 from pptx_helpers import (BLACK, BLUE, DARK, GREY, INK2, ORANGE, PROTEIN, RED, RULE, SLAB, SLAB_LINE, add_runs,
-                          arrow, blob, bullets, label, line, notes, picture, poly, rect, rotate)
+                          arrow, blob, label, line, lines, notes, picture, poly, rect, rotate)
 
 HERE = Path(__file__).resolve().parent
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
@@ -34,31 +35,37 @@ MAG = json.loads((HERE / "magnitudes.json").read_text())
 def lamella_sketch(s, x0=0.55, x1=5.05, y0=1.95, y1=3.85, beam=(2.05, 3.55), charge=True, motion=True):
     cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
     bx0, bx1 = beam
-    oy = y0 - 1.95  # the protein and arrows below are drawn for y0 = 1.95
-    rect(s, bx0, 1.12, bx1, y0, BLUE, 0.22)
-    label(s, bx1 + 0.1, 1.17, 1.2, 0.4, "300 kV", 16, INK2)
+    k = (y1 - y0) / 1.9                      # the protein and arrows below are drawn for y0 = 1.95, y1 = 3.85
+
+    def Y(v):
+        return y0 + (v - 1.95) * k
+    rect(s, bx0, y0 - 0.5, bx1, y0, BLUE, 0.22)
+    label(s, bx1 + 0.1, y0 - 0.45, 1.2, 0.4, "300 kV", 16, INK2)
     rect(s, x0, y0, x1, y1, SLAB, None, SLAB_LINE, line_w=1.25)
+    label(s, x1 - 1.2, y0 + 0.1, 1.15, 0.32, "Lamella", 14, INK2, PP_ALIGN.RIGHT)
     line(s, x0 + 0.08, cy, x1 - 0.08, cy, SLAB_LINE, 1.0, dash=True)
+    label(s, x1 - 3.62, cy + 0.01, 2.95, 0.3, "Mid-plane, 3 µm underfocus", 13, INK2, PP_ALIGN.RIGHT)
     if motion:
         # moved state: the plate tilted by a (much exaggerated) angle about its centre
         corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         poly(s, rotate(corners, cx, cy, 3.0), None, None, ORANGE, 1.75, dash=True)
         # shear: faces move in opposite directions, the mid-plane stays
-        arrow(s, cx - 0.05, y0 + 0.42, cx + 0.45, y0 + 0.42, ORANGE, 2.25)
-        arrow(s, cx + 0.05, y1 - 0.25, cx - 0.45, y1 - 0.25, ORANGE, 2.25)
+        arrow(s, cx - 0.05, Y(2.37), cx + 0.45, Y(2.37), ORANGE, 2.25)
+        arrow(s, cx + 0.05, Y(3.6), cx - 0.45, Y(3.6), ORANGE, 2.25)
         # a protein with damage (short random steps) and water with diffusion (short random steps)
-        poly(s, blob(1.45, 2.55 + oy, 0.36), PROTEIN, None, ORANGE, 1.25)
+        poly(s, blob(1.45, Y(2.55), 0.34), PROTEIN, None, ORANGE, 1.25)
+        label(s, 1.86, Y(2.4), 1.0, 0.32, "Protein", 14, INK2)
         for (ax, ay, dx, dy) in ((1.3, 2.45, 0.16, -0.08), (1.55, 2.62, -0.05, 0.17), (1.62, 2.42, 0.17, 0.05),
                                  (1.3, 2.7, -0.15, 0.06)):
-            arrow(s, ax, ay + oy, ax + dx, ay + oy + dy, DARK, 1.5)
+            arrow(s, ax, Y(ay), ax + dx, Y(ay) + dy, DARK, 1.5)
         for (ax, ay, dx, dy) in ((3.75, 3.25, 0.17, 0.05), (4.1, 3.45, -0.07, 0.16), (4.4, 3.2, 0.14, -0.1),
                                  (3.9, 3.62, -0.16, -0.04), (4.55, 3.55, 0.06, 0.16), (1.2, 3.45, 0.15, 0.08),
                                  (1.65, 3.3, -0.12, 0.12), (2.0, 3.6, 0.16, -0.06)):
-            arrow(s, ax, ay + oy, ax + dx, ay + oy + dy, BLUE, 1.5)
+            arrow(s, ax, Y(ay), ax + dx, Y(ay) + dy, BLUE, 1.5)
     if charge:
         n = 6
-        for k in range(n):
-            xx = bx0 + (k + 0.5) * (bx1 - bx0) / n
+        for i in range(n):
+            xx = bx0 + (i + 0.5) * (bx1 - bx0) / n
             label(s, xx - 0.15, y0 - 0.02, 0.3, 0.3, [("+", "b")], 18, RED, PP_ALIGN.CENTER)
 
 
@@ -75,35 +82,42 @@ def legend(s, x, y, rows, size=16, dy=0.36):
 
 
 # ---------------------------------------------------------------- slides
+TOP_Y, FIG_Y, TAKE_Y = 1.0, 1.85, 6.36      # facts under the title, figures, one take-home line (FEEDBACK rule 11)
+
+
 def slide_motion(s):
-    lamella_sketch(s, x1=4.92, y0=1.62, y1=3.45)
+    lines(s, MAG["main_top"], TOP_Y)
+    lamella_sketch(s, x1=4.92, y0=2.35, y1=4.1)
     kinds = [("dash", ORANGE), ("arrow", DARK), ("arrow", BLUE), ("plus", RED)]
-    legend(s, 0.55, 3.66, [(k, c, t) for (k, c), t in zip(kinds, MAG["legend"])])
+    legend(s, 0.55, 4.25, [(k, c, t) for (k, c), t in zip(kinds, MAG["legend"])])
+    label(s, 0.55, 5.74, 5.8, 0.34, MAG["drift_line"], 16)
     if (FIGS / "fig_motion_error.png").exists():          # made from the mallard runs
-        picture(s, FIGS / "fig_motion_error.png", y=1.1, h=4.0)
-    bullets(s, MAG["main_bullets"], y=5.25)
+        picture(s, FIGS / "fig_motion_error.png", y=FIG_Y, h=4.42)
+    lines(s, [MAG["main_take"]], TAKE_Y)
     notes(s, MAG["main_notes"])
 
 
 def slide_charging(s):
-    lamella_sketch(s, x1=4.92, y0=1.62, y1=3.2, motion=False)
+    lines(s, MAG["charging_top"], TOP_Y)
+    lamella_sketch(s, x1=4.92, y0=2.35, y1=3.55, motion=False)
     # parabolic phase of a charged patch, drawn under the lamella
-    cx, base = 2.735, 3.55
+    cx, base = 2.735, 3.85
     pts = [(cx + u, base + 0.5 * (u / 1.6) ** 2) for u in [i / 20 * 1.6 for i in range(-20, 21)]]
     poly(s, pts, None, None, RED, 2.25, close=False)
     M = "im"
-    label(s, 4.45, 3.5, 2.3, 0.45, [("φ", M), ("(", "m"), ("r", M), (") = ", "m"), ("φ", M), ("0", "ms"), (" − ", "m"),
-                                   ("c", M), (" ", "m"), ("r", M), ("2", "mu")], 20)
-    label(s, 0.55, 4.2, 6.3, 0.4, [("φ", M), (": phase,  ", ""), ("r", M), (": distance from the center,  ", ""),
-                                   ("c", M), (": set by the charge", "")], 16, INK2)
-    label(s, 0.55, 4.6, 6.0, 0.4, [("A lens of focal length ", ""), ("f", M), (" = π / (", "m"), ("λc", M), (")", "m"),
-                                   (",  ", ""), ("λ", M), (": electron wavelength", "")], 16, INK2)
-    picture(s, FIGS / "fig_charging.png", y=1.1, h=4.0)
-    bullets(s, MAG["charging_bullets"], y=5.25)
+    label(s, 4.45, base - 0.05, 2.3, 0.45, [("φ", M), ("(", "m"), ("r", M), (") = ", "m"), ("φ", M), ("0", "ms"),
+                                           (" − ", "m"), ("c", M), (" ", "m"), ("r", M), ("2", "mu")], 20)
+    label(s, 0.55, base + 0.65, 6.3, 0.4, [("φ", M), (": phase,  ", ""), ("r", M), (": distance from the center,  ", ""),
+                                           ("c", M), (": set by the charge", "")], 16, INK2)
+    label(s, 0.55, base + 1.05, 6.0, 0.4, [("A lens of focal length ", ""), ("f", M), (" = π / (", "m"), ("λc", M),
+                                           (")", "m"), (",  ", ""), ("λ", M), (": electron wavelength", "")], 16, INK2)
+    label(s, 0.55, base + 1.6, 6.3, 0.4, MAG["charging_cost"], 16)
+    picture(s, FIGS / "fig_charging.png", y=FIG_Y, h=4.35)
+    lines(s, [MAG["charging_take"]], TAKE_Y)
     notes(s, MAG["charging_notes"])
 
 
-def frame_loop(s, xs=0.5, y=1.2, step=0.68, bw=1.95, bh=0.46):
+def frame_loop(s, xs=0.5, y=1.95, step=0.68, bw=1.95, bh=0.46):
     """Schematic of the frame loop: one pass through the scene, one wave per frame."""
     boxes = [("Scene slab, streamed once", GREY), ("Move atoms for frame k", ORANGE),
              ("Slice potentials", BLUE), ("Multislice wave k", BLUE)]
@@ -131,9 +145,10 @@ def frame_loop(s, xs=0.5, y=1.2, step=0.68, bw=1.95, bh=0.46):
 
 
 def slide_fractionation(s):
+    lines(s, MAG["fraction_top"], TOP_Y)
     frame_loop(s)
-    picture(s, FIGS / "fig_cost.png", y=1.2, h=3.75)
-    bullets(s, MAG["fraction_bullets"], y=5.25)
+    picture(s, FIGS / "fig_cost.png", y=FIG_Y + 0.1, h=3.9)
+    lines(s, [MAG["fraction_take"]], TAKE_Y)
     notes(s, MAG["fraction_notes"])
 
 

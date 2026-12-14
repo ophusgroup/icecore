@@ -144,6 +144,20 @@ def bullets(slide, items, size=20, x=0.35, y=5.72, w=12.6):
     return tb
 
 
+def lines(slide, items, y, size=20, x=0.35, w=12.6, align=PP_ALIGN.CENTER, gap_pt=6):
+    """Plain centred lines without bullets: the facts under the title, or the take-home line at the bottom."""
+    tb = textbox(slide, x, y, w, 0.42 * len(items) + 0.05)
+    tf = tb.text_frame
+    for i, runs in enumerate(items):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = align
+        if i:
+            sb = etree.SubElement(p._p.get_or_add_pPr(), qn("a:spcBef"))
+            etree.SubElement(sb, qn("a:spcPts")).set("val", str(gap_pt * 100))
+        add_runs(p, runs, size)
+    return tb
+
+
 def picture(slide, path, x=None, y=1.1, h=4.45, right=13.05):
     pic = slide.shapes.add_picture(str(path), emu(0), emu(y), height=emu(h))
     pic.left = emu(x) if x is not None else Emu(int(right * 914400) - pic.width)

@@ -8,6 +8,9 @@ of the talk (talk/deck/CONVENTIONS.md). The image-level model is the static imag
 envelope of Grant and Grigorieff where damage is on); the atom-level model is the sum of 10 frames
 computed from moved atoms, each frame shifted back by one rigid shift. Images at 3 um underfocus at the
 lamella mid-plane. Dashed line: the proposed pass line, 10% of the shot noise power of one tilt.
+Under the term names, the cost of including each term, as the time for one tilt over one static image:
+10 frames of moving atoms with a lookup table (cost_model.json, from fig_cost.py: stage times measured on one L40S)
+for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
 With --late, hollow markers give a later tilt. Not used on the slide: the late run restarted the walk at the
 start of its tilt, so its atoms carry one tilt of damage while its envelope carries the earlier dose too.
 Terms missing from compare.json are left out (the log-derived stand-in has damage, water and charging only).
@@ -35,6 +38,7 @@ TERMS = [("Damage", "damage", "aligned_vs_envelope"),
          ("Tilt\n10 mrad", "bend10", "aligned_vs_static"),
          ("Charging", "charge", "aligned_vs_static"),
          ("All", "all", "aligned_vs_envelope")]
+FRAMES = {"water", "bend2", "bend10", "all"}            # need 10 frames of moving atoms; the rest act on the static image
 
 
 def values(res, key, ref):
@@ -57,6 +61,8 @@ def main():
     late = json.loads(late_f.read_text()) if late_f and late_f.exists() else None
     terms = [t for t in TERMS if t[1] in first["models"]]
 
+    cost_f = C.HERE / "cost_model.json"
+    ratio = json.loads(cost_f.read_text())["ratio_frames_to_static"] if cost_f.exists() else 2.7
     C.apply()
     fig, ax = plt.subplots(figsize=(7.6, 4.4))
     w = 0.26
@@ -91,19 +97,26 @@ def main():
     ax.set_xticks(x)
     ax.set_xticklabels([t[0] for t in terms])
     ax.set_xlim(-0.55, len(terms) - 0.45)
-    ax.set_ylabel("error / shot noise")
+    ax.set_ylabel("error / shot noise of one tilt")
+    # cost row under the term names: time for one tilt over one static image
+    row = dict(xycoords=("data", "axes fraction"), textcoords="offset points", ha="center", va="top", fontsize=15)
+    for i, (label, key, ref) in enumerate(terms):
+        ax.annotate(f"{ratio:.1f}×" if key in FRAMES else "≈1×", (i, 0), xytext=(0, -44), fontweight="bold",
+                    color=C.INK, **row)
+    ax.annotate("Cost", (-0.55, 0), xytext=(-8, -44), **{**row, "ha": "right"}, color=C.INK, fontweight="bold")
     ax.grid(False)
     for t in ticks:
         if abs(np.log10(t) - np.log10(PASS)) > 1e-6:
             ax.axhline(t, color=C.GRID, lw=0.8, zorder=0)
-    ax.set_title("Static model against moving atoms, 3 µm underfocus", fontsize=15, pad=8)
+    ax.set_title("Below the dashed line a static image is enough", fontsize=15, pad=8)
     h, lab = ax.get_legend_handles_labels()                # bands first, then the pass line (columns fill down)
     order = sorted(range(len(lab)), key=lambda i: lab[i].startswith("Pass"))
     ax.legend([h[i] for i in order], [lab[i] for i in order], loc="upper left", fontsize=12, ncol=2, frameon=False)
     C.save(fig, args.out)
     (C.HERE / "motion_error.json").write_text(json.dumps(
         dict(terms=[t[0].replace("\n", " ") for t in terms], bands=list(BAND_KEYS), first=out,
-             run=args.run, late=str(late_f) if late else None), indent=1))
+             run=args.run, late=str(late_f) if late else None,
+             cost=[round(ratio, 2) if t[1] in FRAMES else 1.0 for t in terms]), indent=1))
 
 
 if __name__ == "__main__":

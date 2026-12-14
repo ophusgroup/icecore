@@ -39,5 +39,13 @@
   ]
  },
  "run": "/Users/cophus/data/icecore/talk/motion/mallard/cell1000_t1000_first",
- "late": null
+ "late": null,
+ "cost": [
+  1.0,
+  2.69,
+  2.69,
+  2.69,
+  1.0,
+  2.69
+ ]
 }
