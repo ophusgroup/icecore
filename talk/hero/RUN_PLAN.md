@@ -1,6 +1,6 @@
 # Hero run plan (mallard), submitted
 
-Updated 2026-12-13 18:20 for the slides "Benchmark: Images of Thicker Lamellae" and "Benchmark: Thickness Sweep Movie". Target: `mallard.stanford.edu`, one L40S (46 GB) through `$B/submit.sh`, 32 CPU threads, `B=/data/users/cophus/icecore`. Colin released the hold at about 19:50. Queued at 19:52: `hero_m`, `hero_m_render`; at 19:56: `hero_h1`, `hero_h1_render`, behind the forward session's reruns and other talks' jobs (one job at a time, first come, first served; `$B/status.sh` shows the order). Threads: the default 32, by Colin's choice. The connection from the Mac is the control socket `~/.ssh/cm-mallard-b` (opened 19:47 after the Mac crash); `cm-mallard` is dead. Times are estimates scaled from the short measurements below.
+Updated 2026-12-13 18:20 for the slides "Example Benchmark: Thicker Lamellae" and "Example Benchmark: Thickness Sweep". Target: `mallard.stanford.edu`, one L40S (46 GB) through `$B/submit.sh`, 32 CPU threads, `B=/data/users/cophus/icecore`. Colin released the hold at about 19:50. Queued at 19:52: `hero_m`, `hero_m_render`; at 19:56: `hero_h1`, `hero_h1_render`, behind the forward session's reruns and other talks' jobs (one job at a time, first come, first served; `$B/status.sh` shows the order). Threads: the default 32, by Colin's choice. The connection from the Mac is the control socket `~/.ssh/cm-mallard-b` (opened 19:47 after the Mac crash); `cm-mallard` is dead. Times are estimates scaled from the short measurements below.
 
 ## Measured
 

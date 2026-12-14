@@ -1,6 +1,6 @@
 # Hero slides: one lamella imaged through increasing thickness
 
-Slides "Benchmark: Images of Thicker Lamellae", "Benchmark: Targets at the Mid-Plane" and "Benchmark: Thickness Sweep Movie" in `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_hero_v01.pptx`. Figures and the movie are in `Talks/2026_CZI_cryoET/hero/`.
+Slides "Example Benchmark: Thicker Lamellae", "Example Benchmark: Mid-Plane Targets" and "Example Benchmark: Thickness Sweep" (titles after Colin's review of v03; text follows `talk/deck/CONVENTIONS.md` and `FEEDBACK.md`) in `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_hero_v01.pptx`. Figures and the movie are in `Talks/2026_CZI_cryoET/hero/`.
 
 `./make_all.sh [RUN] [BAR_NM]` rebuilds everything from one forward run folder (default `cell1000s_rowc`) in about one minute. A better run is a re-render, nothing else. Rendering runs on the CPU (`DEVICE=cpu`); the script refuses a GPU device on the Mac. The "alone in ice" row comes from `<RUN>/target_seed1`, or from `TARGET_RUN=<run> TARGET_SEED=<seed>` when the target-only run lives elsewhere.
 
@@ -25,7 +25,7 @@ Slides "Benchmark: Images of Thicker Lamellae", "Benchmark: Targets at the Mid-P
 
 ## Findings
 
-- The vesicle on the mid-plane is sharp at 25 nm and fades out by 200 nm, even without noise. The nuclear envelope crosses every slice, so it gets stronger with thickness.
+- The vesicle on the mid-plane is sharp at 25 nm and fades out by 200 nm, even without noise (dropped from the slide by Colin: a single projection says little about tomography). The nuclear envelope crosses every slice, so it gets stronger with thickness.
 - Neither reference target stands out from its neighbors in one projection, even at 25 nm, in this cytoplasm (250 mg/mL). Both are clear in the projected potential at 25 nm. At 3 µm underfocus the transfer is below 0.2 for features larger than 100 Å. 5 µm underfocus looked the same (tested, not kept).
 
 ## Runs on mallard

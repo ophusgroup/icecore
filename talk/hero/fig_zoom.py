@@ -102,10 +102,8 @@ def draw(tag, targets, doses, b=2, lowpass=20.0, panel=1.5, out=None, outline=Tr
                 dl = "alone in ice"
             elif len(spec) > 1 and len(doses) == 1:
                 dl = "in the cell"
-            elif len(doses) > 1:
-                dl = P.dose_label(d)
             else:
-                dl = ""
+                dl = "no noise" if d is None else f"shot noise {d:g} e/Å²"
             lab = NAMES.get(name, name) + ("\n" + dl if dl else "") if i == 0 else dl
             fig.text((left - 0.12) / W, (y + panel / 2) / H, lab, ha="right", va="center", fontsize=14,
                      linespacing=1.3)
