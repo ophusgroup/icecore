@@ -24,13 +24,13 @@ A subagent read primary sources and code; its own calculations are marked "calc"
 
 ## Mean free paths in vitreous ice at 300 kV
 - **L_in = 395 nm (Rice et al. 2018, J Struct Biol 204:38, 10.1016/j.jsb.2018.06.007) is for a 15 eV slit.** With a 20 eV slit it is 435 ± 30 nm. Yonekura 2006 gives about 400 nm (10.1016/j.jsb.2006.07.016).
-- **L = 322 nm (Rice 2018) is the total zero-loss attenuation length,** measured with a 20 eV slit and a 100 µm aperture (about 14 mrad). Together with L_in this implies L_out ≈ 1.7 µm.
+- **L = 322 nm (Rice 2018) is the total zero-loss attenuation length,** measured with a 20 eV slit and a 100 µm aperture (about 14 mrad). Pairing it with the same-slit L_in = 435 nm implies L_out ≈ 1.24 µm. (The subagent first paired it with the 15 eV L_in and got 1.7 µm; golden-tests caught this.) Our calculated L_out(14 mrad) of 1.70 µm would give L = 346 nm, 8% above Rice's 322 nm.
 - **314 nm is NOT a Dickerson 2022 measurement.** Dickerson cites Yesibolati 2020 (liquid-water EELS). Peet 2019 uses 314 nm as a total effective mean free path from hole drilling (10.1016/j.ultramic.2019.02.007). Do not quote "314 nm (Dickerson 2022)".
 - Other values:
   - 317 nm from the Malis formula at β = 10 mrad (Martynowycz 2021, PNAS, 10.1073/pnas.2108884118);
   - 315 nm hard-coded in Parakeet;
   - at 120 kV: Grimm 1996, 203 nm.
-- Elastic mean free path (calc): about 650 nm in total. 56% of it scatters beyond 10 mrad, so L_out(10 mrad) ≈ 1.14 µm, which matches our golden-test 1.21 µm. L_out(14.3 mrad) ≈ 1.7 µm, which matches Rice.
+- Elastic mean free path (calc): about 650 nm in total. 56% of it scatters beyond 10 mrad, so L_out(10 mrad) ≈ 1.14 µm, which matches our golden-test 1.21 µm. L_out(14.3 mrad) ≈ 1.7 µm, which with the same-slit L_in gives L about 8% above Rice's measured 322 nm.
 - Total zero-loss attenuation at 10 mrad (calc): about 315 nm with a 20 eV slit and 294 nm with a 15 eV slit.
 
 ## What counts as inelastic
