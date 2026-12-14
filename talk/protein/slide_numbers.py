@@ -74,6 +74,18 @@ def main():
         r.update(build_beads_lam=ca["timings_s"]["potential"] / cb["timings_s"]["potential"],
                  pot_beads_s=ca["timings_s"]["potential"], pot_atoms_s=cb["timings_s"]["potential"],
                  n_beads_lam=int(ca["atoms"]), n_atoms_lam=int(cb["atoms"]))
+        # HPC build estimates for the slides (v07: no laptop times on slides). One L40S, alone on its GPU, builds
+        # the all-atom potential of the whole lamella at atoms/s (FFTs included), so one 20S inside a lamella costs
+        # its atoms over that rate. Beads: the L40S ratio of rows (a) and (b). United atoms: the whole-lamella GPU
+        # ratio (h_cost). Maps: their ratio to all atoms from the CPU timing of the 20S alone. All estimates.
+        sb = json.loads((C.DATA / "forward" / "runs" / tb / "seed1" / "summary.json").read_text())
+        n_sl = round(max(sb["thicknesses"]) / sb["slice_A"])
+        l40 = dict(atoms_per_s=r["n_atoms_lam"] / r["pot_atoms_s"], slices_lam=n_sl, n_lam=sb["n"],
+                   dx_lam=sb["dx"], slice_ms=1e3 * r["pot_atoms_s"] / n_sl)
+        t_all = 1e3 * r["all"] / l40["atoms_per_s"]
+        l40["build_ms"] = dict(all=t_all, ua=t_all * r["build_ua_lam"], beads=t_all * r["build_beads_lam"],
+                               **{f"map{d}": t_all * r[f"build_map{d}"] for d in ("20", "7", "3")})
+        r["l40s"] = l40
     out["rep"] = r
     # ---------------------------------------------------------------- stamps
     S = json.loads((C.OUT / "stamp_summary.json").read_text())
@@ -103,6 +115,19 @@ def main():
     st["bond_ratio_3A_min"] = min(min(st[f"bond_ratio_{n}"]["3A"]) for n in ("20S", "ribo"))
     st["dirs"] = {d: round(4 * math.pi / (d / 90.0) ** 2, -1 if d > 10 else -2 if d > 5 else -3) for d in (20, 7, 3)}
     st["make_set_h"] = {d: 4 * math.pi / (d / 90.0) ** 2 * st["make_s"] / 3600 for d in (20, 7, 3)}   # estimate
+    # one L40S (estimate): a stamp set needs the all-atom potential of the box in every direction; the box slices
+    # cost the lamella's L40S time per slice scaled by pixel count (1024² boxes against the 4096² lamella).
+    # Directions: spacing d / radius over the sphere, radius = half the thickness along the beam.
+    l40 = r["l40s"]
+    rad = {"20S": 90.0, "ribo": 10 * st["t_ribo_nm"] / 2}
+    box = {"20S": (info["n"], r["slices"]), "ribo": (1024, round(10 * st["t_ribo_nm"] / 2.5))}
+    st["l40s"] = {}
+    for name in ("20S", "ribo"):
+        n, nz = box[name]
+        per_dir = 1e-3 * l40["slice_ms"] * (n / l40["n_lam"]) ** 2 * nz
+        dirs3 = 4 * math.pi * (rad[name] / 3.0) ** 2
+        st["l40s"][name] = dict(per_dir_s=per_dir, dirs_3A=dirs3, set_3A_min=dirs3 * per_dir / 60, box_n=n, slices=nz)
+    st["place_ratio"] = st["atoms_deposit_ms"] / st["copy1_ms"]      # spread atoms / place one stamp, CPU timing
     out["stamp"] = st
     out["notes_rep"] = notes_rep(r, tj)
     out["notes_stamp"] = notes_stamp(st, tj)
@@ -128,42 +153,38 @@ def sci(x):
 
 
 def notes_rep(r, tj):
-    lam = r["lamella"]
+    l40 = r["l40s"]
     return "\n".join([
-        "- Error: image error power / shot noise power of one tilt (3 e/Å², <I_zlp> "
-        f"{lam['zlp']:.3f} at 100 nm, from {lam['zlp_source']}); band means 16-25, 5.6-8.75, 2.4-3.75 Å",
-        f"- Left: coarse-grained = benchmark rows (a) - (b), both continuum water ({lam['rows_ab']}); united atom = "
-        f"{lam['hstudy']}; maps estimated as (1 - T)² × signal",
-        "- Right: 20S alone in vacuum, scene orientation, 0.25 Å pixels, 2.5 Å slices, 3 µm underfocus at its "
-        "centre; maps = exact potential blurred to half amplitude at 1/d",
-        f"- Build: table = 20S alone, 1024² × {r['slices']} slices, M3 Max CPU, best of 5; all atoms {r['t_all']:.2f} s, "
-        f"{r['deposit_ms']:.0f} ms of it spreading atoms, the rest FFTs; whole lamella: beads {r['pot_beads_s']:.0f} "
-        f"against {r['pot_atoms_s']:.0f} s (L40S), united atoms {r['ms_slice_ua']:.1f} against {r['ms_slice_ex']:.1f} ms "
-        "per slice (Mac GPU)",
-        "- Bonding correction on every organic atom, 0.92 ± 0.04 at low q: assumed, no protein mean inner "
-        "potential measured; ±9% in protein contrast",
+        "- Error: error power over the shot noise power of one tilt (3 e/Å²), averaged over each band",
+        "- Left: 100 nm lamella with one protein model swapped; dashed points are estimates from the map blur",
+        "- Right: one 20S proteasome alone; its error repeats in every copy, so an average of N needs 10% / N",
+        f"- Build on one L40S (estimate): the whole lamella runs at {l40['atoms_per_s'] / 1e6:.1f} M atoms per s, so "
+        f"{l40['build_ms']['all']:.0f} ms per 20S proteasome; beads {r['build_beads_lam']:.1f}× from the L40S bead run",
+        "- Protein bonding correction assumed (0.92 ± 0.04 at low q), about ±9% in protein contrast",
     ])
 
 
 def notes_stamp(st, tj):
-    d = st["dirs"]
-    r = st["px025_ratio_ribo"]["3A"]
+    g, b = st["l40s"]["20S"], st["l40s"]["ribo"]
     return "\n".join([
-        "- Stamp: slab sum of the all-atom potential, exp(iσV - A/2), at the potential-weighted depth; free "
-        "propagation between stamps",
-        f"- Box: 20S and ribosome alone in vacuum, {st['n_orient_20S']} random beam directions each, isolated atoms, "
-        f"3 µm underfocus at the centre; ribosome at {st['dx_ribo']:g} Å pixels, 3 Å band within {100 * (r - 1):.0f}% "
-        "at 0.25 Å",
-        f"- Worst direction, average of 10,000 at 3 Å: {st['Kmax_3A_N10000_20S']} stamps (20S), "
-        f"{st['Kmax_3A_N10000_ribo']} (ribosome); bonding correction lowers these errors "
-        f"{100 * (1 - st['bond_ratio_3A_max']):.0f} to {100 * (1 - st['bond_ratio_3A_min']):.0f}%, same counts (estimate)",
-        f"- M3 Max CPU, 20S: make {st['make_s']:.2f} s per direction (all-atom potential + slab sums); place one "
-        f"copy {st['copy1_ms']:.1f} ms per stamp (shift and add into a 4096² slice) against {st['atoms_deposit_ms']:.1f} "
-        "ms to spread its atoms; FFTs shared by every molecule in a slice",
-        f"- Beam directions per molecule, spaced d / radius, 20S (estimate): {d[20]:,.0f} at 20 Å, {d[7]:,.0f} at 7 Å, "
-        f"{d[3]:,.0f} at 3 Å; make {st['make_set_h'][20] * 60:.0f} min, {st['make_set_h'][7] * 60:.0f} min, "
-        f"{st['make_set_h'][3]:.1f} h",
+        "- Stamp: slab sum of the all-atom potential, placed at its potential-weighted depth, free propagation in between",
+        f"- {st['n_orient_20S']} random beam directions per molecule, line = median, band = range; bonding lowers "
+        f"these errors {100 * (1 - st['bond_ratio_3A_max']):.0f} to {100 * (1 - st['bond_ratio_3A_min']):.0f}%, same "
+        "counts",
+        f"- Worst direction at 3 Å: {max(st['Kmax_3A_N100_20S'], st['Kmax_3A_N100_ribo'])} stamps for averages of 100, "
+        f"{st['Kmax_3A_N10000_20S']} (20S proteasome) and {st['Kmax_3A_N10000_ribo']} (ribosome) for 10,000",
+        f"- Make on one L40S (estimate): {g['per_dir_s']:.1f} s per direction; 3 Å needs about {about(g['dirs_3A'])} "
+        f"directions for the 20S proteasome ({g['set_3A_min']:.0f} min), {about(b['dirs_3A'])} for the ribosome "
+        f"({b['set_3A_min'] / 60:.1f} h)",
+        f"- Place: one stamp {st['place_ratio']:.0f}× faster than spreading the atoms it replaces (CPU timing); slice "
+        "FFTs are shared by every molecule",
     ])
+
+
+def about(x):
+    """Two significant figures with separators."""
+    e = int(math.floor(math.log10(abs(x))))
+    return f"{round(x, 1 - e):,.0f}"
 
 
 if __name__ == "__main__":

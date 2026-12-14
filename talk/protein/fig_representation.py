@@ -45,7 +45,7 @@ def main():
 
     fig, axs = plt.subplots(1, 2, figsize=(6.1, 4.7), sharey=True, gridspec_kw=dict(wspace=0.1))
     for ax, vals, title in ((axs[0], left, "One tilt, 100 nm"),
-                            (axs[1], right, "One 20S, every copy")):
+                            (axs[1], right, "One 20S proteasome")):
         ax.axhspan(C.PASS, 10, color=S.BAND, lw=0, zorder=0)
         ax.axhline(C.PASS, color=S.INK, lw=1.8, zorder=1)
         for k in REPS:
