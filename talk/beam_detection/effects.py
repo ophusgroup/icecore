@@ -147,25 +147,28 @@ def main():
     g = 2 * math.pi * im.lam * k * (cm.CS * im.lam ** 2 * k * k - cm.DEFOCUS)      # d chi / d qx at k
     h = (h * np.exp(1j * g * im.qx)).astype(np.complex64)
     record("beam_tilt", im.intensity(h), {"tilt_mrad": cm.BEAM_TILT_MRAD})
-    # --- temporal coherence: envelope (one multiply) and the exact incoherent sum over defocus
-    spread = cm.focal_spread()
-    Et = cm.temporal_envelope(im.q, spread, im.lam)
-    record("temporal_env", im.intensity(im.H(env=Et)), {"focal_spread_A": spread})
-    x, w = gauss_hermite(7)
-    I = sum(wi * im.intensity(im.H(defocus=cm.DEFOCUS + math.sqrt(2) * spread * xi)) for xi, wi in zip(x, w))
-    record("temporal_exact", I, {"focal_spread_A": spread, "nodes": 7})
-    # --- spatial coherence: envelope (one multiply) at several angles; exact 2D sum at the nominal angle
-    for alpha in (0.005, 0.01, 0.02, 0.05):
+    # --- temporal coherence: envelope (one multiply) and the incoherent sum over defocus (3 nodes agree with 7)
+    x, w = gauss_hermite(3)
+    for tag, de in (("", cm.DE_FWHM), ("_cfeg", cm.DE_FWHM_CFEG)):
+        spread = cm.focal_spread(de)
+        Et = cm.temporal_envelope(im.q, spread, im.lam)
+        record("temporal_env" + tag, im.intensity(im.H(env=Et)), {"focal_spread_A": spread, "dE_fwhm": de})
+        I = sum(wi * im.intensity(im.H(defocus=cm.DEFOCUS + math.sqrt(2) * spread * xi)) for xi, wi in zip(x, w))
+        record("temporal_exact" + tag, I, {"focal_spread_A": spread, "dE_fwhm": de, "nodes": 3})
+    # --- spatial coherence: envelope (one multiply) and the incoherent sum over illumination tilts, 3 x 3 nodes
+    # (agrees with 7 x 7 to 0.5%), for the measured low-dose value and the values used by simulators
+    for alpha in (cm.ALPHA_MRAD, 0.005, 0.01, 0.02) + tuple(cm.ALPHA_SIMULATORS):
         Es = cm.spatial_envelope(im.q, alpha * 1e-3, cm.DEFOCUS, cm.CS, im.lam)
         record(f"spatial_env_{alpha}", im.intensity(im.H(env=Es)), {"alpha_mrad": alpha})
-    alpha = cm.ALPHA_MRAD * 1e-3
-    x, w = gauss_hermite(5)
-    I = np.zeros_like(I0)
-    for xi, wi in zip(x, w):
-        for yj, wj in zip(x, w):
-            # p(theta) ~ exp(-theta^2 / alpha^2): theta = alpha * node
-            I += wi * wj * im.intensity(im.H(kx=alpha * xi / im.lam, ky=alpha * yj / im.lam))
-    record("spatial_exact", I, {"alpha_mrad": cm.ALPHA_MRAD, "nodes": "5x5"})
+        a_rad = alpha * 1e-3
+        I = np.zeros_like(I0)
+        for xi, wi in zip(x, w):
+            for yj, wj in zip(x, w):
+                # p(theta) ~ exp(-theta^2 / alpha^2): theta = alpha * node
+                I += wi * wj * im.intensity(im.H(kx=a_rad * xi / im.lam, ky=a_rad * yj / im.lam))
+        record(f"spatial_exact_{alpha}", I, {"alpha_mrad": alpha, "nodes": "3x3"})
+    err["spatial_exact"] = err[f"spatial_exact_{cm.ALPHA_MRAD}"]
+    err["temporal_exact"] = err["temporal_exact"]
     res["errors"] = err
     res["wall_s"] = time.perf_counter() - t_start
     out = a.out / f"effects_t{a.t}.json"

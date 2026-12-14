@@ -2,7 +2,9 @@
 
     python fig_detector.py
 
-Curves are published values (common.DETECTORS, each with its source), joined by straight lines. The 20 A and 4 A
+Falcon 4i DQE at 0, 1/2 and 1 x Nyquist and the K3 lower bound at 1/2 Nyquist are published values (common.py).
+The Falcon 4i MTF is our estimate sqrt(DQE / DQE(0)), which assumes a white noise power spectrum. The ideal
+pixel MTF sinc(f / 2) is drawn for reference. The 20 A and 4 A
 bands are drawn for the detector pixel of common.PIXEL_DET_A at the specimen.
 Output: beam_detection/fig_detector.png
 """
@@ -21,11 +23,14 @@ def main():
         ax.axvspan(lo / qn, min(hi / qn, 1.0), color="#f1f1f1", zorder=0, lw=0)
         ax.text(0.5 * (lo + min(hi, qn)) / qn, 1.04, name.replace("A", " Å"), ha="center", color=cm.INK2,
                 fontsize=14)
-    for (name, d), c in zip(cm.DETECTORS.items(), (cm.BLUE, cm.ORANGE, cm.GREEN)):
-        if "mtf" in d:
-            ax.plot(d["f"], d["mtf"], color=c, ls="-", marker="o", ms=5, label=f"{name} MTF")
-        if "dqe" in d:
-            ax.plot(d.get("f_dqe", d["f"]), d["dqe"], color=c, ls="--", marker="s", ms=5, label=f"{name} DQE")
+    f = np.linspace(0, 1, 200)
+    ax.plot(f, np.sinc(f / 2), color=cm.GREY, ls=":", lw=2.2, label="Ideal pixel MTF")
+    fal = cm.DETECTORS["Falcon 4i"]
+    ax.plot(fal["f"], fal["dqe"], color=cm.BLUE, marker="o", ms=7, label="Falcon 4i DQE, datasheet")
+    ax.plot(fal["f"], fal["mtf"], color=cm.BLUE, ls="--", marker="o", ms=7, mfc="white",
+            label="Falcon 4i MTF, estimate")
+    k3 = cm.DETECTORS["K3"]
+    ax.plot(k3["f_dqe"], k3["dqe"], ls="none", marker="^", ms=10, color=cm.ORANGE, label="K3 DQE, lower bound")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1.1)
     ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])

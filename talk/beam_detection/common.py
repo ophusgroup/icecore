@@ -33,27 +33,45 @@ def wavelength(energy_ev: float) -> float:
 # ------------------------------------------------------------------ typical cryoET setup
 E0 = 300e3                       # eV
 LAM = wavelength(E0)             # 0.01969 A
-DEFOCUS = 3.0e4                  # A, underfocus at the lamella mid-plane (forward default; cryoET uses 2-6 um)
-CS = 2.7e7                       # A, Titan Krios objective (Thermo spec, forward default)
-CC = 2.7e7                       # A, Titan Krios objective (Thermo spec)
+DEFOCUS = 3.0e4                  # A, underfocus at the lamella mid-plane (forward default; lamella studies use
+                                 # 2.5-5 um, Hoffmann et al., Nat Commun 13:7435, 2022)
+CS = 2.7e7                       # A, Krios C-TWIN objective (Glaeser et al., Ultramicroscopy 222:113213, 2021, Table 1)
+CC = 2.7e7                       # A, same sources (also Nakane et al., Nature 587:152, 2020)
 APERTURE_MRAD = 10.0             # objective aperture semi-angle (forward default)
-DE_FWHM = 0.8                    # eV, X-FEG energy spread (ESTIMATE of a typical value; E-CFEG about 0.3-0.4 eV)
-ALPHA_MRAD = 0.02                # illumination semi-angle, 1/e of a Gaussian (ESTIMATE)
-ASTIG_A = 500.0                  # A, residual astigmatism, defocus difference df1 - df2 (ESTIMATE, 50 nm)
-BEAM_TILT_MRAD = 0.2             # residual beam tilt (axial coma) after alignment (ESTIMATE)
-FIELD_A = 1.0e4                  # A, field of view across the tilt axis (1 um, ESTIMATE)
-TILT_MAX_DEG = 60.0              # tilt range +-60 deg
+DE_FWHM = 0.7                    # eV, X-FEG, measured 0.71 eV FWHM (Nakane et al. 2020); cold FEG 0.28 eV
+DE_FWHM_CFEG = 0.3
+HT_STAB = 0.02e-6                # high-tension and objective current stability assumed by Nakane et al. 2020
+LENS_STAB = 0.1e-6
+ALPHA_MRAD = 0.002               # illumination semi-angle: 1-2 urad estimated for low-dose Krios illumination
+                                 # (Glaeser et al. 2021); taken here as the 1/e semi-angle (ESTIMATE)
+ALPHA_SIMULATORS = (0.03, 0.05, 0.1)   # mrad used by InSilicoTEM (code) and Parakeet (Parkhurst et al. 2021)
+ASTIG_A = 500.0                  # A, defocus difference df1 - df2; tilt series show 20-220 nm (Mastronarde, JSB
+                                 # 216:108057, 2024), under 7 nm after careful stigmation (Glaeser et al. 2021)
+BEAM_TILT_MRAD = 0.2             # residual beam tilt after coma-free alignment, up to about 0.25 mrad (Zivanov et
+                                 # al., eLife 7:e42166, 2018); 0.10 mrad in PACE-tomo (Eisenstein et al. 2023)
+FIELD_A = 1.0e4                  # A, field across the tilt axis: 0.5 to 1.25 um in Hoffmann et al. 2022 (ESTIMATE)
+TILT_MAX_DEG = 60.0              # tilt range +-60 deg (Hagen et al., JSB 197:191, 2017)
 TILT_STEP_DEG = 3.0              # 3 deg steps (dose-symmetric scheme)
-DOSE_PER_TILT = 3.0              # e/A^2, the noise session's dose per tilt
+DOSE_PER_TILT = 3.0              # e/A^2, the noise session's dose per tilt (41 tilts, 123 e/A^2)
 N_PARTICLES = 1.0e4              # copies averaged in the subtomogram average (noise session's example)
-PIXEL_DET_A = 1.5                # A, detector pixel at the specimen (ESTIMATE, subtomogram averaging data)
-MAG_ANISO = 0.005                # anisotropic magnification, major/minor - 1 (ESTIMATE, 0.5%)
-INEL_MFP_A = 3950.0              # A, ice at 300 kV (Rice et al. 2018, as in the forward runs)
-COINCIDENCE_LOSS = 0.03          # fractional count loss at a typical dose rate (PLACEHOLDER, to be sourced)
-SLIT_INELASTIC_FRACTION = 0.05   # fraction of single-loss electrons inside a 20 eV slit (PLACEHOLDER)
-# counting detector MTF at 300 kV against the fraction of detector Nyquist (PLACEHOLDER: ideal pixel sinc)
-DET_F = [0.0, 0.25, 0.5, 0.75, 1.0]
-DET_MTF = [1.0, 0.974, 0.900, 0.784, 0.637]
+PIXEL_DET_A = 1.5                # A, detector pixel at the specimen; lamella studies use 1.2-2.2 A (ESTIMATE)
+MAG_ANISO = 0.005                # anisotropic magnification: vendor spec below 0.5% (Krios G4 datasheet);
+                                 # measured 0.5-2.7% (Grant and Grigorieff 2015; Zivanov 2020; Dickerson 2024)
+INEL_MFP_A = 3950.0              # A, ice at 300 kV (Rice et al., JSB 204:38, 2018, as in the forward runs)
+COINCIDENCE_LOSS = 0.09          # Falcon 4i loses about 17% at 8 e/px/s (Thermo application note v1.6, 2022);
+                                 # 9% at 4 e/px/s assuming loss = 1 - exp(-rate tau) (ESTIMATE)
+SLIT_EV = 15.0
+SLIT_INELASTIC_FRACTION = 0.03   # a 15 eV slit passes about 3% of the plasmon losses of ice (Himes and Grigorieff,
+                                 # IUCrJ 8:943, 2021, from the spectrum of Du and Jacobsen 2018)
+# Falcon 4i at 300 kV (datasheet DS0371, 2022): DQE 0.92, 0.72, 0.50 at 0, 1/2 and 1 x Nyquist. No MTF values are
+# published as numbers; we estimate MTF = sqrt(DQE / DQE(0)), which holds for a white noise power spectrum (ESTIMATE).
+DET_F = [0.0, 0.5, 1.0]
+DET_DQE = [0.92, 0.72, 0.50]
+DET_MTF = [float(math.sqrt(d / DET_DQE[0])) for d in DET_DQE]
+DETECTORS = {
+    "Falcon 4i": {"f": DET_F, "dqe": DET_DQE, "mtf": DET_MTF},
+    "K3": {"f_dqe": [0.5], "dqe": [0.71]},
+}
 
 BANDS = {"20A": (1 / 25.0, 1 / 16.0), "4A": (1 / 5.0, 1 / 3.2)}   # same as icefwd.metrics.BANDS
 
@@ -63,10 +81,10 @@ def relativistic_factor(e_ev: float = E0) -> float:
     return (1 + e_ev / M0C2_EV) / (1 + e_ev / (2 * M0C2_EV))
 
 
-def focal_spread(de_fwhm: float = DE_FWHM, cc: float = CC, e_ev: float = E0) -> float:
-    """rms focal spread (A) from the energy spread alone: Cc (sigma_E / E) times the relativistic factor."""
+def focal_spread(de_fwhm: float = DE_FWHM, cc: float = CC, e_ev: float = E0, ht=HT_STAB, lens=LENS_STAB) -> float:
+    """rms focal spread (A): Cc sqrt[(k sigma_E / E)^2 + (dV/V)^2 + (2 dI/I)^2], k the relativistic factor."""
     sigma_e = de_fwhm / (2 * math.sqrt(2 * math.log(2)))
-    return cc * sigma_e / e_ev * relativistic_factor(e_ev)
+    return cc * math.sqrt((sigma_e / e_ev * relativistic_factor(e_ev)) ** 2 + ht ** 2 + (2 * lens) ** 2)
 
 
 # ------------------------------------------------------------------ transfer functions

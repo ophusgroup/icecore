@@ -220,16 +220,19 @@ def slide_main(s):
         f"distortion ({v('mag', '20A')}), the longer path at 60° ({v('path', '20A')}) and the defocus gradient "
         f"across the field ({v('gradient', '20A')} averaged over the tilt series). Near 4 Å almost everything is "
         f"above the averaging line: Cs {v('cs', '4A')}, focus through the thickness {v('dof', '4A')}, astigmatism "
-        f"{v('astig', '4A')}, the detector MTF {v('mtf', '4A')}, the illumination angle {v('spatial', '4A')} and "
-        f"beam tilt {v('beam_tilt', '4A')}. The energy spread of an X-FEG sits at the line "
-        f"({v('temporal', '4A')}).\n\n"
+        f"{v('astig', '4A')}, the detector MTF {v('mtf', '4A')} and beam tilt {v('beam_tilt', '4A')}. With "
+        f"measured values, the energy spread ({v('temporal', '4A')}) and the illumination angle "
+        f"({v('spatial', '4A')}) fall below the averaging line.\n\n"
         "The cost column is the part I want to stress. Everything after the exit wave is a multiply, a resampling "
         "or a sum of a few images, and one image costs about the same as one multislice slice. A 200 nm lamella "
         "needs 800 slices. The real cost of version one is measuring the parameters: defocus "
         "and astigmatism per tilt, the illumination angle, the magnification distortion and the detector MTF.\n\n"
-        "Parameter values marked as typical (illumination angle, astigmatism, beam tilt, magnification "
-        "distortion, coincidence loss, slit leakage) are assumptions for a well aligned microscope, not "
-        "measurements of one instrument."))
+        "Sources: Cs and Cc 2.7 mm and the 1 to 2 µrad illumination angle from Glaeser 2021, energy spread 0.7 eV "
+        "(X-FEG) and 0.3 eV (cold FEG) from Nakane 2020, astigmatism from Mastronarde 2024, beam tilt from "
+        "Zivanov 2018, magnification distortion from the Krios specification, slit leakage from Himes and "
+        "Grigorieff 2021, Falcon 4i DQE from the datasheet. Estimates: 1 µm field, 1.5 Å pixel, 50 nm "
+        "astigmatism, 0.2 mrad beam tilt, 0.5% magnification distortion, 9% coincidence loss, and an MTF "
+        "derived from the DQE."))
 
 
 def slide_aberrations(s):
@@ -279,29 +282,31 @@ def slide_incoherence(s):
     ], size=22, spacing=1.35)
     lines_box(s, 0.45, 2.75, 6.2, [
         [("Δ = ", ""), ("C", "i"), ("c", "s"), ("σ", "i"), ("E", "s"), ("/", ""), ("E", "i"), ("*", ""),
-         (" = 38 Å rms at 0.8 eV, 14 Å at 0.3 eV", "")],
+         (" = 33 Å rms at 0.7 eV, 15 Å at 0.3 eV", "")],
         [("α", "i"), (" = 1/e illumination semi-angle", "")],
         [("200 nm lamella: ", ""), ("t", "i"), (" / √12 = 580 Å rms", "")],
     ], size=18, color=INK2, spacing=1.3)
     picture(s, "fig_incoherence.png")
     bullets(s, [
-        "The energy spread at 300 kV is at the averaging limit for an X-FEG and below it for a cold FEG",
-        "The illumination angle matters at 4 Å and grows with defocus, but it is rarely measured",
-        "An envelope on the wave overstates the 20 Å error by 60 to 390 times; sum 9 tilted images",
+        "Measured: 0.7 eV for an X-FEG and 1 to 2 µrad of illumination; both are below the 4 Å limit",
+        "Simulators assume 30 to 100 µrad, which cuts the 4 Å transfer by 40 to 99%",
+        "An envelope on the wave overstates the 20 Å error 60 to 390 times; sum 9 tilted images",
     ])
     t = table()
     r = t["rows"]
     notes(s, (
         "Partial coherence is usually written as two envelopes on the CTF. Temporal coherence comes from the "
-        "energy spread: with Cc = 2.7 mm the focal spread is 38 Å rms for 0.8 eV (an X-FEG) and 14 Å for 0.3 eV "
-        "(a cold FEG). Spatial coherence comes from the illumination angle α and grows with defocus. We assume "
-        "0.02 mrad, which is a typical value, not a measured one; few tomography papers report it.\n\n"
+        "energy spread: with Cc = 2.7 mm the focal spread is 33 Å rms for 0.7 eV (an X-FEG) and 15 Å for 0.3 eV "
+        "(a cold FEG), using the spreads Nakane measured in 2020. Spatial coherence comes from the illumination "
+        "angle α and grows with defocus. Glaeser and coworkers measured 1 to 2 µrad in 2021; we take 2 µrad as "
+        "the 1/e angle, which is our estimate of how their value maps onto this formula. Simulators often use "
+        "30 to 100 µrad, which would cut the transfer near 4 Å by 40 to 99%.\n\n"
         "The focus spread of the lamella itself is much larger than the energy spread. Through 200 nm it is "
         "580 Å rms, 15 times the focal spread of the gun. This term is coherent, so multislice or a CTF per slab "
         "includes it, and a projection model leaves it out. It is the orange curve.\n\n"
         "On the cell1000 exit waves, the full incoherent sums give: energy spread "
         f"{fmt(r['temporal']['2000']['4A'])} of the counting noise of one tilt near 4 Å, and illumination at "
-        f"0.02 mrad {fmt(r['spatial']['2000']['4A'])}. Near 20 Å both are below 1e-3.\n\n"
+        f"2 µrad {fmt(r['spatial']['2000']['4A'])}. Both are below the line for 10⁴ averaged copies.\n\n"
         "One failure mode: multiplying the wave by the envelope, which is the usual one-line shortcut, also damps "
         "the interference between scattered beams. Partial coherence leaves that interference almost intact. At "
         "100 nm and 0.02 mrad, the shortcut gives an error near 20 Å 60 times larger than the effect it models. "
@@ -374,9 +379,22 @@ def slide_detector(s):
     picture(s, "fig_detector.png")
     bullets(s, [
         "MTF is one multiply on the image and DQE one multiply on the noise",
-        "PLACEHOLDER: detector values pending sources",
+        "With 1.5 Å pixels, 4 Å sits at 0.75 of Nyquist, where the Falcon 4i DQE is about 0.6",
+        "Coincidence loss scales the contrast by one minus the loss, about 9% at 4 e/px/s",
     ])
-    notes(s, "PLACEHOLDER")
+    t = table()
+    r = t["rows"]
+    notes(s, (
+        "The detector enters twice. The MTF multiplies the image, and the DQE sets how much noise each counted "
+        "electron carries. Only the MTF belongs in the twin's image; the DQE belongs on the noise slide.\n\n"
+        "The Falcon 4i datasheet gives a DQE of 0.92 at zero, 0.72 at half Nyquist and 0.50 at Nyquist. I found "
+        "no published MTF, so the dashed curve is an estimate: the square root of DQE over its zero value, which "
+        "holds if the noise spectrum is flat. With 1.5 Å pixels, an estimate, 4 Å is at 0.75 of Nyquist. Leaving "
+        f"out this MTF gives an error of {fmt(r['mtf']['2000']['4A'])} of the noise of one tilt near 4 Å for "
+        "200 nm, above the averaging line.\n\n"
+        "Coincidence loss: the Falcon 4i application note gives 17% at 8 e per pixel per second. At 4 e per pixel "
+        "per second we estimate 9%. It lowers the contrast by the same factor at all frequencies, so it is one "
+        "number per dose rate."))
 
 
 # ---------------------------------------------------------------- build

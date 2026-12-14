@@ -26,12 +26,12 @@ LABELS = {
     "dof": ("Focus through the thickness", "multislice"),
     "astig": ("Astigmatism, 50 nm", "same multiply"),
     "mtf": ("Detector MTF", "one multiply"),
-    "spatial": ("Illumination angle, 0.02 mrad", "9 images"),
+    "spatial": ("Illumination angle, 2 µrad", "9 images"),
     "beam_tilt": ("Beam tilt, 0.2 mrad", "same multiply"),
     "aperture": ("Objective aperture, 10 mrad", "one multiply"),
-    "slit": ("Energy filter slit, 20 eV", "one background"),
-    "coincidence": ("Coincidence loss, 3%", "one per-pixel map"),
-    "temporal": ("Energy spread, 0.8 eV", "3 images"),
+    "slit": ("Energy filter slit, 15 eV", "one background"),
+    "coincidence": ("Coincidence loss, 9%", "one per-pixel map"),
+    "temporal": ("Energy spread, 0.7 eV", "3 images"),
 }
 TIER_V1, TIER_AVG = 0.1, 1.0 / cm.N_PARTICLES
 TIERS = [("Version one", cm.BLUE), ("Later, for 4 Å", cm.ORANGE), ("Negligible", cm.GREY)]
