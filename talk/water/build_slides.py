@@ -75,9 +75,17 @@ L40S = {m: (HS["water_1000"]["potential_s"][m] + HS["macromolecules_1000"]["pote
 # 1 - exp(-2 pi^2 u^2 q^2) = 1 - exp(-B / (4 d^2)), B = 8 pi^2 u^2 = 1.1 A^2.
 U_VIB = 0.12                                                         # A per axis, ice O
 DW_LOSS = {d: 1 - math.exp(-2 * math.pi ** 2 * U_VIB ** 2 / d ** 2) for d in (3.0, 7.0)}   # 3.1%, 0.6%
-# Forward frozen-phonon test against static atoms, as slide text, e.g. "0.3%" and "10x"; None shows a dash.
-PHONON_ERR = None
-PHONON_COST = None
+# Forward frozen-phonon test (mallard logs phonon_effect_lit, ticket 11, 14 Dec 08:17; phonon_effect, ticket 10):
+# cell1000 row c, rungs 4 and 5 identical, 12 configurations against static atoms, u = 0.12 A heavy atoms and 0.16 A H
+# per axis, one L40S. Error power / shot noise power of one tilt, bands 20, 7, 3 A.
+PHONON = dict(
+    mean={"100": (0.00078, 0.0012, 0.0029), "200": (0.0020, 0.0025, 0.0044)},     # 12-config mean vs static
+    bias={"100": (0.00037, 0.00036, 0.00083), "200": (0.00098, 0.00093, 0.0015)},  # its systematic part
+    one={"200": (0.013, 0.019, 0.037)},                                          # one configuration vs static
+    trans={"100": -0.0013, "200": -0.00246},                                     # zero-loss inside 10 mrad
+    static_s=97, config_s=(101, 102, 101, 102, 101, 102, 102, 101, 101, 101, 101, 101),
+)
+PHONON["cost"] = sum(PHONON["config_s"]) / PHONON["static_s"]                     # 12.5
 
 
 def sig2(v):
@@ -239,10 +247,10 @@ def slide_water(s):
     top_text(s, [
         "Errors against explicit atomic water, as a fraction of the shot noise of one tilt (3 e/Å²)",
         "Water arrangement: fixed during imaging, different around each particle, so random errors average out",
-        f"Thermal vibration in ice ({U_VIB:g} Å at 100 K) lowers contrast by {100 * DW_LOSS[3.0]:.0f}% at 3 Å; "
-        "benchmark atoms are static",
-        f"Frozen-phonon test against static atoms: error {PHONON_ERR or '–'} of the shot noise of one tilt, "
-        f"at {PHONON_COST or '–'} the compute time",
+        f"Thermal vibration ({U_VIB:g} Å at 100 K) changes the image by under "
+        f"{math.ceil(200 * max(PHONON['mean']['200'])) / 2:g}% of the shot noise of one tilt at 200 nm",
+        f"Averaging {len(PHONON['config_s'])} phonon configurations costs {PHONON['cost']:.1f}× a static run, "
+        "so static atoms are enough for one tilt",
     ])
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
              ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms"] + cost_u),
@@ -279,12 +287,14 @@ def slide_water(s):
         + (f"; making explicit water {TIMING['make_molecules_per_s'] / 1e6:.2f} M molecules/s on "
            f"{TIMING['cpu_threads']} CPU threads (time_water.py, mallard), so {make_s:.2f} s per slice, estimate"
            if make_s else ""),
-        "Vibration: benchmark static (water displaced once by 0.05 Å per axis, scene/water.py; proteins at model "
-        f"positions); ice u_rms {U_VIB:g} Å O, 0.16 Å H per axis, mostly zero-point (Herrero & Ramírez 2011); "
-        f"Debye-Waller {100 * DW_LOSS[3.0]:.0f}% at 3 Å, {100 * DW_LOSS[7.0]:.1f}% at 7 Å; about 90% of TDS outside "
-        "10 mrad, static atoms already scatter it out; Parakeet static, TEM-simulator and InSilicoTEM PDB B factors "
-        "(too much blur), abTEM frozen phonons; test: forward"
-        + ("" if PHONON_ERR else ", to come"),
+        "Vibration: benchmark atoms static (water displaced once by 0.05 Å per axis); ice "
+        f"{U_VIB:g} Å heavy, 0.16 Å H per axis at 100 K (Herrero & Ramírez 2011), Debye-Waller "
+        f"{100 * DW_LOSS[3.0]:.0f}% at 3 Å; forward frozen phonons, L40S, row c: 12-config mean vs static "
+        + "/".join(f"{100 * v:.2g}" for v in PHONON["mean"]["100"]) + "% (100 nm), "
+        + "/".join(f"{100 * v:.2g}" for v in PHONON["mean"]["200"]) + "% (200 nm) at 20/7/3 Å; systematic part "
+        + "/".join(f"{100 * v:.2g}" for v in PHONON["bias"]["200"]) + "% at 200 nm, so 10%/N passes to N ≈ "
+        f"{sig2(0.1 / max(PHONON['bias']['200']))}; transmission −{-100 * PHONON['trans']['200']:.2f}% at 200 nm; "
+        f"static {PHONON['static_s']} s, each configuration {min(PHONON['config_s'])}–{max(PHONON['config_s'])} s",
     ]
     notes(s, "\n".join("• " + f for f in frag))
 
