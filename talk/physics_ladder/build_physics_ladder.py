@@ -37,6 +37,7 @@ CS = json.loads((FIG / "convergence_summary.json").read_text())
 BS = json.loads((FIG / "backup_summary.json").read_text())
 LK = json.loads((FIG / "inelastic_leak.json").read_text())
 AP = json.loads((FIG / "aperture_loss_vs_angle.json").read_text())
+ALS14 = 1 / (1 / 435 + 1 / AP["L_out_nm_interference"][AP["theta_mrad"].index(14.0)])   # 20 eV slit, 14 mrad
 PASS = LS["pass"]
 STANDIN = LS["tag"].startswith("standin")
 assert LK["tag"] == LS["tag"], "inelastic_leak.json and ladder_summary.json come from different runs"
@@ -205,13 +206,21 @@ elif max(fails) <= TH[0] and all(TMAX[b][r][1] == "<" for b in BANDS for r in (1
     LADDER_TAKE = "Only multislice stays under 10% of the shot noise of one tilt, even at 25 nm"
 else:
     LADDER_TAKE = f"Above {max(fails):.0f} nm, only multislice stays under 10% of the shot noise of one tilt"
-# per-method times: the Mac table is not quoted; forward's HPC table will fill these slots
-MAC_TIMES = LS["device"] == "mps"
-TIME_SLOT = "… s per 200 nm image"
+# per-method times: forward's HPC table (one L40S, one 200 nm image of the benchmark cell, atoms already placed)
+HPC = json.loads((Path(__file__).resolve().parents[2] / "forward/hpc_times.json").read_text())
+assert "L40S" in HPC["machine"] and "200 nm" in HPC["image"] and T_COST == "200 nm", (HPC["machine"], HPC["image"])
+HPC_S = {int(k.split()[0]): v["l40s_s"] for k, v in HPC["rungs"].items()}
+HPC_EST = {int(k.split()[0]): v["label"] == "estimate" for k, v in HPC["rungs"].items()}
+HPC_ST, HPC_PS = HPC["stages_200nm_rung5"], HPC["per_slice"]
+
+
+def hpc(r):
+    v = HPC_S[r]
+    return f"{v:.1f} s" if v < 2 else f"{v:.0f} s"
 
 
 def rung_time(r):
-    return TIME_SLOT if MAC_TIMES else f"{wall(LS['wall_s'][str(r)])} per {T_COST} image, {LS['device']}"
+    return ("≈ " if HPC_EST[r] else "") + f"{hpc(r)} per {T_COST} image"
 
 
 # ---------------------------------------------------------------- slide 7: the five methods, no results
@@ -231,6 +240,8 @@ for i in range(1, 6):
     eq_box(s, x0, y + 0.4, w_panel, 0.36, [FORMULA[i]], size=18, align="c", name=f"rung{i} phase shift")
     text(s, x0, y + 0.84, w_panel, 0.3, line1, size=15, align="c", name=f"rung{i} assumption")
     text(s, x0, y + 1.2, w_panel, 0.28, rung_time(i), size=13, color=GRAY, align="c", name=f"rung{i} time")
+text(s, 0.25, SBY + SBH + 1.66, 12.75, 0.28, "One L40S GPU, atoms already placed.   ≈: estimate, good to about 2×",
+     size=13, color=GRAY, align="c", name="Times")
 take_home(s, "Each method adds one effect: full phase, depth of field, multiple scattering, energy loss")
 notes(s, bullets_note(
     "Weak phase: projection, first-order term of the phase (small phase); all scattering in one plane at one "
@@ -240,7 +251,12 @@ notes(s, bullets_note(
     "Multislice: every elastic path, slice by slice, forward scattering only",
     "Absorptive multislice: multislice plus an absorptive potential μₙ for the electrons a 15 eV energy filter "
     "removes (Lᵢₙ = 395 nm, Rice et al. 2018); the reference for every error in this talk",
-    "Times: slots wait for forward's HPC table",
+    f"Times: one {T_COST} image of the benchmark cell, 4096² pixels of 0.244 Å, 2.5 Å slices, atoms already "
+    f"placed, one L40S GPU (forward hpc_times.json). Absorptive multislice from the L40S stage times of the "
+    f"benchmark run: potential {HPC_ST['potential_s']:.0f} s, binning the atoms {HPC_ST['binning_atoms_s']:.0f} s, "
+    f"transmission and propagation {HPC_ST['transmission_s'] + HPC_ST['propagation_s']:.0f} s, "
+    f"{HPC_PS['all_in_ms']:.0f} ms per slice. The others (≈) are scaled from it by the time ratios of an earlier "
+    "test run on another GPU, good to about 2×",
 ))
 
 # ---------------------------------------------------------------- slide 7b: error of each method
@@ -335,6 +351,14 @@ text(s8, 4.4, 1.12, 8.7, 0.6, [
 ], size=14, align="c", name="Chart shows")
 pic(s8, FIG / "convergence.png", (4.3, 1.8, 8.85, 4.2), "Convergence plots", halign="r", valign="t")
 SPEED_ALL = c_slc[2.5] / c_slc[DZ_ALL]
+# full benchmark cell at DZ_ALL (estimate): forward's L40S stage times, potential split with this water timing
+N_ATOMS = HPC_ST["binning_atoms_s"] / (HPC_PS["binning_ns_per_atom"] * 1e-9)
+N_SL = 2000 / 2.5
+CELL_ATOM_MS = N_ATOMS * CS["potential_ns_per_atom"] * 1e-6 / N_SL
+CELL_CHAN_MS = HPC_PS["potential_ms_per_slice"] - CELL_ATOM_MS
+CELL_T = (HPC_ST["binning_atoms_s"] + N_ATOMS * CS["potential_ns_per_atom"] * 1e-9
+          + (2000 / DZ_ALL) * (CELL_CHAN_MS + HPC_PS["transmission_ms_per_slice"]
+                               + HPC_PS["propagation_ms_per_slice"]) * 1e-3)
 COST_TAKE = (f"{DZ_ALL:g} Å slices stay under 10% of the shot noise of one tilt, "
              f"{SPEED_ALL:.0f}× faster than 2.5 Å (one {GPU})")
 take_home(s8, COST_TAKE)
@@ -352,8 +376,13 @@ notes(s8, bullets_note(
     f"transmission, propagation); {secs(c_slc[2.5])} with 2.5 Å slices, {secs(c_slc[FLAT])} with {FLAT:g} Å, "
     f"{secs(c_slc[DZ_MAX])} with {DZ_MAX:g} Å; thicker slices hold more atoms, so building the potential costs the "
     "same and only transmission and propagation fall with the number of slices",
+    f"Full benchmark cell (estimate, one L40S): {HPC_S[5]:.0f} s per {T_COST} image at 2.5 Å slices; with "
+    f"{DZ_ALL:g} Å slices about {CELL_T:.0f} s, {HPC_S[5] / CELL_T:.0f}× faster. Split: forward's potential of "
+    f"{HPC_PS['potential_ms_per_slice']:.0f} ms per slice is {CELL_ATOM_MS:.0f} ms of atom deposit (the "
+    f"{CS['potential_ns_per_atom']:.0f} ns per atom of this water timing) and {CELL_CHAN_MS:.0f} ms fixed per slice "
+    "(one FFT per species channel); only the fixed part, transmission and propagation fall with fewer slices",
     "Is the test column representative (judgement, not tested): the cell is mostly water and proteins have a "
-    "similar C, N, O mix, so the times and the 20 Å and 7 Å limits should carry over; RNA and membranes carry "
+    "similar C, N, O mix, so the 20 Å and 7 Å limits should carry over; RNA and membranes carry "
     "phosphorus and dense regions scatter more, so the 3 Å slice limit may be lower there",
     (f"Pixels: error reaches 10% near {sig2(px_x):g} Å pixels; " if px_x else "Pixels: ")
     + f"1 Å runs {c_pix[0.25] / c_pix[1.0]:.1f}× faster than 0.25 Å here (one wave through water). Slide 10's "
@@ -374,10 +403,14 @@ def paras(*ts, size=16):
 
 
 def cost_line(r):
-    """Time slot of a backup slide; the Mac times are not quoted, forward's HPC table will fill it."""
-    if MAC_TIMES:
-        return f"Time per {T_COST} image: to come"
-    return f"Time per {T_COST} image, {LS['device']}: {wall(LS['wall_s'][str(r)])} (multislice {wall(LS['wall_s']['4'])})"
+    """Time of one 200 nm image on one L40S, against multislice, from forward's HPC table."""
+    def lab(k):
+        return hpc(k) + (" (estimate)" if HPC_EST[k] else "")
+    if r == 4:
+        return f"One L40S, {T_COST} image: {lab(4)}"
+    if HPC_EST[r] and HPC_EST[4]:
+        return f"One L40S, {T_COST} image: {hpc(r)}, multislice {hpc(4)} (estimates)"
+    return f"One L40S, {T_COST} image: {lab(r)}, multislice {lab(4)}"
 
 
 def backup(s, eqs, defs, text_paras, fig, shows, take, cite=None, note=None, eq_size=22):
@@ -490,7 +523,7 @@ backup(b3, [
 ], paras(
     "Every elastic path, slice by slice.",
     f"Elastic mean free path in ice: {10 * round(L_all / 10):.0f} nm.",
-    cost_line(4).split(" (multislice")[0],
+    cost_line(4),
 ), "backup_multislice.png",
     f"Fraction of electrons scattered once and more than once, for a {10 * round(L_all / 10):.0f} nm elastic mean "
     "free path",
@@ -503,7 +536,8 @@ backup(b3, [
         "Rice et al. 2018: attenuation length 322 nm (Krios, 20 eV slit, 100 µm aperture); with their 20 eV "
         f"Lᵢₙ 435 nm we get 322 nm at {AP['theta_mrad_for_322_with_L_in_435']:.0f} mrad "
         f"({AP['theta_mrad_for_322_with_L_in_465']:.1f} to {AP['theta_mrad_for_322_with_L_in_405']:.1f} within error)",
-        "Rice gives no angle; 100 µm is about 14 mrad on a Krios, where we get 346 nm, 7% long; "
+        f"Rice gives no angle; 100 µm is about 14 mrad on a Krios, where we get {ALS14:.0f} nm, "
+        f"{100 * (ALS14 / 322 - 1):.0f}% long; "
         f"their unfiltered value (another microscope) needs about {AP['theta_mrad_for_unfiltered_3329']:.0f} mrad",
         f"Elastic mean free path: first-Born, 0.94 g/cm³; at 400 nm, {100 * ms['p2plus_inside_400nm']:.0f}% of "
         "electrons scatter twice inside 10 mrad; multislice is forward scattering only",
@@ -556,7 +590,7 @@ text(s, 8.3, 1.25, 4.95, 2.2, paras(
     "Multislice plus an absorptive potential for the electrons the energy filter removes.",
     "Phonon losses (meV) pass any slit; plasmon losses near 20\u00a0eV do not.",
     size=15), size=15, name="Text")
-text(s, 3.75, 3.2, 4.5, 0.26, cost_line(5), size=13, name="Cost")
+text(s, 3.75, 3.2, 6.0, 0.26, cost_line(5), size=13, name="Cost")
 text(s, 3.6, 3.56, 9.5, 0.3, "Left: beam left in the zero-loss image.  Right: a 20 eV slit against the absorptive model (estimate)",
      size=14, align="c", name="Chart shows")
 pic(s, FIG / "backup_inelastic.png", (3.6, 3.86, 9.5, 2.62), "Chart")

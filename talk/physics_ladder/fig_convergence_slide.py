@@ -106,10 +106,15 @@ cost_slice = {r["dz"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "dz"}     
 cost_pix = {r["pixel"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "pixel"}
 cost_dev = rows[0]["gpu"] or rows[0]["device"]
 assert "L40S" in cost_dev, cost_dev
+# potential per slice = fixed part (one FFT per species channel) + deposit per atom, for the full-cell estimate
+dzr = [r for r in rows if r["kind"] == "dz"]
+pot_ns_per_atom, pot_ms_fixed = np.polyfit([r["atoms_per_slice"] for r in dzr], [r["potential"] for r in dzr], 1)
+pot_ns_per_atom *= 1e6
 (S.OUT / "convergence_summary.json").write_text(json.dumps(
     {"pixel": {str(k): v for k, v in pix.items()}, "slice": {str(k): v for k, v in slc.items()},
      "s_200nm_F1024_slice": {str(k): v for k, v in cost_slice.items()},
      "s_200nm_F1024_pixel": {str(k): v for k, v in cost_pix.items()}, "cost_device": cost_dev,
+     "potential_ns_per_atom": pot_ns_per_atom, "potential_ms_per_slice_fixed": pot_ms_fixed,
      "slice_tag": SLICE_TAG, "slice_bonding": slc_meta.get("bonding", "none"),
      "thickness_A_slice": thicknesses(slc_runs[0.625]), "thickness_A_pixel": thicknesses(pix_runs[0.05])},
     indent=1))
