@@ -400,7 +400,7 @@ def slide_backup(s, n):
         ("Attenuation length ", ""), ("L", "i"),
         (f" of the zero-loss image: {n['L_A'] / 10:.0f} nm in the benchmark cell (10 mrad aperture, 15 eV slit); "
          f"ice in this model at 14 mrad and 20 eV gives {Li['nm']:.0f} nm, "
-         f"{100 * (round(Li['nm']) / Li['measured_nm'] - 1):.0f}% above the measured {Li['measured_nm']:.0f} nm "
+         f"{100 * (Li['nm'] / Li['measured_nm'] - 1):.0f}% above the measured {Li['measured_nm']:.0f} nm "
          "(Rice et al. 2018)", "")]], size=17, x=0.45, y=1.1, w=12.5, h=0.66)
     sentences(s, ["At 60° the zero-loss fraction halves for 200 nm, so the shot noise power of one tilt doubles"],
               size=16, x=0.45, y=1.85, w=6.2, h=0.62)
