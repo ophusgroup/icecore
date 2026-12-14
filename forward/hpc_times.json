@@ -1,0 +1,102 @@
+{
+ "machine": "one NVIDIA L40S GPU (46 GB) with 32 CPU threads, nothing else on its GPU",
+ "image": "one 200 nm image of the benchmark cell, 4096^2 pixels of 0.244 A, 2.5 A slices, atoms already made, bonding correction on",
+ "rungs": {
+  "1 weak phase": {
+   "l40s_s": 1.405176598824072,
+   "mac_s": 4.4838570420001815,
+   "label": "estimate",
+   "how": "Mac time / 3.2 (the Mac to L40S ratio of rung 5)"
+  },
+  "2 strong phase": {
+   "l40s_s": 1.2916787639114813,
+   "mac_s": 4.121690417000536,
+   "label": "estimate",
+   "how": "Mac time / 3.2"
+  },
+  "3 single scattering": {
+   "l40s_s": 8.858368504667887,
+   "mac_s": 28.26666629200008,
+   "label": "estimate",
+   "how": "Mac time / 3.2"
+  },
+  "4 multislice": {
+   "l40s_s": 31.1486902039369,
+   "mac_s": 99.39410750000025,
+   "label": "estimate",
+   "how": "rung 5 times the Mac ratio rung 4 / rung 5 (0.91): no zero-loss channel"
+  },
+  "5 absorptive multislice": {
+   "l40s_s": 34.2194294145711,
+   "mac_s": 109.19270195799982,
+   "label": "derived",
+   "how": "L40S stage times of the row (c) pass, per slice, times 800 slices, plus atom binning per atom"
+  }
+ },
+ "rung_ratios_to_weak_phase": {
+  "1 weak phase": 1.0,
+  "2 strong phase": 0.9192287752247141,
+  "3 single scattering": 6.30409623394031,
+  "4 multislice": 22.167100014335432,
+  "5 absorptive multislice": 24.352404845916006
+ },
+ "mac_over_l40s_rung5": 3.190956244042575,
+ "mac_over_l40s_rung5_isolated_atoms": 3.522271508911231,
+ "rung_note": "Only rung 5 is derived from L40S timings. Rungs 1 to 4 take the Mac time times the L40S/Mac ratio of rung 5, so their ratios to each other are the Mac ratios. The Mac table used isolated atoms; the L40S rung 5 has the bonding correction (its potential is 18% slower), and the scaling assumes the same holds for every rung. Expect about 2x either way for rungs 1 to 4.",
+ "stages_200nm_rung5": {
+  "binning_atoms_s": 3.2358357479666062,
+  "potential_s": 23.176083005499095,
+  "transmission_s": 4.613926738733426,
+  "propagation_s": 3.1935839223719777,
+  "label": "derived"
+ },
+ "per_slice": {
+  "potential_ms_per_slice": 28.97010375687387,
+  "transmission_ms_per_slice": 5.767408423416782,
+  "propagation_ms_per_slice": 3.9919799029649723,
+  "binning_ns_per_atom": 16.37971617829395,
+  "all_in_ms": 42.77428676821388,
+  "grid_work_ms": 38.72949208325562,
+  "label": "derived"
+ },
+ "potential_bonding_vs_isolated": 1.1760214256882868,
+ "water": {
+  "l40s_s_800nm_pass": 478.6476804134436,
+  "l40s_s_200nm": 119.6619201033609,
+  "l40s_s_200nm_from_25nm_test": 144.0,
+  "label": "derived",
+  "how": "untimed wall time of the isolated-atom pass, which made its water (cell1000m_rowc), minus that of the bonding-corrected pass, which read it from the cache (cell1000mip_rowc), scaled linearly from 800 to 200 nm; the 25 nm test on the same machine (18 s) scales to a similar value",
+  "threads": "32 CPU threads (numba), no GPU"
+ },
+ "scene": {
+  "s": 20.0,
+  "label": "not timed on the workstation",
+  "how": "build_scene.py for the 100 nm field, about 20 s on the Mac CPU (scene session); CPU only, so expect similar or less on the workstation"
+ },
+ "explicit_h_vs_united_atom": {
+  "l40s_more_pct": 16.724738675958186,
+  "label": "estimate",
+  "l40s_more_pct_vs_full_slice": 12.640132069624022,
+  "mac_measured_more_pct": 1.2150668286755817,
+  "how": "separately timed L40S slice potentials (hydrogen_study_mip): water 7.9 ms explicit against 3.3 ms united atom, macromolecules 16.4 against 16.2 ms, plus one 9.2 ms transmission and propagation step per slice that both share (water_timing): 33.5 against 28.7 ms per slice. Not timed as one whole run on the L40S. The whole multislice on the Mac GPU (h_cost, 100 nm) measured 83.3 against 82.3 ms per slice, 1% more."
+ },
+ "other_cpu": {
+  "s_per_800nm_pass": 145.20094474963844,
+  "s_200nm_upper": 36.30023618740961,
+  "label": "derived, upper bound",
+  "how": "untimed part of the cached pass: reading the water cache, turning the scene into atoms, start-up and saving"
+ },
+ "full_pass": {
+  "cached_water_s": 346.04810178279877,
+  "water_made_s": 824.6957821962424,
+  "water_made_measured_isolated_s": 811.8450763225555,
+  "note": "row (c), 25 to 800 nm nested, all five rungs, 12 waves, one water arrangement; untimed overhead with a cache (reading the water and scene, start-up, saving) 145 s"
+ },
+ "sources": [
+  "runs/cell1000mip_rowc/cost.json",
+  "runs/cell1000m_rowc/cost.json",
+  "runs/cost_mac/cost_table.json",
+  "README: L40S 25 nm test",
+  "hydrogen_study_mip, water_timing"
+ ]
+}

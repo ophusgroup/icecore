@@ -226,6 +226,32 @@ Every rung scales linearly with thickness. Multislice costs 0.116 s per 2.5 Å s
 
 GPU memory: a short probe of row (c) at 4096² held 2.8 GB of arrays at the end of each slab for the 25 nm lamella alone and 3.4 GB for 25 and 50 nm together. The full six-thickness pass keeps 12 exit waves (1.6 GB) and the spectra of rungs 1 to 3 (2 GB), and building each slice adds the deposit grids of each element and their FFTs, about 1 to 3 GB. On CUDA the full pass of row (c) peaked at 8.7 GB, so a 24 GB card holds it. We have not measured row (b), whose continuum-water raster is larger. The `peak_device_GB` in `summary.json` means different things on the two machines: on MPS it is the memory the driver holds, cache included (69 GB for row (c), 99 GB for row (b)), and on CUDA it is the true peak of allocated arrays (`torch.cuda.max_memory_allocated`).
 
+## HPC times
+
+These are the times to quote. The Mac runs were for testing only. All numbers are for one NVIDIA L40S GPU (46 GB) with nothing else on that GPU, plus 32 CPU threads for the scene code. No new timing runs were made for this table: `scripts/hpc_times.py` takes the clean L40S stage times of the row (c) pass with the bonding correction (`runs/cell1000mip_rowc/cost.json`, two seeds, water cache in place) and divides them per slice and per atom. It writes `hpc_times.json`. Rows marked *estimate* were never timed on the L40S.
+
+One 200 nm image of the benchmark cell: 4096² pixels of 0.244 Å, 800 slices of 2.5 Å, 2.0 × 10⁸ atoms, atoms already made.
+
+| Step | L40S | How | M3 Max (testing) |
+|---|---|---|---|
+| 1 Weak phase | 1.4 s | estimate | 4.5 s |
+| 2 Strong phase | 1.3 s | estimate | 4.1 s |
+| 3 Single scattering | 9 s | estimate | 28 s |
+| 4 Multislice | 31 s | estimate | 99 s |
+| 5 Absorptive multislice | 34 s | from L40S stage times | 109 s |
+| Potential from the lookup table (part of rung 5) | 23 s, 29 ms per slice | from L40S stage times | |
+| Binning the atoms into slices (part of rung 5) | 3 s, 16 ns per atom | from L40S stage times | |
+| Transmission and propagation (part of rung 5) | 8 s, 10 ms per slice | from L40S stage times | |
+| Making the atomic water (32 CPU threads) | about 2 min | from L40S pass wall times | |
+| Reading the water and turning the scene into atoms (CPU) | up to 36 s | from L40S pass wall times | |
+| Making the scene (placing the macromolecules) | about 20 s | timed on the Mac CPU only | |
+
+Rung 5 costs 43 ms per slice in all, of which 39 ms is work on the 4096² grid (potential 29 ms, transmission 6 ms, propagation 4 ms). The propagation step includes our bookkeeping of lost electrons, so it is an upper bound. Rungs 1 to 4 take the Mac time times the L40S/Mac ratio of rung 5 (1/3.2). Their ratios to each other are therefore the Mac ratios: single scattering costs 6× a projection, multislice 22× and absorptive multislice 24×. The Mac table used isolated atoms, and on the L40S the bonding correction makes the potential 18% slower; like for like (isolated atoms on both), the L40S is 3.5× faster than the Mac for rung 5. Expect about 2× either way for rungs 1 to 4.
+
+The water time is the wall time of the isolated-atom pass that made its own water (`cell1000m_rowc`, 795 and 828 s) minus that of the bonding-corrected pass that read it from the cache (346 s on average), 480 s for 800 nm, scaled to 200 nm. The 25 nm test on the same machine (18 s of water) scales to 140 s. The 36 s of other CPU work is the untimed part of the cached pass scaled to 200 nm, and it also includes start-up and saving. A full 25 to 800 nm pass (all five rungs, 12 exit waves, one water arrangement) takes 6 min with the water cached and about 14 min with the water made in the run. Times scale linearly with thickness.
+
+Explicit hydrogens against united atoms: 17% more time per slice on the L40S. This is an estimate. The L40S slice potentials were timed separately in the hydrogen study (`runs/hydrogen_study_mip`): water 7.9 ms with explicit H against 3.3 ms with united atoms, macromolecules 16.4 against 16.2 ms. Each was given a 9.2 ms transmission and propagation step from the water timing: 33.5 against 28.7 ms per slice, 17% more. Set against the 43 ms of the full rung 5 slice above, the same 4.8 ms saving gives 13% more. Neither number comes from a whole run with united atoms on the L40S. On the Mac GPU a whole multislice run was timed both ways (100 nm, 4096²): 83.3 against 82.3 ms per slice, 1% more.
+
 ## Golden tests (`tests/test_golden.py`)
 
 | Test | Result |
