@@ -31,35 +31,37 @@ BLACK = RGBColor(0, 0, 0)
 # Text at the top (plain sentences, no bullets) and one take-home line at the bottom (FEEDBACK.md rules 11 and 12)
 TOP = [
     "Mean inner potential: average electrostatic potential of a material; sets the phase shift per unit thickness",
-    "Vitreous ice: 4.22 ± 0.18 V, liquid water (4.48 ± 0.19 V, Yesibolati 2020) scaled to 0.94 g/cm³",
-    "Ice was measured once, 3.5 ± 1.2 V (1998), with large error; density explains 0.26 V of the 1 V gap",
-    "Protein: never measured; 0.92 is the water ratio, the top of the 0.70 to 0.92 range of other bonded solids",
-    "No extra compute: each element's scattering factor is scaled at low spatial frequency",
+    "Vitreous ice: we use 4.22 ± 0.18 V (liquid water scaled to 0.94 g/cm³); measured once, 3.5 ± 1.2 V (1998)",
 ]
 TAKE_HOME = "Ice measured once (1998), protein never: measure both by cryo holography at known thickness"
 
 NOTES = [
-    "Ice: liquid 4.48 ± 0.19 V × 0.94/0.997 = 4.22 ± 0.18 V (±0.20 with the density error); the only study with known thickness (fabricated nanochannels, three "
-    "channels), 25 °C (Yesibolati et al., PRL 124, 065502, 2020); DFT with core and surface terms agrees, 4.32 ± 0.20 V "
-    "at 1 g/cm³ (Remsing et al., JPCL 5, 2767, 2014); vitreous ice 0.94 ± 0.02 g/cm³ (Mishima et al., Nature 314, 76, "
-    "1985)",
-    "1998: latex spheres in vitrified ice gave 8.5 ± 0.7 V (polystyrene) and 3.5 ± 1.2 V (ice) (Harscher and Lichte, "
-    "Proc. ICEM-14, vol. 1, p. 553, 1998, as quoted in Dunin-Borkowski et al., Springer Handbook of Microscopy, p. 767, "
-    "2019); density alone would need 0.78 g/cm³ to give 3.5 V",
-    "Since 1998: no ice value found (holography, phase plates, cryo ptychography, RHEED, DFT); not read in full: Karim "
-    "et al., J. Struct. Biol. 217, 108169, 2025; Sendgikoski, PhD thesis, U. Maryland, 2022",
-    "3.5 V also matches DFT without the core term or at low density, 3.4 to 3.9 V at 1 g/cm³ (Kathmann et al., JPCB 115, "
+    "Phase through 100 nm of ice at 300 kV: 2.76 rad at 4.22 V, 2.99 rad at 4.59 V (isolated atoms); interaction "
+    "constant 0.653 mrad/(V Å) from the relativistic wavelength and mass (Kirkland, Advanced Computing in Electron "
+    "Microscopy)",
+    "Ice: liquid water 4.48 ± 0.19 V × 0.94/0.997 = 4.22 ± 0.18 V, or ±0.20 V with the density error; Yesibolati et "
+    "al. (PRL 124, 065502, 2020) is the only study with known thickness (fabricated nanochannels, 25 °C); vitreous ice "
+    "0.94 ± 0.02 g/cm³ (Mishima et al., Nature 314, 76, 1985); the calculation with core electrons agrees, 4.32 ± 0.20 V "
+    "at 1 g/cm³ (Remsing et al., JPCL 5, 2767, 2014)",
+    "1998: latex spheres in vitrified ice gave 3.5 ± 1.2 V for ice and 8.5 ± 0.7 V for polystyrene (Harscher and "
+    "Lichte, Proc. ICEM-14, vol. 1, p. 553, 1998, as quoted in Dunin-Borkowski et al., Springer Handbook of Microscopy, "
+    "p. 767, 2019); polystyrene measures 6.48 ± 0.24 V at 5 K (Lu et al., Ultramicroscopy 285, 114409, 2026), so the "
+    "1998 scale is uncertain; density explains 0.26 V of the 0.98 V gap to liquid water, and 3.5 V from density alone "
+    "would need 0.78 g/cm³",
+    "No ice value found since 1998 (holography, phase plates, cryo ptychography, RHEED, calculations); not read in full: "
+    "Karim et al., J. Struct. Biol. 217, 108169, 2025; Sendgikoski, PhD thesis, U. Maryland, 2022",
+    "Calculations without core electrons or at low density give 3.4 to 3.9 V at 1 g/cm³ (Kathmann et al., JPCB 115, "
     "4369, 2011; Leung, JPCL 1, 496, 2010; Sellner and Kathmann, JCP 141, 18C534, 2014; Pham et al., PRB 89, 060202, "
-    "2014), and is still used in some simulations (Hettler and Arenal, Ultramicroscopy, 2021, "
+    "2014); 3.5 V is still used in some simulations (Hettler and Arenal, Ultramicroscopy, 2021, "
     "doi:10.1016/j.ultramic.2021.113319)",
-    "Ratios: polystyrene 6.48 ± 0.24 V at 5 K, 5.55 ± 0.07 V at 300 K (Lu et al., Ultramicroscopy 285, 114409, 2026); "
-    "amorphous carbon 9.09 V (Wanner et al., Ultramicroscopy 106, 341, 2006); anthracene 5.9, naphthalene 5.4 V by RHEED "
-    "(Lunt et al., PRL 102, 065504, 2009); carbamazepine DFT amplitudes 0.92 over 8.5 to 1.5 Å (Gruza et al., Acta "
-    "Cryst. A76, 92, 2020); Si, Ge, III-V DFT about 0.90 (Kruse et al., Ultramicroscopy 106, 105, 2006)",
-    "Protein 7.94 V as isolated atoms at 1.35 g/cm³; protein minus ice 3.09 V at 0.92; ±0.04 is ±10%, 0.80 gives −31%; "
-    "model f(q) × [1 − 0.079 exp(−(q / 0.42 Å⁻¹)²)], q = 1/d, ions unchanged",
-    "Measurement at 300 kV: 100 nm of ice gives 2.75 rad (4.22 V) or 3.00 rad (4.59 V); needs thickness to ±2 nm, "
-    "vacuum reference, low dose, no charging; protein crystals of known thickness in the same ice give protein minus ice",
+    "Protein (bonding slide before this one): never measured; we use the water ratio, 0.92 ± 0.04 of isolated atoms, "
+    "the top of the 0.70 to 0.92 range of other bonded solids (Lu et al. 2026; Wanner et al., Ultramicroscopy 106, 341, "
+    "2006; Lunt et al., PRL 102, 065504, 2009; Gruza et al., Acta Cryst. A76, 92, 2020; Kruse et al., Ultramicroscopy "
+    "106, 105, 2006); protein minus ice is then 3.09 V, ±10%",
+    "No extra compute: each element's scattering factor is multiplied by 1 − 0.079 exp(−(q / 0.42 Å⁻¹)²), q = 1/d, "
+    "which only changes low spatial frequencies; ions unchanged",
+    "Measurement: cryo electron holography at 300 kV with thickness known to ±2 nm, a vacuum reference, low dose and "
+    "no charging; protein crystals of known thickness in the same ice give protein minus ice",
 ]
 
 def emu(v):
@@ -136,8 +138,8 @@ def notes(slide, lines):
 
 
 def slide_mip(s, num):
-    lines(s, TOP, 18, x=0.35, y=0.92, w=12.6, spacing=105)
-    pic = picture(s, "fig_mip.png", x=0, y=2.62, w=11.9)
+    lines(s, TOP, 18, x=0.35, y=0.95, w=12.6, spacing=110)
+    pic = picture(s, "fig_mip.png", x=0, y=1.88, w=12.4)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
     take_home(s, TAKE_HOME, y=6.47)
     notes(s, NOTES)
