@@ -12,6 +12,8 @@ $PY fig_noise_scaling.py $TAG --out $TALK/noise_scaling.png
 $PY fig_crossover_dose.py $TAG --out $TALK/crossover_dose.png
 nice -n 10 $PY fig_poisson.py --tag $TAG --seed seed1 --thick 250 1000 4000
 $PY make_notes.py $TAG > /dev/null
-$PPTX build_noise_slides.py --tag $TAG
-$PPTX /Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_ACOM_Covalent/check_text.py $TALK/noise_v01.pptx
-$PPTX render_slides.py $TALK/noise_v01.pptx ${ICECORE_DATA:-$HOME/data/icecore}/talk/noise/render
+# OUT: the piece the deck assembler reads; the draft until the runs are final
+OUT=${OUT:-${ICECORE_DATA:-$HOME/data/icecore}/talk/noise/draft.pptx}
+$PPTX build_noise_slides.py --tag $TAG --out $OUT
+$PPTX /Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_ACOM_Covalent/check_text.py $OUT
+$PPTX render_slides.py $OUT ${ICECORE_DATA:-$HOME/data/icecore}/talk/noise/render

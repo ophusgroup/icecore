@@ -2,7 +2,7 @@
 
     /Users/cophus/miniconda3/bin/python3 build_noise_slides.py [--tag cell1000m_rowc]
 
-Writes Talks/2026_CZI_cryoET/noise/noise_v01.pptx with two slides:
+Writes ~/data/icecore/talk/noise/draft.pptx (or --out) with two slides:
   "Noise: Poisson, Solvent, and Crowding"       (main line)
   "Detection: Finite Dose Poisson Statistics"   (backup)
 The v02 deck is read, never written. Figures come from fig_noise_scaling.py, fig_crossover_dose.py
@@ -19,7 +19,7 @@ from pptx import Presentation
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from pptx_helpers import B, GRAY, notes, pic, text  # noqa: E402
+from pptx_helpers import MATH, B, notes, pic, text  # noqa: E402
 
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 DECK = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
@@ -44,31 +44,45 @@ def keep_only(prs, keep):
         ids.append(sid)
 
 
-def main_slide(prs, numbers):
+def main_slide(prs, notes_json, num):
     s = find(prs, MAIN)
-    pic(s, OUT_DIR / "noise_scaling.png", (0.35, 1.0, 12.6, 3.95), "Noise against thickness", valign="t")
-    text(s, 0.55, 5.0, 12.4, 1.5, [
-        B("Near 20 Å, crowding plus solvent equal or exceed counting noise from 100 to 400 nm", size=20),
-        B("Single tomogram: a model is adequate if its error is below the noise of one tilt", size=20),
-        B("Averaging: N", {"text": "max", "sub": True}, " = noise / error, the number of particles before the error shows",
-          size=20),
+    pic(s, OUT_DIR / "noise_scaling.png", (0.35, 1.0, 12.6, 3.85), "Noise against thickness", valign="t")
+    L = round(num["L_nm"], -1)
+    i = lambda x: {"text": x, "font": MATH, "italic": True}           # noqa: E731
+    text(s, 0.55, 4.95, 12.4, 1.9, [
+        B("Shot noise of one 3 e/Å² tilt grows as ", {"text": "e", "font": MATH},
+          {"text": "t/L", "font": MATH, "italic": True, "sup": True}, "; ", i("L"),
+          f" = {L:.0f} nm, the zero-loss attenuation length", size=20),
+        B("Crowding: noise from all other molecules and membranes in the beam path", size=20),
+        B("Solvent: noise from the random positions of the water molecules", size=20),
+        B(finding(num), size=20),
     ], name="Bullets")
-    text(s, 0.55, 6.58, 12.4, 0.3, "Not simulated: beam damage, charging, detector DQE and MTF. "
-         "Errors in defocus, tilt and alignment do not average down.", size=14, color=GRAY, name="Not simulated")
-    notes(s, numbers["main_notes"])
+    notes(s, notes_json["main_notes"])
     return s
 
 
-def backup_slide(prs, numbers):
+def finding(num):
+    """One line from the numbers: where crowding beats shot noise, per band."""
+    t = num["thickness_nm"]
+    over = {b: [t[k] for k, w in enumerate(num[b]["larger_than_shot"]) if w != "shot"] for b in ("20A", "7A", "3A")}
+    if over["20A"]:
+        lo, hi = min(over["20A"]), max(over["20A"])
+        rest = [b.replace("A", "") for b in ("7A", "3A") if not over[b]]
+        tail = f"; shot noise is larger at {' and '.join(rest)} Å" if rest else ""
+        return f"At 20 Å, crowding is larger than shot noise from {lo:g} to {hi:g} nm{tail}"
+    return "Shot noise is the largest term in every band at 3 e/Å² per tilt"
+
+
+def backup_slide(prs, notes_json):
     s = find(prs, BACKUP)
     pic(s, OUT_DIR / "poisson_dose.png", (0.35, 1.05, 4.6, 5.85), "Poisson images", halign="l", valign="t")
-    pic(s, OUT_DIR / "crossover_dose.png", (4.6, 1.05, 8.4, 4.45), "Crossover dose", valign="t")
-    text(s, 5.3, 5.65, 7.6, 1.3, [
-        B("Counts are Poisson: the variance equals the mean", size=18),
-        B("Noise power 1/(D⟨I", {"text": "zlp", "sub": True}, "⟩) from one noiseless run", size=18),
-        B("Above the crossover dose, the sample sets the floor", size=18),
+    pic(s, OUT_DIR / "crossover_dose.png", (5.0, 1.0, 7.95, 4.55), "Crossover dose", valign="t")
+    text(s, 5.15, 5.65, 7.8, 1.3, [
+        B("Crossover: the dose where shot noise equals the sample noise", size=18),
+        B("U shape: thin, little sample noise; thick, few zero-loss electrons", size=18),
+        B("Above the crossover dose, the sample sets the noise floor", size=18),
     ], name="Bullets")
-    notes(s, numbers["backup_notes"])
+    notes(s, notes_json["backup_notes"])
     return s
 
 
@@ -76,11 +90,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="cell1000m_rowc")
     ap.add_argument("--numbers", default=None, help="JSON with the speaker notes (default: noise/<tag>_notes.json)")
-    ap.add_argument("--out", default=str(OUT_DIR / "noise_v01.pptx"))
+    ap.add_argument("--out", default=str(Path.home() / "data/icecore/talk/noise/draft.pptx"))
     args = ap.parse_args()
-    numbers = json.loads(Path(args.numbers or OUT_DIR / f"notes_{args.tag}.json").read_text())
+    notes_json = json.loads(Path(args.numbers or OUT_DIR / f"notes_{args.tag}.json").read_text())
+    num = json.loads((OUT_DIR / f"numbers_{args.tag}.json").read_text())
     prs = Presentation(str(DECK))
-    keep = [main_slide(prs, numbers), backup_slide(prs, numbers)]
+    keep = [main_slide(prs, notes_json, num), backup_slide(prs, notes_json)]
     keep_only(prs, keep)
     prs.save(args.out)
     print("wrote", args.out)
