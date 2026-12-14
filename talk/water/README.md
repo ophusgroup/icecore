@@ -38,7 +38,7 @@ United atom here means water only: one scatterer per H2O at the O with form fact
 
 Surrogate test (pure water, `surrogate_summary[_L512].json`): error = |noise power of the surrogate − noise power of atomic water| per band over the shot noise of the benchmark lamella at the same thickness; "new seed" is the same for two atomic waters, the floor. 128 Å box, 512² of 0.25 Å, 2.5 Å slices, to 200 nm: with the neighbour-slice correlation (−0.17 between 0.05 and 0.2 1/Å) at most 3.1% (20 Å, 200 nm), about the seed-to-seed floor (2.3%); with independent slices up to 11% at 7 Å. Transmission inside 10 mrad within 0.1%. Continuum water at 200 nm leaves out 23%, 26% and 51%.
 
-Timing (`time_water.py`, one unshared GPU, 1000 × 1000 Å slice at 4096²): making the water, building the explicit and united-atom potential, a surrogate draw and one multislice step, per 2.5 Å slice. Not run yet.
+Timing (`time_water.py`, one unshared GPU, 1000 × 1000 Å slice at 4096²): making the water, building the explicit and united-atom potential, a surrogate draw and one multislice step, per 2.5 Å slice. Run on mallard, 13 Dec 23:38, one L40S that was idle before the run (0%, no other compute process); CPU load 16 then 23 on 128 cores; 32 CPU threads. Per slice of pure water (78.6k molecules): making the water 137 ms (CPU), explicit potential 9.0 ms, united-atom potential 3.6 ms, surrogate draw 5.6 ms, multislice step 9.2 ms. Slide 2 compares 5.6 ms with 146 ms (making plus explicit potential). Slide 1 does not use the 3.6 ms united-atom build: that is pure water with no proteins, while slide 1 quotes h_cost (whole multislice of the benchmark lamella, proteins included). Result in `~/data/icecore/talk/water/time_water.json`, log `water_timing.log`.
 
 ## Limits
 

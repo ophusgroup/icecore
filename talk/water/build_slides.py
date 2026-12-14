@@ -199,12 +199,10 @@ def legend_row(slide, x, y, rgb, alpha, runs, size=16, line=None):
 # ---------------------------------------------------------------- slide 1: water representation
 def slide_water(s):
     w_k = WATER_ATOMS_PER_SLICE / 1000
-    T = TIMING["per_slice_s"] if TIMING else None
-    cost_e = f"make {TIMING['make_s_per_slice']:.2f} s, build {ms(T['explicit'])}" if T else ""
     cost_u = f"at most {100 * UA_SAVING:.0f}% less GPU time"
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
              ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms", cost_u]),
-             ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
+             ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice"])]
     x0, size, y0, step = 0.35, 1.2, 1.15, 1.3
     for i, (f, name, ls) in enumerate(tiles):
         y = y0 + i * step
@@ -296,18 +294,18 @@ def slide_surrogate(s):
         make, gpu = TIMING["make_s_per_slice"], TIMING["device"]
         v = dict(make=ms(make), pot=ms(T["explicit"]), draw=ms(T["surrogate"]), step=ms(T["step"]))
         machine = "one L40S" if "L40S" in gpu else f"one {gpu}"
-        speed = f"{T['surrogate'] * 1e3:.0f} ms per slice against {(make + T['explicit']) * 1e3:.0f} ms"
+        speed = f"{ms(T['surrogate'])} per slice, against {ms(make + T['explicit'])} for atomic water"
     else:                                   # placeholders until time_water.json comes back from mallard
         v = dict(make="– ms", pot="– ms", draw="– ms", step="– ms")
         machine, speed = "one L40S", ""
-    rows += [("Atomic water", 17, BLACK), (f"make: {v['make']}", 16, INK2), (f"potential: {v['pot']}", 16, INK2),
+    rows += [("Atomic water", 17, BLACK), (f"make (CPU): {v['make']}", 16, INK2), (f"potential: {v['pot']}", 16, INK2),
              ("", 8, INK2), ("Surrogate water", 17, BLUE), (f"draw: {v['draw']}", 16, INK2), ("", 8, INK2),
              ("Multislice step", 17, BLACK), (v["step"], 16, INK2), ("", 8, INK2), (machine, 14, INK2)]
     lines_box(s, cx, fy + 0.25, 2.6, rows)
     bullets(s, [
         "Surrogate water: skip the atoms, draw each slice as noise with the statistics of atomic water",
-        f"Error against atomic water under {100 * worst:.0f}% of shot noise in every band, to {tmax:g} nm"
-        + (f"; {speed}" if speed else ""),
+        f"Error under {100 * worst:.0f}% of shot noise to {tmax:g} nm; {speed}" if speed else
+        f"Error against atomic water under {100 * worst:.0f}% of shot noise in every band, to {tmax:g} nm",
         "Open: shell border, motion, charging; validate against the atomic-water benchmark row",
     ])
     frag = [
@@ -318,11 +316,13 @@ def slide_surrogate(s):
         "surrogate − atomic| / shot noise power of one tilt (benchmark lamella, same thickness); new seed = floor",
         f"Slices drawn independently: 7 Å error up to {100 * worst_ind:.0f}% of shot noise; transmission within 0.2% "
         "with or without the correlation",
-        ("Timing: time_water.py on " + TIMING["machine"] + ", GPU not shared; load before/after "
-         f"{TIMING['load_before']['loadavg'][0]:.0f}/{TIMING['load_after']['loadavg'][0]:.0f} on "
-         f"{TIMING['load_before']['cpu_count']} cores; 1000 × 1000 Å slice, 4096² pixels; "
-         f"making the water on the CPU ({TIMING['cpu_threads']} threads) {TIMING['make_s_per_slice']:.2f} s, "
-         f"building it {ms(T['explicit'])}, surrogate {ms(T['surrogate'])}, multislice step {ms(T['step'])}")
+        ("Timing: time_water.py, " + TIMING["machine"] + f", GPU idle before the run "
+         f"({TIMING['load_before']['gpu_samples'][0]['util_pct']}%, "
+         f"{TIMING['load_before']['compute_processes_on_gpu']} other processes); CPU load "
+         f"{TIMING['load_before']['loadavg'][0]:.0f} then {TIMING['load_after']['loadavg'][0]:.0f} on "
+         f"{TIMING['load_before']['cpu_count']} cores; per 1000 × 1000 Å slice, 4096²: make water "
+         f"{ms(TIMING['make_s_per_slice'])} on {TIMING['cpu_threads']} CPU threads, potential {ms(T['explicit'])}, "
+         f"surrogate {ms(T['surrogate'])}, multislice step {ms(T['step'])}")
         if T else "Timing: time_water.py, one L40S (mallard), queued; seconds to come; CPU load and GPU use recorded",
         "Water MIP 8.7% high in these runs, same in surrogate and atomic water; the surrogate copies the water it is "
         "calibrated on",
