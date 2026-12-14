@@ -232,10 +232,13 @@ def slide_movie(s):
 
 
 APERTURE_SIDE = [
-    "L: decay length of the zero-loss image, ⟨I⟩\u00a0=\u00a0exp(−t\u00a0/\u00a0L). Dotted line: ice, inelastic only (Rice\u00a02018).",
-    "Lower row: each image minus the 10\u00a0mrad image, over the shot noise of one tilt, in the 20\u00a0Å shape, "
-    "7\u00a0Å helices and sheets, and 3\u00a0Å side chain bands.",
-    "Cost: no new simulation. One run serves every aperture up to 26.5\u00a0mrad; re-imaging takes 0.5\u00a0s per image on an M3\u00a0Max CPU.",
+    "Absorptive multislice of the 100\u00a0nm cell, atomic proteins in atomic water; 300\u00a0kV, 3\u00a0µm underfocus, "
+    "Cs\u00a02.7\u00a0mm, coherent; zero-loss filter, 3\u00a0e/Å² per tilt.",
+    "L: decay length of the zero-loss image, ⟨I⟩\u00a0=\u00a0exp(−t\u00a0/\u00a0L).",
+    "No aperture: everything up to the 26.5\u00a0mrad band limit, electrons scattered past it added back as a flat background.",
+    "Lower row: each image minus the 10\u00a0mrad image, over the shot noise of one tilt; not compared with experiment.",
+    "Cost: one simulation for all three apertures, 350\u00a0s per seed on one L40S with the water already made; "
+    "re-imaging 0.5\u00a0s per image on an M3\u00a0Max CPU.",
 ]
 
 
@@ -245,16 +248,17 @@ def slide_aperture(s):
         "No aperture: high-angle electrons add a flat background; L = 280, 300, 370 nm for 10, 14 mrad, none",
     ])
     shutil.copy2(APERTURE_FIG, FIGS / "fig_aperture.png")
-    w, h = picture(s, "fig_aperture.png", 0.30, y, h=TAKE_HOME_Y - 0.06 - y, shape_name="Aperture figure")
-    x = 0.30 + w + 0.2
+    w, h = picture(s, "fig_aperture.png", 0.30, y, h=TAKE_HOME_Y - 0.02 - y, shape_name="Aperture figure")
+    x = 0.30 + w + 0.25
     side_text(s, APERTURE_SIDE, x, y + 0.05, SLIDE_W - x - 0.2)
     take_home(s, "No aperture: SNR per tilt 0.84× at 200 nm, image change under 10% of the shot noise of one tilt")
     notes(s, [
-        "CryoET on a Krios with energy filter, 2021 to 2026 papers that state it: about 23 at 100 µm, 19 at 70 µm; most do not state it",
-        "70 µm: Mahamid lab and UCSD/Villa (Klumpe 2021, 10.7554/eLife.70506); 100 µm: Hou 2023 (10.1038/s41467-023-42072-1), eBIC and NCCAT SOPs",
+        "CryoET on a Krios with energy filter, 2021 to 2026 papers that state it: about 23 at 100 µm, 19 at 70 µm; most do not state it; "
+        "70 µm: Klumpe 2021 (10.7554/eLife.70506); 100 µm: Hou 2023 (10.1038/s41467-023-42072-1), eBIC and NCCAT SOPs",
         "No aperture only with a Volta phase plate in its place; single particle without one only at atomic resolution (Nakane 2020, 10.1038/s41586-020-2829-0)",
         "Rice 2018 (10.1016/j.jsb.2018.06.007): every Krios image at 100 µm; L = 322 nm with a 20 eV slit; ice L_in = 395 nm with 15 eV",
-        "Coherent imaging, so the differences are an upper bound; no aperture: all to the 26.5 mrad band limit, electrons past it added back flat; saved exit waves of the 100 nm benchmark cell, seeds 1 and 2",
+        "Coherent imaging, so the differences are an upper bound; errors relative to the 10 mrad image, not to experiment",
+        "Water seeds 1 and 2 of the 100 nm benchmark cell; 4096² pixels of 0.2441 Å; Krios C-TWIN: 70 µm ≈ 10 mrad, 100 µm ≈ 14.3 mrad",
     ])
 
 
