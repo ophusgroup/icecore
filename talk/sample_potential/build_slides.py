@@ -420,12 +420,12 @@ def slide_coarse(s):
         [("With coarse sampling, we're band limited to lower scattering angles, ", "")] + TMAX_EQ +
         [(" with ", "")] + FF + [(" = 2/3", "")],
     ])
-    y_end = kplane_zones(s, cx=2.25, cy=3.6, h=0.95)
+    y_end = kplane_zones(s, cx=2.0, cy=3.6, h=0.95)
     y, dy = y_end + 0.12, 0.33
     legend_row(s, 0.45, y, BLUE_L, None, [("Inside ", "")] + TMAX + [(": kept in the multislice wave", "")], 14)
     legend_row(s, 0.45, y + dy, ORANGE_L, None, TMAX + [(" to 10 mrad: absorbed, added back blurred", "")], 14)
     legend_row(s, 0.45, y + 2 * dy, GREY_L, None, "Outside the aperture: absorbed and blocked", 14)
-    picture(s, "fig_coarse_pixel.png", y=2.0, h=4.1)
+    picture(s, "fig_coarse_pixel.png", y=2.0, h=4.0)
     take_home(s, [TAKE_HOME_9 + (f", {SPEEDUP_9:g}× faster than 0.25 Å" if SPEEDUP_9 else "")])
     notes(s, NOTES_9)
 
@@ -438,8 +438,15 @@ NOTES_9 = (
     "background, blurred by the defocus at that depth; it does not scatter again\n"
     "- Largest error at 400 nm: 0.98 Å 7.6% (20 Å) and 7.5% (7 Å) of the shot noise of one tilt with the add-back, "
     "10.2% and 8.5% absorption only; 1.95 Å fails at 400 nm (11.4% with the add-back), passes to about 330 nm\n"
-    "- Transmission at 800 nm, 0.98 / 1.95 Å: +95% / +100% without absorption, −29% / −45% absorption only, "
-    "−8.2% / −9.2% with the add-back\n"
+    "- Left plot, missing points: the band lies past the grid's band limit (0.98 Å pixels reach 3.0 Å, 1.95 Å "
+    "reach 6.0 Å)\n"
+    "- Right plot, mean intensity against rung 4 of the 0.25 Å reference at 800 nm: no absorption is too bright "
+    "because band-limited multislice has no scattering past θmax, so e⁻ that should leave the aperture stay in; "
+    "absorption only is too dark because it also removes θmax to 10 mrad, which passes the aperture; the add-back "
+    "returns that part, blurred\n"
+    "- Mean intensity at 800 nm, 0.98 / 1.95 Å: +95% / +100% without absorption, −29% / −45% absorption only, "
+    "−8.2% / −9.2% with the add-back; at 200 nm, 0.98 Å: +19%, −7.8%, −1.8%; 0.49 Å (θmax 13 mrad, past the "
+    "aperture): +67% without absorption, −4.0% with it\n"
     "- GPU time for the 25-800 nm stack, one L40S, each pixel size alone (nvidia-smi: no other process): 123 s at "
     "0.24 Å, 37 s at 0.49 Å, 22 s at 0.98 Å with the add-back, 20 s at 1.95 Å; repeats within 0.2%; coarse grids are "
     "potential-bound (19 of 22 s), and reading the scene on the CPU then takes longer than the GPU\n"
