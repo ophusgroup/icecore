@@ -42,6 +42,7 @@ SHELL = RGBColor(0xA9, 0xC8, 0xEC)
 BLUE_L = RGBColor(0x92, 0xBE, 0xF0)        # BLUE at 50% on white, drawn solid so zones do not mix
 ORANGE_L = RGBColor(0xF9, 0xB8, 0x97)
 GREY_L = RGBColor(0xDD, 0xDD, 0xDD)
+RED = RGBColor(0xA5, 0x1C, 0x1C)
 
 FIG_Y, FIG_H = 1.1, 4.45                   # right-hand figure, inches
 TEXT_Y = 5.72                               # top of the bullet box
@@ -367,23 +368,23 @@ def slide_hydrogen(s):
                                      (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")], 13, INK2)
     pic = picture(s, "fig_hydrogen.png", y=2.78, h=3.65)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
-    take_home(s, ["Explicit H: 17% more GPU time on the L40S (estimate), 1% on the Mac; keep it for averages"])
+    take_home(s, ["Explicit H: 17% more GPU time; keep it for averages"])
     notes(s, (
         "- United atom: orientation-averaged f_X(q) + n f_H(q) sinc(2π q r_XH); a PDB model then needs only the "
         "hydrogen count per heavy atom\n"
         "- Error: water alone and proteins and RNA alone, cut from cell1000 (25 and 100 nm), bonding-corrected rerun "
         "on the L40S; 0.244 Å pixels, 2.5 Å slices, 3 µm underfocus at the lamella mid-plane, 10 mrad; worst is "
         "water, 100 nm, 3 Å band, 1.3% of the shot noise of one tilt (3 e/Å²)\n"
-        "- Middle chart, whole cell, 100 nm lamella, 4096², per 2.5 Å slice. Mac M3 Max GPU, measured (h_cost): 83.3 against 82.3 ms per slice; one FFT per species "
-        "sets the cost there, so 2.7× fewer atoms gain little\n"
-        "- L40S, estimate from two runs: potential of water 7.9 against 3.3 ms and of proteins and RNA 16.4 against "
-        "16.2 ms (hydrogen_study_mip, built apart), plus a 9.2 ms multislice step: 33.5 against 28.7 ms, 17% more\n"
+        "- Right chart: whole cell, 100 nm lamella, 4096², per 2.5 Å slice, one L40S, estimate from two runs: "
+        "potential of water 7.9 against 3.3 ms and of proteins and RNA 16.4 against 16.2 ms (hydrogen_study_mip, "
+        "built apart), plus a 9.2 ms multislice step: 33.5 against 28.7 ms, 17% more. Forward's HPC time table "
+        "will replace this estimate\n"
+        "- Water gains most from united atoms (2.7× fewer atoms); proteins and RNA barely, since one FFT per "
+        "species sets their cost\n"
         "- Averages: the pass line for N particles is 10% / N of the shot noise of one tilt; united atoms exceed it "
         "for N = 10,000 (protein slide), so keep explicit H\n"
-        "- Building the potential is about 3/4 of each multislice slice (77% Mac GPU, about 70% L40S, estimate) "
-        "and nearly all of a projection\n"
-        "- Right chart, a different scene: potential of one 2.5 Å water slice, 1024 Å at 0.25 Å, 247k atoms, Mac M3 Max GPU shared with other jobs (load 79 to 107 on 16 cores): lookup table "
-        "13.6 ms, real-space table 0.23 s, direct integration along z 4.3 s; about 150 to 300× (256 and 1024 Å fields)"))
+        "- Building the potential is about 70% of each multislice slice on the L40S (estimate) and nearly all of "
+        "a projection"))
 
 
 def slide_mip(s):
@@ -457,6 +458,155 @@ NOTES_9 = (
     "mid-plane, 10 mrad; shot noise of one tilt, 3 e/Å², zero-loss")
 
 
+# ---------------------------------------------------------------- v07: potential models, bonding and charges
+def polyline(slide, pts, rgb, w=2.0, dash=False):
+    ff = slide.shapes.build_freeform(emu(pts[0][0]), emu(pts[0][1]), scale=1.0)
+    ff.add_line_segments([(emu(x), emu(y)) for x, y in pts[1:]], close=False)
+    shp = ff.convert_to_shape()
+    shp.fill.background()
+    shp.line.color.rgb = rgb
+    shp.line.width = Pt(w)
+    if dash:
+        shp.line.dash_style = MSO_LINE.DASH
+    shp.shadow.inherit = False
+    return shp
+
+
+def profile_panel(s, px, y0, hs, za, split, title, size=15):
+    """Side view of three slices (beam down) and the potential V(z) of one atom along the beam, centred at za
+    just below the face of slices 1 and 2: the lookup table gives all of it to slice 2, integration splits it."""
+    W = 1.5
+    rect(s, px, y0, px + W, y0 + 3 * hs, SLAB)
+    xb, w, A = px + 0.15, 0.2, 1.15
+    zf = y0 + hs
+    v = lambda z: A * (1.0 / (1.0 + ((z - za) / w) ** 2) - 0.06) / 0.94      # noqa: E731
+    lo, hi = za - 3.6 * w, za + 3.6 * w
+
+    def part(z1, z2, rgb, alpha):
+        n = 40
+        zz = [z1 + (z2 - z1) * i / n for i in range(n + 1)]
+        pts = [(xb + max(v(z), 0.0), z) for z in zz] + [(xb, z2), (xb, z1)]
+        poly(s, pts, rgb, alpha)
+    if split:
+        part(lo, zf, ORANGE, 0.55)
+        part(zf, hi, BLUE, 0.5)
+    else:
+        part(lo, hi, BLUE, 0.5)
+    for k in range(4):
+        line(s, px, y0 + k * hs, px + W, y0 + k * hs, SLAB_LINE, 1.25, dash=True)
+    line(s, xb, y0 - 0.05, xb, y0 + 3 * hs + 0.05, INK2, 1.0)
+    label(s, px - 0.1, y0 - 0.45, W + 0.2, 0.36, title, 17, BLACK, PP_ALIGN.CENTER)
+
+
+def slide_iam(s):
+    """Atomic potentials: lookup table (infinite projection of each atom into one slice) against integration of
+    each atom's 3D potential over every slice it reaches, and the real-space table; error and GPU time."""
+    lines(s, [
+        [("IAM, independent atom model: neutral isolated atoms, Kirkland scattering factors", "")],
+        [("The lookup table puts each atom in one slice; integration splits it at the slice faces", "")],
+    ])
+    y0, hs = 2.75, 0.8
+    za = y0 + hs + 0.16
+    profile_panel(s, 0.4, y0, hs, za, False, "Lookup table")
+    profile_panel(s, 2.15, y0, hs, za, True, "Integration")
+    label(s, 0.3, y0 + 3 * hs + 0.1, 3.6, 0.3, [("V", "mi"), ("(", "m"), ("z", "mi"),
+                                                ("): one atom's potential along", "")], 13, INK2)
+    label(s, 0.3, y0 + 3 * hs + 0.38, 3.6, 0.3, "the beam, three 2.5 Å slices", 13, INK2)
+    picture(s, "fig_iam.png", y=1.95, h=4.1)
+    take_home(s, [TAKE_HOME_IAM])
+    notes(s, NOTES_IAM)
+
+
+def charge_sketch(s, ox, oy, W, H, size=13):
+    """Potential of one charge against distance: bare, screened by ions (Debye 8 A), and by ions and water
+    (bare inside the first water shell, a = 3 A, divided by 80 and Debye-screened beyond), as in the kernels."""
+    r0, r1, a, lam, eps = 0.8, 16.0, 3.0, 8.0, 80.0
+    X = lambda r: ox + W * (r - r0) / (r1 - r0)          # noqa: E731
+    vmax = 1.0 / r0
+    Y = lambda v: oy - H * min(v / vmax, 1.0)            # noqa: E731
+    n = 120
+    rr = [r0 + (r1 - r0) * i / n for i in range(n + 1)]
+    bare = lambda r: 1.0 / r                             # noqa: E731
+    ions = lambda r: math.exp(-r / lam) / r              # noqa: E731
+    water = lambda r: math.exp(-r / lam) / (eps * r) + ((1 - 1 / eps) * (1 / r - 1 / a) if r < a else 0.0)  # noqa: E731
+    line(s, ox, oy, ox + W + 0.1, oy, INK2, 1.0)
+    line(s, ox, oy, ox, oy - H - 0.1, INK2, 1.0)
+    line(s, X(a), oy, X(a), oy - H, GREY, 1.0, dash=True)
+    for f, rgb in ((bare, RED), (ions, ORANGE), (water, BLUE)):
+        polyline(s, [(X(r), Y(f(r))) for r in rr], rgb, 2.5)
+    label(s, X(a) + 0.03, oy - H - 0.05, 1.6, 0.25, "first water", 12, INK2)
+    label(s, X(a) + 0.03, oy - H + 0.17, 1.6, 0.25, "shell, 3 Å", 12, INK2)
+    for i, (txt, rgb) in enumerate((("bare", RED), ("screened by ions", ORANGE), ("by ions and water", BLUE))):
+        yy = oy - H + 0.62 + 0.3 * i
+        line(s, X(5.6), yy, X(5.6) + 0.3, yy, rgb, 2.5)
+        label(s, X(5.6) + 0.36, yy - 0.16, 2.0, 0.3, txt, size, rgb)
+    label(s, ox - 0.05, oy + 0.03, W + 0.2, 0.3, [("distance ", ""), ("r", "mi"), (" from a charge, 1 to 16 Å", "")],
+          12, INK2)
+    label(s, ox - 0.05, oy - H - 0.42, 2.4, 0.3, "potential of one charge", 13, INK2)
+
+
+def slide_charge(s):
+    """Bonding and charged residues: size in the bands against neutral isolated atoms, three screening models,
+    and what each costs."""
+    lines(s, [
+        [("Bonding lowers the scattering factor ", ""), ("f", "mi"), ("(", "m"), ("q", "mi"),
+         (") at low spatial frequency ", ""), ("q", "mi"), (", by 8% at ", ""), ("q", "mi"), (" → 0 (water)", "")],
+        [("Charged groups at pH 7 (Asp, Glu, Lys, Arg, phosphates) add ±0.096 / ", ""), ("q", "mi"),
+         ("² Å per charge to ", ""), ("f", "mi"), ("(", "m"), ("q", "mi"), (")", "m")],
+    ])
+    charge_sketch(s, 0.6, 4.85, 2.7, 2.1)
+    picture(s, "fig_charge.png", x=3.75, y=1.95, h=4.1)
+    lines(s, COST_CHARGE, size=15, x=10.35, y=2.2, w=2.9, dy=0.37)
+    take_home(s, [TAKE_HOME_CHARGE])
+    notes(s, NOTES_CHARGE)
+
+
+TAKE_HOME_IAM = "Integration agrees with the lookup to 10⁻⁵ of the shot noise at 5× the cost; keep the lookup"
+NOTES_IAM = (
+    "- IAM: isolated neutral atoms, Kirkland scattering factors, as in the benchmark\n"
+    "- Lookup: each atom's infinite projection, B-spline deposit, one FFT per species times the tabulated v(q); "
+    "all of it goes to the slice that holds the atom\n"
+    "- Integration: each atom's 3D potential integrated over every slice it reaches, analytic along z "
+    "(Lorentzian terms exp(−2πQ|z|), Gaussian terms erf), atom heights to 0.25 Å; sums back to the lookup to 3e-7\n"
+    "- Test: 250 Å crop of the cell around the 20S proteasome, 100 and 200 nm, 0.244 Å pixels, 2.5 Å slices, "
+    "multislice with absorption, 3 µm underfocus, 10 mrad, 3 e/Å² (potential_models.py)\n"
+    "- Integration against lookup: at most 3e-6 (100 nm) and 5e-6 (200 nm) of the shot noise of one tilt\n"
+    "- Real-space table, 3 Å cutoff as in real-space codes: 0.1 to 0.2% of the shot noise, and mean intensity "
+    "+1.6% (100 nm), +3.2% (200 nm), from aliasing the sharp core and cutting the tail\n"
+    "- GPU time: lookup measured on one L40S, whole cell, 4096², 247k atoms per slice, with absorptive terms "
+    "(29 ms); the rest are estimates: L40S lookup × (1 + ratio measured on the same atoms on a second GPU), "
+    "integration 3.7, real-space table 4.2; direct quadrature 19× the table per atom (16-point Gauss-Legendre)")
+TAKE_HOME_CHARGE = "Screened charges reach 6% of the shot noise at 20 Å, 6× bonding; include both for averages"
+COST_CHARGE = [
+    [("Added time (estimates)", "")],
+    [("Bonding: none", "")],
+    [("Charges per atom type:", "")],
+    [("    one more FFT, +3%", "")],
+    [("Poisson-Boltzmann map:", "")],
+    [("    minutes per structure", "")],
+]
+NOTES_CHARGE = (
+    "- Bonding (ICEFWD_BONDING=all, in the benchmark): f(q) × (1 − 0.079 exp(−(q/0.42 Å⁻¹)²)) on water and organic "
+    "atoms; 0.079 from the liquid water mean inner potential (Yesibolati et al., PRL 2020); no extra time\n"
+    "- Formal charges at pH 7 from the heavy-atom bonds: Asp, Glu, C termini −1; Lys, N termini, Arg, choline +1; "
+    "phosphates (RNA, lipids) −1; His neutral; ions in the scene left neutral\n"
+    "- 200 nm crop: 19,660 carboxylates, 13,826 amines, 6,593 Arg, 11,708 phosphates, net −8,225 e\n"
+    "- Mott-Bethe: Δf = 0.023934 ΔQ / s² Å with s = q/2, so 0.096 / q² Å per charge; point charges at the "
+    "nuclei, q = 0 left out\n"
+    "- Bare: upper bound. Ions: Yukawa, Debye length 8 Å (150 mM). Ions and water: Born cavity, bare within 3 Å, "
+    "÷80 and Debye beyond; our neutral-atom water has no orientational polarization, so cannot screen\n"
+    "- 100 nm, 20/7/3 Å: bare 4.6, 0.81, 0.87; ions 1.0, 0.058, 0.040; ions and water 0.029, 0.018, 0.0014; "
+    "bonding 0.0040, 0.0017, 0.0008\n"
+    "- 200 nm: bare 73, 1.2, 1.1; ions 2.3, 0.26, 0.26; ions and water 0.055, 0.026, 0.0033; bonding 0.0087, "
+    "0.0023, 0.0012\n"
+    "- AMBER ff14SB backbone partial charges on top: ions and water 0.056, 0.031, 0.0056 at 200 nm, small\n"
+    "- Bare and ions-only errors at 7 and 3 Å come mostly from the large low-q phase shifting features\n"
+    "- Averages: pass line 10% / N; 6% fails for N ≥ 2\n"
+    "- Time: per-type charges, one more deposit and FFT per slice, about 2 ms of a 63 ms L40S slice; "
+    "Poisson-Boltzmann once per template on a CPU, then one more channel\n"
+    "- Same crop and optics as the previous slide (potential_models.py)")
+
+
 # ---------------------------------------------------------------- build
 def main():
     prs = Presentation(str(SRC))
@@ -478,10 +628,20 @@ def main():
         if ph.placeholder_format.type != 1:
             ph._element.getparent().remove(ph._element)
     s4.shapes.title.text = "Physics: Coarse Pixels, Absorbed Electrons"
+    s5 = prs.slides.add_slide(s1.slide_layout)
+    s6 = prs.slides.add_slide(s1.slide_layout)
+    for sl, title in ((s5, "Sample: Potential Lookup or Integration"),
+                      (s6, "Sample: Bonding and Charged Residues")):
+        for ph in list(sl.placeholders):
+            if ph.placeholder_format.type != 1:
+                ph._element.getparent().remove(ph._element)
+        sl.shapes.title.text = title
     slide_potential(s1)
     slide_hydrogen(s2)
     slide_mip(s3)
     slide_coarse(s4)
+    slide_iam(s5)
+    slide_charge(s6)
     prs.save(str(OUT))
     print("wrote", OUT)
 

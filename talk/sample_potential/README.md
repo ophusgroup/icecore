@@ -1,13 +1,15 @@
 # Sample potential slides
 
-Figures and the slide builder for slides of the Biohub digital twin talk (Dec 15 2026): "Sample: Atomic Potentials and Pixel Size", "Sample: Explicit or United-Atom Hydrogen", a backup slide on the mean inner potential of ice, and "Physics: Coarse Pixels, Absorbed Electrons" (slide 4, same three-zone sketch as slide 1).
+Figures and the slide builder for slides of the Biohub digital twin talk (Dec 15 2026): "Sample: Atomic Potentials and Pixel Size", "Sample: Explicit or United-Atom Hydrogen", a backup slide on the mean inner potential of ice, "Physics: Coarse Pixels, Absorbed Electrons" (slide 4, same three-zone sketch as slide 1), and since v07 "Sample: Potential Lookup or Integration" (slide 5) and "Sample: Bonding and Charged Residues" (slide 6). HPC times only on the slides (one L40S); Mac times are no longer shown.
 
 The figure scripts import `icefwd` from `../../forward` read-only and run with the forward Python (`/Users/cophus/repos/tempest/.venv/bin/python`). The slide builder needs only python-pptx (`/Users/cophus/miniconda3/bin/python3`).
 
 | Script | Output (in `Talks/2026_CZI_cryoET/sample_potential/`) | Source of the numbers |
 |---|---|---|
 | `fig_bandlimit.py` | `fig_bandlimit.png`, `bandlimit_fractions.json` | Kirkland scattering factors, first Born cross-section beyond the band limit 1/(3 dx) |
-| `fig_hydrogen.py` | `fig_hydrogen.png`, `hydrogen_summary.json` | Exit waves of `forward/scripts/hydrogen_study.py` (cell1000, 25 and 100 nm); GPU time per slice from `forward/runs/h_cost/h_cost_t1000.json` |
+| `fig_hydrogen.py` | `fig_hydrogen.png`, `hydrogen_summary.json` | Exit waves of `forward/scripts/hydrogen_study.py` (cell1000, 25 and 100 nm, bonding-corrected L40S rerun); GPU time per slice on one L40S, estimate (potential times of hydrogen_study_mip plus the water session's multislice step) |
+| `potential_models.py` | `potential_models.json`, images in `~/data/icecore/talk/sample_potential/potential_models/` | 250 Å crop of cell1000 around the 20S proteasome, 100 and 200 nm, rung 5 multislice: lookup table against slice integration, real-space table, bonding (all), formal charges (bare, Debye 8 Å, Born cavity 3 Å with water ε = 80 plus Debye) and AMBER backbone partial charges. Run with `~/data/icecore/forward/bin/py` (needs numba for the scene); 3.5 min on one GPU |
+| `fig_potential_models.py` | `fig_iam.png`, `fig_charge.png` | `potential_models.json`; L40S lookup time from `cell1000mip_rowc/cost.json` (29 ms per slice), the other methods as estimates from the measured ratios |
 | `fig_mip.py` | `fig_mip.png` | Literature values in `mip_literature.md`, scaled to 0.94 g/cm3 |
 | `fig_coarse_pixel.py` | `fig_coarse_pixel.png`, `coarse_pixel_summary.json` | `forward/runs/coarse_pixel/metrics.json` and the shot noise at 3 e/A2 from `runs/cell1000s_rowc/analysis.npz` |
 | `potential_cost.py` | `potential_cost_<device>.json` | Time to build one slice potential: icefwd lookup table, real-space table, direct integration along z (water slab, 0.25 A pixels). CPU (busy Mac) and Mac GPU (run by the forward session, 21:23) |
