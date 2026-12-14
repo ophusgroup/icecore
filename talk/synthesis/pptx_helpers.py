@@ -119,9 +119,9 @@ def add_runs(p, runs, size, color=BLACK):
 
 
 def label(slide, x, y, w, h, lines, size=16, color=BLACK, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP,
-          name=None, spacing=None):
+          name=None, spacing=None, inset=0.05):
     """lines: one runs item, or a list of them (one paragraph each, as list of lists)."""
-    tb = textbox(slide, x, y, w, h, align, anchor, name)
+    tb = textbox(slide, x, y, w, h, align, anchor, name, margin=inset)
     tf = tb.text_frame
     if not (isinstance(lines, list) and lines and isinstance(lines[0], list)):
         lines = [lines]
