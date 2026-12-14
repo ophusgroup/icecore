@@ -1,0 +1,171 @@
+{
+ "lines": [
+  {
+   "title": "Benchmark: Atomic Model of a Cell Lamella",
+   "sentence": "One atomic model of a slab of cell, 1000 \u00d7 1000 \u00c5 across, is cut into nested lamellae from 25 to 800 nm that share one mid-plane; the 800 nm lamella holds 790 million atoms, 586 million of them water.",
+   "source": "forward README (7.9e8 atoms, row c); water slide notes (586 million water)"
+  },
+  {
+   "title": "Benchmark: How We Score Each Model",
+   "sentence": "An error that differs from particle to particle is compared with the noise of one 3 e/\u00c5\u00b2 tilt; an error that repeats in every copy is read as N_max, the number of particles we can average before it shows.",
+   "source": "noise slide notes (N_max definition, approved by Colin 17:50)"
+  },
+  {
+   "title": "Benchmark: Images of Thicker Lamellae",
+   "sentence": "The vesicle on the mid-plane fades out by 200 nm even without noise, and the zero-loss beam falls from 91% of the electrons at 25 nm to 6% at 800 nm.",
+   "source": "hero piece; zero-loss fractions from cell1000s_rowc analysis.npz"
+  },
+  {
+   "title": "Benchmark: Targets at the Mid-Plane",
+   "sentence": "Neither the ribosome nor the 20S proteasome stands out from the crowded cytoplasm in one projection, even at 25 nm, so we score every model by its error power, not by eye.",
+   "source": "hero piece"
+  },
+  {
+   "title": "Sample: Atomic Potentials and Pixel Size",
+   "sentence": "With the absorptive term, 0.25 \u00c5 pixels give the transmission through 800 nm to within 0.2%.",
+   "source": "sample potential piece; forward README pixel study (-0.22%)"
+  },
+  {
+   "title": "Physics: Coarse Pixels, Absorbed Electrons",
+   "sentence": "With the absorbed electrons added back, 1.95 \u00c5 pixels keep the error near 20 \u00c5 below the noise of one tilt up to 800 nm (N_max 1.3), with 64 times fewer pixels than our reference.",
+   "source": "coarse_pixel metrics.json, rung 4 counting noise; [provisional: cell1000s_rowc, water seed 1 only]"
+  },
+  {
+   "title": "Sample: Explicit or United-Atom Hydrogen",
+   "sentence": "United atoms cut the atom count 3 times for water and 2 times for proteins; for proteins the error at 4 \u00c5 is 2.0% of the signal and repeats in every copy.",
+   "source": "sample potential piece; forward README hydrogen study"
+  },
+  {
+   "title": "Sample: Water Representation",
+   "sentence": "Continuum water is adequate for one tomogram at every thickness, but its contrast bias limits a 4 \u00c5 average to about 360 particles at 200 nm.",
+   "source": "water piece and talk/water continuum_error.npz; [provisional: cell1000s_rowc, water seed 1 only]"
+  },
+  {
+   "title": "Sample: Protein Representation",
+   "sentence": "Residue beads are adequate for one tomogram, but near 4 \u00c5 the 20S needs every atom: N_max is about 120 for beads and 4,200 for united atoms.",
+   "source": "protein numbers.json (20S alone, 100 nm counting noise); slide says '10^4 copies ... 2.4x', same numbers"
+  },
+  {
+   "title": "Physics: From Projection to Multislice",
+   "sentence": "Near 20 \u00c5 every rung stays below the noise of one tilt up to 800 nm; near 4 \u00c5 the projections fail above about 150 nm, and multislice reaches N_max of 30,000 at 200 nm.",
+   "source": "[slide still shows the 256 \u00c5 stand-in scene; number is cell1000] [provisional: cell1000s_rowc, water seed 1 only]"
+  },
+  {
+   "title": "Physics: Slice and Pixel Size Convergence",
+   "sentence": "2.5 \u00c5 slices keep N_max above 30,000 and 0.25 \u00c5 pixels above 600, up to 800 nm.",
+   "source": "physics ladder piece (64 \u00c5 column)"
+  },
+  {
+   "title": "Noise: Poisson, Solvent, and Crowding",
+   "sentence": "In the cell the zero-loss beam decays with L \u2248 280 nm, so the counting noise of one tilt grows 9 times from 200 to 800 nm.",
+   "source": "noise notes (L ~ 280 nm, cell1000 seed 1); zero-loss fractions from cell1000s_rowc; noise slide still a draft"
+  },
+  {
+   "title": "Beam and Detection: Effects by Priority",
+   "sentence": "Near 20 \u00c5 a 0.5% magnification distortion over 1 \u00b5m is 3.1 times the noise of one tilt; the CTF, defocus per tilt and the tilt geometry come next, and each costs under 1% of a 200 nm run.",
+   "source": "beam and detection piece"
+  },
+  {
+   "title": "Sample: Beam Induced Motion and Charging",
+   "sentence": "Water moves 1.8 \u00c5 rms in each tilt of 3 e/\u00c5\u00b2 and 11 \u00c5 over a series, so a static water model holds near 20 \u00c5 but not near 4 \u00c5; the charging lens moves features by 0.025 \u00c5.",
+   "source": "motion piece (closed form, not yet run on the benchmark)"
+  },
+  {
+   "title": "Golden Tests for Correctness Validation",
+   "sentence": "Our multislice gives 1.21 to 1.23 \u00b5m for scattering outside 10 mrad, as first Born theory does (1.21 \u00b5m), and the tests caught a water lattice that grew with thickness.",
+   "source": "golden tests piece"
+  },
+  {
+   "title": "Learned Surrogates: Water Ice Scattering",
+   "sentence": "A Gaussian field with the measured slice spectrum and neighbor correlation matches transmission to 0.1% and the 4 \u00c5 solvent noise to 4% through 200 nm of water, without water atoms.",
+   "source": "water piece (128 \u00c5 box)"
+  },
+  {
+   "title": "Learned Surrogates: Coarse Graining Proteins",
+   "sentence": "One stamp per molecule is enough near 20 \u00c5; near 4 \u00c5 the 20S needs 2 stamps and the ribosome 6.",
+   "source": "protein piece"
+  },
+  {
+   "title": "Tradeoffs: Accuracy and Computational Cost",
+   "sentence": "For one tomogram near 20 \u00c5 every combination we ran is adequate up to 800 nm; for a 4 \u00c5 average only multislice with atomic water passes, with N_max of 30,000 at 200 nm.",
+   "source": "this piece; [provisional: cell1000s_rowc, water seed 1 only]"
+  }
+ ],
+ "slide_title": "Take Home Messages",
+ "slide": [
+  {
+   "icon": "tomogram",
+   "lead": "One tomogram, 20 \u00c5: ",
+   "runs": [
+    [
+     "even the weak phase projection holds to 800 nm",
+     ""
+    ]
+   ]
+  },
+  {
+   "icon": "average",
+   "lead": "Averaging, 4 \u00c5: ",
+   "runs": [
+    [
+     "N",
+     ""
+    ],
+    [
+     "max",
+     "s"
+    ],
+    [
+     " 30,000 for multislice, 0.7 for projection",
+     ""
+    ]
+   ]
+  },
+  {
+   "icon": "water",
+   "lead": "Continuum water: ",
+   "runs": [
+    [
+     "its contrast bias limits averages to 360",
+     ""
+    ]
+   ]
+  },
+  {
+   "icon": "cost",
+   "lead": "Cost: ",
+   "runs": [
+    [
+     "making the atomic water takes 2\u00d7 as long as all the physics",
+     ""
+    ]
+   ]
+  },
+  {
+   "icon": "motion",
+   "lead": "Motion: ",
+   "runs": [
+    [
+     "water moves 1.8 \u00c5 in each tilt, which matters at 4 \u00c5 only",
+     ""
+    ]
+   ]
+  }
+ ],
+ "slide_footnote": [
+  [
+   "cell1000, 300 kV, 3 \u00b5m underfocus, 3 e/\u00c5\u00b2 per tilt; N",
+   ""
+  ],
+  [
+   "max",
+   "s"
+  ],
+  [
+   " at 200 nm; relative to our best model (one water seed)",
+   ""
+  ]
+ ],
+ "notes_grid": "This is the whole benchmark on one slide. Across the top is the physics, from the weak phase projection to multislice with inelastic attenuation, and down the side is how we represent the sample. Every cell is one forward model of the same atomic model of a cell, imaged at 300 kV with 3 \u00b5m underfocus at the mid-plane of the lamella and a 10 mrad aperture, and compared with our reference, multislice with atomic water and zero-loss attenuation. These errors are relative to our best model, not to experiment.\n\nEach cell has two numbers. The top one is for a single tomogram near 20 \u00c5: the thickest lamella at which the error stays below the counting noise of one tilt of 3 e/\u00c5\u00b2. We simulated 25 to 800 nm, so 800 nm is the largest value. The bottom one is for subtomogram averaging near 4 \u00c5: N_max, the counting noise of one tilt over the power of the error that repeats in every copy, for a 200 nm lamella. It is the number of particles we can average before the model error shows.\n\nColors: near 20 \u00c5, green means adequate at every thickness with the error under a third of the noise, amber means adequate but with less margin than that (N_max between 1 and 3 somewhere up to 800 nm), red means it fails below 200 nm. Near 4 \u00c5, green is N_max of 10,000 or more, amber 100 to 10,000, red under 100. Grey is not run.\n\nNear 20 \u00c5 every combination we ran stays below the noise of one tilt up to 800 nm. The weak phase projection has the least margin, N_max 1.2 at its worst thickness. Near 4 \u00c5 it is different. The projections give N_max of 0.7 and 0.8 at 200 nm, single scattering 4.7, and multislice 30,000. The inelastic attenuation itself barely changes the contrast; it costs dose. Continuum water has a systematic contrast bias that limits an average to about 360 particles at 200 nm; that bias is flat in spatial frequency, so one scale factor per thickness could correct it. For rows (a) and (b) with the approximate rungs, the error also contains solvent texture that differs from particle to particle, so the number shown is a lower bound on N_max.\n\nCost is in the margins. Under each column is the cost of that physics for one 800 nm image once the atoms are in memory, relative to the reference: the projections cost about 2% of inelastic multislice, single scattering about 9%, multislice without the inelastic term about half. These are from the 256 \u00c5 stand-in scene and will be replaced by the cell1000 cost table. Beside each row is the cost of a whole pass with that sample, relative to atomic water on the same machine. Continuum water as we coded it saves nothing (1.01), because rasterizing the solvent mask costs as much as making the water. In our row (c) run, making the atomic water took 2.1 times as long as building the potentials and running multislice together.\n\nThe motion row is not run on the benchmark. The closed-form estimates for a 100 nm lamella and one tilt of 3 e/\u00c5\u00b2 in 10 frames: damage lowers the signal by 2% near 20 \u00c5 and 13% near 4 \u00c5 (Grant and Grigorieff critical exposure), water motion lowers the solvent noise power to 0.98 and 0.67 of a static water model, and a lamella tilt of 5 mrad during the tilt halves the 4 \u00c5 signal at the faces. Ten frames per tilt cost 2.9 times a static image.\n\nProvenance: rows (b) and (c) are from cell1000s_rowc, one water seed; the two-seed rerun replaces them. Row (a) is running. Daggers on the slide mark the stand-in cost numbers, the double dagger one water seed, the star an estimate.",
+ "notes_takehome": "Five things to take home, each from one of the earlier slides.\n\nFirst, for a single tomogram near 20 \u00c5, the cheapest physics is good enough: even the weak phase projection keeps its error below the noise of one 3 e/\u00c5\u00b2 tilt up to 800 nm, and so does continuum water. The smallest N_max anywhere in the grid near 20 \u00c5 is 1.2.\n\nSecond, subtomogram averaging near 4 \u00c5 needs multislice with atomic water. In a 200 nm lamella the projections give N_max of 0.7 and single scattering 4.7, against 30,000 for multislice. The projections fail because they have no depth of field.\n\nThird, continuum water is fine for a tomogram but biases the contrast, because it scatters nothing out of the unscattered wave. That bias limits a 4 \u00c5 average to about 360 particles at 200 nm. It is flat in spatial frequency, so it could be corrected with one number per thickness.\n\nFourth, the cost is in the sample, not the physics. In our row (c) run, making the atomic water took 3.1 times as long as building the potentials and 2.1 times as long as potentials and multislice together; multislice itself was 10% of the run. This is why the water surrogate matters.\n\nFifth, motion. Water moves about 1.8 \u00c5 rms in each tilt of 3 e/\u00c5\u00b2, so a static water model has the wrong solvent noise near 4 \u00c5, 0.67 of the static value in one tilt, but near 20 \u00c5 it changes by 2%. These are closed-form estimates; the frame-by-frame run is ready but not done.\n\nAll errors are relative to our best model, not to experiment, at 300 kV with 3 \u00b5m underfocus measured at the mid-plane of the lamella."
+}
