@@ -1,6 +1,6 @@
 """Build the mean inner potential slide from a copy of the main deck, so theme and layout match.
 
-    /Users/cophus/miniconda3/bin/python3 build_slide.py v02
+    /Users/cophus/miniconda3/bin/python3 build_slide.py v03
 
 Keeps slide 3 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx (title only), retitles it, adds the figure from
 fig_mip.py, text at the top, one take-home line at the bottom and speaker notes. Never edits the source deck.
@@ -22,7 +22,7 @@ from pptx.util import Emu, Inches, Pt
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
 SRC = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
 FIGS = TALK / "mip"
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "v02"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "v03"
 OUT = TALK / f"20261215_CZI_cryoET_mip_{VERSION}.pptx"
 TITLE = "Sample: Mean Inner Potential of Ice"
 
@@ -30,15 +30,16 @@ BLACK = RGBColor(0, 0, 0)
 
 # Text at the top (plain sentences, no bullets) and one take-home line at the bottom (FEEDBACK.md rules 11 and 12)
 TOP = [
-    "Vitreous ice: 4.22 ± 0.20 V, liquid water by holography (4.48 ± 0.19 V, Yesibolati 2020) at 0.94 g/cm³",
-    "The only ice measurement, 3.5 ± 1.2 V (1998), agrees within error; density explains 0.26 V of the gap",
+    "Mean inner potential: average electrostatic potential of a material; sets the phase shift per unit thickness",
+    "Vitreous ice: 4.22 ± 0.18 V, liquid water (4.48 ± 0.19 V, Yesibolati 2020) scaled to 0.94 g/cm³",
+    "Ice was measured once, 3.5 ± 1.2 V (1998), with large error; density explains 0.26 V of the 1 V gap",
     "Protein: never measured; 0.92 is the water ratio, the top of the 0.70 to 0.92 range of other bonded solids",
     "No extra compute: each element's scattering factor is scaled at low spatial frequency",
 ]
-TAKE_HOME = "Ice was last measured in 1998, protein never: measure both by cryo holography at known thickness"
+TAKE_HOME = "Ice measured once (1998), protein never: measure both by cryo holography at known thickness"
 
 NOTES = [
-    "Ice: liquid 4.48 ± 0.19 V × 0.94/0.997; the only study with known thickness (fabricated nanochannels, three "
+    "Ice: liquid 4.48 ± 0.19 V × 0.94/0.997 = 4.22 ± 0.18 V (±0.20 with the density error); the only study with known thickness (fabricated nanochannels, three "
     "channels), 25 °C (Yesibolati et al., PRL 124, 065502, 2020); DFT with core and surface terms agrees, 4.32 ± 0.20 V "
     "at 1 g/cm³ (Remsing et al., JPCL 5, 2767, 2014); vitreous ice 0.94 ± 0.02 g/cm³ (Mishima et al., Nature 314, 76, "
     "1985)",
@@ -106,6 +107,25 @@ def lines(slide, items, size, x, y, w, spacing=120):
     return tb
 
 
+def take_home(slide, text, size=20, x=0.35, y=6.5, w=12.6):
+    """One take-home line: square Wingdings bullet, 150% spacing, left aligned, not bold."""
+    tb = textbox(slide, x, y, w, 0.5)
+    p = tb.text_frame.paragraphs[0]
+    pPr = p._p.get_or_add_pPr()
+    pPr.set("marL", "228600")
+    pPr.set("indent", "-228600")
+    ln = etree.SubElement(pPr, qn("a:lnSpc"))
+    etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
+    bf = etree.SubElement(pPr, qn("a:buFont"))
+    bf.set("typeface", "Wingdings")
+    bf.set("panose", "05000000000000000000")
+    bf.set("pitchFamily", "2")
+    bf.set("charset", "2")
+    etree.SubElement(pPr, qn("a:buChar")).set("char", "§")
+    add_runs(p, text, size)
+    return tb
+
+
 def picture(slide, name, x, y, h=None, w=None):
     kw = {"height": emu(h)} if h is not None else {"width": emu(w)}
     return slide.shapes.add_picture(str(FIGS / name), emu(x), emu(y), **kw)
@@ -116,10 +136,10 @@ def notes(slide, lines):
 
 
 def slide_mip(s, num):
-    lines(s, TOP, 18, x=0.35, y=0.95, w=12.6)
-    pic = picture(s, "fig_mip.png", x=0, y=2.38, w=12.95)
+    lines(s, TOP, 18, x=0.35, y=0.92, w=12.6, spacing=105)
+    pic = picture(s, "fig_mip.png", x=0, y=2.62, w=11.9)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
-    lines(s, [TAKE_HOME], 20, x=0.35, y=6.55, w=12.6)
+    take_home(s, TAKE_HOME, y=6.47)
     notes(s, NOTES)
 
 

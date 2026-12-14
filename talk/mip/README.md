@@ -5,6 +5,6 @@ Literature review, figure and slide builder for "Sample: Mean Inner Potential of
 | Script | Output | Run with |
 |---|---|---|
 | `fig_mip.py` (uses `common.py`, `values.py`) | `Talks/2026_CZI_cryoET/mip/fig_mip.png`, `mip_numbers.json` | `~/data/icecore/forward/bin/py fig_mip.py` (imports `icefwd` read-only for the Kirkland f(0)) |
-| `build_slide.py` | `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_mip_<version>.pptx` | `/Users/cophus/miniconda3/bin/python3 build_slide.py v02` (v02: text at the top, one take-home line at the bottom, per FEEDBACK.md rules 11 to 20) |
+| `build_slide.py` | `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_mip_<version>.pptx` | `/Users/cophus/miniconda3/bin/python3 build_slide.py v03` (v03: definition and text at the top, one bulleted take-home line at the bottom, per FEEDBACK.md rules 11 to 20 and the v06 review) |
 
 The slide is built from a copy of `20261215_CZI_cryoET_DigitalTwin_v02.pptx` (slide 3, title only), so theme and layout match. Line widths are checked with `Talks/2026_ACOM_Covalent/check_text.py`.

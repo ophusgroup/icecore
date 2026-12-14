@@ -53,8 +53,8 @@ def panel_values(ax, rows, rec, rec_err):
         if "Harscher" in r["label"]:
             # same 1998 study: polystyrene 8.5 +- 0.7 V (Dunin-Borkowski et al. 2019, quoting Harscher and Lichte);
             # 6.48 +- 0.24 V at 5.3 K in Lu et al. 2026
-            ax.text(2.32, yi - 0.36, "its polystyrene: 8.5 V, against 6.5 V at 5 K (2026)", va="center", ha="left",
-                    fontsize=13, color=col)
+            ax.text(2.32, yi - 0.5, "same study: polystyrene 8.5 V, 30% above 6.5 V\nat 5 K (2026), so its scale is uncertain",
+                    va="center", ha="left", fontsize=12.5, color=col, linespacing=1.05)
     ax.set_yticks(y)
     ax.set_yticklabels([r["label"] for r in rows], fontsize=15)
     for tl, r in zip(ax.get_yticklabels(), rows):

@@ -8,7 +8,7 @@ from __future__ import annotations
 import common as C
 
 COLORS = {"iam": C.INK, "meas": C.BLUE, "dft": C.ORANGE, "sim": C.GREEN}
-REC_ERR = 0.20        # V; measurement 0.18 V at 0.94 g/cm^3 plus the liquid to vitreous transfer
+REC_ERR = 0.18        # V; the measurement (0.19 V at 0.997 g/cm^3) scaled to 0.94; 0.20 V with the +-0.02 g/cm^3 density
 
 # label, group, list of (value V, 1 sigma V, density g/cm^3) plotted on one row
 RAW = [
