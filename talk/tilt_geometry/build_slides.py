@@ -171,7 +171,9 @@ def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6):
     return tb
 
 
-def picture(slide, name, x, y, w):
+def picture(slide, name, x, y, w=None, h=None):
+    if h is not None:
+        return slide.shapes.add_picture(str(FIGS / name), emu(x), emu(y), height=emu(h))
     return slide.shapes.add_picture(str(FIGS / name), emu(x), emu(y), width=emu(w))
 
 
@@ -238,12 +240,11 @@ def sketch(s, r, theta=60.0, scale=1.7, cx=3.15, cy=3.27):
     label(s, 0.25, yt - 0.42, xl - 0.3, 0.36, [("W", "mi"), (" + 2", "m"), ("R", "mi"),
                                                (f" = {um(r['B_nm'])} µm", "")], 17, BLACK, PP_ALIGN.RIGHT)
     # D, the depth of the column along the beam, on the left
-    xd = cx - a * u[0] - b * n[0] - 0.28
+    xd = 0.5
     for (px, py) in ((xl, yt), (xr, yb)):
         line(s, px, py, xd - 0.08, py, SLAB_LINE, 0.75, dash=True)
     line(s, xd, yt, xd, yb, DARK, 1.25, head="triangle", tail="triangle")
-    label(s, 0.25, cy - 0.2, xd - 0.32, 0.4, [("D", "mi"), (f" = {um(r['D60_nm'])} µm", "")], 17, BLACK,
-          PP_ALIGN.RIGHT)
+    label(s, xd + 0.08, cy - 0.2, 1.8, 0.4, [("D", "mi"), (f" = {um(r['D60_nm'])} µm", "")], 17)
     # X along the lamella, on its upper right side
     off = b + 0.3
     p0, p1 = P(-a, off), P(a, off)
@@ -251,16 +252,20 @@ def sketch(s, r, theta=60.0, scale=1.7, cx=3.15, cy=3.27):
         q = P(sgn * a, b + 0.05)
         line(s, q[0], q[1], p[0] + 0.06 * n[0], p[1] + 0.06 * n[1], SLAB_LINE, 0.75)
     line(s, p0[0], p0[1], p1[0], p1[1], DARK, 1.25, head="triangle", tail="triangle")
-    ym = cy + 0.45
+    ym = cy + 0.45                               # the dimension line is right of the column here
     xm = p0[0] + (ym - p0[1]) / math.tan(th)
-    label(s, xm + 0.08, ym + 0.25, 1.4, 0.4, [("X", "mi"), (f" = {um(r['X_nm'])} µm", "")], 17)
+    xl_ = label(s, xm + 0.06, ym - 0.2, 1.3, 0.4, [("X", "mi"), (f" = {um(r['X_nm'])} µm", "")], 16)
+    xl_.text_frame.word_wrap = False
     # path through the lamella, one beam path left of the tilt axis
     xp = cx - 0.36
     ymid = cy + (xp - cx) * math.tan(th)
     h = b / math.cos(th)
     line(s, xp, ymid - h, xp, ymid + h, DARK, 1.75, head="triangle", tail="triangle")
-    lab = label(s, xl - 1.45, ymid - 0.75, 1.4, 0.36,
-                [("t", "mi"), (" / cos ", "m"), ("θ", "mi"), (f" = {r['path60_nm']:.0f} nm", "")], 15)
+    pl = label(s, xd + 0.05, ymid - 0.18, xl - xd - 0.17, 0.36,
+               [("t", "mi"), (" / cos ", "m"), ("θ", "mi"), (f" = {r['path60_nm']:.0f} nm", "")], 15, BLACK,
+               PP_ALIGN.RIGHT)
+    pl.text_frame.word_wrap = False
+    line(s, xl - 0.08, ymid, xp - 0.05, ymid, DARK, 0.75)
     # tilt angle
     label(s, cx + 0.05, yt + 0.55, 1.2, 0.36, [("θ", "mi"), (" = 60°", "")], 17)
     label(s, 0.3, yb + 0.06, 4.9, 0.34, f"To scale: {r['t_nm']:.0f} nm lamella, 800 nm field",
@@ -350,8 +355,8 @@ def slide_main(s, n):
 # ---------------------------------------------------------------- slide 2 (backup): path length and defocus
 def slide_backup(s, n):
     s.shapes.title.text = "Sample: Path Length and Defocus Gradient"
-    picture(s, "fig_zero_loss.png", 0.35, 1.12, 6.2)
-    picture(s, "fig_defocus.png", 6.85, 1.12, 6.2)
+    picture(s, "fig_zero_loss.png", 0.45, 1.12, h=3.75)
+    picture(s, "fig_defocus.png", 7.1, 1.12, h=3.75)
     L2, L4 = n["lamellae"]["200"], n["lamellae"]["400"]
     g = n["gradient_200nm_800nm_field"]
     lo, hi = n["defocus_range_60_um"]
@@ -363,7 +368,7 @@ def slide_backup(s, n):
         f"Defocus spans {lo:.1f} to {hi:.1f} µm across the field at 60°: one CTF per tilt fails above "
         f"{pa['20A']:.0f}° at 20 Å",
         "A tilted beam with the small-angle propagator gets the defocus 8 times too small at 60°",
-    ], y=5.0)
+    ], y=4.98)
     lp = n["longer_path_60"]["200"]
     st = g["strip60_nm"]
     notes(s, [
