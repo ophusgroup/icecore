@@ -82,7 +82,7 @@ def draw(a, b, name, dose=C.TILT_DOSE, lowpass=20.0, panel=0.84, out=None):
 
     # column headers
     yh = H - head
-    fig.text((x_img[0] + x_end) / 2 / W, (H - 0.02) / H, f"lamella thickness, {focus} at the mid-plane",
+    fig.text((x_img[0] + x_end) / 2 / W, (H - 0.02) / H, f"lamella thickness, {focus} at the mid-plane; {lowpass:g} Å Gaussian filter, for display only",
              ha="center", va="top", fontsize=12, color=C.INK2)
     for j, t in enumerate(th):
         fig.text((x_img[j] + panel / 2) / W, (yh + 0.05) / H, f"{t / 10:g} nm", ha="center", va="bottom",
