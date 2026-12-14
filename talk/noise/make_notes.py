@@ -79,8 +79,8 @@ def main():
         "- " + "; ".join(f"{lab(b)}: " + ", ".join(f"{x:g}" for x in num[b]["crossover_dose"]) for b in bands)
         + " e/Å² at " + ", ".join(f"{x:g}" for x in t) + " nm",
         "- Images: absorptive multislice, 300 kV, energy filtered, 10 mrad aperture, 3 µm underfocus at the "
-        f"mid-plane; 3.9 Å pixels, 56 nm field. One noiseless image, Poisson sampled at {args.dose:g} e/Å², "
-        "so any dose costs no extra simulation",
+        "mid-plane; 3.9 Å pixels, 56 nm field. Poisson sampling of one noiseless image gives any dose; "
+        f"shown at {args.dose:g} e/Å²",
         "- Detector DQE below 1 raises the crossover by 1/DQE",
     ])
     (TALK / f"notes_{args.tag}.json").write_text(json.dumps(dict(main_notes=main, backup_notes=backup), indent=1))
