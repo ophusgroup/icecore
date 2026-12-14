@@ -145,23 +145,24 @@ def notes(slide, lines):
 
 FILTER = "20 Å Gaussian filter, for display only"
 ZERO_LOSS = "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
-COST_RUN = "Cost: 13 min on one L40S GPU for 800 M atoms at 800 nm, 10 min of it building the water"
+APERTURE = "10 mrad objective aperture (70 µm on a Krios)"
+APERTURE_NOTE = "10 mrad = 70 µm aperture on a Krios (f ≈ 3.5 mm); the common 100 µm is 14 mrad (ESRF CM01, Cambridge cryo-EM facility)"
 
 
 def slide_sweep(s):
     y = top_text(s, [
-        "One 100 nm field, lamellae 25 to 800 nm thick, multislice at 300 kV with a zero-loss energy filter",
-        f"Shot noise: Poisson noise of one 3 e/Å² tilt; {FILTER}",
-        COST_RUN,
+        "One 100 nm field, lamellae 25 to 800 nm thick; multislice at 300 kV, zero-loss energy filter",
+        f"{APERTURE}; {FILTER}",
+        "Shot noise of one 3 e/Å² tilt. Cost: 13 min on one L40S GPU, 10 min of it building the water",
     ])
     figure_between(s, "fig_sweep.png", y, shape_name="Sweep figure")
     take_home(s, ZERO_LOSS)
     notes(s, [
-        "Example only; simulated, not compared with experiment",
-        "cell1000 scene, water seed 1; all lamellae share one mid-plane; defocus measured from it",
+        "Example only, not compared with experiment; cell1000 scene, water seed 1; defocus from the mid-plane",
         "Absorptive multislice: removes the electrons the energy filter rejects; 0.244 Å pixels, 2.5 Å slices, C_s 2.7 mm",
-        "Filter: without it a 3 e/Å² image shows mostly noise; scores use unfiltered images in bands",
-        "Whole tilt series typically 100 to 150 e/Å², often about 120; not shown",
+        APERTURE_NOTE,
+        "Simulator defaults: InSilicoTEM 10.6 mrad (Vulović 2013, JSB); Parakeet (Parkhurst 2021) and abTEM none",
+        "Filter: without it a 3 e/Å² image shows mostly noise; scores use unfiltered images; series 100 to 150 e/Å², not shown",
     ])
 
 
@@ -203,14 +204,15 @@ def slide_proteasome(s):
 def slide_movie(s):
     y = top_text(s, [
         f"Left no noise, right shot noise of one 3 e/Å² tilt; {FILTER}",
-        "Cost: 6 min on one L40S GPU for all 31 thicknesses, with the water already built",
+        f"{APERTURE}. Cost: 6 min on one L40S GPU for 31 thicknesses",
     ])
     figure_between(s, "hero_sweep_still.png", y, shape_name="Movie still: replace with hero/hero_sweep.mp4")
     take_home(s, ZERO_LOSS)
     notes(s, [
         "Alternative to the thicker lamellae slide; same field and settings",
         "31 thicknesses, 25 to 800 nm; side view to scale, beam from the top; field 100 nm wide",
-        "Defocus measured from the lamella mid-plane",
+        "Defocus measured from the lamella mid-plane; cost with the water already built",
+        APERTURE_NOTE,
         "Movie: hero/hero_sweep.mp4, not embedded; insert over the still at the same size",
     ])
 
