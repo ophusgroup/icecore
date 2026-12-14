@@ -3,11 +3,11 @@
     /Users/cophus/miniconda3/bin/python3 build_slides.py [vNN]
 
 Keeps slide 12 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Golden Tests for Correctness Validation", title
-only) and draws it as general advice for any cryoET digital twin (Colin's reviews of v03 and v04): two lines at
-the top define the attenuation length L and the inelastic mean free path L_in with a citation; a grid of checks
-(analytic, code against code, experiment) gives each test and what any digital twin should get, with no values
-of our own; one take-home line at the bottom. Notes are short fragments with no empty lines. Slide 2, the
-residual water lattice backup, is still built but no longer used in the deck. Never edits the source deck.
+only) and draws it as general advice for any cryoET digital twin. v07 (Colin on v06: too much text): one top
+line (the 10% / N pass line), a grid of three tests per row (analytic, code against code, experiment), each with
+one criterion and the number it must match, and one take-home line at the bottom. Sources, conditions and our
+own values are in the notes, as short fragments with no empty lines. Slide 2, the residual water lattice backup,
+is still built but no longer used in the deck. Never edits the source deck.
 Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_golden_tests_vNN.pptx
 
 Every card line is measured with the Arial font files and the build stops if one would wrap.
@@ -182,45 +182,35 @@ def sci_text(x):
 
 
 # ---------------------------------------------------------------- content
-# v05 (Colin's review of v04, FEEDBACK.md rules 11 to 20): general advice for any cryoET digital twin, no "ours"
-# numbers on the slide, L and L_in defined with a citation at the top, one take-home line at the bottom.
+# v07 (Colin on v06: "crowded with text", "write like me"): each card is a test and one criterion with the number
+# it must match; sources and conditions in the notes; one top line (the pass line) and one take-home line.
 L = ("L", "mi")
-LIN = [("L", "mi"), ("in", "s")]               # Arial subscripts, as on the scoring slide (slide 3)
-LOUT = [("L", "mi"), ("out", "s")]
-CITE_L = "Rice et al. 2018"                 # L (their ALS coefficient) and L_in, J Struct Biol 204:38 (in notes)
-TOP_Y, TOP_SIZE = 0.98, 18
-GRID_Y = 1.86
+T = ("t", "mi")
+N = ("N", "mi")
+TOP_Y, TOP_SIZE = 1.0, 18
+GRID_Y = 1.62
 TAKE_Y, TAKE_SIZE = 6.26, 20                # one Wingdings-bullet line at the bottom, left aligned (v06 review)
-TOP = [
-    [("Attenuation length ", ""), L, (": zero-loss intensity inside the objective aperture falls as exp(−", ""),
-     ("t", "mi"), ("/", ""), L, (") with thickness ", ""), ("t", "mi")],
-    [("1/", ""), L, (" = 1/", "")] + LIN + [(" + 1/", "")] + LOUT + [("; ", "")] + LIN
-    + [(" inelastic mean free path, ", "")] + LOUT + [(f" elastic scattering outside the aperture ({CITE_L})", "")],
-]
-TAKE = "Only measurements find missing physics: compare at the same aperture angle and energy slit"
+TOP = [[("Pass line: 10% / ", ""), N, (" of the shot noise of one tilt, ", ""), N, (" particles averaged", "")]]
+TAKE = "Compare with experiment at the same aperture and energy slit"
 
 
 def cards():
-    """Rows of (title, [lines], status): the check, and what any digital twin should get."""
-    fq = [("matches tabulated ", ""), ("f", "mi"), ("(", ""), ("q", "mi"), (")", "")]
+    """Rows of (title, [lines], status): the test and the number it must match (code row: in its label)."""
     analytic = [
-        ("Atomic potential", [fq], "test"),
-        ("Random water", ["no trace of its seeding lattice", "check its power spectrum"], "test"),
-        ("Thin-sample limit", ["multislice = projection"], "test"),
+        ("Atomic potential", ["matches scattering factor tables"], "test"),
         ("Flux conservation", ["exit + absorbed = incident"], "test"),
+        ("Random water", ["no spots from its seeding lattice"], "test"),
     ]
     code = [
-        ("Second simulator", ["same potential gives", "the same exit wave"], "test"),
-        ("Slice thickness", ["image stops changing", "as slices get thinner"], "test"),
-        ("Pixel size", ["image stops changing", "as pixels get smaller"], "test"),
-        ("Elastic scattering", ["loss outside the aperture", "= first Born"], "test"),
+        ("Second simulator", [], "test"),              # the row label carries the criterion
+        ("Thinner slices", [], "test"),
+        ("Smaller pixels", [], "test"),
     ]
     experiment = [
-        ("Attenuation length", [[L, (" = 322 ± 6 nm, 20 eV slit", "")], "100 µm aperture ≈ 14 mrad"], "measured"),
-        ("Inelastic mean free path", [LIN + [(" = 395 ± 11 nm, 15 eV slit", "")],
-                                      LIN + [(" = 435 ± 30 nm, 20 eV slit", "")]], "measured"),
-        ("Mean inner potential", ["liquid water 4.48 ± 0.19 V", "isolated atoms 4.87 V, too high"], "off"),
-        ("Vitreous ice potential", ["measured once (1998, ±1.2 V)", "remeasure at known thickness"], "open"),
+        ("Zero-loss fraction", [[("exp(−", ""), T, (" / ", ""), L, ("), thickness ", ""), T],
+                                [L, (" = 322 ± 6 nm", "")]], "measured"),
+        ("Ice mean inner potential", ["4.22 ± 0.18 V"], "measured"),
+        ("Protein mean inner potential", ["not yet measured"], "open"),
     ]
     return analytic, code, experiment
 
@@ -233,43 +223,44 @@ def text_line(slide, runs, y, size, x=0.35, w=12.6, bold=False):
 def slide_golden(s, V):
     for i, runs in enumerate(TOP):
         text_line(s, runs, TOP_Y + i * TOP_SIZE / 72 * 1.3, TOP_SIZE)
-    x_lab, w_lab, x_card, gap = 0.35, 1.95, 2.42, 0.12
-    w_card = (13.0 - x_card - 3 * gap) / 4
-    h, vgap = 1.3, 0.13
-    labels = [("Analytic", "known answers"), ("Code vs code", "finds numerical error"),
+    x_lab, w_lab, x_card, gap = 0.35, 2.3, 2.77, 0.12
+    w_card = (13.0 - x_card - 2 * gap) / 3
+    h, vgap = 1.3, 0.15
+    labels = [("Analytic", "known answers"), ("Code vs code", [("agree to 10% / ", ""), N]),
               ("Experiment", "finds missing physics")]
     for lev, (row, (name, sub)) in enumerate(zip(cards(), labels), 1):
         y = GRID_Y + (lev - 1) * (h + vgap)
         shape_box(s, x_lab, y, w_lab, h, TINT[lev])
-        lines_box(s, x_lab, y, w_lab, h, [(name, 18, BLACK, True), (sub, 13, INK2, False)])
+        lines_box(s, x_lab, y, w_lab, h, [(name, 18, BLACK, True), (sub, 14, INK2, False)])
         for i, (title, lines, status) in enumerate(row):
             x = x_card + i * (w_card + gap)
-            body = [(ln, 12.5, INK2, False) for ln in lines]
+            body = [(ln, 15, INK2, False) for ln in lines]
             if status == "test":
                 shape_box(s, x, y, w_card, h, CARD, LINE, line_w=1.0)
             elif status == "measured":                       # a measured value to compare with
                 shape_box(s, x, y, w_card, h, WHITE, GREY, line_w=1.25)
-                body = [(ln, 12.5, BLACK, False) for ln in lines]
-            elif status == "off":                            # isolated atoms disagree with the measurement
-                shape_box(s, x, y, w_card, h, WHITE, ORANGE, line_w=1.5)
-                body = [(lines[0], 12.5, BLACK, False), (lines[1], 12.5, ORANGE, False)]
-            else:                                            # no good measurement yet
+                body = [(ln, 15, BLACK, False) for ln in lines]
+            else:                                            # no measurement yet
                 shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
-            lines_box(s, x, y, w_card, h, [(title, 15, BLACK, True)] + body)
+            lines_box(s, x, y, w_card, h, [(title, 16, BLACK, True)] + body)
     bullets(s, [TAKE], size=TAKE_SIZE, y=TAKE_Y)
     ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
     born10 = ALS["predicted"]["10.0mrad_0.94"]
     notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
-        "- L and L_in: Rice et al., J Struct Biol 204:38 (2018), Krios; L = total zero-loss attenuation at 20 eV slit "
-        "and 100 µm aperture ≈ 14 mrad (C-TWIN lens, f ≈ 3.5 mm)",
-        "- Benchmark: 15 eV slit (L_in 395 nm) and 10 mrad, so not Rice's conditions; other L_in: 317 nm, Malis formula "
-        "at 10 mrad (Martynowycz et al., PNAS 2021); 314 nm (Peet et al. 2019) is a total mean free path, not L_in",
-        "- Mean inner potential: liquid water, holography, Yesibolati et al., PRL 2020; isolated atoms 4.87 V, 8.7% high; "
-        "vitreous ice 3.5 ± 1.2 V (Harscher and Lichte 1998), the only value; no protein value; see MIP slide",
-        f"- If asked, our model: L_out {min(ms10['engine_nm']) / 1000:.2f}–{max(ms10['engine_nm']) / 1000:.2f} µm at 10 mrad (independent atoms "
-        f"{born10['elastic_outside_independent_nm'] / 1000:.2f} µm, calc 1.14 µm), {min(ms14['engine_nm']) / 1000:.2f}–{max(ms14['engine_nm']) / 1000:.2f} µm "
-        f"at 14 mrad; with L_in 435 nm (same 20 eV slit) L = {ms14['with_20eV_slit_nm']:.0f} nm at 14 mrad, "
-        f"{100 * (ms14['with_20eV_slit_nm'] / 322 - 1):.0f}% above Rice",
+        "- Zero-loss fraction inside the objective aperture: L = 322 ± 6 nm, Rice et al., J Struct Biol 204:38 (2018), "
+        "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); our benchmark uses 15 eV and 10 mrad; L_in "
+        "(inelastic mean free path) is a model input, not a test: 395 nm at 15 eV, 435 nm at 20 eV",
+        "- Ice mean inner potential: liquid water 4.48 ± 0.19 V (Yesibolati et al., PRL 2020) scaled to 0.94 g/cm³; "
+        "isolated atoms 8.7% high; vitreous ice measured once, 3.5 ± 1.2 V (Harscher and Lichte 1998); no value for "
+        "any protein, virus, lipid or nucleic acid; see MIP slide",
+        "- Pass line as on the scoring slides: a numerical error is the same in every copy, so it must stay under "
+        "10% / N of the shot noise of one tilt; also check the thin-sample limit (multislice = projection) and the "
+        "loss outside the aperture against first Born",
+        f"- If asked, our model: L_out {min(ms10['engine_nm']) / 1000:.2f}–{max(ms10['engine_nm']) / 1000:.2f} µm at 10 mrad "
+        f"(independent atoms {born10['elastic_outside_independent_nm'] / 1000:.2f} µm), "
+        f"{min(ms14['engine_nm']) / 1000:.2f}–{max(ms14['engine_nm']) / 1000:.2f} µm at 14 mrad; at Rice's 20 eV and 14 mrad "
+        f"L = {ms14['with_20eV_slit_nm']:.0f} nm, {100 * (ms14['with_20eV_slit_nm'] / 322 - 1):.0f}% above; "
+        "benchmark cell about 280 nm",
         "- Random water: our first water kept 14% of its seeding lattice, fixed by a random offset per row; "
         "abTEM exit waves within 1 × 10⁻³ of ours",
     ]))
