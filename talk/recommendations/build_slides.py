@@ -637,7 +637,7 @@ def slide_recommendations(s):
         "within 2 to 4% to 200 nm (water piece, not yet in the benchmark)",
         f"• 20S at 3 Å (shot noise through {P['noise_thickness_nm']:.0f} nm): united-atom H {pow10(P['ua']['3A'])}, "
         f"3 Å map {pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build against all atoms: united atoms "
-        f"{Bt['ua']:.2f}× Mac GPU, about {ua_l40s:.2f}× L40S (estimate), beads {Bt['beads']:.1f}× L40S (261 vs 67 s); stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 "
+        f"{Bt['ua']:.2f}× Mac GPU, about {ua_l40s:.2f}× L40S (33.5 vs 28.7 ms per slice, estimate), beads {Bt['beads']:.1f}× L40S (261 vs 67 s); stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 "
         f"copies, {St['avg10000_20S']} (20S) or {St['avg10000_ribo']} (ribosome) for 10,000; "
         f"{St['avg10000_20S']} stamps {St['avg10000_20S'] * St['copy_ms_per_stamp']:.0f} ms per copy vs "
         f"{St['atoms_deposit_ms']:.0f} ms for the atoms (protein piece)",

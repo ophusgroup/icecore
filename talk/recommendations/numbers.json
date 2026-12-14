@@ -1442,8 +1442,12 @@
   },
   "ua_build_l40s": {
    "value": 0.86,
-   "what": "united atoms against explicit H, time per slice of the whole lamella on the L40S: about 14% saved (explicit H costs about 16% more); an estimate from the water potential building 2.4x faster with united atoms (Mac GPU: 1% saved)",
-   "src": "forward/README.md hydrogen study (2.4 to 2.8x for water on the L40S); orchestrator, 14 Dec; slide 10 (sample potential)"
+   "ms_per_slice": {
+    "explicit_H": 33.5,
+    "united_atoms": 28.7
+   },
+   "what": "united atoms against explicit H, time per slice of the whole lamella on the L40S: explicit H costs about 17% more (estimate from two runs: water potential 7.9 against 3.3 ms, proteins and RNA 16.4 against 16.2 ms, plus a 9.2 ms multislice step); Mac GPU 1%",
+   "src": "talk/sample_potential/build_slides.py, slide 10 notes (hydrogen_study_mip)"
   },
   "mip": {
    "value": {

@@ -19,7 +19,7 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
 4. **Proteins: atoms for averaging, anything for one tomogram**
    - 20S at 3 Å (100 nm noise): united-atom H 2 × 10⁻⁴, 3 Å map 2 × 10⁻³, 1 bead per residue 6 × 10⁻³
    - all under 10% for one tomogram; an average of 100 needs atoms
-   - build time vs all atoms: united atoms 1.0× on the Mac GPU, about 0.86× on the L40S (explicit H costs 1 to 16% more, by GPU); beads 3.9× (261 vs 67 s, whole lamella, L40S)
+   - build time vs all atoms: united atoms 1.0× on the Mac GPU, about 0.86× on the L40S (explicit H costs 1 to 17% more, by GPU; 33.5 vs 28.7 ms per slice on the L40S); beads 3.9× (261 vs 67 s, whole lamella, L40S)
    - stamps (projected potential of a slab of the molecule), 3 Å, worst of 200 beam directions: 2 for an average of 100; 12 (20S) or 24 (ribosome) for 10,000
    - stamps save time only when 1 or 2 are enough: 12 stamps about 50 ms per 20S copy vs 9 ms to place its atoms
    - recommendations, proteins chart; stamps: protein piece

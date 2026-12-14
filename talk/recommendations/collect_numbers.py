@@ -94,11 +94,11 @@ SOURCED = {
     "aperture_mrad": dict(value={"70um": 10.0, "100um": 14.3}, what="objective aperture semi-angle on a Krios "
                           "(f about 3.5 mm); 100 um is the usual default; the benchmark's 10 mrad is the 70 um "
                           "aperture", src="talk/deck/LITERATURE.md"),
-    "ua_build_l40s": dict(value=0.86, what="united atoms against explicit H, time per slice of the whole lamella on "
-                          "the L40S: about 14% saved (explicit H costs about 16% more); an estimate from the water "
-                          "potential building 2.4x faster with united atoms (Mac GPU: 1% saved)",
-                          src="forward/README.md hydrogen study (2.4 to 2.8x for water on the L40S); orchestrator, "
-                          "14 Dec; slide 10 (sample potential)"),
+    "ua_build_l40s": dict(value=round(28.7 / 33.5, 2), ms_per_slice={"explicit_H": 33.5, "united_atoms": 28.7},
+                          what="united atoms against explicit H, time per slice of the whole lamella on the L40S: "
+                          "explicit H costs about 17% more (estimate from two runs: water potential 7.9 against "
+                          "3.3 ms, proteins and RNA 16.4 against 16.2 ms, plus a 9.2 ms multislice step); Mac GPU 1%",
+                          src="talk/sample_potential/build_slides.py, slide 10 notes (hydrogen_study_mip)"),
     "mip": dict(value={"ours_V": 4.87, "measured_V": 4.48, "sigma_V": 0.19},
                 what="mean inner potential of liquid water, isolated atoms vs Yesibolati 2020",
                 src="golden tests slide"),
