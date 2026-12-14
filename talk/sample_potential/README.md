@@ -7,10 +7,10 @@ The figure scripts import `icefwd` from `../../forward` read-only and run with t
 | Script | Output (in `Talks/2026_CZI_cryoET/sample_potential/`) | Source of the numbers |
 |---|---|---|
 | `fig_bandlimit.py` | `fig_bandlimit.png`, `bandlimit_fractions.json` | Kirkland scattering factors, first Born cross-section beyond the band limit 1/(3 dx) |
-| `fig_hydrogen.py` | `fig_hydrogen.png` | Exit waves of `forward/scripts/hydrogen_study.py` (cell1000, 25 and 100 nm) |
+| `fig_hydrogen.py` | `fig_hydrogen.png`, `hydrogen_summary.json` | Exit waves of `forward/scripts/hydrogen_study.py` (cell1000, 25 and 100 nm); GPU time per slice from `forward/runs/h_cost/h_cost_t1000.json` |
 | `fig_mip.py` | `fig_mip.png` | Literature values in `mip_literature.md`, scaled to 0.94 g/cm3 |
 | `fig_coarse_pixel.py` | `fig_coarse_pixel.png`, `coarse_pixel_summary.json` | `forward/runs/coarse_pixel/metrics.json` and the shot noise at 3 e/A2 from `runs/cell1000s_rowc/analysis.npz` |
-| `potential_cost.py` | `potential_cost_<device>.json` | Time to build one slice potential: icefwd lookup table, real-space table, direct integration along z (water slab, 0.25 A pixels). CPU run so far, on a busy Mac |
+| `potential_cost.py` | `potential_cost_<device>.json` | Time to build one slice potential: icefwd lookup table, real-space table, direct integration along z (water slab, 0.25 A pixels). CPU (busy Mac) and Mac GPU (run by the forward session, 21:23) |
 | `build_slides.py` | `../20261215_CZI_cryoET_sample_potential_<version>.pptx` (`python3 build_slides.py v02`) | Copies slides 3 and 4 of the v02 deck and adds sketches, figures, text and notes; slides 3 and 4 of the output are new |
 
 `one_slide.py` writes a one-slide copy of a deck for Quick Look rendering. Line widths are checked with `Talks/2026_ACOM_Covalent/check_text.py`.

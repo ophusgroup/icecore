@@ -252,45 +252,48 @@ def united_eq(heavy, n, bond):
 
 
 def slide_hydrogen(s):
-    """Explicit or united-atom hydrogen: sketches of both, and the error of the united atom in one tilt."""
-    xe, xu = 1.55, 4.55
+    """Explicit or united-atom hydrogen: sketches of both, the error of united atoms in one tilt, and the cost."""
+    xe, xu = 1.5, 4.3
     label(s, xe - 1.0, 1.08, 2.0, 0.4, "explicit", 18, INK2, PP_ALIGN.CENTER)
     label(s, xu - 1.0, 1.08, 2.0, 0.4, "united atom", 18, INK2, PP_ALIGN.CENTER)
     # water: H-O-H 104.5 degrees
     yw, bw = 2.05, 0.62
     molecule(s, xe, yw, OXY, 0.3, 0.17, bw, (90 - 52.25, 90 + 52.25), False)
     molecule(s, xu, yw, OXY, 0.3, 0.17, bw, (), True)
-    arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.7), emu(yw - 0.14), emu(0.7), emu(0.28))
+    arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.62), emu(yw - 0.14), emu(0.62), emu(0.28))
     fill(arrow, GREY)
-    label(s, 0.3, yw - 0.2, 0.9, 0.4, [("H", ""), ("2", "s"), ("O", "")], 18, INK2)
-    label(s, 0.55, 2.72, 5.0, 0.4, united_eq("O", 2, "OH"), 18, BLACK, PP_ALIGN.CENTER)
+    label(s, 0.25, yw - 0.2, 0.9, 0.4, [("H", ""), ("2", "s"), ("O", "")], 18, INK2)
+    label(s, 0.3, 2.72, 4.8, 0.4, united_eq("O", 2, "OH"), 18, BLACK, PP_ALIGN.CENTER)
     # methyl group, in projection along the C-R bond
     yc, bc = 3.97, 0.62
     molecule(s, xe, yc, CARB, 0.3, 0.17, bc, (-90, 30, 150), False)
     molecule(s, xu, yc, CARB, 0.3, 0.17, bc, (), True)
-    arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.7), emu(yc - 0.14), emu(0.7), emu(0.28))
+    arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.62), emu(yc - 0.14), emu(0.62), emu(0.28))
     fill(arrow, GREY)
-    label(s, 0.3, yc - 0.2, 0.9, 0.4, [("CH", ""), ("3", "s")], 18, INK2)
-    label(s, 0.55, 4.62, 5.0, 0.4, united_eq("C", 3, "CH"), 18, BLACK, PP_ALIGN.CENTER)
-    label(s, 0.55, 5.0, 5.0, 0.32, [("f", "mi"), (": scattering factor,  ", ""), ("q", "mi"),
-                                   (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")],
-          14, INK2, PP_ALIGN.CENTER)
-    picture(s, "fig_hydrogen.png", h=4.2)
+    label(s, 0.25, yc - 0.2, 0.9, 0.4, [("CH", ""), ("3", "s")], 18, INK2)
+    label(s, 0.3, 4.62, 4.8, 0.4, united_eq("C", 3, "CH"), 18, BLACK, PP_ALIGN.CENTER)
+    label(s, 0.2, 5.0, 5.0, 0.32, [("f", "mi"), (": scattering factor,  ", ""), ("q", "mi"),
+                                  (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")],
+          13, INK2, PP_ALIGN.CENTER)
+    picture(s, "fig_hydrogen.png", h=3.9)
     bullets(s, [
-        "United atoms fold each hydrogen into its heavy atom: 3 times fewer atoms in water, 2 in proteins",
-        "In one tilt the error stays below 2% of the shot noise in every band, up to 100 nm",
-        "Building the potential gets 1.4 to 1.5 times faster; the scattering steps do not change",
+        "United atoms fold each hydrogen into its heavy atom, with errors below 2% of the shot noise",
+        "But explicit hydrogens cost only 1% more GPU time per slice, so we just use them",
+        "Building the potential takes about 3/4 of each multislice slice, and nearly all of a projection",
     ], y=5.42)
     notes(s, (
-        "- United atom: orientation-averaged f_X(q) + n_H f_H(q) sinc(2π q r_XH); PDB models then need hydrogen "
-        "counts per atom, not hydrogen positions\n"
-        "- Plot: water alone and proteins and RNA alone, cut from cell1000 (25 and 100 nm); multislice at 0.244 Å, "
-        "2.5 Å slices; 3 µm underfocus at the lamella mid-plane, 10 mrad; shot noise of the full lamella, 3 e/Å²\n"
-        "- Largest error: water at 100 nm in the 3 Å band, 1.4% of the shot noise; proteins and RNA 0.26%\n"
-        "- The protein error repeats in every copy, so for an average of N particles the line is 10%/N "
-        "(protein slide)\n"
-        "- Speedup is for building the potential only, Mac GPU, explicit and united atoms run back to back while "
-        "other jobs shared the GPU (hydrogen_study/summary.json)"))
+        "- United atom: orientation-averaged f_X(q) + n f_H(q) sinc(2π q r_XH); a PDB model then needs only the "
+        "hydrogen count per heavy atom\n"
+        "- Error: water alone and proteins and RNA alone, cut from cell1000 (25 and 100 nm); 0.244 Å pixels, 2.5 Å "
+        "slices, 3 µm underfocus at the lamella mid-plane, 10 mrad; shot noise of one tilt, 3 e/Å²; worst is water, "
+        "100 nm, 3 Å band, 1.4%\n"
+        "- Compute: forward h_cost, multislice (rung 4) through 100 nm of the cell, 4096², Mac M3 Max GPU, "
+        "396 slices: 83.3 against 82.3 ms per slice, 33 s per lamella either way; CPU scene streaming 0.24 s per "
+        "slice in both (busy machine)\n"
+        "- No gain because one FFT per species sets the cost: united atoms cut atoms 2.7 times (247k to 91k per "
+        "slice) but add channels (whole water, bonded H per element)\n"
+        "- Potential share: weak and strong phase are one projected potential, single scattering one per 50 Å "
+        "slab; multislice 77% on the Mac GPU, about 70% on the L40S (estimate from the row (c) pass)"))
 
 
 def slide_mip(s):

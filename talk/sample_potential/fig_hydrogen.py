@@ -8,6 +8,8 @@ the difference of the two contrast images (I / <I> - 1), on the rings of forward
 The shot noise of one tilt is 1 / (D <I_zl>) with D = 3 e/A^2 and the mean zero-loss intensity of the full
 lamella at that thickness (mean_I5 in runs/cell1000s_rowc/analysis.npz), as on the Tradeoffs grid.
 Curves are cached in $ICECORE_DATA/talk/sample_potential/hydrogen_shot_curves.npz. CPU only.
+The right panel is the GPU time per slice of forward/scripts/h_cost.py (runs/h_cost/h_cost_t1000.json): rung 4 of
+one 100 nm lamella of the cell, 4096^2, explicit hydrogens against united atoms, on the Mac (M3 Max) GPU.
 """
 from __future__ import annotations
 
@@ -75,26 +77,64 @@ def main():
     print(json.dumps(S, indent=1))
     bands = list(C.BANDS)
     x = np.arange(len(bands))
-    fig, ax = C.plt.subplots(figsize=(6.4, 4.7))
+    fig, (ax, bx) = C.plt.subplots(1, 2, figsize=(9.6, 4.7), gridspec_kw=dict(width_ratios=[2.0, 1.7], wspace=0.42))
     ax.axhspan(C.PASS, 10, color="#f3f3f3", zorder=0, lw=0)
     ax.axhline(C.PASS, color=C.INK, lw=1.6, zorder=2)
     ax.text(-0.3, C.PASS * 1.3, "pass line: 10% of the shot noise", fontsize=14, color=C.INK, va="bottom")
     for sample, label, col in SAMPLES:
         for t, mk, fill in ((1000, "-o", col), (250, "--o", "white")):
             y = [S[f"{sample}_{t // 10}nm"][b] for b in bands]
-            ax.plot(x, y, mk, color=col, mfc=fill, mec=col, mew=2.2, ms=9, lw=2.4 if t == 1000 else 1.8, zorder=3)
-            ax.text(x[-1] + 0.12, y[-1], f"{label}, {t // 10} nm", color=col, fontsize=14, va="center")
+            ax.plot(x, y, mk, color=col, mfc=fill, mec=col, mew=2.2, ms=9, lw=2.4 if t == 1000 else 1.8, zorder=3,
+                    label=f"{label}, {t // 10} nm")
     ax.set_xticks(x)
     ax.set_xticklabels([f"{b}\n{C.BAND_NAME[b].replace(' and ', ',\n')}" for b in bands], linespacing=1.15)
     ax.tick_params(axis="x", colors=C.INK, labelsize=14)
     ax.set_yscale("log")
-    ax.set_xlim(-0.35, len(bands) - 1 + 1.45)
-    ax.set_ylim(3e-5, 1)
+    ax.set_xlim(-0.5, len(bands) - 1 + 0.4)
+    ax.set_ylim(3e-6, 1)
+    ax.legend(loc="lower right", fontsize=12, handlelength=1.8, borderaxespad=0.2, labelspacing=0.3,
+              framealpha=0.9, edgecolor="none")
     ax.grid(axis="x", visible=False)
     ax.spines["bottom"].set_visible(False)
     ax.tick_params(axis="x", length=0)
     ax.set_ylabel("Error / shot noise of one tilt")
+    ax.set_title("Error of united atoms", fontsize=17)
+    cost_panel(bx)
     C.save(fig, "fig_hydrogen.png")
+
+
+STAGES = (("potential", "potential", "#555555"), ("transmission", "transmission", "#9a9a9a"),
+          ("propagation", "propagation", "#d0d0d0"))
+
+
+def cost_panel(bx):
+    """GPU time per slice, explicit hydrogens against united atoms, stacked by stage."""
+    h = json.loads((C.FORWARD_RUNS / "h_cost" / "h_cost_t1000.json").read_text())
+    rows = {r["mode"]: r for r in h["rows"]}
+    order = (("explicit", "explicit H"), ("united atom", "united atom"))
+    for k, (mode, name) in enumerate(order):
+        i = 1.7 * k
+        r = rows[mode]
+        y0 = 0.0
+        for key, label, col in STAGES:
+            v = 1e3 * r["per_slice_s"][key]
+            bx.bar(i, v, bottom=y0, width=0.85, color=col, edgecolor="white", lw=1.0, zorder=3)
+            if k == 1:
+                bx.text(i + 0.52, y0 + v / 2, label, fontsize=13, color=C.INK2, va="center")
+            y0 += v
+        bx.text(i, y0 + 2, f"{y0:.0f} ms", ha="center", va="bottom", fontsize=14, color=C.INK)
+        bx.text(i, -4, name, ha="center", va="top", fontsize=13, color=C.INK)
+        bx.text(i, 4, f"{r['atoms_per_slice'] / 1e3:.0f}k\natoms", ha="center", va="bottom",
+                fontsize=12, color="white", linespacing=1.1)
+    bx.set_xlim(-0.6, 4.25)
+    bx.set_ylim(0, 100)
+    bx.set_xticks([])
+    bx.spines["bottom"].set_visible(False)
+    bx.grid(axis="x", visible=False)
+    bx.set_ylabel("GPU time per slice (ms)")
+    bx.set_title("Compute", fontsize=17)
+    print("cost per slice (ms):", {m: round(1e3 * sum(rows[m]["per_slice_s"][k] for k, _, _ in STAGES), 1)
+                                   for m, _ in order})
 
 
 if __name__ == "__main__":
