@@ -2,7 +2,7 @@
 
 Slides "Benchmark: Images of Thicker Lamellae", "Benchmark: Targets at the Mid-Plane" and "Benchmark: Thickness Sweep Movie" in `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_hero_v01.pptx`. Figures and the movie are in `Talks/2026_CZI_cryoET/hero/`.
 
-`./make_all.sh [RUN] [BAR_NM]` rebuilds everything from one forward run folder (default `cell1000s_rowc`) in about one minute. A better run is a re-render, nothing else.
+`./make_all.sh [RUN] [BAR_NM]` rebuilds everything from one forward run folder (default `cell1000s_rowc`) in about one minute. A better run is a re-render, nothing else. Rendering runs on the CPU (`DEVICE=cpu`); the script refuses a GPU device on the Mac. The "alone in ice" row comes from `<RUN>/target_seed1`, or from `TARGET_RUN=<run> TARGET_SEED=<seed>` when the target-only run lives elsewhere.
 
 | Script | Does |
 |---|---|

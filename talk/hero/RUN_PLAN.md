@@ -1,6 +1,6 @@
 # Hero run plan (mallard), not started
 
-Updated 2026-12-13 18:20 for the slides "Benchmark: Images of Thicker Lamellae" and "Benchmark: Thickness Sweep Movie". Target: `mallard.stanford.edu`, one L40S (46 GB) through `$B/submit.sh`, 32 CPU threads, `B=/data/users/cophus/icecore`. Nothing has been submitted; the hold applies until Colin releases it. Times are estimates scaled from the short measurements below.
+Updated 2026-12-13 18:20 for the slides "Benchmark: Images of Thicker Lamellae" and "Benchmark: Thickness Sweep Movie". Target: `mallard.stanford.edu`, one L40S (46 GB) through `$B/submit.sh`, 32 CPU threads, `B=/data/users/cophus/icecore`. Nothing has been submitted; the hold applies until Colin releases it, and the forward session reruns its lost benchmark runs through the same queue first. The connection from the Mac is the control socket `~/.ssh/cm-mallard-b` (opened 19:47 after the Mac crash); `cm-mallard` is dead. Times are estimates scaled from the short measurements below.
 
 ## Measured
 
@@ -42,12 +42,12 @@ $B/submit.sh hero_h1_render python render_images.py $B/data/talk/hero/runs/cell2
 These are bash commands on mallard. Then on the Mac:
 
 ```bash
-rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard -o BatchMode=yes" cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/talk/hero/cell2000_hero/ ~/data/icecore/talk/hero/cell2000_hero/
+rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/talk/hero/cell2000_hero/ ~/data/icecore/talk/hero/cell2000_hero/
 SCENE_ROOT=~/data/icecore/scene ./make_all.sh cell2000_hero 50       # figures, movie, pptx (1 to 2 min)
 HOLD=0.3 ./make_all.sh cell1000_movie                                # smooth movie from hero_m
 ```
 
-Figures are made on the Mac, because mallard has no Arial and the deck needs it. The CUDA output is not bit-identical to the Mac (correlation 0.9999), so `hero_m` must reproduce the six benchmark thicknesses of `cell1000s_rowc/seed1` to that level. That check comes free with the run.
+Figures are made on the Mac, because mallard has no Arial and the deck needs it. On the Mac everything runs on the CPU (`DEVICE=cpu`, the default; `make_all.sh` refuses a GPU device there): the Mac crashed out of memory with three GPU jobs at once. The CUDA output is not bit-identical to the Mac (correlation 0.9999), so `hero_m` must reproduce the six benchmark thicknesses of `cell1000s_rowc/seed1` to that level. That check comes free with the run.
 
 ## Inputs that must exist on mallard
 
