@@ -102,7 +102,9 @@ def main():
                                          for i in range(v.shape[0])})
         np.savez(out / "exit_waves.npz", **{f"{v}_{i}": w.numpy() for v, ws in res["exit_waves"].items()
                                             for i, w in enumerate(ws) if w is not None})
+        from icefwd import potential as _P
         summary = dict(
+            bonding_mode=_P.BONDING_MODE, bonding={str(k): v for k, v in _P.BONDING.items()},
             tag=tag, seed=seed, scene=args.scene, n=n, extent=args.footprint, dx=res["grid"]["dx"],
             slice_A=args.slice, thicknesses=res["thicknesses"], sigma=res["sigma"],
             atoms=res["atoms"], wall_s=wall, save_s=time.time() - t1, timings_s=res["timings"],

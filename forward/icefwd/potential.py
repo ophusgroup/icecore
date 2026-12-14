@@ -168,14 +168,35 @@ WATER_CODES = {WATER_O: 8, WATER_H: 1}
 # model (Slater 1s contraction): the correction is half at d = 3 A and 3% at d = 1 A. The q = 0
 # value is measured; the shape above 1/3 per A is a model (talk/mip/literature.md).
 # Other species (proteins) stay isolated-atom until a value is set here.
+# Organic atoms (H, C, N, O, P, S of proteins, RNA and lipids, their united-atom hydrogens and the
+# coarse-grained beads): no measured protein MIP; organic and covalent solids fall 8 to 14% below
+# isolated atoms (talk/mip/literature.md), so "all" uses the water factor for them too (0.92 +- 0.04).
+# Ions and metals (Na, Mg, Cl, K, Ca, Mn, Fe, Zn) stay isolated-atom in every mode.
 WATER_BONDING = (0.079, 0.42)
-BONDING: dict[int, tuple[float, float]] = {WATER_O: WATER_BONDING, WATER_H: WATER_BONDING,
-                                          WATER_UA: WATER_BONDING}
+ORGANIC = (1, 6, 7, 8, 15, 16)
+BEAD_MIN = 300
+BONDING_PRESETS: dict[str, dict] = {
+    "none": {},
+    "water": {WATER_O: WATER_BONDING, WATER_H: WATER_BONDING, WATER_UA: WATER_BONDING},
+}
+BONDING_PRESETS["all"] = {**BONDING_PRESETS["water"], **{z: WATER_BONDING for z in ORGANIC},
+                          BONDED_H: WATER_BONDING, "beads": WATER_BONDING}
+# default for every run: $ICEFWD_BONDING (none, water, all), else water
+BONDING_MODE = os.environ.get("ICEFWD_BONDING", "water")
+BONDING: dict = BONDING_PRESETS[BONDING_MODE]
+
+
+def _bonding_key(code: int):
+    if code >= BEAD_MIN:
+        return "beads"
+    if code >= BONDED_H:
+        return BONDED_H
+    return code
 
 
 def bonding_factor(code: int, q, bonding: dict | None = None):
     """Low-q bonding factor of one species code (1 where none is set)."""
-    b = (BONDING if bonding is None else bonding).get(int(code))
+    b = (BONDING if bonding is None else bonding).get(_bonding_key(int(code)))
     if not b or b[0] == 0:
         return 1.0
     delta, q_b = b
@@ -262,7 +283,7 @@ class SliceBuilder:
         for z in self.species:
             if z in PROFILES:
                 v, a, n_in = _profile_kernels(PROFILES[z], q, q_cut, energy_ev, inelastic, bandlimit_absorption)
-                kv.append(v * norm)
+                kv.append(v * bonding_factor(z, q, self.bonding) * norm)
                 if bandlimit_absorption:
                     ka.append(a * norm)
                 if inelastic is not None:

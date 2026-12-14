@@ -3,15 +3,16 @@
 
     python scripts/mip_effect.py --scene-root <snapshot> [--thick 250 500 1000] [--n 4096]
 
-Row (c) (atomic proteins in atomic water), one water seed, all five rungs, run twice on the same
-atoms: water at isolated atoms (bonding off) and with the default correction (potential.BONDING).
+Row (c) (atomic proteins in atomic water), one water seed, all five rungs, run three times on the
+same atoms: isolated atoms ("none"), the correction on water only ("water") and on water and all
+organic atoms ("all"), from potential.BONDING_PRESETS. Each is compared with "none".
 For each thickness it reports
   transmission   mean intensity of rungs 4 and 5, and its change
   signal         power of the rung-5 contrast image in each band (solute contrast against the
-                 water, the solvent noise, the rest of the cell), on / off
-  change         power of the difference of the rung-5 contrast images, on minus off, over the
-                 shot noise power of one tilt (3 e/A^2 by default)
-  ladder         error power of rungs 1 to 4 against rung 5 in each band, on / off
+                 water, the solvent noise, the rest of the cell), variant / none
+  change         power of the difference of the rung-5 contrast images, variant minus none, over
+                 the shot noise power of one tilt (3 e/A^2 by default)
+  ladder         error power of rungs 1 to 4 against rung 5 in each band, variant / none
 Writes runs/mip_effect/mip_effect.json.
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ from icefwd import metrics as M
 from icefwd.ladder import LadderConfig, images, run_lamellae
 from icefwd.optics import Optics
 from icefwd.paths import RUNS
-from icefwd.potential import InelasticModel, default_device
+from icefwd.potential import BONDING_PRESETS, InelasticModel, default_device
 from icefwd.realscene import RealScene
 
 OUT = RUNS / "mip_effect"
@@ -47,7 +48,8 @@ def main():
     th = sorted(args.thick)
     optics = Optics()
     ims, wall = {}, {}
-    for name, bonding in (("off", {}), ("on", None)):
+    for name in ("none", "water", "all"):
+        bonding = BONDING_PRESETS[name]
         cfg = LadderConfig(n=args.n, extent=F, thicknesses_A=tuple(th), inelastic=InelasticModel(), bonding=bonding)
         t0 = time.time()
         res = run_lamellae(sc, cfg, progress=False)
@@ -64,31 +66,37 @@ def main():
         p = M.radial_psd(c, dx, idx, nb)
         return {b: float(M.band_mean(p, qc, lo, hi)) for b, (lo, hi) in M.BANDS.items()}
 
+    var = ("water", "all")
+
+    def ratio(a, b):
+        return round(a / b, 3) if b else None
     rows = []
     for t in th:
         con = {k: {r: ims[k][(r, t)] / ims[k][(r, t)].mean() - 1 for r in range(1, 6)} for k in ims}
-        I5 = float(ims["on"][(5, t)].mean())
+        I5 = float(ims["none"][(5, t)].mean())
         shot = 1.0 / (args.dose * I5)
         row = dict(thickness_nm=t / 10,
                    mean_I4={k: float(ims[k][(4, t)].mean()) for k in ims},
                    mean_I5={k: float(ims[k][(5, t)].mean()) for k in ims},
                    shot_noise_power=shot,
                    signal_r5={k: band_powers(con[k][5]) for k in ims},
-                   change_r5_over_shot={b: v / shot for b, v in band_powers(con["on"][5] - con["off"][5]).items()},
+                   change_r5_over_shot={v: {b: x / shot for b, x in band_powers(con[v][5] - con["none"][5]).items()}
+                                        for v in var},
                    ladder_error={k: {r: band_powers(con[k][r] - con[k][5]) for r in range(1, 5)} for k in ims})
         rows.append(row)
     out = dict(scene=args.scene, seed=args.seed, n=args.n, pixel=dx, dose=args.dose, bands=M.BANDS,
-               bonding_on="potential.BONDING (water 0.079, 0.42/A)", wall_s=wall, rows=rows)
+               variants={k: {str(c): b for c, b in BONDING_PRESETS[k].items()} for k in ims}, wall_s=wall, rows=rows)
     (OUT / "mip_effect.json").write_text(json.dumps(out, indent=1))
     for r in rows:
-        d4 = 100 * (r["mean_I4"]["on"] / r["mean_I4"]["off"] - 1)
-        d5 = 100 * (r["mean_I5"]["on"] / r["mean_I5"]["off"] - 1)
-        sig = {b: round(r["signal_r5"]["on"][b] / r["signal_r5"]["off"][b], 3) for b in M.BANDS}
-        ch = {b: float(f"{v:.2g}") for b, v in r["change_r5_over_shot"].items()}
-        lad = {rr: {b: round(r["ladder_error"]["on"][rr][b] / r["ladder_error"]["off"][rr][b], 3) for b in M.BANDS}
-               for rr in range(1, 5)}
-        print(f"{r['thickness_nm']:g} nm: transmission r4 {d4:+.2f}%, r5 {d5:+.2f}%; signal power on/off {sig}; "
-              f"change / shot {ch}; ladder error on/off {lad}", flush=True)
+        for v in var:
+            d4 = 100 * (r["mean_I4"][v] / r["mean_I4"]["none"] - 1)
+            d5 = 100 * (r["mean_I5"][v] / r["mean_I5"]["none"] - 1)
+            sig = {b: ratio(r["signal_r5"][v][b], r["signal_r5"]["none"][b]) for b in M.BANDS}
+            ch = {b: float(f"{x:.2g}") for b, x in r["change_r5_over_shot"][v].items()}
+            lad = {rr: {b: ratio(r["ladder_error"][v][rr][b], r["ladder_error"]["none"][rr][b]) for b in M.BANDS}
+                   for rr in range(1, 5)}
+            print(f"{r['thickness_nm']:g} nm, {v}: transmission r4 {d4:+.2f}%, r5 {d5:+.2f}%; signal power / none {sig}; "
+                  f"change / shot {ch}; ladder error / none {lad}", flush=True)
 
 
 if __name__ == "__main__":
