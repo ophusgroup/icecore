@@ -1,6 +1,6 @@
-# Hero run plan (mallard), not started
+# Hero run plan (mallard), submitted
 
-Updated 2026-12-13 18:20 for the slides "Benchmark: Images of Thicker Lamellae" and "Benchmark: Thickness Sweep Movie". Target: `mallard.stanford.edu`, one L40S (46 GB) through `$B/submit.sh`, 32 CPU threads, `B=/data/users/cophus/icecore`. Nothing has been submitted; the hold applies until Colin releases it, and the forward session reruns its lost benchmark runs through the same queue first. The connection from the Mac is the control socket `~/.ssh/cm-mallard-b` (opened 19:47 after the Mac crash); `cm-mallard` is dead. Times are estimates scaled from the short measurements below.
+Updated 2026-12-13 18:20 for the slides "Benchmark: Images of Thicker Lamellae" and "Benchmark: Thickness Sweep Movie". Target: `mallard.stanford.edu`, one L40S (46 GB) through `$B/submit.sh`, 32 CPU threads, `B=/data/users/cophus/icecore`. Colin released the hold at about 19:50. Queued at 19:52: `hero_m`, `hero_m_render`; at 19:56: `hero_h1`, `hero_h1_render`, behind the forward session's reruns and other talks' jobs (one job at a time, first come, first served; `$B/status.sh` shows the order). Threads: the default 32, by Colin's choice. The connection from the Mac is the control socket `~/.ssh/cm-mallard-b` (opened 19:47 after the Mac crash); `cm-mallard` is dead. Times are estimates scaled from the short measurements below.
 
 ## Measured
 
@@ -34,7 +34,7 @@ TH="25 28 31.5 35.5 39.5 44.5 50 56 63 70.5 79.5 89 100 112 126 141.5 158.5 178 
 $B/submit.sh hero_m python run_hero.py --scene cell1000 --scene-root $B/data/forward/scene_snapshots/cell1000_0c86c335 \
     --n 4096 --device cuda --tag cell1000_movie --out $B/data/talk/hero/runs/cell1000_movie --thicknesses $TH
 $B/submit.sh hero_m_render python render_images.py $B/data/talk/hero/runs/cell1000_movie --device cuda --bin 2 --tag cell1000_movie
-$B/submit.sh hero_h1 python run_hero.py --scene cell2000 --scene-root $B/data/forward/scene_snapshots/cell2000_<hash> \
+$B/submit.sh hero_h1 python run_hero.py --scene cell2000 --scene-root $B/data/forward/scene_snapshots/cell2000_0ff6cc6a \
     --n 8192 --device cuda --tag cell2000_hero --out $B/data/talk/hero/runs/cell2000_hero
 $B/submit.sh hero_h1_render python render_images.py $B/data/talk/hero/runs/cell2000_hero --device cuda --bin 2 --tag cell2000_hero
 ```
@@ -53,7 +53,7 @@ Figures are made on the Mac, because mallard has no Arial and the deck needs it.
 
 1. `talk/hero/` synced to `$B/repo/talk/hero/` (done 18:00; resync after any change). `forward/` there is kept current by the forward-ladder session; `run_hero.py` imports `icefwd` and `scripts/run_ladder.py` read-only.
 2. For `hero_m`: the benchmark snapshot `$B/data/forward/scene_snapshots/cell1000_0c86c335` (there). Its water cache holds only the 25 nm chunks so far; the run fills the rest from seed 1.
-3. For `hero_h1`: **a snapshot of cell2000**, made by the forward-ladder session with `scripts/snapshot_scene.py cell2000`, with the same scene code as the benchmark (cellscene.py `bdaefc153c88`, water.py `b5f615231a9e`) so the water matches. It does not exist yet. No water cache exists for cell2000; the run makes it from seed 1.
+3. For `hero_h1`: the cell2000 snapshot `$B/data/forward/scene_snapshots/cell2000_0ff6cc6a`, made by the forward-ladder session at 19:53 from the same scene build as cell1000 (instances sha1 0ff6cc6a) and the same scene code (cellscene.py `bdaefc153c88`, water.py `b5f615231a9e`) and templates. It has no water cache; `hero_h1` makes and caches the water for seed 1 inside it. Dry run at 19:56: inputs present, device about 11 GB, host about 51 GB, 3.2 GB of exit waves.
 4. The environment `$B/env/icefwd` (torch with CUDA, numpy, scipy, numba): enough, nothing to install. ffmpeg is at `/usr/bin/ffmpeg` but not needed there.
 
 ## Would a cheaper run look the same on a slide?
@@ -65,4 +65,4 @@ Figures are made on the Mac, because mallard has no Arial and the deck needs it.
 
 ## Recommendation
 
-When the hold is released, submit `hero_m` and `hero_m_render` first (about 15 min). Then submit `hero_h1` and `hero_h1_render` (about 55 min), as soon as the forward-ladder session has made the cell2000 snapshot. Running water generation with 64 threads (`ICE_THREADS=64`) would cut `hero_h1` by about 15 min, if Colin agrees to take that many of the shared CPU threads.
+Done: `hero_m` and `hero_m_render` first, then `hero_h1` and `hero_h1_render`, all at the default 32 threads. Expected finish from the queue at 19:56: `hero_m_render` about 22:00, `hero_h1_render` about 23:30.
