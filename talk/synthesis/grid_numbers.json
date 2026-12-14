@@ -1656,19 +1656,19 @@
    "20A": {
     "t": 85.31791020964567,
     "flag": "",
-    "t_full": 85.31791020964567,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 82.14251734325438,
     "flag": "",
-    "t_full": 82.14251734325438,
+    "t_full": 397.33700287148594,
     "flag_full": ""
    },
    "3A": {
     "t": 34.00262360247739,
     "flag": "",
-    "t_full": 34.00262360247739,
+    "t_full": 119.78921681528634,
     "flag_full": ""
    }
   },
@@ -1676,19 +1676,19 @@
    "20A": {
     "t": 141.1822095536402,
     "flag": "",
-    "t_full": 141.1822095536402,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 95.4152989341733,
     "flag": "",
-    "t_full": 95.4152989341733,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 35.06508326721747,
     "flag": "",
-    "t_full": 35.06508326721747,
+    "t_full": 150.85988628514332,
     "flag_full": ""
    }
   },
@@ -1696,20 +1696,20 @@
    "20A": {
     "t": 86.50840969955382,
     "flag": "",
-    "t_full": 86.50840969955382,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 112.5826872081413,
     "flag": "",
-    "t_full": 112.5826872081413,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 131.21384911687537,
     "flag": "",
-    "t_full": 131.21384911687537,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "c4": {
@@ -1756,200 +1756,200 @@
    "20A": {
     "t": 48.44630534363123,
     "flag": "",
-    "t_full": 48.44630534363123,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 41.05870349738764,
     "flag": "",
-    "t_full": 41.05870349738764,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "b2": {
    "20A": {
     "t": 66.53519341671458,
     "flag": "",
-    "t_full": 66.53519341671458,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 46.136898748961926,
     "flag": "",
-    "t_full": 46.136898748961926,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "b3": {
    "20A": {
     "t": 48.47207501759405,
     "flag": "",
-    "t_full": 48.47207501759405,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 43.11341250566441,
     "flag": "",
-    "t_full": 43.11341250566441,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "b4": {
    "20A": {
     "t": 69.69027270428721,
     "flag": "",
-    "t_full": 69.69027270428721,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 50.18691576779777,
     "flag": "",
-    "t_full": 50.18691576779777,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "b5": {
    "20A": {
     "t": 69.68651177047249,
     "flag": "",
-    "t_full": 69.68651177047249,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 50.18845822471317,
     "flag": "",
-    "t_full": 50.18845822471317,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "a1": {
    "20A": {
     "t": 32.19984466396801,
     "flag": "",
-    "t_full": 32.19984466396801,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "a2": {
    "20A": {
     "t": 42.06955337051852,
     "flag": "",
-    "t_full": 42.06955337051852,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "a3": {
    "20A": {
     "t": 32.20870764785106,
     "flag": "",
-    "t_full": 32.20870764785106,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "a4": {
    "20A": {
     "t": 42.253675926372296,
     "flag": "",
-    "t_full": 42.253675926372296,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   },
   "a5": {
    "20A": {
     "t": 42.28804471904392,
     "flag": "",
-    "t_full": 42.28804471904392,
-    "flag_full": ""
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "7A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    },
    "3A": {
     "t": 25.0,
     "flag": "<",
-    "t_full": 25.0,
-    "flag_full": "<"
+    "t_full": 800.0,
+    "flag_full": ">"
    }
   }
  },
@@ -1974,97 +1974,18 @@
   "frames_cost": 2.688098797725471,
   "frames_cost_source": "talk/motion/cost_model.json (mallard, one L40S, 32 threads)",
   "magnitudes": {
-   "table_header": [
-    [
-     "Term"
-    ],
-    [
-     "Measured"
-    ],
-    [
-     "Closed form",
-     "One tilt of 3 e/\u00c5\u00b2"
-    ],
-    [
-     "Simulated",
-     "Nmax, cell1000",
-     "3 \u00b5m underfocus"
-    ]
-   ],
-   "table_rows": [
-    {
-     "term": "Damage",
-     "measured": [
-      [
-       "N",
-       "i"
-      ],
-      [
-       "e",
-       "s"
-      ],
-      [
-       " = 39 e/\u00c5\u00b2 at 20 \u00c5, 5.3 at 4 \u00c5",
-       ""
-      ]
-     ],
-     "source": "Grant and Grigorieff 2015",
-     "effect": "0.98 at 20 \u00c5, 0.87 at 4 \u00c5",
-     "effect_note": "Amplitude, as atom model",
-     "sim": {
-      "models": [
-       "damage"
-      ],
-      "vs": "aligned_vs_envelope"
-     }
-    },
-    {
-     "term": "Water",
-     "measured": "1.1 \u00c5\u00b2 per e/\u00c5\u00b2, 3D random walk",
-     "source": "McMullan 2015; Naydenova 2020",
-     "effect": "0.98 at 20 \u00c5, 0.67 at 4 \u00c5",
-     "effect_note": "Solvent noise vs static water",
-     "sim": {
-      "models": [
-       "water"
-      ],
-      "vs": "aligned_vs_static"
-     }
-    },
-    {
-     "term": "Dome",
-     "measured": "10\u201350 \u00c5 per 30 e/\u00c5\u00b2, 2 \u00b5m holes",
-     "source": "Naydenova 2020; none for lamellae",
-     "effect": "0.90 at 2 mrad, 0 at 8 mrad",
-     "effect_note": "4 \u00c5, at a face; tilt estimated",
-     "sim": {
-      "models": [
-       "bend10",
-       "bend2"
-      ],
-      "vs": "aligned_vs_static"
-     }
-    },
-    {
-     "term": "Charging",
-     "measured": "Lens of f \u2248 60 mm, 1.2 \u00b5m holes",
-     "source": "Russo and Henderson 2018",
-     "effect": "0.025 \u00c5 at r = 50 nm",
-     "effect_note": "Shift at 3 \u00b5m underfocus",
-     "sim": {
-      "models": [
-       "charge"
-      ],
-      "vs": "aligned_vs_static"
-     }
-    }
-   ],
    "main_bullets": [
-    "Image-level model: static atoms, damage envelope, one shift per frame",
-    "Bars: its error against 10 frames of moving atoms; below the dashed line it is enough",
-    "TBD from the cell1000 runs"
+    "Bars: error of a static model (with damage envelope) against 10 frames of moving atoms",
+    "Below the dashed line the static model is enough; above it, the motion must be simulated",
+    "Damage and charging pass; water, moving 1.8 \u00c5 rms per tilt, fails at 3 \u00c5"
    ],
-   "main_notes": "We want to know whether a digital twin needs damage, beam-induced motion and charging as motion of the atoms in every frame, or whether a damage envelope plus one rigid shift per frame is enough. We built a minimal atom-level model with three terms, each tied to a measurement.\n\nFirst, the lamella moves as a plate: it domes, tilts and drifts, smoothly in x and y. A tilt change \u03b4\u03b8 moves the two faces of a lamella of thickness t in opposite directions by t \u03b4\u03b8 / 2 while the mid-plane stays put, and one rigid shift per frame cannot remove that. Second, every atom takes random steps that grow with dose. For the proteins we calibrated a jump process so that its mean Fourier amplitude equals the critical exposure of Grant and Grigorieff (eLife 2015), 39 e/\u00c5\u00b2 at 20 \u00c5 and 5.3 e/\u00c5\u00b2 at 4 \u00c5 at 300 kV. For water we used the diffusion that McMullan, Vinothkumar and Henderson inferred from the fading of the Thon rings of pure ice, about 1.1 \u00c5\u00b2 per e/\u00c5\u00b2 (Ultramicroscopy 2015), which Naydenova, Jia and Russo also report (Science 2020). Third, charging adds a phase.\n\nFor damage the two treatments agree on average, by construction. The atom model also keeps the power that the envelope throws away, as a diffuse background that differs from copy to copy. Water is different. Within one tilt of 3 e/\u00c5\u00b2 in 10 frames, the water pattern changes enough that the solvent noise power at 4 \u00c5 in the frame sum is 0.67 of a static water model, and over a series of 41 tilts of 3 e/\u00c5\u00b2 the water moves 11 \u00c5 rms. A static water model therefore puts a 3D solvent structure into the tomogram that the real sample does not have.\n\nFor the lamella we have no measurement. Naydenova et al. measured 10 to 50 \u00c5 of vertical motion per 30 e/\u00c5\u00b2 for ice in 2 \u00b5m holes, mostly in the first 4 e/\u00c5\u00b2, which corresponds to slopes of 2 to 10 mrad. If a lamella tilts that much during one tilt, the features at the faces of a 100 nm lamella move by 1 to 5 \u00c5 relative to the mid-plane. That matters at 4 \u00c5 and not at 20 \u00c5: a tilt of 5 mrad halves the 4 \u00c5 amplitude at the faces, and 8 mrad removes it. These numbers are closed-form estimates. The micro-lens from charging that Russo and Henderson measured (Ultramicroscopy 2018) distorts a 100 nm field by about 0.025 \u00c5 at 3 \u00b5m underfocus, so the charging phase is negligible.\n\nWe have not run the comparison on the benchmark yet. The code is written and tested, and the run on cell1000 at 100 nm with 10 frames per tilt takes about 23 minutes on one GPU. The measurement we would most like to see is the tilt of a lamella during one tilt, for example from gold fiducials on both faces imaged at two stage tilts.",
+   "main_notes": [
+    "cell1000, 100 nm, 4096\u00b2 pixels of 0.244 \u00c5, inelastic multislice; one tilt of 3 e/\u00c5\u00b2 in 10 frames, each aligned by one shift; 3 \u00b5m underfocus at the lamella mid-plane",
+    "Damage: protein atoms jump so their mean amplitude follows Grant and Grigorieff 2015; error 0.01 to 0.03 is the diffuse part the envelope leaves out",
+    "Water: 1.1 \u00c5\u00b2 per e/\u00c5\u00b2 (McMullan 2015; Naydenova 2020); error 0.04, 0.10, 0.22 at 20, 7, 3 \u00c5; 11 \u00c5 rms over 41 tilts",
+    "Tilt 2 and 10 mrad: simulated, bars not yet copied from mallard; domes 10 to 50 \u00c5 per 30 e/\u00c5\u00b2 in 2 \u00b5m holes (Naydenova 2020), none measured on lamellae",
+    "Charging: lens f = 60 mm (Russo and Henderson 2018), error below 0.001; first tilt only, damage summed over a series not simulated"
+   ],
    "charging_bullets": [
     "Ice in a hole acts as a lens of f \u2248 60 mm (Russo and Henderson 2018)",
     "A feature 50 nm from the lens center appears shifted by 0.025 \u00c5 at 3 \u00b5m underfocus",

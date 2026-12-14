@@ -68,7 +68,8 @@ def main():
     if fg.exists():
         FG = json.loads(fg.read_text())
         G["tmax10"] = {key: {b: dict(t=c[b]["t_max_10pct_nm"], flag=c[b]["flag_10pct"],
-                                     t_full=c[b]["t_max_nm"], flag_full=c[b]["flag"]) for b in BANDS}
+                                     t_full=c[b].get("t_max_1x_nm", c[b]["t_max_nm"]),
+                                     flag_full=c[b].get("flag_1x", c[b]["flag"])) for b in BANDS}
                        for key, c in FG["cells"].items() if all(b in c for b in BANDS)}
         G["tmax10_source"] = f"forward runs/{E['rowc']}/grid.json (pass_fraction {FG.get('pass_fraction')})"
 

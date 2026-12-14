@@ -155,7 +155,12 @@ SLIDE = [
                 f"min of a run", ""]]),
 ]
 
-ff = ", ".join(f"{kk} {b.replace('A', ' Å')}" for kk, b in full_fail)
+RUNG = {"1": "weak phase", "2": "strong phase", "3": "single scattering", "4": "multislice"}
+ROW = {"a": "coarse-grained ", "b": "continuum-water ", "c": ""}
+ff_by = {}
+for kk, b in sorted(full_fail, key=lambda x: (x[0], -int(x[1][:-1]))):
+    ff_by.setdefault(kk, []).append(b[:-1])
+ff = "; ".join(f"{ROW[kk[0]]}{RUNG[kk[1]]} at {' and '.join(v)} Å" for kk, v in ff_by.items())
 NOTES_GRID = "\n".join([
     "- Cell: thickest lamella with error under 10% of shot noise of one 3 e/Å² tilt",
     "- Against inelastic multislice, atomic proteins and water; whole 1000 × 1000 Å field",
