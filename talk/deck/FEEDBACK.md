@@ -157,3 +157,9 @@ Verbatim:
 | 10 | Coarse pixels | slide-potential | right chart: direct labels and why each method goes up or down; y axis relative to the 0.25 Å reference; say why points are missing in the middle chart |
 | 25 | 100% grid | slide-synthesis | add a 30% grid between 10% and 100%, identical layouts, parallel titles |
 | all | | orchestrator | independent accuracy and clarity review of every slide |
+
+## v06 status (14 December, about 13:00)
+
+- 45 slides (31 main, 14 backup); validate, OMML (80 equations) and width checks pass (4 known long titles).
+- Done: sketch slide before scoring with the power vs amplitude explanation; tilt times labelled; coarse-pixel chart relabelled; 30% grid; objective aperture answered (literature: 70 or 100 µm is standard; forward: no aperture adds a flat background, SNR per tilt 0.84× at 200 nm, image change under 10% of the shot noise of one tilt) with a new backup slide; independent review fixes across all pieces; notes take-home lines now copy each slide's own bottom line.
+- Open: talk is 20 min plus 10 min questions; Colin to choose the cut (five flagged slides, or about 22 main). Nothing checked in PowerPoint yet.

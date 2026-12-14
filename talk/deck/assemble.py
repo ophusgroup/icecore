@@ -87,6 +87,7 @@ MAIN = [
 BACKUP = [
     (("v02", 18), ""),
     (("hero", 4, "Example Benchmark: Thickness Sweep"), ""),
+    (("hero", 5, "Beam Effects: Objective Aperture"), ""),
     (("noise", 2, "Detection: Finite Dose Poisson Statistics"), ""),
     (("ladder", 4, "Physics: Weak Phase Approximation"), ""),
     (("ladder", 5, "Physics: Strong Phase Approximation"), ""),
