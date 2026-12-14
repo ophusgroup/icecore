@@ -1,0 +1,62 @@
+# Literature check for the v05 review questions (14 December 2026)
+
+A subagent read primary sources and code; its own calculations are marked "calc". Use these citations on the slides.
+
+## Resolution bands (Colin: "I am NOT a biologist")
+- Helices appear as rods at about 8 to 9 Å; at 5 to 10 Å sheets look like thin plates. Strands separate at about 4.5 Å. Backbone and large side chains are visible at about 3.8 Å, and side chains are clear below about 3 Å. Waters and ions need 2 Å or better; hydrogens about 1.2 Å.
+  - Casañal, Shakeel & Passmore 2019, Curr Opin Struct Biol, 10.1016/j.sbi.2019.06.009
+  - Pintilie & Chiu 2021, Acta Cryst D, 10.1107/S2059798321006069
+  - Baker, Ju & Chiu 2007, Structure, 10.1016/j.str.2006.11.008
+  - Nakane 2020 (10.1038/s41586-020-2829-0) and Yip 2020 (10.1038/s41586-020-2833-4), Nature
+- The best in-cell subtomogram averages reach about 3.5 Å (Tegunov 2021, Nat Methods, 10.1038/s41592-020-01054-7), so cryoET needs no band below 2 Å yet.
+- Template matching mostly uses low-resolution templates, but adding higher-resolution information clearly helps (Cruz-León 2024, Nat Commun, 10.1038/s41467-024-47839-8).
+- Verdict: 20 Å (shape, detection), 7 Å (helices as rods, sheets as plates) and 3 Å (side chains, residue register) are defensible. The gap is 4.5 Å, where strands separate and the backbone can be traced.
+
+## Objective aperture
+- With the Krios C-TWIN lens, f ≈ 3.5 mm: a 70 µm aperture is 10.0 mrad (about 2.0 Å at λ = 0.0197 Å) and a 100 µm aperture is 14.3 mrad (about 1.4 Å). The 100 µm aperture is the usual default.
+  - ESRF CM01 specs; Cambridge cryo-EM facility notes, https://facilities.bioc.cam.ac.uk/cryo-em/resources
+- So our 10 mrad is the 70 µm aperture on a Krios.
+- Simulator defaults:
+  - InSilicoTEM: 100 µm aperture with f = 4.7 mm, which is 10.6 mrad (Vulović 2013, JSB, 10.1016/j.jsb.2013.05.008).
+  - TEM-simulator: no default; the user must set it (Rullgård 2011).
+  - Parakeet: no aperture at all (Parkhurst 2021, Open Biol, 10.1098/rsob.210160).
+  - abTEM: no aperture by default; only the anti-aliasing limit applies.
+
+## Mean free paths in vitreous ice at 300 kV
+- **L_in = 395 nm (Rice et al. 2018, J Struct Biol 204:38, 10.1016/j.jsb.2018.06.007) is for a 15 eV slit.** With a 20 eV slit it is 435 ± 30 nm. Yonekura 2006 gives about 400 nm (10.1016/j.jsb.2006.07.016).
+- **L = 322 nm (Rice 2018) is the total zero-loss attenuation length,** measured with a 20 eV slit and a 100 µm aperture (about 14 mrad). Together with L_in this implies L_out ≈ 1.7 µm.
+- **314 nm is NOT a Dickerson 2022 measurement.** Dickerson cites Yesibolati 2020 (liquid-water EELS). Peet 2019 uses 314 nm as a total effective mean free path from hole drilling (10.1016/j.ultramic.2019.02.007). Do not quote "314 nm (Dickerson 2022)".
+- Other values:
+  - 317 nm from the Malis formula at β = 10 mrad (Martynowycz 2021, PNAS, 10.1073/pnas.2108884118);
+  - 315 nm hard-coded in Parakeet;
+  - at 120 kV: Grimm 1996, 203 nm.
+- Elastic mean free path (calc): about 650 nm in total. 56% of it scatters beyond 10 mrad, so L_out(10 mrad) ≈ 1.14 µm, which matches our golden-test 1.21 µm. L_out(14.3 mrad) ≈ 1.7 µm, which matches Rice.
+- Total zero-loss attenuation at 10 mrad (calc): about 315 nm with a 20 eV slit and 294 nm with a 15 eV slit.
+
+## What counts as inelastic
+- Phonon losses (meV to 0.1 eV) pass any slit. A 15 to 20 eV slit removes about 97% of the plasmon losses (Himes & Grigorieff 2021, IUCrJ, 10.1107/S2052252521008538).
+- TDS (calc):
+  - 89 to 92% of it falls outside 10 mrad;
+  - it is 24 to 34% of all quasi-elastic scattering;
+  - it accounts for about half the out-of-aperture loss, roughly 4% per 100 nm of ice.
+- Thermal displacement of ice at 50 K (path-integral simulation; zero-point motion dominates, so 80 to 100 K is only slightly higher; Herrero & Ramírez 2011, PRB 84:224112):
+  - O: ⟨Δr²⟩ = 0.041 Å², so U = 0.014 Å² per axis, u_rms ≈ 0.12 Å per axis, B ≈ 1.1 Å²;
+  - H: 0.079 Å², so U = 0.026 Å², u_rms ≈ 0.16 Å per axis, B ≈ 2.1 Å².
+  - Colin's guess of 0.05 Å is low.
+- Proteins are harmonic below about 180 K (Doster 1989). The vibrational part of their displacement is probably close to that of ice O; crystallographic B factors are mostly static disorder.
+- Simulators:
+  - Parakeet (MULTEM) uses still atoms;
+  - TEM-simulator and InSilicoTEM blur atoms with PDB B factors;
+  - cisTEM uses a Debye-Waller B plus "frozen plasmons";
+  - abTEM supports frozen phonons.
+- Does it matter at 3 to 20 Å? Little. The Debye-Waller factor at B = 1.2 Å² is 0.967 at 3 Å and 0.994 at 7 Å. Static atoms give the right total out-of-aperture loss. The risk is a Debye-Waller-smeared potential with no absorptive term, which loses the TDS share. PDB B factors blur far more.
+
+## Anti-aliasing
+- θ_max = f λ / (2Δx) is confirmed.
+  - abTEM: f = 2/3 with a cosine taper (10.12688/openreseurope.13015.2).
+  - Kirkland's book: 2/3.
+  - Prismatic/PRISM: f = 1/2 with a square mask, which lets the S-matrix be stored 4× smaller (Ophus 2017, 10.1186/s40679-017-0046-1).
+  - Parakeet/MULTEM: no band limit (f = 1).
+- 2/3 is Orszag's 1971 dealiasing rule: wrapped products land at |k| ≥ (1 − f)/Δx.
+- No study of relaxing f toward 1 was found. For a weak object, aliasing is a second-order effect.
+- At Δx = 1 Å, θ_max is 4.9, 6.6 and 9.8 mrad for f = 1/2, 2/3 and 1. So at f = 2/3 the band limit, not the 10 mrad aperture, sets the cutoff. Reaching 10 mrad needs Δx ≤ 0.66 Å at f = 2/3.

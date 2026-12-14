@@ -28,7 +28,10 @@ The talk deck is assembled from the pieces by `assemble.py`. A quantity should h
 | Ice density in the model | 0.94 g/cm³ (quote every mean free path at this density) | `scene`, `forward` |
 | Benchmark pixel | 0.244 Å (1000 Å / 4096) | forward README |
 | Slice | 2.5 Å | forward README |
-| Inelastic mean free path | L_in = 395 nm (Rice 2018, 15 eV slit); 314 nm (Dickerson 2022) is the other value in use | golden tests |
+| Inelastic mean free path | L_in = 395 nm (Rice et al. 2018, J Struct Biol 204:38, 15 eV slit; 435 nm with a 20 eV slit). Never "314 nm (Dickerson 2022)": Dickerson did not measure it (LITERATURE.md) | literature check |
+| Attenuation length, measured | L = 322 nm (Rice 2018: zero-loss image, 20 eV slit, 100 µm aperture ≈ 14 mrad); about 315 nm expected at 10 mrad | literature check |
+| Objective aperture | 10 mrad = 70 µm aperture on a Krios (f ≈ 3.5 mm); 100 µm = 14 mrad is the common default | literature check |
+| Thermal vibration, ice at 50 to 100 K | u_rms ≈ 0.12 Å per axis for O, 0.16 Å for H (B ≈ 1.1 and 2.1 Å²; Herrero & Ramírez 2011) | literature check |
 | Scattering outside 10 mrad | 1.21 to 1.23 µm (multislice and first Born) | golden tests |
 | Noise reference for every error | shot noise of one tilt in the zero-loss image, as on the grid | synthesis |
 | Mean inner potential, liquid water | 4.48 ± 0.19 V measured (Yesibolati et al. 2020); isolated atoms give 4.87 V, 8.7% high, being fixed | forward, slide-mip |
