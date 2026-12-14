@@ -19,6 +19,7 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.dml.color import RGBColor
 from pptx.util import Pt
 
 from pptx_helpers import (ARROW_RED, BLACK, BLUE, CARDINAL, GREY, INK2, PROTEIN, STATUS, WATER, bullet_para, label,
@@ -34,7 +35,7 @@ TH = json.loads((HERE / "take_home.json").read_text())
 
 PASS = G["pass_line"]
 BANDS = ["20A", "7A", "3A"]
-BAND_LABEL = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
+BAND_LABEL = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}   # short forms of slide 3
 
 
 # ---------------------------------------------------------------- number formats and status
@@ -78,14 +79,16 @@ def clear(slide):
 # One number per cell: the thickest lamella whose error stays under 10% of the shot noise of one tilt.
 # Sample blocks down the side (cost column: time per run), physics across (cost row: time per image),
 # the 20, 7 and 3 A bands as the rows inside each sample block.
-X0, CW, CG = 3.12, 1.96, 0.08           # first cell x, column pitch, gap
+X0, CW, CG = 5.42, 1.50, 0.08           # first cell x, column pitch, gap
+XR, WR = 0.05, 2.5                      # row names: x, width
+XA = 2.62                               # sample axis (between row names and band names)
 Y0, RH, RG, BG = 2.60, 0.32, 0.03, 0.10  # first row y, row height, gap in a block, gap between blocks
 DY = 0.18                               # header rows shifted down to make room for the legend row
 COLS = [1, 2, 3, 4, 5]
 COL_NAME = {1: ["weak phase", "projection"], 2: ["strong phase", "projection"], 3: ["single", "scattering"],
             4: ["multislice"], 5: ["absorptive", "multislice"]}
 ROWS = ["a", "b", "c"]
-ROW_NAME = {"a": ["coarse-grained", "proteins,", "continuum water"], "b": ["atomic proteins,", "continuum water"],
+ROW_NAME = {"a": ["coarse-grained proteins,", "continuum water"], "b": ["atomic proteins,", "continuum water"],
             "c": ["atomic proteins,", "atomic water"]}
 T_GOOD = 200.0                          # nm: green if the cell passes at this thickness
 
@@ -138,8 +141,8 @@ def grid_slide(s, g):
     # axes, as on the v02 slide (red arrows, physics across, sample down)
     ya = Y0 - 0.1
     y_end = block_y("c") + 3 * RH + 2 * RG
-    line(s, X0 - 0.62, ya, X0 - 0.62, y_end + 0.12, ARROW_RED, 4.0, arrow=True, name="Sample axis")
-    line(s, X0 - 0.62, ya, 12.95, ya, ARROW_RED, 4.0, arrow=True, name="Physics axis")
+    line(s, XA, ya, XA, y_end + 0.12, ARROW_RED, 4.0, arrow=True, name="Sample axis")
+    line(s, XA, ya, 12.95, ya, ARROW_RED, 4.0, arrow=True, name="Physics axis")
     cols = G["columns"]
     for c in COLS:
         x = X0 + COLS.index(c) * CW
@@ -148,8 +151,10 @@ def grid_slide(s, g):
               MSO_ANCHOR.BOTTOM, name=f"Column {c}")
         label(s, x, 1.97 + DY, w, 0.28, fmt_s(cols[str(c)]["s"]), 15, INK2, PP_ALIGN.CENTER,
               name=f"Column {c} time")
-    label(s, 0.2, 1.97 + DY, 2.25, 0.28, f"time per {G['t_nm']:.0f} nm image", 14, INK2, PP_ALIGN.RIGHT,
-          name="Image time label")
+    label(s, XA + 0.1, 1.80, X0 - XA - 0.2, 0.62, [["M3 Max GPU,"], [f"one {G['t_nm']:.0f} nm image"]], 13, INK2,
+          PP_ALIGN.RIGHT, MSO_ANCHOR.BOTTOM, name="Image time label")
+    label(s, XR, 1.80, WR, 0.62, [["pass, 25 to 800 nm:"], ["one L40S, water already made"]], 13, INK2,
+          PP_ALIGN.CENTER, MSO_ANCHOR.BOTTOM, name="Pass time label")
 
     rc = G["row_cost"]
     T10 = G["tmax_at"][g["pct"]]
@@ -157,8 +162,8 @@ def grid_slide(s, g):
         yb = block_y(r)
         hb = 3 * RH + 2 * RG
         v = rc.get(r)
-        when = f"run: {v['wall_s']:.0f} s" if v and v["clean"] else "run: not timed alone"
-        label(s, 0.15, yb, 2.2, hb, [[n] for n in ROW_NAME[r]] + [[(when, "")]], 14, BLACK, PP_ALIGN.CENTER,
+        when = f"pass: {v['wall_s']:.0f} s" if v and v["clean"] else "pass: not timed alone"
+        label(s, XR, yb, WR, hb, [[n] for n in ROW_NAME[r]] + [[(when, "")]], 14, BLACK, PP_ALIGN.CENTER,
               MSO_ANCHOR.MIDDLE, name=f"Row {r}")
         # recolor the time line grey
         for run in s.shapes[-1].text_frame.paragraphs[-1].runs:
@@ -166,7 +171,7 @@ def grid_slide(s, g):
             run.font.size = Pt(13)
         for b in BANDS:
             _, y, _, h = cell_xy(r, 1, b)
-            label(s, X0 - 0.58, y, 0.52, h, BAND_LABEL[b], 14, INK2, PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE,
+            label(s, XA + 0.1, y, X0 - XA - 0.16, h, BAND_LABEL[b], 14, INK2, PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE,
                   name=f"Row {r} {b}", inset=0.0)
         for c in COLS:
             key = f"{r}{c}"
@@ -191,8 +196,8 @@ def grid_slide(s, g):
     ym = y_end + 0.08
     txt = "atomic motion (damage, charging): not run on the benchmark"
     if "frames_cost" in m:
-        txt += f"; 10 frames per tilt take {m['frames_cost']:.1f} times as long"
-    tile(s, X0, ym, 4 * CW + CW - CG, 0.28, "not run", [(txt, "")], 13, "Row d")
+        txt += f"; 10 frames per tilt take {m['frames_cost']:.1f} times as long (one L40S)"
+    tile(s, XA + 0.1, ym, X0 + 5 * CW - CG - XA - 0.1, 0.28, "not run", [(txt, "")], 13, "Row d")
 
     # what to take from it
     tb = textbox(s, 0.35, 6.35, 12.6, 0.5, name="Take-away")      # bottom-line position of the other slides
@@ -283,6 +288,21 @@ def icon(s, kind, x, y, sz):
             for j in range(4):
                 rect(s, x + 0.54 * sz + i * 0.11 * sz, y + 0.28 * sz + j * 0.11 * sz, 0.11 * sz, 0.11 * sz, None,
                      line=BLUE, line_w=0.5, name=f"Icon fine {i}{j}")
+    elif kind == "noise":             # random field: grey levels on a grid, no atoms
+        lv = [0.55, 0.2, 0.8, 0.35, 0.1, 0.65, 0.3, 0.9, 0.45, 0.75, 0.15, 0.6, 0.85, 0.25, 0.5, 0.05]
+        for i in range(4):
+            for j in range(4):
+                g = int(235 - 150 * lv[4 * i + j])
+                rect(s, x + (0.04 + 0.23 * i) * sz, y + (0.04 + 0.23 * j) * sz, 0.23 * sz, 0.23 * sz,
+                     RGBColor(g, g, min(255, g + 20)), name=f"Icon field {i}{j}")
+        rect(s, x + 0.04 * sz, y + 0.04 * sz, 0.92 * sz, 0.92 * sz, None, line=BLUE, line_w=0.75, name="Icon field box")
+    elif kind == "slices":            # thick slices: few slabs instead of many
+        for k_ in range(3):
+            rect(s, x + 0.05 * sz, y + (0.08 + 0.3 * k_) * sz, 0.9 * sz, 0.24 * sz, WATER, line=BLUE, line_w=0.75,
+                 name=f"Icon slice {k_}")
+    elif kind == "nyquist":           # square grid limit with the round band limit inside
+        rect(s, x + 0.05 * sz, y + 0.05 * sz, 0.9 * sz, 0.9 * sz, None, line=BLUE, line_w=1.0, name="Icon Nyquist")
+        oval(s, x + 0.1 * sz, y + 0.1 * sz, 0.8 * sz, 0.8 * sz, WATER, line=BLUE, line_w=1.0, name="Icon band limit")
     elif kind == "optics":            # lens with a beam
         oval(s, x + 0.1 * sz, y + 0.38 * sz, 0.8 * sz, 0.24 * sz, WATER, line=BLUE, line_w=1.0, name="Icon lens")
         line(s, c, y, c, y + sz, BLUE, 1.5, name="Icon axis")
@@ -292,17 +312,24 @@ RGB_DARK_PROTEIN = PROTEIN
 
 
 def takehome_slide(s, spec):
-    """One take-home slide: a top line that says what everything is compared with, then one line per message."""
+    """One take-home slide: a top line that says what everything is compared with, then one line per message
+    (icon, bold lead, text); a {"header": ...} entry starts a group with a bold line and no icon."""
     clear(s)
     s.shapes.title.text = spec["title"]
     label(s, 0.3, 1.0, 12.6, 0.42, spec["top"], 20, BLACK, name="Top line")
-    sz, x_icon, x_text, y0, pitch = 0.75, 0.6, 1.75, 1.75, 1.05
+    size, y, pitch, sz = spec["size"], spec["y0"], spec["pitch"], spec["sz"]
+    x_icon, x_text = 0.5, 0.5 + sz + 0.35
     for k, m in enumerate(spec["msgs"]):
-        y = y0 + k * pitch
-        icon(s, m["icon"], x_icon, y, sz)
+        if "header" in m:
+            label(s, 0.3, y + 0.04, 12.6, pitch - 0.08, [(m["header"], "b")], size, BLACK, anchor=MSO_ANCHOR.MIDDLE,
+                  name=f"Header {k + 1}")
+            y += pitch
+            continue
+        icon(s, m["icon"], x_icon, y + (pitch - sz) / 2, sz)
         runs = [(m["lead"], "b"), (m["text"], "")]
-        label(s, x_text, y + 0.04, 11.4, 0.64, runs, 24, BLACK, anchor=MSO_ANCHOR.MIDDLE, name=f"Message {k + 1}",
-              spacing=1.5)
+        label(s, x_text, y + 0.02, 13.2 - x_text, pitch - 0.04, runs, size, BLACK, anchor=MSO_ANCHOR.MIDDLE,
+              name=f"Message {k + 1}", spacing=1.5)
+        y += pitch
 
 
 def main():

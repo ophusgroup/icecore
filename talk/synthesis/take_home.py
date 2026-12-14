@@ -220,53 +220,97 @@ LINES += [
 ]
 
 # ------------------------------------------------------------------ the two take-home slides
+# ------------------------------------------------------------------ savings measured elsewhere in the talk (one at a time)
+DATA = Path.home() / "data/icecore"
+TW = json.loads((DATA / "talk/water/time_water.json").read_text())                 # water piece, one L40S + 32 CPU threads
+w_make = TW["make_s_per_slice"]
+w_atomic = w_make + TW["per_slice_s"]["explicit"]                                    # making + explicit potential
+w_sur = TW["per_slice_s"]["surrogate"]
+SDZ = {r["dz"]: r for r in json.loads((DATA / "talk/physics_ladder/slice_cost_dz_F1024.json").read_text())
+       if r.get("kind") == "dz" and r["pixel"] == 0.25}                              # physics ladder, one L40S, water only
+sl25, sl80 = SDZ[2.5]["s_800nm"] / 4, SDZ[80.0]["s_800nm"] / 4                       # one 200 nm image
+AAD = DATA / "talk/sample_potential/mallard_runs/aa_fraction"                        # sample potential piece, one L40S
+aa_fast = json.loads((AAD / "aa_2880_f0.948.json").read_text())
+aa_ref = json.loads((AAD / "aa_4096_f0.667.json").read_text())
+aa_r = aa_ref["forward_s"] / aa_fast["forward_s"]
+assert 1.8 < aa_r < 2.2 and abs(aa_ref["theta_max_mrad"] - aa_fast["theta_max_mrad"]) < 0.1, aa_r
+RM = json.loads((Path.home() / "data/icecore/forward/runs/cell1000m_rowc/seed1/summary.json").read_text())
+make_min = (RM["wall_s"] - sum(RM["timings_s"].values())) / 60                     # water made from scratch, one pass
+pass_min = RM["wall_s"] / 60
+solv_max = max(solv.values())
+assert all(TA["10"][f"a{r}"][b]["flag"] == "<" for r in range(1, 6) for b in ("7A", "3A"))   # proteins line
+assert only_phase and fail_bands == ["3A"]                                                     # pass-line message
+
 ACC = dict(
     title="Take Home Messages: Accuracy",
     top=f"Pass: error under 10% {SN}; numbers from the example benchmark",
+    size=20, y0=1.6, pitch=0.72, sz=0.55,
     msgs=[
         dict(icon="tomogram", lead="Physics: ",
-             text=f"use multislice; simpler models fail above {min(proj):.0f} to {max(proj):.0f} nm"),
-        dict(icon="water", lead="Water: ", text="use atomic water; continuum water misses the solvent noise"),
+             text=f"use absorptive multislice; simpler models fail above {min(proj):.0f} to {max(proj):.0f} nm"),
+        dict(icon="water", lead="Water: ",
+             text=f"use atomic water; continuum water misses up to {pct(solv_max)} {SN}"),
         dict(icon="beads", lead="Proteins: ", text="use atomic models; coarse-grained proteins fail at 7 and 3 Å"),
-        dict(icon="average", lead="Averaging N particles: ", text="keep the repeating error under 10%/N"),
-        dict(icon="passline", lead="Pass line: ", text="at 30%, single scattering with atomic water passes at 200 nm"),
+        dict(icon="average", lead="Averaging N particles: ", text="keep the systematic error under 10%/N"),
+        dict(icon="passline", lead="Pass line: ",
+             text="10% multislice, 30% single scattering, 100% all but projections at 3 Å"),
+        dict(icon="optics", lead="Beam: ", text="CTF, magnification and tilt geometry matter in every band"),
+        dict(icon="motion", lead="Motion: ", text="water motion and lamella tilt need 10 frames per tilt"),
     ],
     notes="\n".join([
-        f"- Pass: error under 10% {SN} (3 e/Å²), against absorptive multislice with atomic water; "
-        "source talk/synthesis/take_home.md",
-        "- Example: 1000 × 1000 Å cell lamella, 25 to 800 nm, 20, 7, 3 Å bands",
-        f"- Thickest passing: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; "
-        f"continuum water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins with continuum water {a20:.0f} nm at 20 Å",
-        f"- Averaging: multislice repeating error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])} {SN}, "
-        f"so N up to {rnd(n3)}",
-        f"- Looser lines: at 30% {SN}, single scattering with atomic water passes at 200 nm "
-        f"({', '.join(tt('30', 'c3', b) for b in B)} nm); at 100%, all but the projections at 3 Å pass to 800 nm",
+        f"- Pass: error under 10% {SN} (3 e/Å²), against absorptive multislice with atomic proteins and water; "
+        "example 1000 × 1000 Å cell lamella, 25 to 800 nm",
+        f"- Absorptive term: removes the electrons a zero-loss filter rejects, so it sets the zero-loss dose; adds "
+        f"{r_abs:.0%} to multislice (M3 Max GPU); plain multislice also stays under 10% {SN}",
+        f"- Thickest under 10%: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; continuum "
+        f"water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins {a20:.0f} nm at 20 Å; continuum water misses "
+        f"up to {pct(solv_max)} at {T:.0f} nm, 3 Å",
+        f"- Pass lines: at 30%, single scattering with atomic water passes at 200 nm "
+        f"({', '.join(tt('30', 'c3', b) for b in B)} nm); at 100%, all but the phase projections at 3 Å pass to "
+        f"800 nm; multislice systematic error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}",
+        "- Beam and motion: from the beam and detection slide (tiers) and the motion slide (10 frames for water and "
+        f"tilt, {G['motion']['frames_cost']:.1f}× on one L40S)",
     ]),
 )
 COST = dict(
     title="Take Home Messages: Computational Cost",
-    top="Example times on one GPU, not shared, for a 1000 × 1000 Å field",
+    top="Example times for a 1000 × 1000 Å field, GPU not shared",
+    size=20, y0=1.55, pitch=0.53, sz=0.45,
     msgs=[
         dict(icon="bars", lead="Physics: ",
-             text=f"single scattering costs {r_ss:.0f}× a projection, multislice {r_ms:.0f}×"),
-        dict(icon="absorb", lead="Absorption: ", text=f"the absorptive potential adds {r_abs:.0%} to multislice"),
-        dict(icon="runs", lead="Sample: ",
-             text=f"atomic water adds only {RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} to a run over continuum water"),
+             text=f"single scattering costs {r_ss:.0f}× a projection, multislice {r_ms:.0f}× (M3 Max GPU)"),
+        dict(icon="absorb", lead="Absorption: ",
+             text=f"the absorptive potential adds {r_abs:.0%} to multislice (M3 Max GPU)"),
+        dict(icon="water", lead="Water: ",
+             text=f"making atomic water takes {make_min:.0f} of the {pass_min:.0f} min per pass (32 CPU threads)"),
+        dict(icon="runs", lead="Water, once made: ",
+             text=f"adds {RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} to a pass over continuum water (one L40S)"),
         dict(icon="motion", lead="Motion: ",
-             text=f"10 frames per tilt cost {G['motion']['frames_cost']:.1f}× a static image"),
-        dict(icon="pixels", lead="Pixels: ", text=f"1 Å pixels run {cpx:.1f}× faster than 0.25 Å, for 20 and 7 Å work"),
+             text=f"10 frames per tilt cost {G['motion']['frames_cost']:.1f}× a static image (one L40S)"),
+        dict(header="Savings shown in this talk"),
+        dict(icon="noise", lead="Bulk water: ",
+             text=f"a random-field surrogate cuts water time per slice {w_atomic / w_sur:.0f}× (L40S, 32 CPU threads)"),
+        dict(icon="slices", lead="Slices: ", text=f"80 Å slices run {sl25 / sl80:.0f}× faster than 2.5 Å slices (one L40S)"),
+        dict(icon="pixels", lead="Pixels: ",
+             text=f"1 Å pixels run {cpx:.1f}× faster than 0.25 Å, for 20 and 7 Å work (one L40S)"),
+        dict(icon="nyquist", lead="Band limit: ",
+             text="f = 0.95 instead of 2/3 at the same θmax halves GPU time (one L40S)"),
     ],
     notes="\n".join([
-        f"- Per {T:.0f} nm image, 4096², {cn['gpu']}: " + ", ".join(fmt for fmt in
-            (f"{cols[r]['s']:.1f} s" if cols[r]["s"] < 10 else f"{cols[r]['s']:.0f} s" for r in "12345"))
+        f"- Images: one {T:.0f} nm image, 4096², M3 Max GPU alone: " + ", ".join(
+            f"{cols[r]['s']:.1f} s" if cols[r]["s"] < 10 else f"{cols[r]['s']:.0f} s" for r in "12345")
         + " (weak phase to absorptive multislice)",
-        f"- Per run, 25 to 800 nm, all physics, L40S alone: atomic water {RC['c']['wall_s']:.0f} s, continuum water "
-        f"{RC['b']['wall_s']:.0f} s, coarse-grained proteins {RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s "
-        "of it turning beads into the potential)",
-        f"- 1 Å pixels, absorbed electrons added back: under 10% {SN} at 20 and 7 Å to 800 nm ({pct(max(e20))} at "
-        f"worst), 3 Å past their band limit; GPU time {ct['1024']:.0f} s against {ct['4096']:.0f} s, L40S alone",
+        f"- Passes, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water "
+        f"{RC['c']['wall_s']:.0f} s, continuum water {RC['b']['wall_s']:.0f} s, coarse-grained proteins "
+        f"{RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s turning beads into the potential); water made "
+        f"from scratch: {make_min:.0f} of {pass_min:.0f} min (cell1000m_rowc seed 1, forward README)",
+        f"- Savings measured one at a time, not combined: surrogate {w_sur * 1e3:.1f} against {w_atomic * 1e3:.0f} ms "
+        f"per slice ({w_make * 1e3:.0f} ms of it making water on 32 CPU threads), error under 3% {SN} (water piece); "
+        f"80 Å slices {sl80:.1f} against {sl25:.0f} s per 200 nm image, water only, 1024 Å field (physics ladder piece)",
+        f"- 1 Å pixels with the add-back: GPU time {ct['1024']:.0f} against {ct['4096']:.0f} s, under 10% {SN} at 20 "
+        f"and 7 Å to 800 nm ({pct(max(e20))} at worst); f = 0.95 at {aa_fast['theta_max_mrad']:.0f} mrad: "
+        f"{aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, multislice 25 to 200 nm (sample potential piece)",
         f"- Motion: lookup-table potential per frame, {G['motion']['frames_cost_source']}",
-        f"- Source: forward runs/{cn['tag']}/cost_table.json, run summary.json files",
     ]),
 )
 
@@ -274,7 +318,8 @@ NOTES_GRID = "\n".join([
     f"- Cell: thickness up to which the error stays under 10% {SN} (3 e/Å²)",
     "- Against absorptive multislice, atomic proteins and water; whole 1000 × 1000 Å field",
     f"- Green: passes at {T:.0f} nm; amber: passes only thinner; red: fails even at 25 nm",
-    f"- Times: one {T:.0f} nm image, 4096², {cn['gpu']}; runs 25 to 800 nm, L40S alone",
+    f"- Times: columns, one {T:.0f} nm image, 4096², M3 Max GPU alone; rows, one pass 25 to 800 nm with all five "
+    f"models, one L40S alone, water already made (making it takes {make_min:.0f} of {pass_min:.0f} min per pass)",
     f"- Source: forward runs/{G['rowc']}/grid.json; runs/{cn['tag']}/cost_table.json",
 ])
 def rr(r):
@@ -321,6 +366,6 @@ md = [
 md += [f"- **{t}**: {s_} [{p_}]" for t, s_, p_ in LINES]
 for sl in (ACC, COST):
     md += ["", f"## {sl['title']}", "", f"Top line: {sl['top']}", ""]
-    md += ["- " + m["lead"] + m["text"] for m in sl["msgs"]]
+    md += [f"*{m['header']}*" if "header" in m else "- " + m["lead"] + m["text"] for m in sl["msgs"]]
 (HERE / "take_home.md").write_text("\n".join(md) + "\n")
 print("\n".join(md))
