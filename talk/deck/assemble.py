@@ -35,7 +35,7 @@ SRC = {
     "noise": Path.home() / "data/icecore/talk/noise/draft.pptx",
     "bench": TALK / "benchmark/benchmark_slides.pptx",
     "ladder": piece("physics_ladder_v01"),
-    "potential": piece("sample_potential_v01"),
+    "potential": piece("sample_potential_v02"),
     "water": piece("water_v01"),
     "protein": piece("protein_v01"),
     "beam": piece("beam_detection_v01"),
@@ -90,10 +90,22 @@ BACKUP = [
     (("motion", 2, "Sample: Charging"), ""),
     (("motion", 3, "Detection: Dose Fractionation"), ""),
     (("golden", 2, "Golden Tests: Residual Lattice in the Water"), ""),
-    (("bench", 3, "Physics: Coarse Pixels, Absorbed Electrons"), "SKIP_IF_USED"),
-    (("bench", 4, "Tradeoffs: First Draft of the Grid"), "SKIP_IF_USED"),
-    (("v02", 15), ""),
 ]
+
+TAKE_HOME = Path.home() / "repos/icecore/talk/synthesis/take_home.md"
+
+
+def take_home_lines():
+    """Slide title -> take-home sentence, from the synthesis session's take_home.md."""
+    import re
+    out = {}
+    if TAKE_HOME.exists():
+        for line in TAKE_HOME.read_text().splitlines():
+            m = re.match(r"^- \*\*(.+?)\*\*: (.+)$", line)
+            if m:
+                out[m.group(1).strip()] = m.group(2).split(" [")[0].strip()
+    return out
+
 
 R_ATTRS = [qn("r:embed"), qn("r:link"), qn("r:id"), qn("r:pict")]
 
@@ -201,8 +213,25 @@ def main():
         order.append(new.slide_id)
         report.append((key, n, fallback + "  [PLACEHOLDER]", flag))
 
-    for entry, flag in MAIN + BACKUP:
+    n_main = []
+    for entry, flag in MAIN:
         build(entry, flag)
+    n_main.append(len(order))
+    for entry, flag in BACKUP:
+        build(entry, flag)
+
+    # Put each main-line slide's take-home sentence at the top of its notes (first slide of a title only).
+    th = take_home_lines()
+    by_sid = {sl.slide_id: sl for sl in prs.slides}
+    done = set()
+    for sid in order[: n_main[0]]:
+        sl = by_sid[sid]
+        t = sl.shapes.title.text_frame.text.strip() if sl.shapes.title is not None else ""
+        if t in th and t not in done:
+            old = sl.notes_slide.notes_text_frame.text if sl.has_notes_slide else ""
+            set_notes(sl, f"Take home: {th[t]}\n\n{old}")
+            done.add(t)
+    print(f"take-home lines added to {len(done)} slides; not found: {sorted(set(th) - done)}")
 
     # Reorder sldIdLst to `order` and drop v02 slides not used.
     sldIdLst = prs.slides._sldIdLst
