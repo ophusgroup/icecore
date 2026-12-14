@@ -54,10 +54,14 @@ def main():
     ap.add_argument("--dose", type=float, default=3.0)
     ap.add_argument("--bin", type=float, default=500.0, help="depth bin of the loss bookkeeping (A)")
     ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--out", default=None, help="run folder under runs/ (default coarse_pixel); also names the figure")
     ap.add_argument("--force", action="store_true", help="recompute grids already in metrics.json")
     ap.add_argument("--save-images", action="store_true",
                     help="save the rung-4 contrast images I/<I> - 1 to images_<n>/<variant>_t<A>.npy")
     args = ap.parse_args()
+    global OUT
+    if args.out:
+        OUT = RUNS / args.out
     OUT.mkdir(parents=True, exist_ok=True)
     optics = Optics()
     ref_root = RUNS / args.ref
@@ -158,7 +162,7 @@ def plot(metrics, A, th, args):
     fig.subplots_adjust(bottom=0.2, wspace=0.3)
     fig.text(0.01, 0.0, "Error relative to multislice at 0.2441 Å pixels (our best elastic model), not to experiment",
              fontsize=12, color=style.INK2)
-    style.save(fig, FIG / "coarse_pixel.png")
+    style.save(fig, FIG / f"{OUT.name}.png")
 
 
 if __name__ == "__main__":

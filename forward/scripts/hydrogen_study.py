@@ -94,7 +94,11 @@ def main():
     ap.add_argument("--thick", type=float, nargs="+", default=[250.0, 1000.0])
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--out", default=None, help="run folder under runs/ (default hydrogen_study); also names the figure")
     args = ap.parse_args()
+    global OUT
+    if args.out:
+        OUT = RUNS / args.out
     OUT.mkdir(parents=True, exist_ok=True)
     if not args.plot_only:
         sc = RealScene(args.scene, args.seed, water_cache=False, root=args.scene_root)
@@ -153,7 +157,7 @@ def plot(args):
     fig.subplots_adjust(bottom=0.18)
     fig.text(0.01, 0.0, "United-atom vs explicit hydrogens, multislice exit wave, 300 kV. Signal: exit-wave power "
              "of each sample alone (for water, its own solvent noise).", fontsize=12, color=style.INK2)
-    style.save(fig, FIG / "hydrogen_study.png")
+    style.save(fig, FIG / f"{OUT.name}.png")
     (OUT / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
 
