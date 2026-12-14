@@ -63,7 +63,14 @@ Transmission is the intensity inside the 10 mrad aperture. The errors are the rm
 
 **Coarse pixels with the add-back** (`scripts/coarse_pixel.py`, `figs/coarse_pixel.png`). Results pending.
 
-**United-atom hydrogens** (`scripts/hydrogen_study.py`, `figs/hydrogen_study.png`). Results pending.
+**United-atom hydrogens** (`scripts/hydrogen_study.py`, `figs/hydrogen_study.png`). We cut two samples from the cell scene about the mid-plane, atomic water alone and the proteins and RNA alone, and ran multislice with explicit hydrogens and with united atoms. In the united-atom model a water molecule is one scatterer at its oxygen with the orientation-averaged potential v_O(q) + 2 v_H(q) sinc(2πq r_OH). The hydrogens bonded to a heavy atom add n_H v_H(q) sinc(2πq r) at that atom, all in one channel with r = 1.06 Å, the mean X–H bond length of the scene. The table gives the error power of the exit wave over the power of the sample alone, which for water is its own solvent noise, and the Fourier ring correlation between the two exit waves:
+
+| Sample | 20 Å | 8 Å | 4 Å | Correlation at 4 Å | Potential speedup |
+|---|---|---|---|---|---|
+| Water, 25 and 100 nm | 0.3% | 3.5% | 5.7% | 0.97 | 1.3 to 1.4× (3× fewer atoms) |
+| Proteins and RNA, 25 and 100 nm | 0.02% | 0.4% | 2.0% | 0.996 | 1.45 to 1.5× (2× fewer atoms) |
+
+United atoms are accurate at 20 Å for both samples. For water the error at 4 Å is about 6% of the solvent noise, so it changes the noise but not the signal. For the macromolecules the error is 2% of the signal power at 4 Å and 5% at 2 Å. This error is systematic, since the hydrogens of a protein sit at fixed positions, and averaging does not remove it. The speedup applies only to building the potential: the cost per slice is set mostly by the FFTs, which do not change.
 
 **Convergence of the reference** (`scripts/fig_convergence.py`, `figs/convergence.png`). Against 0.625 Å slices, 2.5 Å slices change the image by 1.0% (25 nm) to 1.5% (800 nm), and 5 Å slices by 2.3% to 3.1%. Against 0.05 Å pixels, 0.25 Å pixels change it by 0.8% to 8.7%. In power, the 8.7% is less than 1% of the signal.
 

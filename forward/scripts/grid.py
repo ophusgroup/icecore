@@ -125,7 +125,7 @@ def main():
             lines.append(f"| {ROW_NAME.get(row, row).replace(chr(10), ' ')} | " + " | ".join(cells) + " |")
         lines.append("")
     # per-row cost of building the sample potential, from each row's own 800 nm nested run
-    lines += ["**Cost of the sample potential per row** (one nested 25-800 nm pass, 4096², all rungs; "
+    lines += [f"**Cost of the sample potential per row** (one nested 25-800 nm pass, {n}², all rungs; "
               "seconds for the whole pass; runs shared the machine with other jobs)", "",
               "| Row | Scatterers | Scene streaming (s) | Atoms or beads to potential (s) | Continuum water (s) "
               "| Multislice, 12 waves (s) | Wall (s) |", "|---|---|---|---|---|---|---|"]
@@ -137,10 +137,10 @@ def main():
         sm = json.loads((f[0] / "summary.json").read_text())
         tm = sm["timings_s"]
         timed = sum(tm.values())
-        c = dict(scatterers=sm["atoms"], streaming_s=sm["wall_s"] - timed,
+        c = dict(scatterers=float(sm["atoms"]), streaming_s=float(sm["wall_s"]) - timed,
                  potential_s=tm.get("potential", 0.0) + tm.get("scene_bin", 0.0),
                  continuum_s=tm.get("continuum", 0.0),
-                 multislice_s=tm.get("multislice", 0.0) + tm.get("transmission", 0.0), wall_s=sm["wall_s"])
+                 multislice_s=tm.get("multislice", 0.0) + tm.get("transmission", 0.0), wall_s=float(sm["wall_s"]))
         costs[row] = c
         lines.append(f"| {ROW_NAME.get(row, row).replace(chr(10), ' ')} | {c['scatterers']:.3g} | {c['streaming_s']:.0f} "
                      f"| {c['potential_s']:.0f} | {c['continuum_s']:.0f} | {c['multislice_s']:.0f} | {c['wall_s']:.0f} |")

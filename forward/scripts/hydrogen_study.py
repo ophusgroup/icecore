@@ -149,8 +149,8 @@ def plot(args):
     ax.set_ylabel("Error power / signal power")
     ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=15, frameon=False)
     fig.subplots_adjust(bottom=0.18)
-    fig.text(0.01, 0.0, "United-atom hydrogens vs explicit hydrogens, multislice exit wave, 300 kV",
-             fontsize=12, color=style.INK2)
+    fig.text(0.01, 0.0, "United-atom vs explicit hydrogens, multislice exit wave, 300 kV. Signal: exit-wave power "
+             "of each sample alone (for water, its own solvent noise).", fontsize=12, color=style.INK2)
     style.save(fig, FIG / "hydrogen_study.png")
     (OUT / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
