@@ -71,15 +71,17 @@ def main_slide(prs, notes_json, num):
 
 
 def finding(num):
-    """The take-home line from the numbers: where crowding beats the shot noise of one tilt."""
+    """The take-home line from the numbers: where crowding reaches the shot noise of one tilt (within 10%)."""
     t = num["thickness_nm"]
-    over = {b: [t[k] for k, w in enumerate(num[b]["larger_than_shot"]) if w != "shot"] for b in ("20A", "7A", "3A")}
-    if over["20A"]:
-        lo, hi = min(over["20A"]), max(over["20A"])
-        rest = [b.replace("A", "") for b in ("7A", "3A") if not over[b]]
-        tail = f", but not at {' or '.join(rest)} Å" if rest else ""
-        return f"Crowding exceeds the shot noise of one tilt at 20 Å from {lo:g} to {hi:g} nm{tail}"
-    return "Shot noise of one tilt is larger than solvent and crowding noise in every band"
+    shot = num["shot_noise"]
+    ratio = {b: [c / s_ for c, s_ in zip(num[b]["crowding"], shot)] for b in ("20A", "7A", "3A")}
+    near = [t[k] for k, r in enumerate(ratio["20A"]) if r >= 0.9]
+    if not near:
+        return "Shot noise of one tilt is larger than crowding in every band"
+    span = f"{min(near):g} nm" if min(near) == max(near) else f"{min(near):g} to {max(near):g} nm"
+    rest = max(max(ratio["7A"]), max(ratio["3A"]))
+    tail = "; at 7 and 3 Å it stays below half" if rest < 0.5 else ""
+    return f"At 20 Å, crowding reaches the shot noise of one tilt at {span}{tail}"
 
 
 def backup_slide(prs, notes_json):
