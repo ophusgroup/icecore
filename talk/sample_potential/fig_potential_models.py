@@ -87,8 +87,10 @@ def fig_iam():
     h = [Line2D([], [], color=C.ORANGE, lw=2.4), Line2D([], [], color=C.BLUE, lw=2.4),
          Line2D([], [], color=C.INK, marker="o", lw=2.4, ms=8),
          Line2D([], [], color=C.INK, marker="o", mfc="white", ls="--", lw=1.8, ms=8)]
-    ax.legend(h, ["Real-space table", "Integration", "200 nm", "100 nm"], loc="center", bbox_to_anchor=(0.5, 0.39),
+    ax.legend(h, ["Real-space table", "Integration", "200 nm", "100 nm"], loc="center", bbox_to_anchor=(0.5, 0.33),
               ncol=2, fontsize=13, handlelength=1.8, borderaxespad=0.2, labelspacing=0.3, columnspacing=1.2)
+    ax.text(-0.42, 2.2e-4, "Real-space table, 3 Å cutoff:\nmean intensity +1.6% (100 nm), +3.2% (200 nm)",
+            fontsize=12, color=C.ORANGE, va="top", linespacing=1.15)
     ax.set_title("Change against the lookup table", fontsize=17)
     out, info = cost_rows(d)
     for i, (name, v, measured) in enumerate(out):
@@ -118,34 +120,40 @@ def fig_iam():
                         for w in ("integrate", "rstable")})
 
 
-CHARGE_SERIES = (("bonding", C.GREY, "Bonding"),
-                 ("q_bare", C.RED, "Charges, bare"),
+CHARGE_SERIES = (("bonding", C.GREY, "Bonding, mean potential 8% lower"),
+                 ("q_born", C.BLUE, "Charges, ions and water screen"),
                  ("q_debye", C.ORANGE, "Charges, ions screen"),
-                 ("q_born", C.BLUE, "Charges, ions and water screen"))
+                 ("q_bare", C.RED, "Charges, bare: upper bound"))
 
 
 def fig_charge():
+    """Bars: 200 nm; black ticks: 100 nm; one group per band, log scale, with the pass line."""
     d = load()
     R = rows(d)
     bands = list(C.BANDS)
     fig, ax = C.plt.subplots(1, 1, figsize=(8.0, 4.7))
-    x = band_axis(ax, bands, (2e-6, 300))
-    for i, (w, col, lab) in enumerate(CHARGE_SERIES):
-        series(ax, x, R, w, col, lab, dx=0.0)
+    bottom = 1e-4
+    x = band_axis(ax, bands, (bottom, 5e3))
+    w = 0.2
+    for i, (wv, col, lab) in enumerate(CHARGE_SERIES):
+        xs = x + (i - 1.5) * w
+        y2 = np.array([R[200]["error_over_shot"][wv][KEY[b]] for b in bands])
+        y1 = np.array([R[100]["error_over_shot"][wv][KEY[b]] for b in bands])
+        ax.bar(xs, y2 - bottom, bottom=bottom, width=0.9 * w, color=col, edgecolor="white", lw=0.8, zorder=3,
+               hatch="//" if wv == "q_bare" else None)
+        ax.hlines(y1, xs - 0.4 * w, xs + 0.4 * w, colors=C.INK, lw=2.4, zorder=4)
     from matplotlib.lines import Line2D
-    h = [Line2D([], [], color=col, lw=2.6) for _, col, _ in CHARGE_SERIES] + [
-        Line2D([], [], color=C.INK, lw=1.6),
-        Line2D([], [], color=C.INK, marker="o", lw=2.4, ms=8),
-        Line2D([], [], color=C.INK, marker="o", mfc="white", ls="--", lw=1.8, ms=8)]
-    labs = [lab for _, _, lab in CHARGE_SERIES] + ["Pass line, 10% of the shot noise", "200 nm", "100 nm"]
-    order = [0, 1, 2, 3, 5, 6, 4]
-    ax.legend([h[i] for i in order], [labs[i] for i in order], loc="lower left", ncol=2, fontsize=12,
-              handlelength=1.7, borderaxespad=0.3, labelspacing=0.25, columnspacing=1.0)
+    h = [Patch(facecolor=col, edgecolor="white", hatch="//" if wv == "q_bare" else None)
+         for wv, col, _ in CHARGE_SERIES]
+    h += [Line2D([], [], color=C.INK, lw=1.6), Line2D([], [], color=C.INK, lw=2.4)]
+    labs = [lab for _, _, lab in CHARGE_SERIES] + ["Pass line, 10% of the shot noise", "Bars 200 nm, ticks 100 nm"]
+    ax.legend(h, labs, loc="upper right", fontsize=12, handlelength=1.4, borderaxespad=0.2, labelspacing=0.3,
+              framealpha=0.95, edgecolor="none")
     ax.set_title("Change against neutral isolated atoms", fontsize=17)
     C.save(fig, "fig_charge.png")
     for t, r in R.items():
         print(t, "nm", {w: {b: float(f"{v:.2g}") for b, v in r["error_over_shot"][w].items()}
-                        for w, _, _ in CHARGE_SERIES + (("pq_bare", 0, 0), ("pq_debye", 0, 0), ("pq_born", 0, 0))})
+                        for w in ("bonding", "q_bare", "q_debye", "q_born", "pq_bare", "pq_debye", "pq_born")})
 
 
 if __name__ == "__main__":

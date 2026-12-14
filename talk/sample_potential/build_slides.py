@@ -377,8 +377,8 @@ def slide_hydrogen(s):
         "water, 100 nm, 3 Å band, 1.3% of the shot noise of one tilt (3 e/Å²)\n"
         "- Right chart: whole cell, 100 nm lamella, 4096², per 2.5 Å slice, one L40S, estimate from two runs: "
         "potential of water 7.9 against 3.3 ms and of proteins and RNA 16.4 against 16.2 ms (hydrogen_study_mip, "
-        "built apart), plus a 9.2 ms multislice step: 33.5 against 28.7 ms, 17% more. Forward's HPC time table "
-        "will replace this estimate\n"
+        "built apart), plus a 9.2 ms transmission and propagation step: 33.5 against 28.7 ms, 17% more; against "
+        "the full 43 ms slice with atom binning, 13% (forward hpc_times.json). Not timed as one run\n"
         "- Water gains most from united atoms (2.7× fewer atoms); proteins and RNA barely, since one FFT per "
         "species sets their cost\n"
         "- Averages: the pass line for N particles is 10% / N of the shot noise of one tilt; united atoms exceed it "
@@ -549,19 +549,19 @@ def slide_charge(s):
     """Bonding and charged residues: size in the bands against neutral isolated atoms, three screening models,
     and what each costs."""
     lines(s, [
-        [("Bonding lowers the scattering factor ", ""), ("f", "mi"), ("(", "m"), ("q", "mi"),
-         (") at low spatial frequency ", ""), ("q", "mi"), (", by 8% at ", ""), ("q", "mi"), (" → 0 (water)", "")],
-        [("Charged groups at pH 7 (Asp, Glu, Lys, Arg, phosphates) add ±0.096 / ", ""), ("q", "mi"),
-         ("² Å per charge to ", ""), ("f", "mi"), ("(", "m"), ("q", "mi"), (")", "m")],
+        [("Each charge at pH 7 adds ±0.096 / ", ""), ("q", "mi"), ("² Å to the scattering factor ", ""),
+         ("f", "mi"), ("(", "m"), ("q", "mi"), (")", "m"), (", ", ""), ("q", "mi"), (": spatial frequency", "")],
+        [("In vitreous ice, frozen water dipoles screen each charge; our neutral-atom water cannot", "")],
     ])
     charge_sketch(s, 0.6, 4.85, 2.7, 2.1)
     picture(s, "fig_charge.png", x=3.75, y=1.95, h=4.1)
     lines(s, COST_CHARGE, size=15, x=10.35, y=2.2, w=2.9, dy=0.37)
+    label(s, 0.6, 6.0, 12.4, 0.3, CITE_CHARGE, 12, INK2)
     take_home(s, [TAKE_HOME_CHARGE])
     notes(s, NOTES_CHARGE)
 
 
-TAKE_HOME_IAM = "Integration agrees with the lookup to 10⁻⁵ of the shot noise at 5× the cost; keep the lookup"
+TAKE_HOME_IAM = "Lookup matches slice integration to 10⁻⁵ of the shot noise of one tilt; integration costs 5× the time"
 NOTES_IAM = (
     "- IAM: isolated neutral atoms, Kirkland scattering factors, as in the benchmark\n"
     "- Lookup: each atom's infinite projection, B-spline deposit, one FFT per species times the tabulated v(q); "
@@ -576,34 +576,48 @@ NOTES_IAM = (
     "- GPU time: lookup measured on one L40S, whole cell, 4096², 247k atoms per slice, with absorptive terms "
     "(29 ms); the rest are estimates: L40S lookup × (1 + ratio measured on the same atoms on a second GPU), "
     "integration 3.7, real-space table 4.2; direct quadrature 19× the table per atom (16-point Gauss-Legendre)")
-TAKE_HOME_CHARGE = "Screened charges reach 6% of the shot noise at 20 Å, 6× bonding; include both for averages"
+TAKE_HOME_CHARGE = "Screened charges: 3 to 6% of the shot noise of one tilt at 20 Å, 7× bonding; include for averages"
 COST_CHARGE = [
     [("Added time (estimates)", "")],
     [("Bonding: none", "")],
     [("Charges per atom type:", "")],
-    [("    one more FFT, +3%", "")],
+    [("    one more channel, +4%", "")],
     [("Poisson-Boltzmann map:", "")],
     [("    minutes per structure", "")],
+    [("Full DFT, 12,000 atoms:", "")],
+    [("    2,500 core-hours", "")],
 ]
+CITE_CHARGE = ("Charged residues in maps: Yonekura 2015, Bartesaghi 2014; InSilicoTEM screened charges: Vulović 2013; "
+               "DFT: Gavini 2023")
 NOTES_CHARGE = (
+    "- No published measurement of this effect on a 3 to 20 Å cryo-ET image; this simulation is the first number\n"
+    "- Mott-Bethe: Δf = 0.023934 ΔQ / s² Å with s = q/2, so 0.096 / q² Å per charge: 38 Å at 20 Å, 4.7 Å at 7 Å, "
+    "0.86 Å at 3 Å, against 2.0 to 2.5 Å for a neutral C, N or O; + and − charges mostly cancel over 20 Å\n"
+    "- Vitreous ice: the water dipoles freeze in the arrangement they had around each charge, so the beam sees the "
+    "screened potential; bare charges are an upper bound, not physical\n"
+    "- Our water is neutral atoms with no dipoles, so it cannot screen; the screening has to be added\n"
+    "- Ions: Yukawa, Debye length 8 Å (150 mM). Ions and water: bare within 3 Å (first water shell), ÷80 and Debye "
+    "beyond\n"
     "- Bonding (ICEFWD_BONDING=all, in the benchmark): f(q) × (1 − 0.079 exp(−(q/0.42 Å⁻¹)²)) on water and organic "
-    "atoms; 0.079 from the liquid water mean inner potential (Yesibolati et al., PRL 2020); no extra time\n"
+    "atoms; 0.079 from the liquid water mean inner potential, 4.48 against 4.87 V (Yesibolati 2020)\n"
     "- Formal charges at pH 7 from the heavy-atom bonds: Asp, Glu, C termini −1; Lys, N termini, Arg, choline +1; "
     "phosphates (RNA, lipids) −1; His neutral; ions in the scene left neutral\n"
     "- 200 nm crop: 19,660 carboxylates, 13,826 amines, 6,593 Arg, 11,708 phosphates, net −8,225 e\n"
-    "- Mott-Bethe: Δf = 0.023934 ΔQ / s² Å with s = q/2, so 0.096 / q² Å per charge; point charges at the "
-    "nuclei, q = 0 left out\n"
-    "- Bare: upper bound. Ions: Yukawa, Debye length 8 Å (150 mM). Ions and water: Born cavity, bare within 3 Å, "
-    "÷80 and Debye beyond; our neutral-atom water has no orientational polarization, so cannot screen\n"
     "- 100 nm, 20/7/3 Å: bare 4.6, 0.81, 0.87; ions 1.0, 0.058, 0.040; ions and water 0.029, 0.018, 0.0014; "
     "bonding 0.0040, 0.0017, 0.0008\n"
     "- 200 nm: bare 73, 1.2, 1.1; ions 2.3, 0.26, 0.26; ions and water 0.055, 0.026, 0.0033; bonding 0.0087, "
     "0.0023, 0.0012\n"
     "- AMBER ff14SB backbone partial charges on top: ions and water 0.056, 0.031, 0.0056 at 200 nm, small\n"
-    "- Bare and ions-only errors at 7 and 3 Å come mostly from the large low-q phase shifting features\n"
-    "- Averages: pass line 10% / N; 6% fails for N ≥ 2\n"
-    "- Time: per-type charges, one more deposit and FFT per slice, about 2 ms of a 63 ms L40S slice; "
-    "Poisson-Boltzmann once per template on a CPU, then one more channel\n"
+    "- Averages: pass line 10% / N; 3 to 6% fails for N ≥ 2\n"
+    "- Maps: Asp density vanishes with 8 Å data (Yonekura 2015, PNAS); Glu and Asp about 30% weaker than Gln and "
+    "Asn at 3.2 Å (Bartesaghi 2014, PNAS); bonding lowers the potential at atoms 5 to 15% in 1 to 4 Å maps "
+    "(IUCrJ 2025)\n"
+    "- InSilicoTEM: Poisson-Boltzmann correction changes the total potential by under 10% (Vulović 2013, JSB)\n"
+    "- Time: charges per atom type, one more deposit and FFT per slice; lookup 29 ms over 16 species and 2 inverse "
+    "FFTs, about 1.6 ms per channel, about 4% of the 43 ms L40S slice (forward hpc_times.json), estimate\n"
+    "- Poisson-Boltzmann once per template on a CPU, minutes, then one more channel. Full DFT: BigDFT, 12,000-atom "
+    "protein, about 2,500 core-hours per snapshot (Gavini 2023); 100,000 atoms about 20,000, before any ice "
+    "(extrapolated)\n"
     "- Same crop and optics as the previous slide (potential_models.py)")
 
 
