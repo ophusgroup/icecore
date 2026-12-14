@@ -31,6 +31,7 @@ def main():
     ax.axhline(1e-4, color=cm.GREY, lw=1.6, ls="--")
     ax.text(1.5, 1.25, "noise of one tilt", color=cm.INK2, fontsize=14, va="bottom")
     ax.text(1.5, 1.25e-4, "noise of 10$^4$ copies", color=cm.INK2, fontsize=14, va="bottom")
+    ax.text(20, 4.0, "3 µm underfocus at the tilt axis", color=cm.INK2, fontsize=14, va="center")
     ax.text(59, 0.26, "20 Å", color=cm.BLUE, fontsize=15, ha="right", va="top")
     ax.text(59, 2.1, "4 Å", color=cm.ORANGE, fontsize=15, ha="right", va="bottom")
     # thickness key

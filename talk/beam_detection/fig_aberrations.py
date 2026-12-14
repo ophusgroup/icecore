@@ -54,6 +54,7 @@ def main():
     ax.set_xticklabels(["50", "20", "10", "5", "4", "3"])
     ax.set_xlabel("Resolution (Å)")
     ax.set_ylabel("Phase error (rad)")
+    ax.text(57, 8, "200 nm lamella, 3 µm underfocus", ha="left", va="center", color=cm.INK2, fontsize=14)
     ax.legend(loc="lower right", fontsize=13.5, handlelength=1.4, borderaxespad=0.2)
     ax.grid(True, which="minor", color="#f4f4f4", lw=0.5)
     cm.save(fig, "fig_aberrations.png")

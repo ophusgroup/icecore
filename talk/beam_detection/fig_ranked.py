@@ -106,6 +106,8 @@ def main():
              ha="center", va="bottom", fontsize=15)
     fig.text((x_cost + 0.05) / W, (H - 0.12) / H, "Cost", ha="left", va="top", fontsize=16, color=cm.INK,
              fontweight="bold")
+    fig.text(x_lab / W, (H - 0.14) / H, "3 µm underfocus at the mid-plane, 3 e/Å² per tilt", ha="left", va="top",
+             fontsize=13, color=cm.INK2)
     # labels and costs; tier rules and names
     for j, (ti, k) in enumerate(lines):
         y = (bot + (nl - 0.5 - j) * pitch) / H

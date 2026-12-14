@@ -50,6 +50,7 @@ def main():
     ax.set_yticks([0, 0.5, 1])
     ax.set_xlabel("Resolution (Å)")
     ax.set_ylabel("Transfer")
+    ax.text(55, 0.62, "3 µm underfocus", color=cm.INK2, fontsize=14, ha="left", va="center")
     ax.legend(loc="lower left", fontsize=13.5, handlelength=1.6, borderaxespad=0.2, frameon=True, facecolor="white", edgecolor="none", framealpha=1.0)
     cm.save(fig, "fig_incoherence.png")
     print(f"focal spread 0.7 eV: {spread:.1f} A rms; 0.3 eV: {spread_cfeg:.1f} A; "

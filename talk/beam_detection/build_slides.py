@@ -213,7 +213,7 @@ def slide_main(s):
         "form the image with and without that one effect, and measure the power of the difference near 20 Å and "
         "near 4 Å. We divide by the counting noise of one tilt at 3 e/Å², which is the axis the noise slide uses. "
         "The dot is a 200 nm lamella and the bar spans 100 to 400 nm. The setup is a typical Krios: 3 µm "
-        "underfocus, Cs and Cc of 2.7 mm, 10 mrad aperture, a 1 µm field and ±60° in 3° steps.\n\n"
+        "underfocus, measured from the mid-plane of the lamella, Cs and Cc of 2.7 mm, 10 mrad aperture, a 1 µm field and ±60° in 3° steps.\n\n"
         "The tiers are my proposal. Version one is anything within ten times the noise of one tilt near 20 Å, "
         "since it changes a single tomogram. Later is anything above the noise of 10⁴ averaged copies near 4 Å. "
         f"Near 20 Å only four effects qualify: the CTF itself ({v('ctf', '20A')} of the noise), magnification "
@@ -259,7 +259,7 @@ def slide_aberrations(s):
     ])
     notes(s, (
         "The coherent aberrations enter as one phase χ(q) in the wave transfer function exp(−iχ). We use the "
-        "Krios values Cs = 2.7 mm and 3 µm underfocus. For astigmatism we assume a residual defocus difference "
+        "Krios values Cs = 2.7 mm and 3 µm underfocus, measured from the mid-plane of the lamella. For astigmatism we assume a residual defocus difference "
         "of 50 nm and for beam tilt 0.2 mrad, which are typical values after alignment, not measurements.\n\n"
         "A small phase error δ changes the band-averaged image power by about δ² times the signal. Near 20 Å the "
         "signal of a 200 nm lamella is 1.45 times the counting noise of one tilt, so an error stays below that "
@@ -298,7 +298,7 @@ def slide_incoherence(s):
         "Partial coherence is usually written as two envelopes on the CTF. Temporal coherence comes from the "
         "energy spread: with Cc = 2.7 mm the focal spread is 33 Å rms for 0.7 eV (an X-FEG) and 15 Å for 0.3 eV "
         "(a cold FEG), using the spreads Nakane measured in 2020. Spatial coherence comes from the illumination "
-        "angle α and grows with defocus. Glaeser and coworkers measured 1 to 2 µrad in 2021; we take 2 µrad as "
+        "angle α and grows with defocus; the curves use 3 µm underfocus, measured from the mid-plane of the lamella. Glaeser and coworkers measured 1 to 2 µrad in 2021; we take 2 µrad as "
         "the 1/e angle, which is our estimate of how their value maps onto this formula. Simulators often use "
         "30 to 100 µrad, which would cut the transfer near 4 Å by 40 to 99%.\n\n"
         "The focus spread of the lamella itself is much larger than the energy spread. Through 200 nm it is "
@@ -352,7 +352,8 @@ def slide_tilt(s):
         "A tilted multislice in the beam frame includes both, with the field depth as extra empty slices",
     ])
     notes(s, (
-        "STEM is not part of this talk, so this slide covers the tilt geometry only. In a tilted lamella the "
+        "STEM is not part of this talk, so this slide covers the tilt geometry only. Defocus is 3 µm underfocus at "
+        "the tilt axis, measured from the mid-plane of the lamella. In a tilted lamella the "
         "defocus changes across the field as x tan θ, with x the distance from the tilt axis. For a 1 µm field "
         "at 60° that is a 1.7 µm range. The plot shows the error of a twin that uses the defocus of the tilt axis "
         "for the whole field, averaged over the field, from the cell1000 exit waves. Near 20 Å it reaches the "
