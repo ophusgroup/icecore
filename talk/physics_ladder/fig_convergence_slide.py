@@ -101,23 +101,21 @@ for ax, data, xlabel, chosen in ((axs[0], slc, "Slice thickness (Å)", 2.5), (ax
     xs = sorted(data)
     ax.axvline(chosen, color="#c9c9c9", lw=9, zorder=0, solid_capstyle="butt")
     ax.axhline(1.0, color=S.INK, lw=1.4, ls="--", zorder=1)
-    ax.axhline(1e-4, color=S.INK2, lw=1.3, ls=":", zorder=1)  # average of 1e4 particles (noise slide, proposed)
     for b in BANDS:
         for t, col in SHOW.items():
             i = TH.index(t)
-            ax.plot(xs, [data[x][b][i] for x in xs], ls[b], marker="o", color=col, ms=4.5)
+            ax.plot(xs, [1 / data[x][b][i] for x in xs], ls[b], marker="o", color=col, ms=4.5)  # N_max
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.minorticks_off()
     ax.set_xlabel(xlabel)
-axs[0].set_ylabel("Error / shot noise")
-axs[0].set_ylim(1e-7, 3)
-axs[0].set_yticks([1e-6, 1e-4, 1e-2, 1])
-axs[0].set_yticklabels([r"$10^{-6}$", r"$10^{-4}$", r"$10^{-2}$", "1"])
+axs[0].set_ylabel(r"$N_{\mathrm{max}}$ = noise / error")
+axs[0].set_ylim(0.3, 2e9)
+axs[0].set_yticks([1, 1e2, 1e4, 1e6, 1e8])
+axs[0].set_yticklabels(["1", r"$10^2$", r"$10^4$", r"$10^6$", r"$10^8$"])
 for ax in axs:
     ax.yaxis.grid(False)
-axs[0].text(1.0, 0.75, "one tilt, 3 e/Å²", fontsize=11, color=S.INK, va="top")
-axs[0].text(1.0, 1.4e-4, r"average of $10^4$ particles", fontsize=11, color=S.INK2, va="bottom")
+axs[0].text(1.0, 1.4, "one tilt, 3 e/Å²", fontsize=11, color=S.INK, va="bottom")
 dz = sorted(slc)
 axs[0].set_xticks(dz)
 axs[0].set_xticklabels([f"{d:g}" for d in dz])
@@ -128,14 +126,16 @@ axs[1].set_xticklabels(["1/16", "1/8", "1/4", "1/2", "1"])
 axs[1].set_xlim(0.05, 1.25)
 # cost along the top of each panel
 for x in dz:
-    axs[0].text(x, 1.9, f"{int(8000 / x)}", ha="center", va="bottom", fontsize=11, color=S.INK2)
+    axs[0].text(x, 1.02, f"{int(8000 / x)}", ha="center", va="bottom", fontsize=11, color=S.INK2,
+                transform=axs[0].get_xaxis_transform())
 axs[0].text(0.5, 1.13, "slices for 800 nm", transform=axs[0].transAxes, ha="center", fontsize=11, color=S.INK2)
 for x in sorted(cost):
-    axs[1].text(x, 1.9, f"{cost[x] / 1000:.2g}", ha="center", va="bottom", fontsize=11, color=S.INK2)
+    axs[1].text(x, 1.02, f"{cost[x] / 1000:.2g}", ha="center", va="bottom", fontsize=11, color=S.INK2,
+                transform=axs[1].get_xaxis_transform())
 axs[1].text(0.5, 1.13, "seconds per slice, 1024 Å field", transform=axs[1].transAxes, ha="center", fontsize=11, color=S.INK2)
 h = [plt.Line2D([], [], color=SHOW[250], lw=2.2, label="25 nm"), plt.Line2D([], [], color=SHOW[8000], lw=2.2, label="800 nm"),
      plt.Line2D([], [], color=S.INK2, lw=2.2, ls="-", label="near 20 Å"), plt.Line2D([], [], color=S.INK2, lw=2.2, ls="--", label="near 4 Å")]
-axs[0].legend(handles=h, loc="center", bbox_to_anchor=(0.5, 0.66), fontsize=11, ncol=2, handlelength=1.6, columnspacing=1.0)
+axs[0].legend(handles=h, loc="center", bbox_to_anchor=(0.5, 0.3), fontsize=11, ncol=2, handlelength=1.6, columnspacing=1.0)
 fig.subplots_adjust(wspace=0.08, left=0.1, right=0.99, bottom=0.15, top=0.86)
 fig.savefig(S.OUT / "convergence.png")
 for name, data in (("slice", slc), ("pixel", pix)):

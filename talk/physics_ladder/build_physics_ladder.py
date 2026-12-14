@@ -148,6 +148,25 @@ def ladder_slide(s7, panel):
 LK = json.loads((FIG / "inelastic_leak.json").read_text())
 
 
+def num(x):
+    """N_max for speech: two significant figures, with thousands separators."""
+    import math
+    k = math.floor(math.log10(x)) - 1
+    v = round(x, -k)
+    return f"{v:,.0f}" if v >= 10 else f"{v:.1f}"
+
+
+def floor1(x):
+    """Round down to one significant figure, for "above" statements."""
+    import math
+    p = 10 ** math.floor(math.log10(x))
+    return f"{math.floor(x / p) * p:,.0f}"
+
+
+def nmax(ratios):
+    return [1 / r for r in ratios]
+
+
 def crossing(ts, vs, level):
     """Thickness where a rising curve crosses level, by log-log interpolation."""
     import math
@@ -158,15 +177,17 @@ def crossing(ts, vs, level):
     return None
 
 
-leak_x = crossing(LK["thickness_nm"], LK["ratio_4A"], 1e-4)
+import math
+inel_max = max(max(LS[f"ratio_{b}"]["5"]) for b in ("20A", "4A"))
+LN = nmax(LK["ratio_4A"])
 leak_note = (
     "The purple dashed curve is a different comparison, and an estimate. Our inelastic model removes every electron "
     "that lost more than 7.5 eV, which is what a 15 eV slit does; the 395 nm mean free path was measured that way. "
     "A 20 eV slit also passes losses from 7.5 to 10 eV. Rice et al. measured 435 nm with the 20 eV slit, so these "
     f"losses happen once every {LK['lambda_leak_nm'] / 1000:.1f} µm. At 800 nm they add "
     f"{100 * LK['leak_fraction_of_zl'][-1]:.0f}% to the zero-loss image, slightly defocused and blurred by the "
-    f"inelastic scattering angle. The error stays below {max(LK['ratio_20A'] + LK['ratio_4A']):.1g} of the noise of one tilt, "
-    f"but for an average of 10^4 particles near 4 Å it crosses the line near {leak_x:.0f} nm.\n\n")
+    f"inelastic scattering angle. Near 4 Å this gives N_max of {num(LN[0])} at 25 nm, {num(LN[2])} at 100 nm and "
+    f"{num(LN[-1])} at 800 nm. A tomogram never sees it, but a large average from a thick lamella would.\n\n")
 ladder_slide(s7, "ladder_images.png")
 ladder_slide(s7b, "ladder_diff.png")
 r4 = LS["ratio_4A"]
@@ -175,22 +196,22 @@ notes(s7, (
     "with one CTF. Single scattering keeps each slab at its own depth, so it has the right depth of field but no "
     "multiple scattering. Multislice keeps every elastic path and is our reference. The inelastic rung adds the "
     "zero-loss attenuation of an energy filter that removes every loss above 7.5 eV.\n\n"
-    "The plot shows the error of each rung against multislice, averaged over a band near 20 Å and a band near 4 Å, "
-    "divided by the counting noise of one 3 e/Å² tilt. This error is relative to our best model, not to experiment. "
-    "The thresholds are the ones on the noise slide. A single tomogram needs the error below the noise of one tilt, "
-    "the dashed line. An average of 10^4 particles needs it 10^4 times lower, the dotted line, because the noise "
-    "averages down and a model error repeats in every copy.\n\n"
-    f"Near 20 Å every approximate rung stays below one tilt up to 800 nm, at most {max(LS['ratio_20A']['1']):.2f} of "
-    "the noise, so for a single tomogram even the weak phase projection does the job here. The three approximate "
+    "The plot shows N_max for each rung: the counting noise of one 3 e/Å² tilt divided by the power of its error "
+    "against multislice, in a band near 20 Å and a band near 4 Å. N_max is how many images or particles we can "
+    "average before the model error shows. This error is relative to our best model, not to experiment. A tomogram "
+    "near 20 Å needs N_max of at least 1, the dashed line. A subtomogram average near 4 Å needs N_max at least as "
+    "large as the number of particles. We use counting noise only, which is conservative: solvent and crowding add "
+    "noise and raise N_max.\n\n"
+    f"Near 20 Å every approximate rung keeps N_max above {min(nmax(LS['ratio_20A']['1'] + LS['ratio_20A']['2'] + LS['ratio_20A']['3'])):.1f} "
+    "up to 800 nm, so for a single tomogram even the weak phase projection does the job here. The three approximate "
     "rungs are close to each other, so this error comes from multiple scattering rather than depth of field.\n\n"
-    "Near 4 Å the projections reach the noise of one tilt at about 200 nm, because they have no depth of field. "
-    f"Single scattering stays {1 / max(r4['3']):.0f} times or more below it. For an average of 10^4 particles no "
-    f"approximate rung is good enough at any thickness: single scattering is already {r4['3'][0] * 1e4:.0f} times "
-    "above the dotted line at 25 nm. This is the error of the whole field, an upper bound on the error of one "
-    "particle.\n\n"
+    "Near 4 Å the projections fall to N_max of about 1 at 200 nm, because they have no depth of field. Single "
+    f"scattering stays at {num(min(nmax(r4['3'])))} or more. For subtomogram averaging none of the approximate rungs "
+    f"goes far: single scattering allows about {num(nmax(r4['3'])[0])} particles at 25 nm and fewer in thicker "
+    "lamellae. This is the error of the whole field, so N_max for one particle can only be higher.\n\n"
     + leak_note +
-    "The inelastic attenuation itself changes the contrast image by less than 1e-5 of the shot noise. It costs dose, "
-    "not contrast.\n\n"
+    f"The inelastic attenuation itself barely changes the contrast image, N_max above {floor1(1 / inel_max)}. "
+    "It costs dose, not contrast.\n\n"
     + ("NUMBERS ARE FROM THE 256 Å STAND-IN SCENE, NOT THE cell1000 BENCHMARK. " if STANDIN else "")
     + f"Wall times: one 800 nm image, {LS['n']}² pixels, Apple M3 Max GPU."))
 
@@ -238,27 +259,27 @@ def cross(table, key, band, level):
     return None
 
 
-e_slice = max(max(v) for v in CS["slice"]["2.5"].values())
-e_pix = max(max(v) for v in CS["pixel"]["0.25"].values())
-pix_cross = cross(CS["pixel"], "0.25", "4A", 1e-4)
+N_slice = 1 / max(max(v) for v in CS["slice"]["2.5"].values())
+N_pix = 1 / max(max(v) for v in CS["pixel"]["0.25"].values())
+N_pix25 = 1 / max(v[0] for v in CS["pixel"]["0.25"].values())
+N_pix8 = 1 / max(max(v) for v in CS["pixel"]["0.125"].values())
+NMAX = [{"text": "N"}, {"text": "max", "sub": True}]
 text(s8, 4.6, 5.75, 8.4, 1.3, [
     B("Reference: 0.625 Å slices and 0.05 Å pixels"),
-    B("2.5 Å slices stay below both lines up to 800 nm"),
-    B("0.25 Å pixels cross the 10", {"text": "4", "sup": True}, f"-particle line near {pix_cross:.0f} nm"),
+    B("2.5 Å slices: ", *NMAX, f" above {floor1(N_slice)} up to 800 nm"),
+    B("0.25 Å pixels: ", *NMAX, f" above {floor1(N_pix)} up to 800 nm"),
 ], size=18, name="Convergence bullets")
 notes(s8, (
     "We test the numerical settings of the multislice reference on a 64 Å column of water with ubiquitin. "
-    "The reference uses 0.625 Å slices and 0.05 Å pixels. The error is measured the same way as on the previous slide: "
-    "power of the contrast difference in a band near 20 Å or near 4 Å, divided by the shot noise of one 3 e/Å² tilt.\n\n"
-    "The dashed line is the counting noise of one tilt, which a single tomogram needs. The dotted line is 1e-4 of it, "
-    "which an average of 10^4 particles needs, since the noise averages down and a model error does not. "
-    "These thresholds are the ones on the noise slide.\n\n"
-    f"With 2.5 Å slices the largest error is {e_slice:.1e} of the one-tilt shot noise, below both lines. "
-    f"With 0.25 Å pixels it is {e_pix:.1e}: fine for a single tomogram, but near 4 Å it crosses the averaging line "
-    f"at about {pix_cross:.0f} nm. Pixels of 0.125 Å stay below it up to 800 nm and cost six times more per slice. "
-    "In these tests the pixel error stays a hundred times or more below the error of the best approximate rung, so it does not "
-    "change the ladder. The band-limit absorptive term is what lets us use 0.25 Å pixels at all: it turns electrons "
-    "scattered beyond the grid's band limit into an absorption, so the transmission stays right.\n\n"
+    "The reference uses 0.625 Å slices and 0.05 Å pixels. N_max is defined as on the previous slide: the counting "
+    "noise of one 3 e/Å² tilt divided by the power of the contrast difference in a band near 20 Å or near 4 Å.\n\n"
+    f"With 2.5 Å slices N_max stays above {floor1(N_slice)} at every thickness, so the slices are not a concern. "
+    f"With 0.25 Å pixels N_max is above {floor1(N_pix25)} at 25 nm and above {floor1(N_pix)} at 800 nm: fine for "
+    "a tomogram, and for averages of a few hundred particles even in thick lamellae. Pixels of 0.125 Å keep N_max "
+    f"above {floor1(N_pix8)} up to 800 nm and cost six times more per slice. In these tests the pixel error stays a "
+    "hundred times or more below the error of the best approximate rung, so it does not change the ladder. The "
+    "band-limit absorptive term is what lets us use 0.25 Å pixels at all: it turns electrons scattered beyond the "
+    "grid's band limit into an absorption, so the transmission stays right.\n\n"
     "The cost of a slice grows quickly as pixels shrink: 0.033 s per slice at 0.25 Å and 0.95 s at 0.0625 Å for a "
     "1024 Å field, measured on an Apple M3 Max GPU. Halving the slice thickness doubles the number of slices. "
     "The benchmark uses 0.244 Å pixels (4096² over 1000 Å) and 2.5 Å slices."))
@@ -288,7 +309,7 @@ backup(b1, [
     "linear in the projected potential and one CTF applies to the whole lamella. Left: the rms phase of the projected "
     "potential inside the 10 mrad aperture grows about as the square root of thickness, "
     f"from {wp[0]:.2f} rad at 25 nm to {wp[5]:.2f} rad at 800 nm, so the phase is not weak in thick lamellae. Right: "
-    "the difference between the weak and strong phase images, in units of the shot noise of one 3 e/Å² tilt. "
+    "N_max for the difference between the weak and strong phase images. "
     + ("Stand-in scene numbers." if STANDIN else "")))
 
 fz = BS["strong_phase"]["first_zero_nm"]
@@ -330,13 +351,10 @@ backup(b3, [
     f"but only {100 * ms['p2plus_inside_400nm']:.0f}% do so inside the 10 mrad aperture."))
 
 inl = BS["inelastic"]
-import math
-inel_max = max(max(LS[f"ratio_{b}"]["5"]) for b in ("20A", "4A"))
-inel_exp = f"−{-(math.floor(math.log10(inel_max)) + 1)}"
 backup(b4, [
     M(("t", "i"), ("n", "sub"), "(", ("r", "i"), ") = exp[", ("iσV", "i"), ("n", "sub"), "(", ("r", "i"), ") − ",
       ("μ", "i"), ("n", "sub"), "(", ("r", "i"), ") ", ("Δz", "i"), "/2]"),
-    M(("λ", "i"), ("in", "subr"), " = 395 nm in vitreous ice at 300 kV", size=20),
+    M(("L", "i"), ("in", "subr"), " = 395 nm in vitreous ice at 300 kV", size=20),
 ], [
     B("Removes losses above 7.5 eV, as a 15 eV slit does"),
     B(f"Costs dose: {inl['shot_penalty_800nm']:.1f}× more shot noise at 800 nm"),
@@ -348,7 +366,7 @@ backup(b4, [
     "is set so that pure ice gives an inelastic mean free path of 395 nm, the value Rice et al. measured at 300 kV with "
     "a 15 eV slit. The loss is delocalized over about 10 Å, which is an "
     "assumption. The filter removes every electron that lost more than 7.5 eV.\n\n"
-    f"Because the attenuation is nearly uniform, the contrast image changes by at most {inel_max:.0e} of the shot noise. "
+    f"Because the attenuation is nearly uniform, the contrast image barely changes: N_max above {floor1(1 / inel_max)}. "
     f"What changes is the dose: at 800 nm only {inl['I5'][-1]:.3f} of the beam reaches the zero-loss image inside the "
     f"aperture, against {inl['I4'][-1]:.2f} without inelastic scattering, so the shot noise power is "
     f"{inl['shot_penalty_800nm']:.1f} times higher.\n\n"
@@ -356,8 +374,9 @@ backup(b4, [
     f"model removes. From the two slits of Rice et al. these happen once every {LK['lambda_leak_nm'] / 1000:.1f} µm. "
     "We add their image to the zero-loss image: the same exit wave, with the chromatic defocus of the loss "
     "(Cc = 2.7 mm, about 0.1 µm) and blurred by the inelastic scattering angle (a Lorentzian with a 5 mrad cutoff, "
-    "averaged over the depth of the event). The error stays far below the noise of one tilt, but crosses the "
-    f"10^4-particle line near {leak_x:.0f} nm. The cutoff and the sign of the defocus change it by less than 25%; "
+    "averaged over the depth of the event). Near 4 Å N_max falls from "
+    f"{num(LN[0])} at 25 nm to {num(LN[-1])} at 800 nm: far above 1, so a tomogram does not see it, but a large "
+    "average from a thick lamella would. The cutoff and the sign of the defocus change it by less than 25%; "
     "the leak rate comes from the difference of two measured mean free paths, and the error scales as its square. "
     f"Without an energy filter this model does not apply: at 800 nm, {100 * (1 - inl['I5'][-1] / inl['I4'][-1]):.0f}% of "
     "the electrons inside the aperture have lost energy."))
