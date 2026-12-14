@@ -131,4 +131,5 @@ His summary: "Overall this is VERY good, keep up the good work and make 05 even 
   - United-atom savings depend on the GPU: 1% on the Mac, about 14% on the L40S.
   - The coarse-pixel limits must use the same zero-loss shot noise as the grid.
   - Cambria Math line heights overlap only in PowerPoint; use fixed point line spacing.
-- Waiting on: the frozen-phonon tests (tickets 10 and 11), the anti-aliasing f test (ticket 9), the L40S per-rung times for the ladder, Colin's 4.5 Å band decision, and a PowerPoint look for overlaps.
+- Waiting on: the frozen-phonon tests (tickets 10 and 11), the anti-aliasing f test (ticket 9), the L40S per-rung times for the ladder, and a PowerPoint look for overlaps.
+- Colin decided (07:50): keep three bands (20, 7, 3 Å) for this talk. The 4.5 Å strand-separation scale is mentioned in the scoring notes only.
