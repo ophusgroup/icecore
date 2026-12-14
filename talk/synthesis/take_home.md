@@ -1,13 +1,13 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-14 06:49 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, `error_table.json`; reference run `cell1000m_rowc`, two water seeds). Units follow talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, pass line 10% of the shot noise of one tilt (proposed); thicknesses from the forward session's grid.json. Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-14 07:02 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, `error_table.json`; reference run `cell1000m_rowc`, two water seeds). Units follow talk/deck/CONVENTIONS.md v05: error power over the shot noise power of one tilt, 20, 7 and 3 Å bands, pass line 10% of the shot noise of one tilt (proposed); thicknesses from the forward session's grid.json. Format: slide title (v05), then a short fragment for the top of its speaker notes. Text in [brackets] is provenance, not part of the fragment.
 
 - **Benchmark: Scoring Each Model**: Error power / shot noise power of one 3 e/Å² tilt, 20, 7, 3 Å bands; pass line 10% of the shot noise of one tilt, 10%/N for an average of N [recommendations piece slide 3; CONVENTIONS.md v05]
 - **Example Benchmark: Atomic Cell Lamella**: 100 × 100 nm slab of cell, up to 800 nm thick: 800 M atoms, about 30 min to build on one laptop [scene piece slide 1]
 - **Example Benchmark: Thicker Lamellae**: Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm [hero piece slide 1; cell1000m_rowc analysis.npz]
 - **Sample: Tilt Geometry and Minimum Volume**: At 60° tilt the projected thickness is 2t; 41 tilts of an 800 nm field, 200 nm lamella: 102 h on one GPU at 0.244 Å pixels, 11 h at 0.98 Å [tilt piece slide 1]
 - **Sample: Atomic Potentials and Pixel Size**: 0.25 Å pixels with the absorptive term: transmission through 800 nm within 0.2% of 0.05 Å pixels [sample potential piece slide 1; forward README pixel study (-0.22%)]
-- **Physics: Coarse Pixels, Absorbed Electrons**: With the absorbed electrons added back, 1 Å pixels stay under 10% of the shot noise of one tilt in the 20 Å band to 800 nm [sample potential piece slide 4; coarse_pixel_summary.json; speed-up held until the coarse_pixel_mip rerun times each pixel size alone on the L40S]
+- **Physics: Coarse Pixels, Absorbed Electrons**: With the absorbed electrons added back, 1 Å pixels stay under 10% of the shot noise of one tilt in the 20 and 7 Å bands to 800 nm, 5.6× faster than 0.25 Å pixels [sample potential piece slide 4; coarse_pixel_summary.json (coarse_pixel_mip: 7.6% and 7.5% at worst); GPU time 123 s against 22 s, talk/sample_potential/coarse_timing.py, mallard job coarse_pixel_mip_timing (L40S alone)]
 - **Sample: Explicit or United-Atom Hydrogen**: United atoms: error under 2% of the shot noise of one tilt; explicit hydrogens cost only 1% more GPU time per slice [sample potential piece slide 2]
 - **Sample: Mean Inner Potential of Ice**: Liquid water measures 8% below isolated atoms (4.48 against 4.87 V); 4.2 ± 0.2 V recommended for vitreous ice [mip piece slide 1; Yesibolati et al. 2020]
 - **Sample: Water Representation**: Continuum water leaves out solvent noise, up to 40% of the shot noise of one tilt; united-atom water at most 1.4% [water piece slide 1; error_table.json]
@@ -32,9 +32,10 @@ Top line: Pass: error under 10% of the shot noise of one tilt; numbers from the 
 
 ## Take Home Messages: Computational Cost
 
-Top line: Example times on one GPU, not shared: 1000 × 1000 Å field, 4096² pixels
+Top line: Example times on one GPU, not shared, for a 1000 × 1000 Å field
 
 - Physics: single scattering costs 6× a projection, multislice 22×
 - Absorption: the absorptive potential adds 10% to multislice
 - Sample: making atomic water is most of a run (example: 10 of 13 min)
 - Motion: 10 frames per tilt cost 2.7× a static image
+- Pixels: 1 Å pixels run 5.6× faster than 0.25 Å, for 20 and 7 Å work

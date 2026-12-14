@@ -266,6 +266,15 @@ def icon(s, kind, x, y, sz):
         line(s, c, y, c, y + 0.3 * sz, BLUE, 4.0, arrow=True, name="Icon beam in")
         rect(s, x + 0.1 * sz, y + 0.34 * sz, 0.8 * sz, 0.3 * sz, WATER, line=BLUE, line_w=1.0, name="Icon slab")
         line(s, c, y + 0.66 * sz, c, y + sz, BLUE, 1.25, arrow=True, name="Icon beam out")
+    elif kind == "pixels":            # coarse pixel grid next to a fine one
+        for i in range(2):
+            for j in range(2):
+                rect(s, x + i * 0.22 * sz, y + 0.28 * sz + j * 0.22 * sz, 0.22 * sz, 0.22 * sz, WATER, line=BLUE,
+                     line_w=0.75, name=f"Icon coarse {i}{j}")
+        for i in range(4):
+            for j in range(4):
+                rect(s, x + 0.54 * sz + i * 0.11 * sz, y + 0.28 * sz + j * 0.11 * sz, 0.11 * sz, 0.11 * sz, None,
+                     line=BLUE, line_w=0.5, name=f"Icon fine {i}{j}")
     elif kind == "optics":            # lens with a beam
         oval(s, x + 0.1 * sz, y + 0.38 * sz, 0.8 * sz, 0.24 * sz, WATER, line=BLUE, line_w=1.0, name="Icon lens")
         line(s, c, y, c, y + sz, BLUE, 1.5, name="Icon axis")

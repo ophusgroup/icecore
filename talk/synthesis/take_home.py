@@ -85,6 +85,10 @@ r_ss = cols["3"]["s"] / cols["1"]["s"]        # single scattering / weak phase p
 r_ms = cols["4"]["s"] / cols["1"]["s"]        # multislice / weak phase projection
 r_abs = cols["5"]["s"] / cols["4"]["s"] - 1   # absorptive multislice over multislice
 a20 = max(TM[f"a{r}"]["20A"]["t"] for r in range(1, 6))
+ct = G["coarse_timing"]["gpu_s"]
+cpx = ct["4096"] / ct["1024"]                 # 0.24 A over 0.98 A with the add-back, GPU time, L40S alone
+e20 = cp1["add-back"]["error_over_shot_20A"]
+e7 = cp1["add-back"]["error_over_shot_7A"]
 LINES = [
     # Keyed by the current title of each v05 piece slide; numbers as the slide shows them (orchestrator, 14 Dec).
     ("Benchmark: Scoring Each Model",
@@ -106,9 +110,10 @@ LINES = [
      "0.25 Å pixels with the absorptive term: transmission through 800 nm within 0.2% of 0.05 Å pixels",
      "sample potential piece slide 1; forward README pixel study (-0.22%)"),
     ("Physics: Coarse Pixels, Absorbed Electrons",
-     f"With the absorbed electrons added back, 1 Å pixels stay under 10% {SN} in the 20 Å band to 800 nm",
-     "sample potential piece slide 4; coarse_pixel_summary.json; speed-up held until the coarse_pixel_mip rerun "
-     "times each pixel size alone on the L40S"),
+     f"With the absorbed electrons added back, 1 Å pixels stay under 10% {SN} in the 20 and 7 Å bands to "
+     f"800 nm, {cpx:.1f}× faster than 0.25 Å pixels",
+     f"sample potential piece slide 4; coarse_pixel_summary.json (coarse_pixel_mip: {pct(max(e20))} and "
+     f"{pct(max(e7))} at worst); GPU time {ct['4096']:.0f} s against {ct['1024']:.0f} s, {G['coarse_timing']['source']}"),
     ("Sample: Explicit or United-Atom Hydrogen",
      f"United atoms: error under 2% {SN}; explicit hydrogens cost only 1% more GPU time per slice",
      "sample potential piece slide 2"),
@@ -202,7 +207,7 @@ ACC = dict(
 )
 COST = dict(
     title="Take Home Messages: Computational Cost",
-    top="Example times on one GPU, not shared: 1000 × 1000 Å field, 4096² pixels",
+    top="Example times on one GPU, not shared, for a 1000 × 1000 Å field",
     msgs=[
         dict(icon="bars", lead="Physics: ",
              text=f"single scattering costs {r_ss:.0f}× a projection, multislice {r_ms:.0f}×"),
@@ -212,14 +217,17 @@ COST = dict(
                   f"{RC['c']['wall_s'] / 60:.0f} min)"),
         dict(icon="motion", lead="Motion: ",
              text=f"10 frames per tilt cost {G['motion']['frames_cost']:.1f}× a static image"),
+        dict(icon="pixels", lead="Pixels: ", text=f"1 Å pixels run {cpx:.1f}× faster than 0.25 Å, for 20 and 7 Å work"),
     ],
     notes="\n".join([
         f"- Per {T:.0f} nm image, 4096², {cn['gpu']}: " + ", ".join(fmt for fmt in
             (f"{cols[r]['s']:.1f} s" if cols[r]["s"] < 10 else f"{cols[r]['s']:.0f} s" for r in "12345"))
         + " (weak phase to absorptive multislice)",
         f"- Per run, 25 to 800 nm, L40S alone: atomic water {RC['c']['wall_s'] / 60:.0f} min, "
-        f"{RC['c']['water_s'] / 60:.0f} of it making the water; coarse-grained proteins {RC['a']['wall_s'] / 60:.0f} min",
-        "- Continuum water: not timed alone yet",
+        f"{RC['c']['water_s'] / 60:.0f} of it making the water; coarse-grained proteins {RC['a']['wall_s'] / 60:.0f} min; "
+        "continuum water not timed alone yet",
+        f"- 1 Å pixels, absorbed electrons added back: under 10% {SN} at 20 and 7 Å to 800 nm ({pct(max(e20))} at "
+        f"worst), 3 Å past their band limit; GPU time {ct['1024']:.0f} s against {ct['4096']:.0f} s, L40S alone",
         f"- Motion: lookup-table potential per frame, {G['motion']['frames_cost_source']}",
         f"- Source: forward runs/{cn['tag']}/cost_table.json, run summary.json files",
     ]),

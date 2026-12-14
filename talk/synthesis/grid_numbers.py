@@ -123,6 +123,16 @@ def main():
     cps = DROP / "sample_potential" / "coarse_pixel_summary.json"
     if cps.exists():
         G["coarse_pixel"] = json.loads(cps.read_text())
+    # clean coarse-pixel timing: each pixel size alone on one L40S (sample-potential job coarse_pixel_mip_timing)
+    ctd = Path.home() / "data/icecore/talk/sample_potential/mallard_runs/coarse_pixel_mip_timing"
+    tf = sorted(ctd.glob("timing_*.json"))
+    if tf:
+        recs = [json.loads(f.read_text()) for f in tf]
+        G["coarse_timing"] = dict(
+            source="talk/sample_potential/coarse_timing.py, mallard job coarse_pixel_mip_timing (L40S alone)",
+            gpu_s={str(n): sum(r["total_s"] for r in recs if r["n"] == n) / sum(1 for r in recs if r["n"] == n)
+                   for n in sorted({r["n"] for r in recs})},
+            dx={str(r["n"]): r["dx"] for r in recs})
 
     Path(a.out).write_text(json.dumps(G, indent=1))
     print(f"{a.t:.0f} nm, error / shot noise of one tilt (total | systematic), pass < {PASS:.0%}")

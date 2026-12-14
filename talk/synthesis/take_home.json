@@ -1,5 +1,5 @@
 {
- "made": "2026-12-14 06:49",
+ "made": "2026-12-14 07:02",
  "lines": [
   [
    "Benchmark: Scoring Each Model",
@@ -28,8 +28,8 @@
   ],
   [
    "Physics: Coarse Pixels, Absorbed Electrons",
-   "With the absorbed electrons added back, 1 Å pixels stay under 10% of the shot noise of one tilt in the 20 Å band to 800 nm",
-   "sample potential piece slide 4; coarse_pixel_summary.json; speed-up held until the coarse_pixel_mip rerun times each pixel size alone on the L40S"
+   "With the absorbed electrons added back, 1 Å pixels stay under 10% of the shot noise of one tilt in the 20 and 7 Å bands to 800 nm, 5.6× faster than 0.25 Å pixels",
+   "sample potential piece slide 4; coarse_pixel_summary.json (coarse_pixel_mip: 7.6% and 7.5% at worst); GPU time 123 s against 22 s, talk/sample_potential/coarse_timing.py, mallard job coarse_pixel_mip_timing (L40S alone)"
   ],
   [
    "Sample: Explicit or United-Atom Hydrogen",
@@ -123,7 +123,7 @@
  },
  "cost": {
   "title": "Take Home Messages: Computational Cost",
-  "top": "Example times on one GPU, not shared: 1000 × 1000 Å field, 4096² pixels",
+  "top": "Example times on one GPU, not shared, for a 1000 × 1000 Å field",
   "msgs": [
    {
     "icon": "bars",
@@ -144,9 +144,14 @@
     "icon": "motion",
     "lead": "Motion: ",
     "text": "10 frames per tilt cost 2.7× a static image"
+   },
+   {
+    "icon": "pixels",
+    "lead": "Pixels: ",
+    "text": "1 Å pixels run 5.6× faster than 0.25 Å, for 20 and 7 Å work"
    }
   ],
-  "notes": "- Per 200 nm image, 4096², Apple M3 Max GPU, not shared: 4.5 s, 4.1 s, 28 s, 99 s, 109 s (weak phase to absorptive multislice)\n- Per run, 25 to 800 nm, L40S alone: atomic water 13 min, 10 of it making the water; coarse-grained proteins 10 min\n- Continuum water: not timed alone yet\n- Motion: lookup-table potential per frame, talk/motion/cost_model.json (mallard, one L40S, 32 threads)\n- Source: forward runs/cost_mac/cost_table.json, run summary.json files"
+  "notes": "- Per 200 nm image, 4096², Apple M3 Max GPU, not shared: 4.5 s, 4.1 s, 28 s, 99 s, 109 s (weak phase to absorptive multislice)\n- Per run, 25 to 800 nm, L40S alone: atomic water 13 min, 10 of it making the water; coarse-grained proteins 10 min; continuum water not timed alone yet\n- 1 Å pixels, absorbed electrons added back: under 10% of the shot noise of one tilt at 20 and 7 Å to 800 nm (7.6% at worst), 3 Å past their band limit; GPU time 22 s against 123 s, L40S alone\n- Motion: lookup-table potential per frame, talk/motion/cost_model.json (mallard, one L40S, 32 threads)\n- Source: forward runs/cost_mac/cost_table.json, run summary.json files"
  },
  "notes_grid": "- Cell: thickness up to which the error stays under 10% of the shot noise of one tilt (3 e/Å²)\n- Against absorptive multislice, atomic proteins and water; whole 1000 × 1000 Å field\n- Green: passes at 200 nm; amber: passes only thinner; red: fails even at 25 nm\n- Times: one 200 nm image, 4096², Apple M3 Max GPU, not shared; runs 25 to 800 nm, L40S alone\n- Source: forward runs/cell1000m_rowc/grid.json; runs/cost_mac/cost_table.json",
  "notes_grid100": "- Same grid at 100% of the shot noise of one tilt; cell: thickness up to which the error stays under it\n- Error / shot noise peaks at 200 to 400 nm, then falls: the shot noise grows faster (zero-loss 6% at 800 nm)\n- Over the line at 200 to 400 nm: weak phase at 7 and 3 Å; strong phase at 3 Å; all back under it at 800 nm\n- Error / shot noise, 25 to 800 nm, all physics: row (a) 0.07 to 0.82 at 20 Å, 0.13 to 0.76 at 7 Å, 0.14 to 0.54 at 3 Å; row (b) 0.04 to 0.83 at 20 Å, 0.05 to 0.82 at 7 Å, 0.11 to 0.71 at 3 Å\n- Source: forward runs/cell1000m_rowc/grid.json (t_max_1x_nm, error / shot_psd)"
