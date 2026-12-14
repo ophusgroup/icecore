@@ -1,5 +1,5 @@
 {
- "made": "2026-12-14 00:46",
+ "made": "2026-12-14 00:53",
  "lines": [
   [
    "Benchmark: How We Score Each Model",
@@ -28,8 +28,8 @@
   ],
   [
    "Physics: Coarse Pixels, Absorbed Electrons",
-   "0.98 Å pixels, absorbed electrons added back: 20 Å band under 10% to 800 nm; 13× faster than 0.49 Å",
-   "sample_potential/coarse_pixel_summary.json (8.4% at worst; 41 s against 528 s for 800 nm, same machine; the Mac 800 nm times in cost_mac are memory-bound, so not used); 7 and 3 Å bands to come"
+   "0.98 Å pixels, absorbed electrons added back: 20 Å band under 10% to 800 nm",
+   "sample_potential/coarse_pixel_summary.json (8.4% at worst); speed-up held until the coarse_pixel_mip rerun times each pixel size alone on the L40S; 7 and 3 Å bands to come"
   ],
   [
    "Sample: Explicit or United-Atom Hydrogen",
