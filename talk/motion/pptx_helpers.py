@@ -97,14 +97,15 @@ def textbox(slide, x, y, w, h, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
 
 
 def add_runs(p, runs, size, color=BLACK):
-    """runs: str, or list of (text, style) with style a string of i (italic), b (bold), s (subscript), u (superscript)."""
+    """runs: str, or list of (text, style) with style a string of i (italic), b (bold), s (subscript), u (superscript),
+    m (equation font, Cambria Math)."""
     if isinstance(runs, str):
         runs = [(runs, "")]
     for text, st in runs:
         r = p.add_run()
         r.text = text
         f = r.font
-        f.name = "Arial"
+        f.name = "Cambria Math" if "m" in st else "Arial"
         f.size = Pt(size)
         f.color.rgb = color
         f.italic = "i" in st
@@ -150,6 +151,9 @@ def picture(slide, path, x=None, y=1.1, h=4.45, right=13.05):
 
 
 def notes(slide, text):
+    """Speaker notes: a string, or a list of short fragments, one bullet each."""
+    if not isinstance(text, str):
+        text = "\n".join("• " + t for t in text)
     slide.notes_slide.notes_text_frame.text = text
 
 

@@ -11,11 +11,10 @@ each frame at its own defocus (mid-plane defocus plus the plate's z motion). Con
 * image-level: the static image times the frame-averaged damage envelope of Grant and Grigorieff,
   mean_f exp(-N_f / 2 Ne(q)), applied to the whole contrast spectrum.
 
-The error power (PSD of the difference, A^2) is averaged over the bands near 20 A (16 to 25 A) and
-near 4 A (3.2 to 5 A). With the noise session's definition (approved by Colin 13 December), we report
-N_max = P_noise / P_err, with P_noise the counting noise of one tilt, 1/(D <I>): the number of images
-(particles) that can be averaged before the error shows. A model is adequate for one tomogram at 20 A
-if N_max >= 1, and for an average of N particles at 4 A if N_max >= N.
+The error power (PSD of the difference, A^2) is averaged over the bands of CONVENTIONS.md (talk/deck):
+20 A (16 to 25 A), 7 A (5.6 to 8.75 A) and 3 A (2.4 to 3.75 A), and divided by the shot noise power of
+one tilt, 1/(D <I>) with D = 3 e/A^2 (error / shot noise). Proposed pass line: 0.1 for one tomogram,
+0.1 / N for an average of N particles.
 Writes compare.json next to frames.npz.
 """
 from __future__ import annotations
@@ -37,7 +36,7 @@ from icefwd.optics import Optics                      # noqa: E402
 
 from motion_model import critical_exposure            # noqa: E402
 
-BANDS = {"20A": (1 / 25, 1 / 16), "4A": (1 / 5, 1 / 3.2)}
+BANDS = {"20A": (1 / 25, 1 / 16), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
 
 
 def image(psi, dx, thickness, optics: Optics, d_defocus=0.0):
@@ -106,9 +105,7 @@ def main():
 
     def bands(a, b):
         psd = M.radial_psd(a - b, dx, idx, nb)
-        r = {bn: band_mean(psd, centers, bw) / P_count for bn, bw in BANDS.items()}
-        r.update({f"Nmax_{bn}": (1.0 / v if v > 0 else float("inf")) for bn, v in list(r.items())})
-        return r
+        return {bn: band_mean(psd, centers, bw) / P_count for bn, bw in BANDS.items()}
 
     res["signal_static"] = bands(c_s, 0 * c_s)
     imgs = dict(static=c_s.astype(np.float32), envelope=c_env.astype(np.float32), dx=dx)

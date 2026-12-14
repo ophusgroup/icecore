@@ -9,6 +9,11 @@ per slice and state 0.031 s potential, 0.0065 s transmission, 0.0040 s wave step
 32 threads (orchestrator, 13 December), 9 chunks for 100 nm, about 90 s with the solutes.
 Frames per tilt: 10, as in Tuijtel et al. 2024 (Sci. Adv. 10:eadk6285). A tilt series of 41 tilts is counted
 as 41 untilted lamellae, which is a lower bound (tilted paths are longer).
+Potential methods: the measured potential time is icefwd's lookup table (B-spline spread, one FFT per species,
+tabulated v_Z(q)). The sample-potential session timed one 2.5 A water slice at 4096^2 on the CPU (M3 Max under
+load, talk/sample_potential/potential_cost.py): a real-space table read per pixel takes 2 to 5 times the lookup
+table, direct integration of every atom (Kirkland V(r), Gauss-Legendre along z) 40 to 150 times (about 100).
+Those ratios are applied to the GPU potential time here, so those bars are estimates; the whiskers span the range.
 Writes motion/fig_cost.png and cost_model.json.
 """
 from __future__ import annotations
@@ -34,30 +39,40 @@ def per_state():
     return dict(**gpu, move_and_sort=cpu, total=sum(gpu.values()) + cpu)
 
 
+METHODS = [("lookup table", 1.0, 1.0, 1.0, True),                 # name, ratio (central, low, high), measured
+           ("real-space table", 10 ** 0.5, 2.0, 5.0, False),
+           ("direct integration", 100.0, 40.0, 150.0, False)]
+
+
 def main():
     C.apply()
     st = per_state()
-    s = st["total"]
-    one_static = T_SCENE + s
-    one_tilt = lambda F: T_SCENE + (1 + F) * s                        # noqa: E731
-    naive = lambda F: F * one_static                                  # noqa: E731
-    cases = [
-        ("One static image", one_static / 60),
-        (f"One tilt in {FRAMES} frames", one_tilt(FRAMES) / 60),
-        ("41 tilts, static", 41 * one_static / 60),
-        (f"41 tilts of {FRAMES} frames", 41 * one_tilt(FRAMES) / 60),
-        (f"41 tilts of {FRAMES} frames, scene\nstreamed once per frame", 41 * naive(FRAMES) / 60),
-    ]
+    P, rest = st["potential"], st["total"] - st["potential"]
+    tilt = lambda F, r: T_SCENE + F * (rest + r * P)                  # noqa: E731
+    cases = [("Static\nlookup table", tilt(1, 1.0), None, True)]
+    for name, r, lo, hi, measured in METHODS:
+        cases.append((f"{FRAMES} frames\n{name}", tilt(FRAMES, r), (tilt(FRAMES, lo), tilt(FRAMES, hi)), measured))
+    series = {"41 tilts static, lookup table": 41 * tilt(1, 1.0) / 3600,
+              f"41 tilts of {FRAMES} frames, lookup table": 41 * tilt(FRAMES, 1.0) / 3600,
+              f"41 tilts of {FRAMES} frames, scene read again per frame": 41 * FRAMES * tilt(1, 1.0) / 3600}
     model = dict(machine="mallard, one L40S, 32 threads", per_state_s=st, scene_stream_s=T_SCENE, frames=FRAMES,
-                 minutes={k.replace("\n", " "): v for k, v in cases})
+                 one_tilt_minutes={c[0].replace("\n", ", "): c[1] / 60 for c in cases},
+                 one_tilt_range_minutes={c[0].replace("\n", ", "): [v / 60 for v in c[2]] for c in cases if c[2]},
+                 ratio_frames_to_static=tilt(FRAMES, 1.0) / tilt(1, 1.0), series_hours=series,
+                 potential_ratios={m[0]: m[1:4] for m in METHODS})
     (C.HERE / "cost_model.json").write_text(json.dumps(model, indent=1))
-    fig, ax = plt.subplots(figsize=(7.4, 4.4))
+    fig, ax = plt.subplots(figsize=(6.5, 4.0))
     y = list(range(len(cases)))[::-1]
-    cols = [C.GREY, C.BLUE, C.GREY, C.BLUE, C.ORANGE]
-    for yy, (lab, v), c in zip(y, cases, cols):
-        ax.barh(yy, v, color=c, height=0.62)
-        txt = f"{v:.1f} min" if v < 60 else f"{v / 60:.1f} h"
-        ax.text(v * 1.12, yy, txt, va="center", fontsize=15, color=C.INK)
+    for yy, (lab, v, rng, measured) in zip(y, cases):
+        m = v / 60
+        if measured:
+            ax.barh(yy, m, color=C.BLUE, height=0.6)
+        else:
+            ax.barh(yy, m, color="white", edgecolor=C.BLUE, hatch="///", lw=1.5, height=0.6)
+            ax.errorbar(m, yy, xerr=[[m - rng[0] / 60], [rng[1] / 60 - m]], fmt="none", ecolor=C.INK, capsize=5, lw=1.3)
+        txt = f"{m:.1f} min" if m < 60 else f"{m / 60:.1f} h"
+        xt = (rng[1] / 60 if rng else m) * 1.15
+        ax.text(xt, yy, txt, va="center", fontsize=15, color=C.INK)
     ax.set_yticks(y)
     ax.set_yticklabels([c[0] for c in cases], fontsize=15)
     ax.set_xscale("log")
@@ -65,9 +80,13 @@ def main():
     ax.set_xticks([1, 10, 100, 1000])
     ax.set_xticklabels(["1", "10", "100", "1000"])
     ax.minorticks_off()
-    ax.set_xlabel("Time for one 100 nm lamella (minutes)")
+    ax.set_xlabel("Time for one tilt of a 100 nm lamella (minutes)")
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(color=C.BLUE, label="Measured, one L40S GPU"),
+                       Patch(facecolor="white", edgecolor=C.BLUE, hatch="///", label="Estimate from CPU time ratios")],
+              loc="upper right", fontsize=13, frameon=False)
     C.save(fig, "fig_cost.png")
     print(json.dumps(model, indent=1))
 

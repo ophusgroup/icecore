@@ -1,0 +1,31 @@
+{
+ "terms": [
+  "Damage",
+  "Water",
+  "Charging"
+ ],
+ "bands": [
+  "20A",
+  "7A",
+  "3A"
+ ],
+ "first": {
+  "20A": [
+   0.0106,
+   0.036,
+   5e-05
+  ],
+  "7A": [
+   0.0269,
+   0.1042,
+   0.0001
+  ],
+  "3A": [
+   0.0321,
+   0.2218,
+   0.0003
+  ]
+ },
+ "run": "/Users/cophus/data/icecore/talk/motion/mallard/cell1000_t1000_first_log",
+ "late": null
+}

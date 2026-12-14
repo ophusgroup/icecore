@@ -1,72 +1,44 @@
 {
- "table_header": [
-  "Term",
-  "Measured",
-  "Effect, one tilt, closed form"
- ],
- "table_rows": [
-  {
-   "term": "Damage",
-   "measured": [
-    [
-     "N",
-     "i"
-    ],
-    [
-     "e",
-     "s"
-    ],
-    [
-     " = 39 e/Å² at 20 Å, 5.3 at 4 Å",
-     ""
-    ]
-   ],
-   "source": "Grant and Grigorieff 2015",
-   "effect": "0.98 at 20 Å, 0.87 at 4 Å",
-   "effect_note": "Amplitude; atom model = envelope"
-  },
-  {
-   "term": "Water",
-   "measured": "1.1 Å² per e/Å², 3D random walk",
-   "source": "McMullan et al. 2015; Naydenova et al. 2020",
-   "effect": "0.98 at 20 Å, 0.67 at 4 Å",
-   "effect_note": "Solvent noise power vs static water"
-  },
-  {
-   "term": "Dome",
-   "measured": "10–50 Å per 30 e/Å², ice in 2 µm holes",
-   "source": "Naydenova et al. 2020; none for lamellae",
-   "effect": "4 Å: 0.90 at 2 mrad, 0 at 8 mrad",
-   "effect_note": "At a face; 2–10 mrad is our estimate"
-  },
-  {
-   "term": "Charging",
-   "measured": "Lens of f ≈ 60 mm, ice in 1.2 µm holes",
-   "source": "Russo and Henderson 2018",
-   "effect": "0.025 Å at r = 50 nm",
-   "effect_note": "Image shift at 3 µm underfocus"
-  }
- ],
  "main_bullets": [
-  "Damage: atom motion fitted to the critical exposure matches the envelope on average",
-  "Water moves 11 Å over 120 e/Å², so it is not one static 3D object in a tomogram",
-  "Not shown yet: lamella tilt is unmeasured, and 5 mrad halves the 4 Å signal at the faces"
+  "Bars: error of a static model (with damage envelope) against 10 frames of moving atoms",
+  "Below the dashed line the static model is enough; above it, the motion must be simulated",
+  "Damage and charging pass; water, moving 1.8 Å rms per tilt, fails at 3 Å"
  ],
- "main_notes": "We want to know whether a digital twin needs damage, beam-induced motion and charging as motion of the atoms in every frame, or whether a damage envelope plus one rigid shift per frame is enough. We built a minimal atom-level model with three terms, each tied to a measurement.\n\nFirst, the lamella moves as a plate: it domes, tilts and drifts, smoothly in x and y. A tilt change δθ moves the two faces of a lamella of thickness t in opposite directions by t δθ / 2 while the mid-plane stays put, and one rigid shift per frame cannot remove that. Second, every atom takes random steps that grow with dose. For the proteins we calibrated a jump process so that its mean Fourier amplitude equals the critical exposure of Grant and Grigorieff (eLife 2015), 39 e/Å² at 20 Å and 5.3 e/Å² at 4 Å at 300 kV. For water we used the diffusion that McMullan, Vinothkumar and Henderson inferred from the fading of the Thon rings of pure ice, about 1.1 Å² per e/Å² (Ultramicroscopy 2015), which Naydenova, Jia and Russo also report (Science 2020). Third, charging adds a phase.\n\nFor damage the two treatments agree on average, by construction. The atom model also keeps the power that the envelope throws away, as a diffuse background that differs from copy to copy. Water is different. Within one tilt of 3 e/Å² in 10 frames, the water pattern changes enough that the solvent noise power at 4 Å in the frame sum is 0.67 of a static water model, and over a tilt series of 120 e/Å² the water moves 11 Å rms. A static water model therefore puts a 3D solvent structure into the tomogram that the real sample does not have.\n\nFor the lamella we have no measurement. Naydenova et al. measured 10 to 50 Å of vertical motion per 30 e/Å² for ice in 2 µm holes, mostly in the first 4 e/Å², which corresponds to slopes of 2 to 10 mrad. If a lamella tilts that much during one tilt, the features at the faces of a 100 nm lamella move by 1 to 5 Å relative to the mid-plane. That matters at 4 Å and not at 20 Å: a tilt of 5 mrad halves the 4 Å amplitude at the faces, and 8 mrad removes it. These numbers are closed-form estimates. The micro-lens from charging that Russo and Henderson measured (Ultramicroscopy 2018) distorts a 100 nm field by about 0.025 Å at 3 µm underfocus, so the charging phase is negligible.\n\nWe have not run the comparison on the benchmark yet. The code is written and tested, and the run on cell1000 at 100 nm with 10 frames per tilt takes about 23 minutes on one GPU. The measurement we would most like to see is the tilt of a lamella during one tilt, for example from gold fiducials on both faces imaged at two stage tilts.",
+ "main_notes": [
+  "cell1000, 100 nm, 4096² pixels of 0.244 Å, inelastic multislice; one tilt of 3 e/Å² in 10 frames, each aligned by one shift; 3 µm underfocus at the lamella mid-plane",
+  "Damage: protein atoms jump so their mean amplitude follows Grant and Grigorieff 2015; error 0.01 to 0.03 is the diffuse part the envelope leaves out",
+  "Water: 1.1 Å² per e/Å² (McMullan 2015; Naydenova 2020); error 0.04, 0.10, 0.22 at 20, 7, 3 Å; 11 Å rms over 41 tilts",
+  "Tilt 2 and 10 mrad: simulated, bars not yet copied from mallard; domes 10 to 50 Å per 30 e/Å² in 2 µm holes (Naydenova 2020), none measured on lamellae",
+  "Charging: lens f = 60 mm (Russo and Henderson 2018), error below 0.001; first tilt only, damage summed over a series not simulated"
+ ],
  "charging_bullets": [
   "Ice in a hole acts as a lens of f ≈ 60 mm (Russo and Henderson 2018)",
-  "At 3 µm underfocus this lens moves a feature 50 nm from its center by 0.025 Å"
+  "A feature 50 nm from the lens center appears shifted by 0.025 Å at 3 µm underfocus",
+  "A 1 Å shift needs 40 times the measured charge, so the phase can be left out"
  ],
- "charging_notes": "Charging adds a slowly varying phase. The projected potential of a charge distribution obeys the 2D Poisson equation, so inside a uniformly charged area the phase is a paraboloid, φ(r) = φ0 − c r², with c = σs / 4ε0 for a net charge s per area. That is a thin lens of focal length f = π / (λc). A lens in the object plane does not change an in-focus image. At a defocus Δ it moves each point by Δ times the local deflection, which is a magnification change of Δ / f about the center of the charge.\n\nRusso and Henderson measured this micro-lens on ice of about 500 Å in 1.2 µm holes at 300 kV: focusing on the bright spot needed −60 mm of defocus, the deflection was about 10 µrad, and the potential saturated after 10⁻³ to 10⁻¹ e/Å² (Ultramicroscopy 187:43, 2018). In our model that lens is a net charge of 9 × 10⁻⁶ e/Å², which gives the same 10 µrad at the hole edge. At 3 µm underfocus it moves a feature 50 nm from the center by 0.025 Å. A distortion of 1 Å at 50 nm would need 40 times more charge and a surface field above 300 V/µm.\n\nThe microscopic charge fluctuations that Russo and Henderson call the bee swarm reduce the 2.35 Å gold reflection by about 7% in amplitude at 10 µm underfocus and are negligible at 2 to 4 µm (Ultramicroscopy 187:56, 2018). For lamellae, charging may matter more through the motion it drives than through its phase: Wang et al. reported about 100 times less motion at high tilt after an extra Pt coating of 130 nm tissue lamellae (Sci Rep 2023). We found no measurement of the charge on a lamella. We leave out the dielectric response of the ice and image charges in nearby conductors, which both reduce the phase.",
+ "charging_notes": [
+  "Uniformly charged patch: 2D Poisson, c = σs / 4ε0; s net charge per area; σ = 0.000653 rad/(V Å) at 300 kV",
+  "Shift = defocus × deflection; no shift in focus; defocus measured at the lamella mid-plane",
+  "Russo and Henderson 2018, Ultramicroscopy 187:43: focus at −60 ± 5 mm, about 10 µrad, ice in 1.2 µm holes; our match 9e-6 e/Å², surface field 8 V/µm",
+  "Bee swarm (Ultramicroscopy 187:56): 7% amplitude loss at 2.35 Å at 10 µm defocus, negligible at 2 to 4 µm",
+  "Left out: ice dielectric response, image charges (both lower the phase); no charge measured on lamellae; Pt coat cut lamella motion about 100× (Wang 2023, Sci Rep)"
+ ],
  "fraction_bullets": [
-  "Every frame needs a new potential build; the scene stream, water and kernels are reused",
-  "One tilt in 10 frames costs 2.9 times a static image of a 100 nm lamella (5.3 min, one GPU)"
+  "A new potential per frame is needed only because atoms move: beam-induced motion and damage",
+  "Thermal vibration is the same in every frame: one Debye-Waller factor and diffuse background",
+  "With a lookup table 10 frames cost 2.7 times a static image; direct integration, 40 times more"
  ],
- "fraction_notes": "If atoms move during the exposure, every frame has a different atomic configuration and needs its own exit wave. We stream the scene once. For every 50 Å slab we move the atoms for every frame and apply that frame's slices to its own multislice wave, while a static wave runs alongside as the reference. The scene itself (atoms and water), the potential kernels and the propagator are shared between frames. The deposit and FFTs of every slice, the transmission function and the wave step are not, so the cost grows linearly with the number of frames.\n\nWe measured the cost on one NVIDIA L40S GPU with 32 CPU threads, on 50 Å of cell1000 at 4096 × 4096 pixels of 0.244 Å. For a 100 nm lamella one state costs about 21 s: 12 s to build the potential, 4 s for the transmission and wave step, and 4 s on the CPU to move the 10⁸ atoms and sort them into slices. Generating the water for 100 nm takes about 90 s. One tilt in 10 frames then takes 5.3 minutes instead of 1.8 minutes for a static image, and a tilt series of 41 tilts goes from 1.3 hours to 3.6 hours. Streaming the scene again for every frame would take 12.6 hours. We counted every tilt as an untilted lamella, so these are lower bounds. Ten frames per tilt follows Tuijtel et al. (Sci Adv 2024).\n\nTwo shortcuts should be tested against the full model before we rely on them. Smooth motion of the whole lamella moves every atom of one slice by nearly the same vector, so it can be applied as a phase ramp on the static slice spectrum without depositing the atoms again. The damage of the proteins can be replaced by the Grant and Grigorieff envelope, since our atom-level damage model is calibrated to reproduce it, plus a diffuse term for the power the envelope removes.",
+ "fraction_notes": [
+  "Per frame, 100 nm, 4096² pixels, one L40S, lookup table: potential 12 s, transmission and multislice 4 s, moving atoms 4 s (CPU); scene and water 90 s, once per tilt",
+  "Real-space table 2 to 5×, direct integration 40 to 150× the lookup table per slice: CPU timings (M3 Max under load, sample-potential session); applied to the GPU time, so estimates; whiskers give the range",
+  "Same accuracy: band error power 0.4% lookup table, 0.9% real-space methods (one O atom)",
+  "41 tilts, lookup table: 1.3 h static, 3.4 h with 10 frames, 12.6 h if the scene is read again per frame; lower bounds, tilts counted as untilted",
+  "Thermal: ps period, ms frames, same spread every frame; smooth lamella motion could shift slices instead of a rebuild (not tested); 10 frames per tilt: Tuijtel et al. 2024"
+ ],
  "legend": [
-  "Dome and tilt: smooth, shears the faces",
-  "Random steps of protein atoms: damage",
-  "Random steps of water: diffusion",
-  "Charging: added phase, a weak lens"
+  "Dome and tilt: 2 or 10 mrad per tilt (our estimate)",
+  "Protein atoms: random steps fitted to damage",
+  "Water: random steps, 1.1 Å² per e/Å²",
+  "Charging: lens of f = 60 mm"
  ]
 }

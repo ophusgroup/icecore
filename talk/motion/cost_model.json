@@ -9,11 +9,47 @@
  },
  "scene_stream_s": 90.0,
  "frames": 10,
- "minutes": {
-  "One static image": 1.8463050342912901,
-  "One tilt in 10 frames": 5.309355377204192,
-  "41 tilts, static": 75.6985064059429,
-  "41 tilts of 10 frames": 217.68357046537187,
-  "41 tilts of 10 frames, scene streamed once per frame": 756.985064059429
+ "one_tilt_minutes": {
+  "Static, lookup table": 1.8463050342912901,
+  "10 frames, lookup table": 4.963050342912902,
+  "10 frames, real-space table": 9.404541363318566,
+  "10 frames, direct integration": 208.3169577157154
+ },
+ "one_tilt_range_minutes": {
+  "10 frames, lookup table": [
+   4.963050342912902,
+   4.963050342912902
+  ],
+  "10 frames, real-space table": [
+   7.017130215365452,
+   13.179369832723104
+  ],
+  "10 frames, direct integration": [
+   85.07216536856237,
+   311.02095133834285
+  ]
+ },
+ "ratio_frames_to_static": 2.688098797725471,
+ "series_hours": {
+  "41 tilts static, lookup table": 1.2616417734323815,
+  "41 tilts of 10 frames, lookup table": 3.391417734323816,
+  "41 tilts of 10 frames, scene read again per frame": 12.616417734323816
+ },
+ "potential_ratios": {
+  "lookup table": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "real-space table": [
+   3.1622776601683795,
+   2.0,
+   5.0
+  ],
+  "direct integration": [
+   100.0,
+   40.0,
+   150.0
+  ]
  }
 }

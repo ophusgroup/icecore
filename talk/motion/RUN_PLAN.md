@@ -1,6 +1,6 @@
-# Run plan: atom-level motion against an image-level envelope (on hold)
+# Run plan: atom-level motion against an image-level envelope
 
-Status 2026-12-13 18:05: not run. Target is mallard; the hold applies until Colin releases it. The scripts were tested on a 64 Å test box and on 50 Å of `cell1000`, on this Mac and on mallard.
+Status 2026-12-14 00:50: both jobs ran on mallard after Colin released the hold (motion_first done 21:24, motion_late 21:40, exit 0), with `compare.py` already on the 20, 7 and 3 Å bands. The results are not copied back yet: the mallard connection closed. The first-tilt numbers for damage, water and charging were read from the end of the job log and are in `~/data/icecore/talk/motion/mallard/cell1000_t1000_first_log/compare.json`; tilt 2 and 10 mrad and "all" are only in the full `compare.json` on mallard (copy command below). `motion_late` is not usable for damage: the random walk restarts at the start of its tilt, so its atoms carry one tilt of damage while the envelope carries the 60 e/Å² before it. A correct later tilt needs the walk run over the earlier dose first, in steps small enough for the jump process (at most two jumps per step), and a rerun.
 
 ## What the run answers
 

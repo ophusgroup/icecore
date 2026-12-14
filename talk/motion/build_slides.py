@@ -75,83 +75,65 @@ def legend(s, x, y, rows, size=16, dy=0.36):
 
 
 # ---------------------------------------------------------------- slides
-def runs_of(v):
-    return v if isinstance(v, str) else [tuple(r) for r in v]
-
-
-def mag_table(s, x=5.45, y=1.15, col_w=(1.05, 3.45, 3.05), head_h=0.42, row_h=0.74):
-    """Magnitude table: term | measured over its source (grey) | effect over what it is (grey)."""
-    W = sum(col_w)
-    xs = [x, x + col_w[0], x + col_w[0] + col_w[1]]
-    for j, h in enumerate(MAG["table_header"]):
-        label(s, xs[j], y, col_w[j], head_h, [(h, "b")], 14, DARK, anchor=MSO_ANCHOR.MIDDLE)
-    line(s, x, y + head_h, x + W, y + head_h, DARK, 1.25)
-    for i, r in enumerate(MAG["table_rows"]):
-        yy = y + head_h + i * row_h
-        label(s, xs[0], yy, col_w[0], row_h, [(r["term"], "b")], 14, BLACK, anchor=MSO_ANCHOR.MIDDLE)
-        for j, (top, sub) in ((1, (r["measured"], r["source"])), (2, (r["effect"], r["effect_note"]))):
-            tb = label(s, xs[j], yy, col_w[j], row_h, runs_of(top), 14, BLACK, anchor=MSO_ANCHOR.MIDDLE)
-            add_runs(tb.text_frame.add_paragraph(), sub, 12, INK2)
-        if i < len(MAG["table_rows"]) - 1:
-            line(s, x, yy + row_h, x + W, yy + row_h, RULE, 0.75)
-
-
 def slide_motion(s):
-    lamella_sketch(s, y0=1.62, y1=3.45)
+    lamella_sketch(s, x1=4.92, y0=1.62, y1=3.45)
     kinds = [("dash", ORANGE), ("arrow", DARK), ("arrow", BLUE), ("plus", RED)]
     legend(s, 0.55, 3.66, [(k, c, t) for (k, c), t in zip(kinds, MAG["legend"])])
-    mag_table(s)
+    if (FIGS / "fig_motion_error.png").exists():          # made from the mallard runs
+        picture(s, FIGS / "fig_motion_error.png", y=1.1, h=4.0)
     bullets(s, MAG["main_bullets"], y=5.25)
     notes(s, MAG["main_notes"])
 
 
 def slide_charging(s):
-    lamella_sketch(s, motion=False)
-    # parabolic phase of a charged disk, drawn under the lamella
-    import math
-    cx, base = 2.8, 4.25
-    pts = [(cx + u, base + 0.55 * (u / 1.6) ** 2) for u in [i / 20 * 1.6 for i in range(-20, 21)]]
+    lamella_sketch(s, x1=4.92, y0=1.62, y1=3.2, motion=False)
+    # parabolic phase of a charged patch, drawn under the lamella
+    cx, base = 2.735, 3.55
+    pts = [(cx + u, base + 0.5 * (u / 1.6) ** 2) for u in [i / 20 * 1.6 for i in range(-20, 21)]]
     poly(s, pts, None, None, RED, 2.25, close=False)
-    label(s, 4.55, 4.2, 2.0, 0.4, [("φ", "i"), ("(", ""), ("r", "i"), (") = φ", ""), ("0", "s"), (" − ", ""),
-                                   ("c r", "i"), ("2", "u")], 18)
-    label(s, 0.55, 5.0, 5.5, 0.4, [("Lens of focal length ", ""), ("f", "i"), (" = π / (λ", ""), ("c", "i"),
-                                   ("), ", ""), ("c", "i"), (" = σ", ""), ("s", "i"), (" / 4ε", ""), ("0", "s")], 16, INK2)
-    picture(s, FIGS / "fig_charging.png")
-    bullets(s, MAG["charging_bullets"])
+    M = "im"
+    label(s, 4.45, 3.5, 2.05, 0.45, [("φ", M), ("(", "m"), ("r", M), (") = ", "m"), ("φ", M), ("0", "ms"), (" − ", "m"),
+                                   ("c", M), (" ", "m"), ("r", M), ("2", "mu")], 20)
+    label(s, 0.55, 4.2, 6.0, 0.4, [("φ", M), (": phase,  ", ""), ("r", M), (": distance from the center,  ", ""),
+                                   ("c", M), (": set by the charge", "")], 16, INK2)
+    label(s, 0.55, 4.6, 6.0, 0.4, [("A lens of focal length ", ""), ("f", M), (" = π / (", "m"), ("λc", M), (")", "m"),
+                                   (",  ", ""), ("λ", M), (": electron wavelength", "")], 16, INK2)
+    picture(s, FIGS / "fig_charging.png", y=1.1, h=4.0)
+    bullets(s, MAG["charging_bullets"], y=5.25)
     notes(s, MAG["charging_notes"])
 
 
-def frame_loop(s):
+def frame_loop(s, xs=0.5, y=1.2, step=0.68, bw=1.95, bh=0.46):
     """Schematic of the frame loop: one pass through the scene, one wave per frame."""
-    bw, bh = 1.95, 0.5
-    xs, y = 0.5, 1.25
     boxes = [("Scene slab, streamed once", GREY), ("Move atoms for frame k", ORANGE),
              ("Slice potentials", BLUE), ("Multislice wave k", BLUE)]
+    xc = xs + (bw + 1.0) / 2
+    gap = step - bh
     for i, (txt, col) in enumerate(boxes):
-        yy = y + i * 0.78
+        yy = y + i * step
         rect(s, xs, yy, xs + bw + 1.0, yy + bh, col, 0.18, col, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
         label(s, xs, yy, bw + 1.0, bh, txt, 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
         if i:
-            arrow(s, xs + 1.475, yy - 0.28, xs + 1.475, yy - 0.02, DARK, 1.5)
+            arrow(s, xc, yy - gap + 0.02, xc, yy - 0.02, DARK, 1.5)
     # loop back from wave k to "move atoms" for the next frame
-    yk = y + 3 * 0.78 + bh / 2
-    ym = y + 0.78 + bh / 2
+    yk = y + 3 * step + bh / 2
+    ym = y + step + bh / 2
     line(s, xs + bw + 1.0, yk, xs + bw + 1.35, yk, DARK, 1.5)
     line(s, xs + bw + 1.35, yk, xs + bw + 1.35, ym, DARK, 1.5)
     arrow(s, xs + bw + 1.35, ym, xs + bw + 1.02, ym, DARK, 1.5)
     label(s, xs + bw + 1.42, 0.5 * (ym + yk) - 0.2, 1.3, 0.4, "next frame", 16, INK2)
     # after the last slab: images and sums
-    y2 = y + 4 * 0.78 + 0.1
-    arrow(s, xs + 1.475, y2 - 0.38, xs + 1.475, y2 - 0.02, DARK, 1.5)
+    y2 = y + 4 * step + 0.1
+    arrow(s, xc, y2 - gap - 0.08, xc, y2 - 0.02, DARK, 1.5)
     rect(s, xs, y2, xs + bw + 1.0, y2 + bh, GREY, 0.12, GREY, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
     label(s, xs, y2, bw + 1.0, bh, "Sum frames, aligned or not", 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
-    label(s, xs, y2 + 0.6, 5.6, 0.4, "Compare: static image × damage envelope", 16, INK2)
+    label(s, xs, y2 + bh + 0.08, 5.6, 0.4, "Compare: static image × damage envelope", 16, INK2)
 
 
 def slide_fractionation(s):
     frame_loop(s)
-    picture(s, FIGS / "fig_cost.png", y=1.2, h=3.95)
-    bullets(s, MAG["fraction_bullets"])
+    picture(s, FIGS / "fig_cost.png", y=1.2, h=3.75)
+    bullets(s, MAG["fraction_bullets"], y=5.25)
     notes(s, MAG["fraction_notes"])
 
 
