@@ -1,6 +1,6 @@
 """Atom-level motion against the image-level treatment, from the exit waves of frames.py.
 
-    python compare.py <run dir> [--dose-per-tilt 3] [--particles 1e4]
+    python compare.py <run dir> [--dose-per-tilt 3]
 
 Images use the forward optics (300 kV, 3 um underfocus at the mid-plane, Cs 2.7 mm, 10 mrad), with
 each frame at its own defocus (mid-plane defocus plus the plate's z motion). Contrast c = I/<I> - 1.
@@ -12,8 +12,10 @@ each frame at its own defocus (mid-plane defocus plus the plate's z motion). Con
   mean_f exp(-N_f / 2 Ne(q)), applied to the whole contrast spectrum.
 
 The error power (PSD of the difference, A^2) is averaged over the bands near 20 A (16 to 25 A) and
-near 4 A (3.2 to 5 A) and divided by the counting noise of one tilt, 1/(D <I>) (noise session
-definition). For averaging N particles the threshold is 1/N of that.
+near 4 A (3.2 to 5 A). With the noise session's definition (approved by Colin 13 December), we report
+N_max = P_noise / P_err, with P_noise the counting noise of one tilt, 1/(D <I>): the number of images
+(particles) that can be averaged before the error shows. A model is adequate for one tomogram at 20 A
+if N_max >= 1, and for an average of N particles at 4 A if N_max >= N.
 Writes compare.json next to frames.npz.
 """
 from __future__ import annotations
@@ -81,7 +83,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("--dose-per-tilt", type=float, default=3.0)
-    ap.add_argument("--particles", type=float, default=1e4)
     args = ap.parse_args()
     run = Path(args.run).expanduser()
     d = np.load(run / "frames.npz")
@@ -101,11 +102,13 @@ def main():
     nb = len(centers)
     P_count = 1.0 / (args.dose_per_tilt * I_s.mean())
     res = dict(run=str(run), dx=dx, thickness_A=t, doses=doses.tolist(), P_count=P_count,
-               particles=args.particles, models={})
+               models={})
 
     def bands(a, b):
         psd = M.radial_psd(a - b, dx, idx, nb)
-        return {bn: band_mean(psd, centers, bw) / P_count for bn, bw in BANDS.items()}
+        r = {bn: band_mean(psd, centers, bw) / P_count for bn, bw in BANDS.items()}
+        r.update({f"Nmax_{bn}": (1.0 / v if v > 0 else float("inf")) for bn, v in list(r.items())})
+        return r
 
     res["signal_static"] = bands(c_s, 0 * c_s)
     res["envelope_vs_static"] = bands(c_env, c_s)

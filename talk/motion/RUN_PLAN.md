@@ -4,7 +4,7 @@ Status 2026-12-13: not run. Waiting for Colin to choose the machine. Everything 
 
 ## What the run answers
 
-For one 100 nm lamella of `cell1000`, we compare the dose-fractionated image computed from moved atoms (one exit wave per frame) with the static image times the damage envelope of Grant and Grigorieff (2015). We split the difference by term (damage of the solutes, motion of the water, bending of the lamella, charging) and report it as error power over counting noise in the bands near 20 Å and 4 Å, with the noise session's definitions.
+For one 100 nm lamella of `cell1000`, we compare the dose-fractionated image computed from moved atoms (one exit wave per frame) with the static image times the damage envelope of Grant and Grigorieff (2015). We split the difference by term (damage of the solutes, motion of the water, bending of the lamella, charging) and report it as N_max = P_noise / P_err (counting noise of one tilt over error power) in the bands near 20 Å and 4 Å, the noise session's definition.
 
 ## Jobs
 

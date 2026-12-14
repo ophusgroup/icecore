@@ -1,13 +1,98 @@
 {
  "table_rows": [
-  [[["Damage", ""]], [["Critical exposure 39 e/Å² at 20 Å, 5.3 at 4 Å", ""]], [["Grant and Grigorieff 2015", ""]]],
-  [[["Water", ""]], [["TBD", ""]], [["McMullan et al. 2015", ""]]],
-  [[["Dome, tilt", ""]], [["TBD", ""]], [["TBD", ""]]],
-  [[["Charging", ""]], [["TBD", ""]], [["Russo and Henderson 2018", ""]]]
+  [
+   [
+    [
+     "Damage",
+     ""
+    ]
+   ],
+   [
+    [
+     "Critical exposure 39 e/Å² at 20 Å, 5.3 at 4 Å",
+     ""
+    ]
+   ],
+   [
+    [
+     "Grant and Grigorieff 2015",
+     ""
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     "Water",
+     ""
+    ]
+   ],
+   [
+    [
+     "TBD",
+     ""
+    ]
+   ],
+   [
+    [
+     "McMullan et al. 2015",
+     ""
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     "Dome, tilt",
+     ""
+    ]
+   ],
+   [
+    [
+     "TBD",
+     ""
+    ]
+   ],
+   [
+    [
+     "TBD",
+     ""
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     "Charging",
+     ""
+    ]
+   ],
+   [
+    [
+     "TBD",
+     ""
+    ]
+   ],
+   [
+    [
+     "Russo and Henderson 2018",
+     ""
+    ]
+   ]
+  ]
  ],
- "main_bullets": ["An envelope matches the mean of random atom motion, not motion that depends on depth",
-                  "Not simulated yet: cell1000 at 100 nm, 8 frames per tilt, every term in one pass"],
+ "main_bullets": [
+  "An envelope matches the mean of random atom motion, not motion that depends on depth",
+  "Not simulated yet: cell1000 at 100 nm, 8 frames per tilt, every term in one pass"
+ ],
  "main_notes": "TBD",
- "charging_bullets": ["TBD"], "charging_notes": "TBD",
- "fraction_bullets": ["TBD"], "fraction_notes": "TBD"
+ "charging_bullets": [
+  "TBD"
+ ],
+ "charging_notes": "TBD",
+ "fraction_bullets": [
+  "Every frame needs a new potential build; the scene stream, water and kernels are reused",
+  "One tilt in 8 frames costs 2.4 times a static image of a 100 nm lamella (3.5 min, M3 Max)"
+ ],
+ "fraction_notes": "If atoms move during the exposure, every frame has a different atomic configuration and needs its own exit wave. We stream the scene once. For every 50 Å slab we move the atoms for every frame and apply that frame's slices to its own multislice wave, while a static wave runs alongside as the reference. The scene itself (atoms and water), the potential kernels and the propagator are shared between frames. The deposit and FFTs of every slice, the transmission function and the wave step are not, so the cost grows linearly with the number of frames.\n\nFor a 100 nm lamella of cell1000 on 4096 × 4096 pixels of 0.244 Å with 2.5 Å slices, one state costs about 13 s on the M3 Max GPU, from the forward session's per-slice timings, and streaming the scene once costs about 74 s. Moving 1e8 atoms costs about 2 s per frame. One tilt in 8 frames then takes 3.5 minutes instead of 1.5 minutes for a static image, and a tilt series of 41 tilts goes from 1 hour to 2.4 hours. Streaming the scene again for every frame would take 8 hours. We counted every tilt as an untilted lamella, so these are lower bounds.\n\nTwo shortcuts should be tested against the full model before we rely on them. Smooth motion of the whole lamella moves every atom of one slice by nearly the same vector, so it can be applied as a phase ramp on the static slice spectrum without depositing the atoms again. The damage of the proteins can be replaced by the Grant and Grigorieff envelope, since our atom-level damage model is calibrated to reproduce it, plus a diffuse term for the power the envelope removes."
 }

@@ -106,7 +106,7 @@ def slide_charging(s):
 
 def frame_loop(s):
     """Schematic of the frame loop: one pass through the scene, one wave per frame."""
-    bw, bh = 1.75, 0.5
+    bw, bh = 1.95, 0.5
     xs, y = 0.5, 1.25
     boxes = [("Scene slab, streamed once", GREY), ("Move atoms for frame k", ORANGE),
              ("Slice potentials", BLUE), ("Multislice wave k", BLUE)]
@@ -115,7 +115,7 @@ def frame_loop(s):
         rect(s, xs, yy, xs + bw + 1.0, yy + bh, col, 0.18, col, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
         label(s, xs, yy, bw + 1.0, bh, txt, 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
         if i:
-            arrow(s, xs + 1.375, yy - 0.28, xs + 1.375, yy - 0.02, DARK, 1.5)
+            arrow(s, xs + 1.475, yy - 0.28, xs + 1.475, yy - 0.02, DARK, 1.5)
     # loop back from wave k to "move atoms" for the next frame
     yk = y + 3 * 0.78 + bh / 2
     ym = y + 0.78 + bh / 2
@@ -125,7 +125,7 @@ def frame_loop(s):
     label(s, xs + bw + 1.42, 0.5 * (ym + yk) - 0.2, 1.3, 0.4, "next frame", 16, INK2)
     # after the last slab: images and sums
     y2 = y + 4 * 0.78 + 0.1
-    arrow(s, xs + 1.375, y2 - 0.38, xs + 1.375, y2 - 0.02, DARK, 1.5)
+    arrow(s, xs + 1.475, y2 - 0.38, xs + 1.475, y2 - 0.02, DARK, 1.5)
     rect(s, xs, y2, xs + bw + 1.0, y2 + bh, GREY, 0.12, GREY, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
     label(s, xs, y2, bw + 1.0, bh, "Sum frames, aligned or not", 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
     label(s, xs, y2 + 0.6, 5.6, 0.4, "Compare: static image × damage envelope", 16, INK2)
