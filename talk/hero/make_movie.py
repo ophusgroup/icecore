@@ -61,7 +61,7 @@ def frame(plt, k, thick, rows, lims, px, extent_A, dose, focus):
     fig.add_artist(plt.Polygon([[(x_side + 100 - 8) / W, 1 - (y_face - 16) / H], [(x_side + 100 + 8) / W,
                                 1 - (y_face - 16) / H], [(x_side + 100) / W, 1 - y_face / H]],
                                closed=True, color=BEAM, transform=fig.transFigure))
-    for x, d, lab in ((x1, None, "no noise"), (x2, dose, f"shot noise, {dose:g} e/Å²")):
+    for x, d, lab in ((x1, None, "no noise"), (x2, dose, f"shot noise of one tilt, {dose:g} e/Å²")):
         ax = axes(x, top, S, S)
         img = rows[d][k]
         ax.imshow(img.T, cmap="gray", vmin=-lims[d], vmax=lims[d], origin="lower", interpolation="lanczos")

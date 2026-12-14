@@ -53,7 +53,7 @@ def draw(tag, b=8, lowpass=20.0, panel=1.62, scale="pooled", doses=(None, C.TILT
                         va="bottom", fontsize=16)
                 ax.text(0.5, 1.0 + 0.06 / panel, focus, transform=ax.transAxes, ha="center", va="bottom",
                         fontsize=10, color=C.INK2)
-        lab = "no noise" if d is None else f"shot noise\n{d:g} e/Å²"
+        lab = "no noise" if d is None else f"shot noise\nof one tilt\n{d:g} e/Å²"
         fig.text((left - 0.12) / W, (y + panel / 2 + (0.1 if i == len(doses) - 1 else 0)) / H, lab, ha="right",
                  va="center", fontsize=14, linespacing=1.3)
     # scale bar in the label column, under the last row, right-aligned with the panels

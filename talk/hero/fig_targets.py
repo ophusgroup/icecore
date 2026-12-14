@@ -33,8 +33,8 @@ import panels as P  # noqa: E402
 
 # diverging pair blue <-> red with a grey midpoint (dataviz reference palette)
 DIVERGING = ["#0e3d7e", "#257de0", "#efefef", "#ec4647", "#8f1d1e"]
-IMAGE_ROWS = ("no noise", "solvent noise", "solvent +\nshot noise")
-RESID_ROWS = ("solvent noise", "solvent +\nshot noise")
+IMAGE_ROWS = ("no noise", "solvent noise", "solvent +\nshot noise\nof one tilt")
+RESID_ROWS = ("solvent noise", "solvent +\nshot noise\nof one tilt")
 
 
 def panels_for(a, b, name, dose, lowpass):

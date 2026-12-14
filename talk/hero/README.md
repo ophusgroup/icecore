@@ -30,7 +30,8 @@ Slides "Example Benchmark: Thicker Lamellae", "Example Benchmark: Noise on a Rib
 - Solvent noise as on the noise slide: power of (c_seed1 - c_seed2)/sqrt 2. The residual row shows c_seed2 - c_seed1, twice that power. 20 Å band (16 to 25 Å), solvent over shot noise power of one tilt (1/(3 <I>)): 0.04, 0.08, 0.14, 0.20, 0.21, 0.10 at 25 to 800 nm; 7 Å band 0.05 to 0.24; 3 Å band 0.11 to 0.40. These match the noise slide's numbers (0.015 to 0.59 Å² at 20 Å).
 - Over each target the solvent residual has the same rms as around it (proteasome: ratio 0.92 to 1.08, ribosome 0.95 to 1.03).
 - Grey scale: ±the 99.5th percentile of |contrast| over all 18 image panels (about 0.50); residual scale the same over all 12 residual panels (about 0.36). Shot noise: Poisson counts at 0.49 Å pixels, seed fixed per dose and thickness.
-- Cost of a new water arrangement (`cost.json`, L40S): 795 and 828 s wall per seed for 790 M atoms at 800 nm, about 10 min of it building the water on the CPU.
+- Cost of one pass, one water arrangement through all six thicknesses (`cost.json`, mallard): 795 and 828 s wall per seed for 790 M atoms at 800 nm; 188 s of it the timed GPU steps on the L40S (binning 14 s, potential 79 s, transmission 37 s, multislice 50 s), the rest making the water on 32 CPU threads. Slides (v06, orchestrator's wording): "13 min per pass on one L40S (10 min making the water on 32 CPU threads, 3 min on the GPU)". The thickness sweep (`hero_m`, 31 thicknesses, water read from disk): 382 s wall, 227 s of timed GPU steps.
+- v06 wording (deck-wide rules, 2026-12-14): band names as on the scoring slide ("20 Å shape band"); "of one tilt" after every "shot noise", in the figures too; the field is "100 nm"; one take-home line, Wingdings square bullet, not bold, left-aligned. The aperture line waits for the orchestrator's literature check and forward's 10 / 14.3 mrad / no-aperture comparison.
 
 ## Findings
 

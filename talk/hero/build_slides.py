@@ -68,6 +68,7 @@ def _para(p, text, size, bullet=False, spacing=150000, before=0):
     r.font.name = "Arial"
     r.font.size = Pt(size)
     r.font.color.rgb = BLACK
+    r.font.bold = False
 
 
 def textbox(slide, paras, x, y, w, h, name):
@@ -146,6 +147,11 @@ def notes(slide, lines):
 FILTER = "20 Å Gaussian filter, for display only"
 ZERO_LOSS = "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
 APERTURE = "10 mrad objective aperture (70 µm on a Krios)"
+# one pass: one water arrangement, one multislice run to 800 nm keeping every thickness (cost.json of cell1000m_rowc:
+# 795 and 828 s wall per seed on mallard; 188 s of it timed GPU steps, the rest making the water on the CPU)
+COST = "13 min per pass on one L40S (10 min making the water on 32 CPU threads, 3 min on the GPU)"
+PASS_NOTE = ("Pass: one water arrangement, one multislice run to 800 nm keeping every thickness, 790 M atoms at 800 nm; "
+             "filter: without it a 3 e/Å² image shows mostly noise, scores use unfiltered images")
 APERTURE_NOTE = "10 mrad = 70 µm aperture on a Krios (f ≈ 3.5 mm); the common 100 µm is 14 mrad (ESRF CM01, Cambridge cryo-EM facility)"
 
 
@@ -153,35 +159,35 @@ def slide_sweep(s):
     y = top_text(s, [
         "One 100 nm field, lamellae 25 to 800 nm thick; multislice at 300 kV, zero-loss energy filter",
         f"{APERTURE}; {FILTER}",
-        "Shot noise of one 3 e/Å² tilt. Cost: 13 min on one L40S GPU, 10 min of it building the water",
+        f"Cost: {COST}",
     ])
     figure_between(s, "fig_sweep.png", y, shape_name="Sweep figure")
     take_home(s, ZERO_LOSS)
     notes(s, [
-        "Example only, not compared with experiment; cell1000 scene, water seed 1; defocus from the mid-plane",
-        "Absorptive multislice: removes the electrons the energy filter rejects; 0.244 Å pixels, 2.5 Å slices, C_s 2.7 mm",
+        "Example only, not compared with experiment; 100 nm benchmark cell, water seed 1; defocus from the mid-plane",
+        "Absorptive multislice (removes the electrons the energy filter rejects), 0.244 Å pixels, 2.5 Å slices, C_s 2.7 mm",
+        PASS_NOTE,
         APERTURE_NOTE,
         "Simulator defaults: InSilicoTEM 10.6 mrad (Vulović 2013, JSB); Parakeet (Parkhurst 2021) and abTEM none",
-        "Filter: without it a 3 e/Å² image shows mostly noise; scores use unfiltered images; series 100 to 150 e/Å², not shown",
     ])
 
 
 SIDE = [
     "Solvent noise: the same proteins in a new random arrangement of the water.",
-    "Shot noise: Poisson noise of one 3\u00a0e/Å² tilt.",
+    "Shot noise of one tilt: Poisson noise at 3\u00a0e/Å².",
     "Residual: each image minus the no-noise image. Dashed line: outline of the {name}.",
     FILTER + ".",
-    "Cost of a new water arrangement: 13\u00a0min on one L40S GPU, 10\u00a0min of it building the water.",
+    "Cost: 13\u00a0min per pass (one water arrangement) on one L40S: 10\u00a0min making the water on 32\u00a0CPU threads, 3\u00a0min on the GPU.",
 ]
 
 
 def slide_target(s, name, fig, home, extra):
     w, h = picture(s, fig, 0.15, TEXT_TOP + 0.02, h=TAKE_HOME_Y - TEXT_TOP - 0.1, shape_name=f"Noise grid, {name}")
     x = 0.15 + w + 0.15
-    side_text(s, [t.format(name=name) for t in SIDE], x, TEXT_TOP + 0.35, SLIDE_W - x - 0.2)
+    side_text(s, [t.format(name=name) for t in SIDE], x, TEXT_TOP + 0.1, SLIDE_W - x - 0.2)
     take_home(s, home)
     notes(s, extra + [
-        "Water seeds 1 and 2 of one run (cell1000, L40S); proteins identical",
+        "Water seeds 1 and 2 of one run (100 nm benchmark cell, mallard), proteins identical; pass: one water arrangement, all six thicknesses",
         "Residual 'solvent noise' holds both water arrangements: twice the solvent noise power of the noise slide",
         "Scales: grey ±0.50 contrast, residual ±0.36 (99.5th percentile, pooled); defocus from the mid-plane",
     ])
@@ -189,9 +195,9 @@ def slide_target(s, name, fig, home, extra):
 
 def slide_ribosome(s):
     slide_target(s, "ribosome", "fig_targets_ribosome.png",
-                 "Solvent noise is 4% of the shot noise of one tilt at 25 nm and 20% at 200 to 400 nm (20 Å band)",
+                 "20 Å shape band: solvent noise is 4% of the shot noise of one tilt at 25 nm, 20% at 200 to 400 nm",
                  ["80S ribosome (PDB 6QZP) centered on the mid-plane",
-                  "20 Å band, solvent over shot noise power of one tilt: 0.04, 0.08, 0.14, 0.20, 0.21, 0.10 (25 to 800 nm)"])
+                  "20 Å shape band, solvent noise power over the shot noise power of one tilt: 0.04, 0.08, 0.14, 0.20, 0.21, 0.10 (25 to 800 nm)"])
 
 
 def slide_proteasome(s):
@@ -203,15 +209,16 @@ def slide_proteasome(s):
 
 def slide_movie(s):
     y = top_text(s, [
-        f"Left no noise, right shot noise of one 3 e/Å² tilt; {FILTER}",
-        f"{APERTURE}. Cost: 6 min on one L40S GPU for 31 thicknesses",
+        f"Left no noise, right shot noise of one tilt (3 e/Å²); {FILTER}",
+        APERTURE,
+        "Cost: 6 min per pass on one L40S for 31 thicknesses, with the water already made",
     ])
     figure_between(s, "hero_sweep_still.png", y, shape_name="Movie still: replace with hero/hero_sweep.mp4")
     take_home(s, ZERO_LOSS)
     notes(s, [
         "Alternative to the thicker lamellae slide; same field and settings",
         "31 thicknesses, 25 to 800 nm; side view to scale, beam from the top; field 100 nm wide",
-        "Defocus measured from the lamella mid-plane; cost with the water already built",
+        "Defocus from the mid-plane; pass: 382 s wall on mallard, water read from disk; 227 s of it timed GPU steps (multislice 114 s)",
         APERTURE_NOTE,
         "Movie: hero/hero_sweep.mp4, not embedded; insert over the still at the same size",
     ])
