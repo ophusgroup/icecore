@@ -180,7 +180,7 @@ def test_water_mean_inner_potential():
     water species codes, which carry the bonding correction (Yesibolati et al. 2020, 4.48 V for
     liquid water at 0.997 g/cm3; 4.22 V at 0.94 g/cm3)."""
     import math
-    from icefwd.potential import water_codes
+    from icefwd.potential import BONDING_PRESETS, water_codes
     L, H, n, rho = 24.0, 20.0, 192, 0.94
     rng = np.random.default_rng(3)
     nmol = int(round(ph.water_number_density(rho) * L * L * H))
@@ -192,8 +192,11 @@ def test_water_mean_inner_potential():
     g = Grid(n, L, device="cpu")
     f0 = {z: float(ph.scattering_factor(z, np.array([0.0]))[0]) for z in (1, 8)}
     v_iso = 2 * math.pi * ph.A0_E * nmol * (f0[8] + 2 * f0[1]) / (L * L * H)
-    for codes, expect in ((Z, v_iso), (water_codes(Z), v_iso * (1 - 0.079))):
-        sb = SliceBuilder(g, 300e3, species=sorted(set(codes.tolist())), bandlimit_absorption=False)
+    for codes, mode, expect in ((Z, "none", v_iso), (water_codes(Z), "none", v_iso),
+                                (water_codes(Z), "water", v_iso * (1 - 0.079)), (Z, "water", v_iso),
+                                (Z, "all", v_iso * (1 - 0.079))):
+        sb = SliceBuilder(g, 300e3, species=sorted(set(codes.tolist())), bandlimit_absorption=False,
+                          bonding=BONDING_PRESETS[mode])
         V0 = float(sb.real(sb.spectra(pos[:, :2], codes)["V"]).mean()) / H
         assert abs(V0 / expect - 1) < 1e-3
     assert abs(ph.water_number_density(0.997) / ph.water_number_density(rho) * v_iso * (1 - 0.079) - 4.48) < 0.01

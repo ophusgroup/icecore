@@ -181,8 +181,10 @@ BONDING_PRESETS: dict[str, dict] = {
 }
 BONDING_PRESETS["all"] = {**BONDING_PRESETS["water"], **{z: WATER_BONDING for z in ORGANIC},
                           BONDED_H: WATER_BONDING, "beads": WATER_BONDING}
-# default for every run: $ICEFWD_BONDING (none, water, all), else water
-BONDING_MODE = os.environ.get("ICEFWD_BONDING", "water")
+# Default: $ICEFWD_BONDING (none, water, all). Unset means "none", isolated atoms, so that other code
+# importing icefwd (code-against-code tests against abTEM, other studies) is unchanged; the benchmark
+# runs set ICEFWD_BONDING=all, and run_ladder records the mode in each summary.json.
+BONDING_MODE = os.environ.get("ICEFWD_BONDING", "none")
 BONDING: dict = BONDING_PRESETS[BONDING_MODE]
 
 
