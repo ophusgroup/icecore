@@ -1,0 +1,105 @@
+"""Whole-lamella representation errors from saved forward runs, against the counting noise of one tilt.
+
+    python lamella_errors.py [--device cpu]
+
+No simulation is rerun. Reads
+  forward/runs/hydrogen_study/macromolecules_t<t>.npz   exit waves, explicit H ('ex') and united atom ('ua'),
+                                                        proteins and RNA alone (no water, no lipids), 25 and 100 nm
+  forward/runs/cell1000s_rowa/images, cell1000s_rowb/images   rung 5 contrast images, beads and atomic solutes,
+                                                        both in continuum water (if row a has finished)
+  forward/runs/cell1000s_rowc/analysis.npz (else rowb)  mean zero-loss intensity <I_zlp>(t) for the counting noise
+Images use the benchmark optics (3 um underfocus at the mid-plane, Cs 2.7 mm, 10 mrad).
+Map rows are an estimate: an ideal map at resolution d changes the potential by (T_d(q) - 1) V(q), so in the
+weak-phase limit its image error power is (1 - T_d)^2 times the image signal power of the all-atom model.
+Writes $ICECORE_DATA/talk/protein/lamella_errors.npz.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+
+import numpy as np
+import torch
+
+import common as C
+
+RUNS = C.DATA / "forward" / "runs"
+
+
+def image_t(psi, dx, t, device):
+    from icefwd import physics as ph
+    from icefwd.optics import Optics
+
+    n = psi.shape[0]
+    o = Optics()
+    q1 = np.fft.fftfreq(n, d=dx)
+    q = np.sqrt(q1[:, None] ** 2 + q1[None, :] ** 2)
+    lam = ph.wavelength(300e3)
+    H = o.transfer(q, 1.0 / (n * dx)) * np.exp(-1j * math.pi * lam * q ** 2 * (-t / 2.0))
+    p = torch.as_tensor(psi, device=device)
+    I = torch.fft.ifft2(torch.fft.fft2(p) * torch.as_tensor(H.astype(np.complex64), device=device)).abs() ** 2
+    I = I.cpu().numpy().astype(np.float64)
+    return I / I.mean() - 1.0
+
+
+def psd_t(a, dx, idx, nb, device):
+    F = torch.fft.fft2(torch.as_tensor(a.astype(np.float32), device=device))
+    p = (F.abs() ** 2).cpu().numpy().astype(np.float64) * dx * dx / a.size
+    return C.ring_mean(p, idx, nb)
+
+
+def mean_zlp():
+    for tag in ("cell1000s_rowc", "cell1000s_rowb"):
+        f = RUNS / tag / "analysis.npz"
+        if f.exists():
+            d = np.load(f)
+            th = d["thicknesses"]
+            return tag, {float(t): float(d[f"mean_I5_{int(t)}"]) for t in th}
+    return "exp(-t/395 nm)", None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--maps", type=float, nargs="*", default=[4.0, 8.0, 20.0])
+    ap.add_argument("--nbins", type=int, default=240)
+    args = ap.parse_args()
+    src, zlp = mean_zlp()
+    out = {"zlp_source": src}
+    for t in (250, 1000):
+        f = RUNS / "hydrogen_study" / f"macromolecules_t{t}.npz"
+        d = np.load(f)
+        info = json.loads(str(d["info"]))
+        dx, n = info["dx"], d["ex"].shape[0]
+        idx, q = C.ring(n, dx, q_max=0.5, nbins=args.nbins)
+        nb = len(q)
+        c_ex = image_t(d["ex"], dx, t, args.device)
+        c_ua = image_t(d["ua"], dx, t, args.device)
+        sig = psd_t(c_ex, dx, idx, nb, args.device)
+        err = psd_t(c_ua - c_ex, dx, idx, nb, args.device)
+        I = zlp[float(t)] if zlp else C.zlp_mean(t)
+        P_count = 1.0 / (C.DOSE * I)
+        out.update({f"q": q, f"sig_{t}": sig, f"ua_{t}": err, f"Pcount_{t}": P_count, f"zlp_{t}": I})
+        for dm in args.maps:
+            out[f"map{dm:g}_{t}"] = (1.0 - C.map_transfer(q, dm)) ** 2 * sig
+        # beads: row (a) minus row (b), rung 5, both in continuum water
+        fa = RUNS / "cell1000s_rowa" / "images" / f"r5_t{t}.npy"
+        fb = RUNS / "cell1000s_rowb" / "images" / f"r5_t{t}.npy"
+        if fa.exists() and fb.exists():
+            ca, cb = np.load(fa).astype(np.float64), np.load(fb).astype(np.float64)
+            out[f"beads_{t}"] = psd_t(ca - cb, dx, idx, nb, args.device)
+            out[f"sig_b_{t}"] = psd_t(cb, dx, idx, nb, args.device)
+        for key in [k for k in out if k.endswith(f"_{t}") and isinstance(out[k], np.ndarray)]:
+            for band in C.BANDS:
+                out[f"band{band}_{key}"] = C.band_mean(out[key], q, band)
+        print(f"t = {t / 10:g} nm  <I_zlp> {I:.3f} ({src})  P_count {P_count:.3f} A^2", flush=True)
+        for key in sorted(k for k in out if k.endswith(f"_{t}") and isinstance(out[k], np.ndarray)):
+            b20, b4 = out[f"band20A_{key}"], out[f"band4A_{key}"]
+            print(f"   {key:12s} 20 A band {b20:.3e} ({b20 / P_count:.2e} of P_count)   "
+                  f"4 A band {b4:.3e} ({b4 / P_count:.2e})", flush=True)
+    np.savez(C.OUT / "lamella_errors.npz", **{k: np.asarray(v) for k, v in out.items()})
+
+
+if __name__ == "__main__":
+    main()
