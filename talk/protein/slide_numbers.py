@@ -64,7 +64,16 @@ def main():
             key = f"band{b}_{k}_{t}"
             if key in L.files:
                 lam[f"{b}_{k}"] = float(L[key]) / Pc
+    lam["zlp_source"], lam["hstudy"] = str(L["zlp_source"]), str(L["hstudy"]) if "hstudy" in L.files else "hydrogen_study"
     r["lamella"] = lam
+    # coarse-grained build time: whole benchmark lamella (25 to 800 nm), rows (a) and (b) on the L40S, clean
+    # (forward cost.json, nothing else on the GPU); "potential" = macromolecules into the slices (water is continuum)
+    if lam["rows_ab"]:
+        ta, tb = lam["rows_ab"].split(" minus ")
+        ca, cb = (json.loads((C.DATA / "forward" / "runs" / x / "cost.json").read_text())[0] for x in (ta, tb))
+        r.update(build_beads_box=r["build_beads"], build_beads=ca["timings_s"]["potential"] / cb["timings_s"]["potential"],
+                 pot_beads_s=ca["timings_s"]["potential"], pot_atoms_s=cb["timings_s"]["potential"],
+                 n_beads_lam=int(ca["atoms"]), n_atoms_lam=int(cb["atoms"]))
     out["rep"] = r
     # ---------------------------------------------------------------- stamps
     S = json.loads((C.OUT / "stamp_summary.json").read_text())
@@ -85,8 +94,13 @@ def main():
                 st[f"Kmax_{b}_N{N}_{name}"], st[f"Kmed_{b}_N{N}_{name}"] = o["max"], o["median"]
         st[f"n_orient_{name}"] = S[key]["orient"]["n"]
         st[f"dx_{name}"] = S[key]["orient"]["dx"]
+        b0 = json.loads((C.OUT / "isolated_atoms" / "stamp_summary.json").read_text())[key]
+        st[f"bond_ratio_{name}"] = {b: [S[key][f"band{b}"][K] / b0[f"band{b}"][K] for K in S[key][f"band{b}"]]
+                                    for b in C.BANDS}                  # bonding correction / isolated, scene orientation
         if "px025" in S[key]:                                       # same box at 0.25 A pixels, scene orientation
             st[f"px025_ratio_{name}"] = {b: max(S[key]["px025"][f"ratio{b}"].values()) for b in C.BANDS}
+    st["bond_ratio_3A_max"] = max(max(st[f"bond_ratio_{n}"]["3A"]) for n in ("20S", "ribo"))
+    st["bond_ratio_3A_min"] = min(min(st[f"bond_ratio_{n}"]["3A"]) for n in ("20S", "ribo"))
     st["dirs"] = {d: round(4 * math.pi / (d / 90.0) ** 2, -1 if d > 10 else -2 if d > 5 else -3) for d in (20, 7, 3)}
     out["stamp"] = st
     out["notes_rep"] = notes_rep(r, tj)
@@ -116,16 +130,16 @@ def notes_rep(r, tj):
     lam = r["lamella"]
     return "\n".join([
         "- Error: image error power / shot noise power of one tilt (3 e/Å², <I_zlp> "
-        f"{lam['zlp']:.3f} at 100 nm, from cell1000m_rowc); band means 16-25, 5.6-8.75, 2.4-3.75 Å",
+        f"{lam['zlp']:.3f} at 100 nm, from {lam['zlp_source']}); band means 16-25, 5.6-8.75, 2.4-3.75 Å",
         f"- Left: coarse-grained = benchmark rows (a) - (b), both continuum water ({lam['rows_ab']}); united atom = "
-        "hydrogen study; maps estimated as (1 - T)² × signal",
+        f"{lam['hstudy']}; maps estimated as (1 - T)² × signal",
         "- Right: 20S alone in vacuum, scene orientation, 0.25 Å pixels, 2.5 Å slices, 3 µm underfocus at its "
         "centre; maps = exact potential blurred to half amplitude at 1/d",
-        f"- Build: united atom from the 100 nm lamella, 4096², Mac GPU: {r['ms_slice_ua']:.1f} against "
-        f"{r['ms_slice_ex']:.1f} ms per slice, with {r['atoms_slice_ex'] / r['atoms_slice_ua']:.1f}× fewer atoms; "
-        f"rest: 20S alone, 1024² × {r['slices']} slices, laptop CPU, all atoms "
-        f"{r['t_all']:.1f} s, {r['deposit_ms']:.0f} ms of it spreading atoms, the rest FFTs",
-        "- Reference atoms are neutral and isolated; the mean inner potential correction is not applied",
+        f"- Build, whole benchmark lamella: beads {r['pot_beads_s']:.0f} against {r['pot_atoms_s']:.0f} s on the "
+        f"L40S (each bead type is its own FFT); united atoms {r['ms_slice_ua']:.1f} against {r['ms_slice_ex']:.1f} "
+        f"ms per slice (Mac GPU); maps: 20S alone, laptop CPU, all atoms {r['t_all']:.1f} s",
+        "- Bonding correction on every organic atom, 0.92 ± 0.04 at low q: assumed, no protein mean inner "
+        "potential measured; ±9% in protein contrast",
     ])
 
 
@@ -135,11 +149,12 @@ def notes_stamp(st, tj):
     return "\n".join([
         "- Stamp: slab sum of the all-atom potential, exp(iσV - A/2), at the potential-weighted depth; free "
         "propagation between stamps",
-        f"- Box: 20S and ribosome alone in vacuum, {st['n_orient_20S']} random beam directions each, 3 µm underfocus "
-        f"at the centre; ribosome at {st['dx_ribo']:g} Å pixels, 3 Å band within {100 * (r - 1):.0f}% at 0.25 Å",
-        f"- Worst direction, average of 10,000: {st['Kmax_3A_N10000_20S']} stamps (20S) and "
-        f"{st['Kmax_3A_N10000_ribo']} (ribosome) at 3 Å; the 20S needs {st['Kmax_20A_N10000_20S']} at 20 Å and "
-        f"{st['Kmax_7A_N10000_20S']} at 7 Å",
+        f"- Box: 20S and ribosome alone in vacuum, {st['n_orient_20S']} random beam directions each, isolated atoms, "
+        f"3 µm underfocus at the centre; ribosome at {st['dx_ribo']:g} Å pixels, 3 Å band within {100 * (r - 1):.0f}% "
+        "at 0.25 Å",
+        f"- Worst direction, average of 10,000 at 3 Å: {st['Kmax_3A_N10000_20S']} stamps (20S), "
+        f"{st['Kmax_3A_N10000_ribo']} (ribosome); bonding correction lowers these errors "
+        f"{100 * (1 - st['bond_ratio_3A_max']):.0f} to {100 * (1 - st['bond_ratio_3A_min']):.0f}%, same counts (estimate)",
         f"- Laptop CPU: one copy {st['copy1_ms']:.0f} ms per stamp, {st['atoms_deposit_ms']:.0f} ms to spread the "
         f"atoms; FFTs ({st['atoms_potential_s']:.1f} s for the 20S alone) are shared by every molecule in a slice",
         f"- Beam directions per molecule, spaced d / radius (estimate): {d[20]:,.0f} at 20 Å, {d[7]:,.0f} at 7 Å, "

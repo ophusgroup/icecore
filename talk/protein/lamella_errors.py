@@ -2,13 +2,14 @@
 
     python lamella_errors.py [--device cpu]
 
-No simulation is rerun. Reads
-  forward/runs/hydrogen_study/macromolecules_t<t>.npz   exit waves, explicit H ('ex') and united atom ('ua'),
+No simulation is rerun. Reads (since 14 Dec the bonding-corrected runs, ICEFWD_BONDING=all: tags *_mip; set HSTUDY, ROWA, ROWB, ROWC
+to the isolated-atom tags hydrogen_study, cell1000m_rowa, cell1000s_rowb, cell1000m_rowc for the v04 numbers)
+  forward/runs/<HSTUDY>/macromolecules_t<t>.npz   exit waves, explicit H ('ex') and united atom ('ua'),
                                                         proteins and RNA alone (no water, no lipids), 25 and 100 nm
   forward/runs/<rowa>/images, <rowb>/images            rung 5 contrast images, beads and atomic solutes,
                                                         both in continuum water (if row a has finished)
-  forward/runs/cell1000m_rowc/analysis.npz             mean zero-loss intensity <I_zlp>(t) for the counting noise
-                                                        (the deck reference; else cell1000s_rowc, else rowb)
+  forward/runs/<ROWC>/analysis.npz                     mean zero-loss intensity <I_zlp>(t) for the shot noise
+                                                        (the deck reference; else cell1000m_rowc, cell1000s_rowc)
 Images use the benchmark optics (3 um underfocus at the mid-plane, Cs 2.7 mm, 10 mrad).
 Map rows are an estimate: an ideal map at resolution d changes the potential by (T_d(q) - 1) V(q), so in the
 weak-phase limit its image error power is (1 - T_d)^2 times the image signal power of the all-atom model.
@@ -28,6 +29,8 @@ import torch
 import common as C
 
 RUNS = C.DATA / "forward" / "runs"
+ROWC = os.environ.get("ROWC", "cell1000mip_rowc")
+HSTUDY = os.environ.get("HSTUDY", "hydrogen_study_mip")
 
 
 def image_t(psi, dx, t, device):
@@ -53,7 +56,7 @@ def psd_t(a, dx, idx, nb, device):
 
 
 def mean_zlp():
-    for tag in ("cell1000m_rowc", "cell1000s_rowc", "cell1000s_rowb"):
+    for tag in (ROWC, "cell1000m_rowc", "cell1000s_rowc"):
         f = RUNS / tag / "analysis.npz"
         if f.exists():
             d = np.load(f)
@@ -72,15 +75,15 @@ def main():
     ap.add_argument("--device", default=C.DEVICE, help="torch device (default $ICEFWD_DEVICE, else cpu)")
     ap.add_argument("--maps", type=float, nargs="*", default=[3.0, 7.0, 20.0])
     ap.add_argument("--nbins", type=int, default=240)
-    ap.add_argument("--rowa", default=os.environ.get("ROWA", "cell1000m_rowa"),
+    ap.add_argument("--rowa", default=os.environ.get("ROWA", "cell1000mip_rowa"),
                     help="run folder of benchmark row (a), beads; a tag under forward/runs or a path")
-    ap.add_argument("--rowb", default=os.environ.get("ROWB", "cell1000s_rowb"),
+    ap.add_argument("--rowb", default=os.environ.get("ROWB", "cell1000mip_rowb"),
                     help="run folder of row (b), atomic solutes in continuum water; best from the same machine as row (a)")
     args = ap.parse_args()
     src, zlp = mean_zlp()
-    out = {"zlp_source": src}
+    out = {"zlp_source": src, "hstudy": HSTUDY}
     for t in (250, 1000):
-        f = RUNS / "hydrogen_study" / f"macromolecules_t{t}.npz"
+        f = RUNS / HSTUDY / f"macromolecules_t{t}.npz"
         d = np.load(f)
         info = json.loads(str(d["info"]))
         dx, n = info["dx"], d["ex"].shape[0]

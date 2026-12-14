@@ -35,20 +35,20 @@ NAMES = {"20S": "20S proteasome", "ribosome": "Ribosome"}
 NS = (1, 100, 10000)
 
 
-def find(f):
-    for p in (C.OUT / f, C.OUT / "mallard" / f):
+def find(f, sub=""):
+    for p in (C.OUT / sub / f, C.OUT / "mallard" / f):
         if p.exists():
             return p
     raise FileNotFoundError(f)
 
 
-def load_box(f):
-    d = np.load(find(f))
+def load_box(f, sub=""):
+    d = np.load(find(f, sub))
     info = json.loads(str(d["info"]))
     thick = info["z1"] - info["z0"]
     Ks = sorted(int(k[len("band3A_stamp"):]) for k in d.files if k.startswith("band3A_stamp"))
     bands = {b: np.array([float(d[f"band{b}_stamp{K}"]) for K in Ks]) for b in C.BANDS}
-    return Ks, bands, thick, info["dx"]
+    return Ks, bands, thick, info["dx"], info.get("bonding", "none")
 
 
 def needed(Ks, vals, N):
@@ -68,17 +68,20 @@ def main():
         ax.text(1.03, yv, txt, fontsize=13, ha="left", va="center", color=S.INK, transform=ax.get_yaxis_transform())
     for key, f in FILES.items():
         # scene orientation (box study): the record
-        Ks, bands, thick, dx = load_box(f)
-        s = dict(thickness_nm=thick / 10, stamps=Ks, dx=dx)
+        Ks, bands, thick, dx, bond = load_box(f)
+        s = dict(thickness_nm=thick / 10, stamps=Ks, dx=dx, bonding=bond)
         for b in C.BANDS:
             s[f"band{b}"] = dict(zip(Ks, bands[b].tolist()))
             for N in NS:
                 s[f"K_{b}_N{N}"] = needed(Ks, bands[b], N)
         if key in PX025:
             try:
-                Kp, bp, _, dxp = load_box(PX025[key])
-                s["px025"] = dict(dx=dxp, stamps=Kp, **{f"band{b}": dict(zip(Kp, bp[b].tolist())) for b in C.BANDS},
-                                  **{f"ratio{b}": dict(zip(Kp, (bp[b] / np.array([s[f"band{b}"][K] for K in Kp])).tolist()))
+                Kp, bp, _, dxp, bondp = load_box(PX025[key])
+                # compare with the 0.5 A box of the same bonding mode (isolated-atom copies in isolated_atoms/)
+                ref = bands if bondp == bond else load_box(f, "isolated_atoms" if bondp == "none" else "")[1]
+                s["px025"] = dict(dx=dxp, stamps=Kp, bonding=bondp,
+                                  **{f"band{b}": dict(zip(Kp, bp[b].tolist())) for b in C.BANDS},
+                                  **{f"ratio{b}": dict(zip(Kp, (bp[b] / ref[b][[Ks.index(K) for K in Kp]]).tolist()))
                                      for b in C.BANDS},
                                   **{f"K_{b}_N{N}": needed(Kp, bp[b], N) for b in C.BANDS for N in NS})
             except FileNotFoundError:
@@ -87,7 +90,7 @@ def main():
         d = np.load(find(ORIENT[key]))
         Ko = [int(K) for K in d["stamps"]]
         th = d["thick"] / 10
-        o = dict(n=int(len(th)), dx=float(json.loads(find(ORIENT[key]).with_suffix(".json").read_text())["dx"]),
+        o = dict(n=int(len(th)), bonding="none", dx=float(json.loads(find(ORIENT[key]).with_suffix(".json").read_text())["dx"]),
                  thickness_nm=dict(min=float(th.min()), median=float(np.median(th)), max=float(th.max())), stamps=Ko)
         for b in C.BANDS:
             a = d[f"band{b}"]

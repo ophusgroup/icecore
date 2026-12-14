@@ -50,7 +50,8 @@ def main():
     T = C.Target(args.target, args.root, args.box, beads=not args.no_reps)
     g, sb = C.builder(args.n, args.box, args.device, T.extra_species)
     z0, z1 = T.z_range(args.dz)
-    info = dict(target=T.name, box=args.box, n=args.n, dx=g.dx, dz=args.dz, z0=z0, z1=z1,
+    from icefwd.potential import BONDING_MODE                          # $ICEFWD_BONDING: none, water or all
+    info = dict(target=T.name, box=args.box, n=args.n, dx=g.dx, dz=args.dz, z0=z0, z1=z1, bonding=BONDING_MODE,
                 radius=T.radius, mass_kDa=T.mass_kDa, centre=[args.box / 2, args.box / 2],
                 device=str(args.device), threads=torch.get_num_threads(), t_scene_load=T.t_load)
     print(f"{T.name}: z {z0:.1f} to {z1:.1f} A ({(z1 - z0) / args.dz:.0f} slices), {T.mass_kDa:.0f} kDa, "
