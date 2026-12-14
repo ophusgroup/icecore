@@ -6,8 +6,10 @@ Each exit wave is imaged on the CPU with the forward optics (icefwd.optics.Optic
 mid-plane, Cs 2.7 mm, 10 mrad aperture, coherent), as icefwd.ladder.images does for rung 4. The error is the PSD of
 the difference of the two contrast images (I / <I> - 1), on the rings of forward/scripts/analyze_ladder.py.
 The shot noise of one tilt is 1 / (D <I_zl>) with D = 3 e/A^2 and the mean zero-loss intensity of the full
-lamella at that thickness (mean_I5 in runs/cell1000s_rowc/analysis.npz), as on the Tradeoffs grid.
-Curves are cached in $ICECORE_DATA/talk/sample_potential/hydrogen_shot_curves.npz. CPU only.
+lamella at that thickness (mean_I5 in analysis.npz), as on the Tradeoffs grid.
+Uses the bonding-corrected rerun (runs/hydrogen_study_mip, ICEFWD_BONDING=all, L40S) and the zero-loss mean of
+its reference cell1000mip_rowc. Curves are cached in $ICECORE_DATA/talk/sample_potential/hydrogen_mip_shot_curves.npz.
+CPU only.
 The middle panel is the GPU time per slice of forward/scripts/h_cost.py (runs/h_cost/h_cost_t1000.json): rung 4 of
 one 100 nm lamella of the cell, 4096^2, explicit hydrogens against united atoms, on the Mac (M3 Max) GPU.
 The right panel is the potential build of one 2.5 A water slice by three methods (potential_cost.py on the Mac GPU,
@@ -27,6 +29,7 @@ from icefwd.optics import Optics
 
 SAMPLES = (("water", "Water", C.BLUE), ("macromolecules", "Proteins and RNA", C.ORANGE))
 THICK = (250, 1000)        # A
+RUN, REF = "hydrogen_study_mip", "cell1000mip_rowc"
 
 
 def image(psi, t, dx, optics):
@@ -41,15 +44,15 @@ def image(psi, t, dx, optics):
 
 
 def curves():
-    cache = C.CACHE / "hydrogen_shot_curves.npz"
+    cache = C.CACHE / "hydrogen_mip_shot_curves.npz"
     if cache.exists():
         return dict(np.load(cache))
-    A = np.load(C.FORWARD_RUNS / C.SHOT_REF / "analysis.npz")
+    A = np.load(C.FORWARD_RUNS / REF / "analysis.npz")
     optics = Optics()
     out = {}
     for sample, _, _ in SAMPLES:
         for t in THICK:
-            d = np.load(C.FORWARD_RUNS / "hydrogen_study" / f"{sample}_t{t}.npz")
+            d = np.load(C.FORWARD_RUNS / RUN / f"{sample}_t{t}.npz")
             info = json.loads(str(d["info"]))
             n, dx = d["ex"].shape[0], info["dx"]
             idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=min(0.5 / dx, 1.2 * optics.q_aperture))
