@@ -26,7 +26,8 @@ Piece: `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_recommendations_v01.pptx`. `pa
 ## Evidence (all in numbers.json; error / shot noise of one 3 e/Å² tilt)
 
 - Physics, 200 nm (20 / 7 / 3 Å): weak phase 0.39 / 0.50 / 1.2; strong phase 0.17 / 0.42 / 1.1; single scattering 0.37 / 0.22 / 0.19; multislice 9e-5 / 3e-5 / 3e-5. Thickest lamella under the 10% line: weak phase 85 / 82 / 34 nm, strong phase 141 / 95 / 35 nm, single scattering 87 / 113 / 131 nm, multislice 800 nm.
-- 20S (100 nm noise), 3 Å: united-atom H 2e-4, 3 Å map 1.6e-3, beads 6e-3; build time 0.7x and 2.9x of all atoms (protein piece's stored band values; it replaced the 4 Å map with 3, 7 and 20 Å maps on 14 Dec).
+- 20S (100 nm noise), 3 Å: united-atom H 2e-4, 3 Å map 1.6e-3, beads 6e-3 (protein piece's stored band values; it replaced the 4 Å map with 3, 7 and 20 Å maps on 14 Dec). Build time against all atoms: united atoms 1.0x (forward h_cost run, 82.3 against 83.3 ms per slice; replaces the hydrogen-study 0.7x), beads 3.2x (was 2.9x).
+- Stamps (protein 0fe407f), 3 Å, worst of 200 beam directions: 2 per molecule for an average of 100 (the ribosome; the 20S needs 1), 12 (20S) or 24 (ribosome) for 10,000. Per copy 4.2 ms per stamp against 9.4 ms to place the atoms, so 12 stamps cost about 50 ms. Read from the protein piece's numbers.json; the hard-coded 4 Å counts (2 and 6), the 4 Å 20S errors and the beads 2.3x are gone.
 - Time: 13 min per L40S pass, 76% making the water; 200 nm image on the M3 Max 4.5 s (weak phase) to 99 s (multislice).
 
 ## For the orchestrator

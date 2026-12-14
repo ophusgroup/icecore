@@ -1178,9 +1178,20 @@
    "3A": 0.00014592589970426867
   },
   "build_vs_all_atoms": {
-   "ua": 0.6781596735653025,
-   "beads": 2.9180188007940706,
-   "src": "protein numbers.json: united atoms from the forward hydrogen study (proteins and RNA of the lamella, as on the protein slide); beads from timing_split.py, 20S alone, 256 A box, one CPU"
+   "ua": 0.9748387173343416,
+   "beads": 3.218988864672258,
+   "ms_slice_all_atoms": 83.27546905305631,
+   "ms_slice_ua": 82.25726631312084,
+   "src": "protein numbers.json: united atoms from forward/runs/h_cost (100 nm of the cell, 4096^2, Mac GPU, potential build ratio); beads from timing_split.py, 20S alone, 256 A box, laptop CPU"
+  },
+  "stamps_3A": {
+   "n_directions": 200,
+   "avg100": 2,
+   "avg10000_20S": 12,
+   "avg10000_ribo": 24,
+   "copy_ms_per_stamp": 4.199582999717677,
+   "atoms_deposit_ms": 9.402374998899177,
+   "src": "protein numbers.json 'stamp' (orient_sweep.py, fig_stamp.py; laptop CPU timing)"
   }
  },
  "provenance": {
@@ -1332,39 +1343,6 @@
    ],
    "what": "same, solvent noise near 4 A with neighbour-slice correlation",
    "src": "talk/water/README.md line 35"
-  },
-  "protein_20S_4A_err_over_noise": {
-   "value": {
-    "united_atom": 0.00024,
-    "map_4A": 0.0029,
-    "beads": 0.0086,
-    "one_stamp": 0.00028,
-    "two_stamps": 8.1e-05
-   },
-   "what": "20S alone, 100 nm noise, 4 A band, error / counting noise of one tilt (N_max = 1 / value)",
-   "src": "talk/protein/README.md; protein notes"
-  },
-  "protein_100nm_20A_err_over_noise": {
-   "value": {
-    "united_atom": 0.00035,
-    "beads": 0.03,
-    "map_20A": 0.37
-   },
-   "what": "whole field of a 100 nm lamella, 20 A band (beads and map are estimates until row a lands)",
-   "src": "protein slide notes"
-  },
-  "beads_build_slower": {
-   "value": 2.3,
-   "what": "beads build 2.3x slower than atoms in icefwd (20S box)",
-   "src": "protein slide notes"
-  },
-  "stamps_needed_4A": {
-   "value": {
-    "20S": 2,
-    "ribosome": 6
-   },
-   "what": "stamps per molecule for an average of 1e4 near 4 A",
-   "src": "talk/protein/README.md"
   },
   "beam_v1_20A_200nm": {
    "value": {

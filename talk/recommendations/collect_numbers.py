@@ -58,17 +58,6 @@ SOURCED = {
                                      "inside 10 mrad, 25-200 nm, 128 A box", src="talk/water/README.md line 35"),
     "gauss_field_solvent_4A": dict(value=[0.02, 0.04], what="same, solvent noise near 4 A with neighbour-slice "
                                    "correlation", src="talk/water/README.md line 35"),
-    "protein_20S_4A_err_over_noise": dict(value={"united_atom": 2.4e-4, "map_4A": 2.9e-3, "beads": 8.6e-3,
-                                                 "one_stamp": 2.8e-4, "two_stamps": 8.1e-5},
-                                          what="20S alone, 100 nm noise, 4 A band, error / counting noise of one "
-                                          "tilt (N_max = 1 / value)", src="talk/protein/README.md; protein notes"),
-    "protein_100nm_20A_err_over_noise": dict(value={"united_atom": 3.5e-4, "beads": 0.03, "map_20A": 0.37},
-                                             what="whole field of a 100 nm lamella, 20 A band (beads and map are "
-                                             "estimates until row a lands)", src="protein slide notes"),
-    "beads_build_slower": dict(value=2.3, what="beads build 2.3x slower than atoms in icefwd (20S box)",
-                               src="protein slide notes"),
-    "stamps_needed_4A": dict(value={"20S": 2, "ribosome": 6}, what="stamps per molecule for an average of 1e4 "
-                             "near 4 A", src="talk/protein/README.md"),
     "beam_v1_20A_200nm": dict(value={"magnification_0.5pct": 3.1, "ctf_left_out": 1.6, "path_at_60deg": 0.65,
                                      "defocus_gradient": 0.33},
                               what="error / counting noise of one tilt near 20 A, 200 nm",
@@ -180,11 +169,20 @@ def protein_bands():
     out["stamp2"] = bands_of(S, "stamp2")
     nj = PROTEIN / "numbers.json"
     if nj.exists():
-        R = json.loads(nj.read_text())["rep"]
-        out["build_vs_all_atoms"] = {"ua": R["build_ua_field"], "beads": R["build_beads"],
-                                     "src": "protein numbers.json: united atoms from the forward hydrogen study "
-                                     "(proteins and RNA of the lamella, as on the protein slide); beads from "
-                                     "timing_split.py, 20S alone, 256 A box, one CPU"}
+        J = json.loads(nj.read_text())
+        R, St = J["rep"], J["stamp"]
+        out["build_vs_all_atoms"] = {"ua": R["build_ua"], "beads": R["build_beads"],
+                                     "ms_slice_all_atoms": R["ms_slice_ex"], "ms_slice_ua": R["ms_slice_ua"],
+                                     "src": "protein numbers.json: united atoms from forward/runs/h_cost (100 nm of "
+                                     "the cell, 4096^2, Mac GPU, potential build ratio); beads from timing_split.py, "
+                                     "20S alone, 256 A box, laptop CPU"}
+        # stamps: worst of the beam directions, 3 A band; for 100 copies the larger of the 20S and ribosome counts,
+        # as on the protein slide
+        out["stamps_3A"] = {"n_directions": St["n_orient_20S"],
+                            "avg100": max(St["Kmax_3A_N100_20S"], St["Kmax_3A_N100_ribo"]),
+                            "avg10000_20S": St["Kmax_3A_N10000_20S"], "avg10000_ribo": St["Kmax_3A_N10000_ribo"],
+                            "copy_ms_per_stamp": St["copy1_ms"], "atoms_deposit_ms": St["atoms_deposit_ms"],
+                            "src": "protein numbers.json 'stamp' (orient_sweep.py, fig_stamp.py; laptop CPU timing)"}
     return out
 
 
@@ -271,6 +269,11 @@ def main():
     for k in ("ua", "map3", "beads", "stamp2"):
         if k in P:
             print("20S", k, {b: f"{x:.2g}" for b, x in P[k].items()})
+    if "stamps_3A" in P:
+        st, bt = P["stamps_3A"], P["build_vs_all_atoms"]
+        print("stamps 3A worst:", st["avg100"], "for 100;", st["avg10000_20S"], "(20S)", st["avg10000_ribo"],
+              "(ribosome) for 10,000;", f"{st['copy_ms_per_stamp']:.1f} ms per stamp, {st['atoms_deposit_ms']:.1f} ms atoms")
+        print("build vs all atoms:", f"ua {bt['ua']:.2f}, beads {bt['beads']:.2f}")
     print("wrote", HERE / "numbers.json")
 
 

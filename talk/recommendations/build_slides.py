@@ -549,6 +549,7 @@ def anchor_cards(s, x0, x1, y0, h=0.56, pitch=0.64):
 def slide_recommendations(s):
     P = N["protein_20S"]
     Bt = P["build_vs_all_atoms"]
+    St = P["stamps_3A"]
     M200 = N["per_rung_mac_s"]["200"]
     cols = [(0.3, 4.55), (4.75, 9.05), (9.35, 13.05)]
     head(s, *cols[0], "Physics", "200 nm lamella, against inelastic multislice")
@@ -586,10 +587,14 @@ def slide_recommendations(s):
         f"single scattering {pas('r3')} nm; multislice 800 nm in every band",
         f"• Cost: 200 nm image alone on the M3 Max GPU, {M200['rung1_s']:.1f} s weak phase to {M200['rung4_s']:.0f} s "
         f"multislice; full L40S pass {T['wall_s'] / 60:.0f} min, {100 * f['scene_and_water']:.0f}% making the water, "
-        f"{100 * f['multislice']:.0f}% multislice",
+        f"{100 * f['multislice']:.0f}% multislice; Gaussian water field: transmission within 0.1%, solvent noise "
+        "within 2 to 4% to 200 nm (water piece, not yet in the benchmark)",
         f"• 20S at 3 Å (shot noise through {P['noise_thickness_nm']:.0f} nm): united-atom H {pow10(P['ua']['3A'])}, "
-        f"3 Å map {pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])} (protein piece); Gaussian water field: "
-        "transmission within 0.1%, solvent noise within 2 to 4% to 200 nm (water piece, not yet in the benchmark)",
+        f"3 Å map {pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build {Bt['ua']:.1f}× and "
+        f"{Bt['beads']:.1f}× all atoms; stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 "
+        f"copies, {St['avg10000_20S']} (20S) or {St['avg10000_ribo']} (ribosome) for 10,000; "
+        f"{St['avg10000_20S']} stamps {St['avg10000_20S'] * St['copy_ms_per_stamp']:.0f} ms per copy vs "
+        f"{St['atoms_deposit_ms']:.0f} ms for the atoms (protein piece)",
         f"• Mean inner potential: {mip['ours_V']} V isolated atoms vs {mip['measured_V']} ± {mip['sigma_V']} V "
         "(Yesibolati 2020); L_in 395 nm (Rice 2018) vs 314 nm (Dickerson 2022); Rice aperture angle not stated; "
         "no lamella tilt measurement found",

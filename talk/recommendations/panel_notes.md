@@ -17,8 +17,10 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
 4. **Proteins: atoms for averaging, anything for one tomogram**
    - 20S at 3 Å (100 nm noise): united-atom H 2 × 10⁻⁴, 3 Å map 2 × 10⁻³, 1 bead per residue 6 × 10⁻³
    - all under 10% for one tomogram; an average of 100 needs atoms
-   - build time vs all atoms: united atoms 0.7×, beads 2.9× (our code)
-   - recommendations, proteins chart
+   - build time vs all atoms: united atoms 1.0×, beads 3.2× (our code)
+   - stamps (projected potential of a slab of the molecule), 3 Å, worst of 200 beam directions: 2 for an average of 100; 12 (20S) or 24 (ribosome) for 10,000
+   - stamps save time only when 1 or 2 are enough: 12 stamps about 50 ms per 20S copy vs 9 ms to place its atoms
+   - recommendations, proteins chart; stamps: protein piece
 5. **Measurements, not more physics**
    - 20 Å, 200 nm: 0.5% magnification distortion 3.1× shot noise, no CTF 1.6×, each under 1% of a run (beam piece)
    - mean inner potential of ice: isolated atoms 4.87 V vs 4.48 ± 0.19 V measured (Yesibolati 2020), 8.7% high
