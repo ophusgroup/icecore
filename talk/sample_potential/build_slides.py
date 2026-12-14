@@ -315,15 +315,16 @@ def slide_mip(s):
 
 def slide_coarse(s):
     """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
-    zones_sketch(s, k=0.82, ox=0.45, oy=1.15, size=15)
-    picture(s, "fig_coarse_pixel.png", h=4.0)
+    zones_sketch(s, k=0.76, ox=0.45, oy=1.1, size=15)
+    picture(s, "fig_coarse_pixel.png", h=3.75)
     bullets(s, [
-        [("Pixels of size ", "")] + DX + [(" hold frequencies up to ", ""), ("1/(2", "m")] + DX + [(")", "m"),
-         ("; multislice keeps 2/3 of that, ", "")] + QMAX + [(" = 1/(3", "m")] + DX + [(")", "m")],
-        [("For ", "")] + DX + [(" above 0.66 Å, ", "")] + TMAX +
-        [(" is inside the aperture, so the absorbed electrons must be added back", "")],
+        "With coarse sampling, we're band limited to lower scattering angles",
+        [("Band limit ", "")] + QMAX + [(" = 1/(3", "m")] + DX + [(")", "m"), (", 2/3 of the pixels' ", ""),
+         ("1/(2", "m")] + DX + [(")", "m"), (" to avoid aliasing; angle ", "")] + TMAX + [(" = ", "m")] + LAM + QMAX,
+        [("Above ", "")] + DX + [(" = 0.66 Å, ", "")] + TMAX +
+        [(" is inside the 10 mrad aperture, so we add back the absorbed electrons", "")],
         "With the add-back, 1 Å pixels pass in the 20 Å band to 800 nm, 9 times faster than 0.24 Å",
-    ], y=5.42)
+    ], y=5.02)
     notes(s, (
         "- 2/3 of Nyquist so that multiplying by the transmission function does not alias (Kirkland); "
         "θ_max = λ q_max = 10 mrad at Δx = 0.66 Å\n"
