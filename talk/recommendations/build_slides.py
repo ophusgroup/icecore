@@ -35,6 +35,7 @@ OUT = TALK / f"20261215_CZI_cryoET_recommendations_{VERSION}.pptx"
 KEEP = 16                                     # "Recommendations for the Roadmap"
 OPENING_TITLE = "Forward Model Choices and Compute Cost"
 SCORING_TITLE = "Benchmark: Scoring Each Model"
+SKETCH_TITLE = "Benchmark: Shot Noise and Pass Line"      # slide 4 of the piece; the deck shows it before slide 3
 TOP_Y = 1.0                                   # plain sentence under the title (FEEDBACK rule 11)
 TAKE_Y = 6.12                                 # one take-home line at the bottom, as in the beam piece
 
@@ -244,7 +245,9 @@ def pow10(v):
         return f"{v:.2g}"
     e = math.floor(math.log10(v))
     m = v / 10 ** e
-    return f"{m:.0f} × 10{sup(e)}" if round(m) != 1 else f"10{sup(e)}"
+    if m < 2.5:                                              # keep one decimal: 1.45e-3 is 1.5 × 10⁻³, not 10⁻³
+        return f"{m:.1f} × 10{sup(e)}"
+    return f"{m:.0f} × 10{sup(e)}"
 
 
 BAND_KEYS = ["20A", "7A", "3A"]
@@ -389,7 +392,7 @@ def panel_spectrum(s):
         seg(s, px0 - 0.05, Y(10 ** e), px0, Y(10 ** e), INK2, 0.75)
         if e % 2 == 0:
             label(s, px0 - 0.62, Y(10 ** e), 0.55, "1" if e == 0 else f"10{sup(e)}", 11, INK2, align=PP_ALIGN.RIGHT)
-    vlabel(s, x0 + 0.08, (py0 + py1) / 2, py1 - py0, "error / shot noise", 12)
+    vlabel(s, x0 + 0.08, (py0 + py1) / 2, py1 - py0 + 0.9, "error power / shot noise power", 12)
     seg(s, px0, Y(1), px1, Y(1), BLACK, 1.5)
     seg(s, px0, Y(PASS), px1, Y(PASS), BLACK, 1.5, dash=MSO_LINE.DASH)
     lines_box(s, px1 + 0.05, Y(1) - 0.22, x1 - px1 - 0.05, 0.4, [("shot noise", 11, BLACK, True),
@@ -439,7 +442,7 @@ def panel_thickness(s):
         seg(s, px0 - 0.05, Y(10 ** e), px0, Y(10 ** e), INK2, 0.75)
         if e % 2 == 0:
             label(s, px0 - 0.62, Y(10 ** e), 0.55, "1" if e == 0 else f"10{sup(e)}", 11, INK2, align=PP_ALIGN.RIGHT)
-    vlabel(s, x0 + 0.1, (py0 + py1) / 2, py1 - py0 + 0.5, "power / shot noise with no sample", 12)
+    vlabel(s, x0 + 0.1, (py0 + py1) / 2, py1 - py0 + 0.7, "error and noise power, no sample = 1", 12)
     ts = [25 * 2 ** (k / 8) for k in range(41)]                                          # 25 to 800 nm
     shot = lambda t: math.exp(t / L_NM)                                                  # noqa: E731
     polyline(s, [(X(t), Y(shot(t))) for t in ts], BLACK, 1.75)
@@ -505,6 +508,118 @@ def slide_scoring(s):
         "backbone traced; Pintilie & Chiu 2021 Acta Cryst D; Casañal et al. 2019 Curr Opin Struct Biol",
         f"• 10%: noise power × 1.1, same as dose / 1.1; average of N: 10% / N; weak phase 20 Å under the line to "
         f"{E['r1']['20A_pass_nm']:.0f} nm, multislice under 10% / 100 to 800 nm; a proposal, open for the panel",
+    ]))
+
+
+# ---------------------------------------------------------------- slide 4: sketch slide, shown before slide 3
+def panel_shot_sketch(s):
+    """Shot noise power of one tilt against thickness, relative to no sample: measured points and exp(t / L)."""
+    x0, x1 = 0.35, 6.3
+    head(s, x0, x1, "Shot noise grows with thickness", "zero-loss image, 3 e/Å² per tilt")
+    px0, px1, py0, py1 = 1.35, 5.95, 2.0, 4.5
+    tmax, ymax = 800.0, 20.0
+    X = lambda t: px0 + t / tmax * (px1 - px0)                # noqa: E731
+    Y = lambda v: py1 - v / ymax * (py1 - py0)                 # noqa: E731
+    seg(s, px0, py1, px1, py1, INK2, 0.75)
+    seg(s, px0, py0, px0, py1, INK2, 0.75)
+    for t in (0, 200, 400, 600, 800):
+        seg(s, X(t), py1, X(t), py1 + 0.05, INK2, 0.75)
+        label(s, X(t) - 0.3, py1 + 0.17, 0.6, f"{t}", 11, INK2, align=PP_ALIGN.CENTER)
+    label(s, px0, py1 + 0.42, px1 - px0, [("lamella thickness ", "")] + m("t") + [(" (nm)", "")], 12, BLACK,
+          align=PP_ALIGN.CENTER)
+    for v in (0, 5, 10, 15, 20):
+        seg(s, px0 - 0.05, Y(v), px0, Y(v), INK2, 0.75)
+        label(s, px0 - 0.5, Y(v), 0.42, f"{v}", 11, INK2, align=PP_ALIGN.RIGHT)
+    vlabel(s, x0 + 0.25, (py0 + py1) / 2, py1 - py0 + 0.6, "shot noise power, no sample = 1", 12)
+    seg(s, px0, Y(1), px1, Y(1), GREY, 1.0, dash=MSO_LINE.DASH)
+    label(s, px1 - 1.3, Y(1) - 0.15, 1.3, "no sample", 11, GREY, align=PP_ALIGN.RIGHT)
+    pts = [(X(t), Y(math.exp(t / L_NM))) for t in range(0, 821, 10) if math.exp(t / L_NM) <= ymax]
+    polyline(s, pts, CARDINAL, 2.25)
+    sr = N["shot_rel_vacuum"]
+    for t, v in zip(T_NM, sr):
+        dot(s, X(t), Y(v), 0.15, BLACK)
+    for t, dy in ((200.0, -0.25), (800.0, -0.02)):
+        v = sr[T_NM.index(t)]
+        label(s, X(t) - 0.95, Y(v) + dy, 0.85, f"{v:.1f}×", 12, BLACK, bold=True, align=PP_ALIGN.RIGHT)
+    kx, ky = px0 + 0.2, Y(17.5)                                # key, upper left
+    seg(s, kx, ky, kx + 0.3, ky, CARDINAL, 2.25)
+    label(s, kx + 0.35, ky, 2.6, [("exp(", "")] + m("t") + [(" / ", "")] + m("L") + [(f"), {chr(32)}", "")] + m("L")
+          + [(f" = {L_NM:.0f} nm", "")], 12, CARDINAL)
+    dot(s, kx + 0.15, ky + 0.3, 0.15, BLACK)
+    label(s, kx + 0.35, ky + 0.3, 2.6, "benchmark lamellae", 12, BLACK)
+    lines_box(s, x0, py1 + 0.62, x1 - x0, 0.65,
+              [([("Each image is divided by its mean zero-loss intensity ⟨", "")] + m("I") + [("⟩ = exp(−", "")] + m("t")
+                + [(" / ", "")] + m("L") + [(")", "")], 12, BLACK, False),
+               (m("L") + [(": decay length of the zero-loss image inside the objective aperture", "")], 12, BLACK, False),
+               (f"Benchmark cell {L_NM:.0f} nm; measured 322 nm (Rice et al., J Struct Biol 2018)", 12, BLACK, False)])
+
+
+def panel_pass_sketch(s):
+    """Noise power of an average of N, the pass line 10% / N and a model error that does not average out."""
+    x0, x1 = 6.75, 13.05
+    err = N["protein_20S"]["map3"]["3A"]                       # example model error: 20S as a 3 A map, 3 A band
+    head(s, x0, x1, "Proposed pass line", "example model error: 20S as a 3 Å density map, 3 Å band")
+    px0, px1, py0, py1 = 7.8, 10.35, 2.0, 4.5
+    nlo, nhi, elo, ehi = 1.0, 1e4, -6, 0
+    X = lambda n: px0 + math.log10(n / nlo) / math.log10(nhi / nlo) * (px1 - px0)       # noqa: E731
+    Y = lambda v: py1 - (math.log10(v) - elo) / (ehi - elo) * (py1 - py0)              # noqa: E731
+    seg(s, px0, py1, px1, py1, INK2, 0.75)
+    seg(s, px0, py0, px0, py1, INK2, 0.75)
+    for n, txt in ((1, "1"), (10, "10"), (100, "100"), (1e3, "1,000"), (1e4, "10,000")):
+        seg(s, X(n), py1, X(n), py1 + 0.05, INK2, 0.75)
+        label(s, X(n) - 0.35, py1 + 0.17, 0.7, txt, 11, INK2, align=PP_ALIGN.CENTER)
+    label(s, px0, py1 + 0.42, px1 - px0, [("particles averaged, ", "")] + m("N"), 12, BLACK, align=PP_ALIGN.CENTER)
+    for e in range(elo, ehi + 1):
+        seg(s, px0 - 0.05, Y(10 ** e), px0, Y(10 ** e), INK2, 0.75)
+        if e % 2 == 0:
+            label(s, px0 - 0.62, Y(10 ** e), 0.55, "1" if e == 0 else f"10{sup(e)}", 11, INK2, align=PP_ALIGN.RIGHT)
+    vlabel(s, x0 + 0.2, (py0 + py1) / 2, py1 - py0 + 0.6, "power / shot noise power of one tilt", 12)
+    seg(s, X(1), Y(1), X(1e4), Y(1e-4), BLACK, 2.0)
+    seg(s, X(1), Y(PASS), X(1e4), Y(PASS * 1e-4), BLACK, 1.75, dash=MSO_LINE.DASH)
+    seg(s, X(1), Y(err), X(1e4), Y(err), CARDINAL, 2.25)
+    nc = PASS / err                                            # the model error meets the pass line here
+    nc_txt = f"{round(nc, -1):.0f}" if nc < 100 else sig(nc, 1)
+    for n in (1, 100, 1e4):
+        dot(s, X(n), Y(PASS / n), 0.13, BLACK)
+    label(s, px0 - 0.78, Y(PASS), 0.62, "10%", 11, BLACK, bold=True, align=PP_ALIGN.RIGHT)   # beside the 10⁻¹ tick
+    label(s, X(nc) - 1.1, Y(PASS / 100) + 0.2, 1.06, "10% / 100", 11, BLACK, bold=True, align=PP_ALIGN.RIGHT)
+    label(s, X(1e4) - 1.25, Y(PASS / 1e4) + 0.22, 1.2, "10% / 10,000", 11, BLACK, bold=True, align=PP_ALIGN.RIGHT)
+    seg(s, X(nc), Y(err), X(nc), py1, CARDINAL, 1.0, dash=MSO_LINE.ROUND_DOT)
+    label(s, X(nc) - 2.0, Y(10 ** -5.55), 1.95, [("passes up to ", "")] + m("N") + [(f" ≈ {nc_txt}", "")], 11, CARDINAL,
+          bold=True, align=PP_ALIGN.RIGHT)
+    lab_x, lab_w = px1 + 0.1, x1 - px1 - 0.1
+    lines_box(s, lab_x, Y(err) - 0.2, lab_w, 0.4, [("model error,", 11, CARDINAL, True),
+                                                   ("same in every particle", 11, CARDINAL, False)], align=PP_ALIGN.LEFT)
+    lines_box(s, lab_x, Y(1e-4) - 0.2, lab_w, 0.4, [("noise power", 11, BLACK, True),
+                                                    ([("of the average, 1 / ", "")] + m("N"), 11, BLACK, False)],
+              align=PP_ALIGN.LEFT)
+    lines_box(s, lab_x, Y(PASS * 1e-4) - 0.12, lab_w, 0.4,
+              [("pass line", 11, BLACK, True), ([("10% / ", "")] + m("N"), 11, BLACK, False)], align=PP_ALIGN.LEFT)
+    lines_box(s, x0, py1 + 0.62, x1 - x0, 0.65,
+              [([("Averaging ", "")] + m("N") + [(" particles divides the noise power by ", "")] + m("N")
+                + [(": amplitude SNR grows as √", "")] + m("N"), 12, BLACK, False),
+               ([("A model error does not average out: 10% / ", "")] + m("N") + [(" in power is 32% / √", "")] + m("N")
+                + [(" in amplitude", "")], 12, BLACK, False),
+               ("Random errors (the water around each particle) average down with the noise", 12, BLACK, False)])
+    return err, nc
+
+
+def slide_sketch(s):
+    panel_shot_sketch(s)
+    err, nc = panel_pass_sketch(s)
+    take_home(s, [("Model errors do not average out: ", ""), ("N", "m"), (" particles need them under 10% / ", ""),
+                  ("N", "m"), (" of the shot noise of one tilt", "")])
+    sr = N["shot_rel_vacuum"]
+    notes(s, "\n".join([
+        f"• Shot noise power of one tilt 1 / (D⟨I⟩), white; L = {L_NM:.0f} nm fitted to the benchmark cell (10 mrad); "
+        f"Rice 2018: 322 nm, 20 eV slit, 14 mrad; {sr[I200]:.1f}× at 200 nm, {sr[-1]:.1f}× at 800 nm",
+        "• Axis is power: an average of N copies has 1 / N of the noise power; amplitude SNR grows as √N",
+        "• 10% / N in power = √(0.1 / N) in amplitude, about 32% / √N",
+        f"• Example: 20S as a 3 Å map, 3 Å band, 100 nm noise: {pow10(err)} of the shot noise of one tilt, under "
+        f"10% / N to N ≈ {round(nc, -1):.0f} (protein piece); united atoms {pow10(N['protein_20S']['ua']['3A'])}, to N ≈ "
+        f"{sig(PASS / N['protein_20S']['ua']['3A'], 2)}",
+        "• Random errors (water arrangement around each particle, frozen in each copy) average like shot noise; "
+        "10% line = same cost as 10% less dose, a proposal",
     ]))
 
 
@@ -674,10 +789,12 @@ def main():
     assert rec.shapes.title.text == "Recommendations for the Roadmap", rec.shapes.title.text
     op = new_slide(prs, rec.slide_layout, OPENING_TITLE)
     sc = new_slide(prs, rec.slide_layout, SCORING_TITLE)
-    ids.insert(0, ids[1])                                      # order: opening, recommendations, scoring
+    sk = new_slide(prs, rec.slide_layout, SKETCH_TITLE)
+    ids.insert(0, ids[1])                                      # order: opening, recommendations, scoring, sketch
     slide_opening(op)
     slide_recommendations(rec)
     slide_scoring(sc)
+    slide_sketch(sk)
     if WRAPS:
         raise SystemExit("\n".join(WRAPS))
     prs.save(str(OUT))
