@@ -35,6 +35,11 @@ PURPLE = "#6a4ce2"
 GREY = "#8c8c8c"
 RED = "#a51c1c"
 RAMP = ["#b6d5f8", "#84b9f3", "#519ced", "#257de0", "#1b64be", "#0e3d7e"]
+# resolution bands (CONVENTIONS.md): colours as on the motion and physics slides
+BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
+BAND_COLOR = {"20A": "#b6d5f8", "7A": "#6aaaf0", "3A": "#257de0"}
+BAND_NAME = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
+PASS = 0.1          # proposed pass line: error power below 10% of the shot noise power of one tilt
 
 
 def apply():

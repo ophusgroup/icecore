@@ -34,7 +34,7 @@ def main():
     ap.add_argument("--box", default=str(C.CACHE / "boxes" / "water_L128_s2.npz"))
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--crop", type=float, default=100.0)
-    ap.add_argument("--lowpass", type=float, default=4.0, help="resolution of a cosine low-pass (A); 0 = none")
+    ap.add_argument("--lowpass", type=float, default=3.0, help="resolution of a cosine low-pass (A); 0 = none")
     a = ap.parse_args()
     box = np.load(a.box)
     L = float(box["L"])

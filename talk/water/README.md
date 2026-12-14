@@ -6,11 +6,12 @@ Python: the forward session's environment for everything with torch (`/Users/cop
 
 | Script | What it does |
 |---|---|
-| `continuum_error.py` | Row (b) continuum water against row (c) atomic water (saved benchmark images, rung 5): solute contrast ratio H(q), solvent noise and contrast error over the counting noise of one tilt at 3 e/Å² |
+| `continuum_error.py` | Row (b) continuum water against row (c) atomic water (saved benchmark images, rung 5): solute contrast ratio H(q), solvent noise and contrast error over the shot noise of one tilt at 3 e/Å² |
 | `ua_water_check.py` | United-atom against explicit water from the forward hydrogen study, in the same units |
 | `make_water_box.py` | Pure water boxes with the scene's own (frozen) water generator |
 | `surrogate_test.py` | Gaussian slice-potential surrogate (independent or neighbour-correlated slices) against explicit water in multislice |
 | `fig_continuum.py`, `fig_surrogate.py`, `fig_tiles.py` | Slide figures |
+| `time_water.py` | Per-slice compute time: making atomic water, its potential, united atom, a surrogate draw, a multislice step |
 | `build_slides.py`, `one_slide.py` | The pptx piece from a copy of the v02 deck; one-slide copies for Quick Look |
 | `RUN_PLAN.md` | Heavy runs not yet done |
 
@@ -22,20 +23,25 @@ Continuum water (row b, `cell1000s_rowb`) against atomic water (row c, `cell1000
 |---|---|---|---|---|---|---|
 | Solute contrast, atomic / continuum (both bands) | 0.99 | 0.98 | 0.96 | 0.91 | 0.82 | 0.67 |
 | Mean intensity, continuum / atomic | 1.011 | 1.023 | 1.047 | 1.097 | 1.203 | 1.441 |
-| Solvent noise left out / counting noise, 4 Å | 0.09 | 0.16 | 0.26 | 0.33 | 0.29 | 0.11 |
-| Solvent noise left out / counting noise, 20 Å | 0.04 | 0.08 | 0.14 | 0.20 | 0.21 | 0.10 |
-| Contrast error / counting noise, 4 Å | 3e-5 | 1.2e-4 | 5.4e-4 | 2.7e-3 | 9.2e-3 | 1.3e-2 |
+| Solvent noise left out / shot noise, 20 Å | 0.042 | 0.079 | 0.14 | 0.20 | 0.21 | 0.099 |
+| Solvent noise left out / shot noise, 7 Å | 0.055 | 0.10 | 0.17 | 0.24 | 0.23 | 0.10 |
+| Solvent noise left out / shot noise, 3 Å | 0.11 | 0.20 | 0.32 | 0.40 | 0.33 | 0.12 |
+| Contrast error / shot noise, 20 Å | 5.3e-5 | 2.3e-4 | 1.1e-3 | 1.1e-2 | 3.5e-2 | 5.1e-2 |
+| Contrast error / shot noise, 7 Å | 3.8e-5 | 1.0e-4 | 4.4e-4 | 2.7e-3 | 9.4e-3 | 1.5e-2 |
+| Contrast error / shot noise, 3 Å | 2.3e-5 | 7.5e-5 | 2.8e-4 | 1.4e-3 | 5.0e-3 | 7.3e-3 |
 
-Solvent noise is PSD((c1 - c2)/sqrt 2) of the two seeds, on the same rings as forward's analyze_ladder; its band means match `cell1000m_rowc/analysis.npz` to 0.1%. The contrast error is the scale part |1 - H|^2 P_b (H from seed 1). The two-seed estimate of all systematic error agrees with it within its noise at 4 Å; at 20 Å it is up to about twice the scale part and stays below 6% of the counting noise. The Mac run `cell1000s_rowc` (seed 1 only) gave the same numbers to within a few percent; it is not mixed in.
+Units and bands follow `talk/deck/CONVENTIONS.md`: error power over the shot noise power of one tilt (3 e/Å², zero-loss intensity of rung 5), band means over 16 to 25 Å, 5.6 to 8.75 Å and 2.4 to 3.75 Å. Pass line 10%, or 10%/N for an average of N particles.
 
-How to read it (noise session's rule): the solvent noise left out and the united-atom error are random, different in every copy, so they add to the noise of one tilt and average down with it. The contrast error is systematic and limits averaging at N_max = counting noise / error: about 1,900 particles at 100 nm, 370 at 200 nm and 80 at 800 nm (4 Å).
+Solvent noise is PSD((c1 - c2)/sqrt 2) of the two seeds, on the same rings as forward's analyze_ladder; its band means match `cell1000m_rowc/analysis.npz` to 0.1%. It is random, different in every copy. The contrast error is the scale part |1 - H|^2 P_b (H from seed 1); it is systematic, the same in every copy. The two-seed estimate of all systematic error is noisy; it agrees with the scale part at the highest band and is up to about twice it at 20 Å. The Mac run `cell1000s_rowc` (seed 1 only) gave the same numbers to within a few percent; it is not mixed in.
 
-United-atom water against explicit water (water of cell1000 alone, 25 and 100 nm): image error / counting noise 5e-4 and 2.5e-3 at 20 Å, 4.5e-3 and 1.4e-2 at 4 Å, about 5% of the water's own power at 4 Å; transmission +0.07% and +0.28%.
+United atom here means water only: one scatterer per H2O at the O with form factor v_O + 2 v_H sinc(2 pi q r_OH). Proteins keep every atom, hydrogens included. Against explicit water (water of cell1000 alone, forward hydrogen study, 25 and 100 nm), error / shot noise: 20 Å 5.4e-4 and 2.6e-3, 7 Å 2.6e-3 and 8.6e-3, 3 Å 4.6e-3 and 1.4e-2; transmission +0.07% and +0.28% (`ua_water_check.json`).
 
-Surrogate test, 128 Å box, 512² of 0.25 Å, 2.5 Å slices, two seeds each, 25 to 200 nm: transmission inside 10 mrad within 0.1% of explicit water. Solvent noise in the image: independent slices 25% to 29% too high at 4 Å and 33% to 52% at 20 Å; with the neighbour-slice correlation (−0.17 between 0.05 and 0.2 1/Å) 2% to 4% at 4 Å and 2% to 10% at 20 Å, inside the seed-to-seed spread of explicit water in this box. Phase and amplitude spread of the exit wave within 1% and 2%. Uniform water transmits 12% too much at 200 nm.
+Surrogate test (pure water, `surrogate_summary[_L512].json`): error = |noise power of the surrogate − noise power of atomic water| per band over the shot noise of the benchmark lamella at the same thickness; "new seed" is the same for two atomic waters, the floor. 128 Å box, 512² of 0.25 Å, 2.5 Å slices, to 200 nm: with the neighbour-slice correlation (−0.17 between 0.05 and 0.2 1/Å) at most 3.1% (20 Å, 200 nm), about the seed-to-seed floor (2.3%); with independent slices up to 11% at 7 Å. Transmission inside 10 mrad within 0.1%. Continuum water at 200 nm leaves out 23%, 26% and 51%.
+
+Timing (`time_water.py`, one unshared GPU, 1000 × 1000 Å slice at 4096²): making the water, building the explicit and united-atom potential, a surrogate draw and one multislice step, per 2.5 Å slice. Not run yet.
 
 ## Limits
 
 - The water is the scene's seeded random network (0.94 g/cm³, 20 relaxation steps), not molecular dynamics, with no hydration shells.
-- Per-slice times are wall times of benchmark runs on a shared, loaded machine.
+- Only clean timings (one unshared GPU) go on the slides.
 - The surrogate test is a 128 Å box to 200 nm; the 20 Å band has few Fourier samples in such a box.

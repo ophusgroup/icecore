@@ -5,9 +5,9 @@ forward session's hydrogen study).
 
 Reads runs/hydrogen_study/water_t{250,1000}.npz (exit waves `ex`, explicit H, and `ua`, united atom;
 the water of cell1000 alone, seed 1, multislice with the band-limit term, no inelastic term) and
-runs/cell1000s_rowc/grid.json (counting noise per tilt at 3 e/A^2 for the full scene, same thickness).
+runs/<rowc>/analysis.npz (shot noise of one tilt at 3 e/A^2 for the full scene, same thickness).
 For each: transmission inside the 10 mrad aperture, coherent fraction |<psi>|^2, and the image
-error power PSD(c_ua - c_ex) in the 20 A and 4 A bands, over the counting noise, with the benchmark
+error power PSD(c_ua - c_ex) in the bands of icefwd.metrics.BANDS (20, 7, 3 A), over the shot noise of one tilt, with the benchmark
 optics (3 um underfocus at the mid-plane, Cs 2.7 mm).
 """
 from __future__ import annotations
@@ -33,10 +33,11 @@ def main():
     ap.add_argument("--runs", default=str(Path("~/data/icecore/forward/runs").expanduser()))
     ap.add_argument("--out", default=str(Path("~/data/icecore/talk/water").expanduser()))
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--rowc", default="cell1000m_rowc", help="run tag giving the shot noise of one tilt")
     a = ap.parse_args()
     runs = Path(a.runs)
-    grid = json.loads((runs / "cell1000s_rowc" / "grid.json").read_text())
-    shot = dict(zip([int(round(t * 10)) for t in grid["thicknesses_nm"]], grid["shot_psd"]))
+    an = np.load(runs / a.rowc / "analysis.npz")          # shot noise of one tilt, 3 e/A^2, benchmark row (c)
+    shot = {T: float(an[f"shot_{T}"]) for T in (250, 1000)}
     optics = Optics()
     lam = ph.wavelength(optics.energy_ev)
     res = {}
@@ -49,7 +50,7 @@ def main():
         dq = 1.0 / (n * dx)
         ap_ = optics.aperture(q, dq)
         Hk = (np.exp(-1j * math.pi * lam * q ** 2 * (-T / 2.0)) * optics.transfer(q, dq)).astype(np.complex64)
-        idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=0.6)
+        idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=min(0.5 / dx, 1.2 * optics.q_aperture))   # as analyze_ladder
         nb = len(qc)
         out, C = {}, {}
         for k in ("ex", "ua"):

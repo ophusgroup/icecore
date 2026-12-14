@@ -48,12 +48,16 @@ FIG_Y = 1.12
 TEXT_Y = 5.5
 
 # Per 2.5 A slice of the 1000 x 1000 A benchmark footprint (cell1000, 800 nm lamella, 3200 slices):
-# atoms from runs/cell1000s_rowc and cell1000s_rowb summary.json; times from grid.json "potential_cost"
-# (wall time of the benchmark runs on the M3 Max, which was running other jobs at the same time).
+# atoms from runs/cell1000m_rowc and cell1000s_rowb summary.json (identical atom counts in both runs).
 ATOMS_ALL, ATOMS_SOLUTE, SLICES = 790_072_178, 204_183_254, 3200
 WATER_ATOMS_PER_SLICE = (ATOMS_ALL - ATOMS_SOLUTE) / SLICES          # 183k
-COST = dict(stream_c=1828.99, potential_c=589.97, ms_c=269.99,       # row c: explicit water
-            stream_b=91.91, potential_b=755.58, mask_b=1643.24, ms_b=245.49)
+# Clean per-slice timings (time_water.py on one unshared GPU); none are shown until this file exists.
+TIMING_FILE = DATA / "talk" / "water" / "time_water.json"
+TIMING = json.loads(TIMING_FILE.read_text()) if TIMING_FILE.exists() else None
+
+
+def ms(v):
+    return f"{v * 1e3:.0f} ms" if v >= 0.0095 else f"{v * 1e3:.1f} ms"
 
 
 # ---------------------------------------------------------------- helpers
@@ -189,70 +193,42 @@ def legend_row(slide, x, y, rgb, alpha, runs, size=16, line=None):
 
 # ---------------------------------------------------------------- slide 1: water representation
 def slide_water(s):
-    per = lambda v: v / SLICES
     w_k = WATER_ATOMS_PER_SLICE / 1000
-    tiles = [("tile_continuum.png", "Continuum", "no water atoms", f"mask {per(COST['mask_b']):.2f} s per slice"),
-             ("tile_united.png", "United atom", f"{w_k / 3:.0f}k per slice", "potential 1.4× faster"),   # forward/runs/hydrogen_study/summary.json water_1000 speedup_potential 1.40
-             ("tile_explicit.png", "Explicit", f"{w_k:.0f}k atoms per slice", f"water {per(COST['stream_c']):.2f} s per slice")]
+    T = TIMING["per_slice_s"] if TIMING else None
+    cost_e = f"make {TIMING['make_s_per_slice']:.2f} s, build {ms(T['explicit'])}" if T else ""
+    cost_u = f"build {ms(T['united'])} per slice" if T else "potential build 1.4× faster"
+    tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
+             ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms", cost_u]),
+             ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
     x0, size, y0, step = 0.35, 1.2, 1.15, 1.3
-    for i, (f, name, l1, l2) in enumerate(tiles):
+    for i, (f, name, ls) in enumerate(tiles):
         y = y0 + i * step
         s.shapes.add_picture(str(FIGS / f), emu(x0), emu(y), width=emu(size), height=emu(size))
-        lines_box(s, x0 + size + 0.1, y + 0.12, 2.75, [(name, 18, BLACK), (l1, 15, INK2), (l2, 15, INK2)])
-    label(s, x0 - 0.05, y0 + 3 * step - 0.08, 4.2, 0.3, "Projected potential at 4 Å, enolase in water", 13, INK2)
+        lines_box(s, x0 + size + 0.1, y + 0.02, 2.75, [(name, 17, BLACK)] + [(l, 14, INK2) for l in ls if l])
+    label(s, x0 - 0.05, y0 + 3 * step - 0.08, 4.2, 0.3, "Projected potential at 3 Å, enolase in water", 13, INK2)
     pic = picture(s, "fig_continuum.png", h=4.02, y=1.1)
     label(s, pic.left / 914400, 1.1 + 4.04, 8.6, 0.3,
           "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells", 13, INK2)
     bullets(s, [
-        "Continuum water misses solvent texture: random, at most a third of the noise of one tilt",
-        "Missing water scattering is a bias: solute contrast 5% too high at 100 nm, 50% at 800 nm",
-        "United-atom water adds 1.4% to the noise of one tilt at 100 nm, with a third of the atoms",
+        "Continuum water leaves out solvent noise: up to 40% of shot noise, over the 10% line",
+        "It also leaves out water scattering: solute contrast 5% too high at 100 nm, 50% at 800 nm",
+        "United atom, for water only (proteins keep all atoms): at most 1.4% of shot noise",
     ])
-    notes(s, (
-        "Water is most of the atoms in a lamella. In our 800 nm benchmark lamella (1000 × 1000 Å), 586 million of "
-        "the 790 million atoms are water, about 183,000 per 2.5 Å slice. We compared three ways to represent it. "
-        "Continuum water is a uniform density wherever the scene allows a water molecule, with the "
-        "orientation-averaged potential of one molecule. United-atom water puts one scatterer per molecule at the "
-        "oxygen. Explicit water has every oxygen and hydrogen. The tiles show the projected potential of an enolase "
-        "dimer in 120 Å of each, filtered to 4 Å, on one grey scale. They are projected potentials, not images, "
-        "so they have no defocus.\n\n"
-        "The plots compare benchmark row b (atomic proteins in continuum water) with row c (atomic proteins in "
-        "atomic water), both energy-filtered multislice at 300 kV. On the left is the solute contrast in atomic "
-        "water divided by the solute contrast in continuum water. It is flat in spatial frequency and falls with "
-        "thickness, to 0.96 at 100 nm and 0.67 at 800 nm. Atomic water scatters electrons out of the unscattered "
-        "wave, into a diffuse background inside the aperture and out of the aperture. Continuum water does "
-        "neither, so it transmits 44% too much at 800 nm and its solute contrast is too high.\n\n"
-        "All images behind both plots are at 300 kV with 3 µm underfocus. Defocus is measured from the mid-plane "
-        "of the lamella: the exit wave is propagated back by half the thickness before the lens is applied. Cs is "
-        "2.7 mm and the objective aperture 10 mrad. "
-        "On the right, each error is divided by the counting noise of one tilt at 3 e/Å², as on the noise slide. "
-        "There are two kinds of error. The solvent texture that continuum water leaves out is random: it is "
-        "different in every copy of a particle, so it averages down with the noise and never stops an average. We "
-        "measure it as the difference between two seeds of explicit water in the same lamella. It "
-        "adds 9% to 33% to the noise of one tilt at 4 Å and 4% to 21% at 20 Å, so continuum water is adequate for "
-        "one tomogram at every thickness we simulated. The contrast error is systematic: it is the same in every "
-        "copy, so it limits averaging. The right axis reads it as N_max, the number of particles we can average "
-        "before it shows: at 4 Å about 1,900 at 100 nm, 370 at 200 nm and 80 at 800 nm. Because it is a scale "
-        "factor that is flat in spatial frequency, it could be corrected with one number per thickness. The two "
-        "seeds also give all of the systematic error, not only the scale: at 4 Å it agrees with the scale part "
-        "within its statistical noise. At 20 Å it is up to about twice the scale part, but stays below 6% of the "
-        "noise of one tilt.\n\n"
-        "United-atom water changes the solvent texture by about 5% of its power at 4 Å. That error is random and "
-        "adds 1.4% to the noise of one tilt at 100 nm. Its systematic part is small: transmission and unscattered "
-        "intensity agree with explicit water to 0.3% and 0.5% at 100 nm, against 5% for continuum water. We have "
-        "not run united-atom water in the full benchmark.\n\n"
-        "Cost: in our runs a slice costs more to make the water (0.57 s, explicit) or to rasterize the solvent "
-        "mask (0.51 s, continuum as we coded it) than to build the potential and run the multislice. These times "
-        "come from the benchmark runs on a laptop GPU that was running other jobs, so they are approximate. "
-        "United-atom water builds the potential 1.4× faster. That is the time to spread the atoms and take one FFT "
-        "per species for each slice, for the water of the 100 nm lamella on the Mac GPU (1.33× at 25 nm). The "
-        "transmission and propagation FFTs do not change, so the whole slice gains less. Explicit and united-atom "
-        "water ran back to back in one process on a shared GPU, so the ratio is more reliable than the times.\n\n"
-        "Limits: our water is a seeded random network at the density of vitreous ice, 0.94 g/cm³, relaxed for 20 "
-        "steps with a short-range network potential. It is not molecular dynamics. Its pair distribution is close "
-        "to liquid water, its density fluctuations at 8 to 25 Å are about twice those of liquid water, and the "
-        "hydrogens do not follow the ice rules. There are no hydration shells, ions or metabolites; water is "
-        "removed by its distance to solute atoms."))
+    frag = [
+        "Rows compared: atomic proteins in continuum water (cell1000s_rowb) vs atomic proteins in atomic water "
+        "(cell1000m_rowc, 2 water seeds); 300 kV, inelastic multislice, 3 µm underfocus at mid-plane",
+        "Random: solvent noise = PSD of (seed 1 − seed 2)/√2; 20 Å 4–21%, 7 Å 5–24%, 3 Å 11–40% of shot noise, "
+        "25 to 800 nm",
+        "Systematic: contrast scale error (1 − H)² P_b, H = contrast ratio, flat in q (0.95 at 100 nm, 0.66 at 800 nm); "
+        "10%/N passes to N ≈ 230 (7 Å) at 100 nm, 7 at 800 nm",
+        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; proteins keep explicit H; "
+        "forward hydrogen study, 25 and 100 nm",
+        "Water: seeded random network at 0.94 g/cm³, not MD; water MIP 8.7% high in these runs, being fixed",
+    ]
+    if T:
+        frag[3] += (f"; per slice on {TIMING['device']}: explicit build {ms(T['explicit'])}, united {ms(T['united'])}, "
+                    f"making the water {TIMING['make_s_per_slice']:.2f} s (CPU)")
+    notes(s, "\n".join("• " + f for f in frag))
 
 
 # ---------------------------------------------------------------- slide 2: surrogate
@@ -294,44 +270,59 @@ def slide_surrogate(s):
     line(s, 1.45 + 0.6, 2.7 - 0.37, 2.75, 2.12, DARK, 1.0)
     label(s, 2.72, 1.92, 1.6, 0.35, "border", 15, DARK)
     y = 4.33
-    legend_row(s, xl, y, SOLUTE, None, "Solute, atomic")
-    legend_row(s, xl, y + 0.33, SHELL, None, "Explicit water shell", line=SLAB_LINE)
-    legend_row(s, xl, y + 0.66, FIELD, None, "Surrogate field, one draw per slice", line=SLAB_LINE)
-    pic = picture(s, "fig_surrogate.png", h=3.8, y=1.15)
-    label(s, pic.left / 914400, 1.15 + 3.85, 8.4, 0.3,
-          "Our water in a 128 Å box, 0.25 Å pixels, 2.5 Å slices, 300 kV, two seeds of each", 13, INK2)
+    legend_row(s, xl, y, SOLUTE, None, "Protein, all atoms")
+    legend_row(s, xl, y + 0.33, SHELL, None, "Atomic water shell", line=SLAB_LINE)
+    legend_row(s, xl, y + 0.66, FIELD, None, "Surrogate water, one draw per slice", line=SLAB_LINE)
+    summ_f = DATA / "talk" / "water" / ("surrogate_summary_L512.json" if (DATA / "talk" / "water" / "surrogate_summary_L512.json").exists()
+                                         else "surrogate_summary.json")
+    S = json.loads(summ_f.read_text())
+    L, t_fig = S["L"], int(S["thickness_for_figure"])
+    E = S["errors"]
+    worst = max(E[x][b]["correlated"] for x in E for b in E[x])
+    worst_ind = max(E[x]["7A"]["independent"] for x in E)
+    tmax = max(int(x) for x in E) / 10
+    T = TIMING["per_slice_s"] if TIMING else None
+    fy, fh = 1.15, 3.75
+    err = picture(s, "fig_surrogate.png", h=fh, y=fy, right=10.25)
+    label(s, err.left / 914400, fy + fh + 0.05, 5.8, 0.3,
+          f"Pure water, {L} Å box, 3 µm underfocus, two seeds of each", 13, INK2)
+    # compute time per slice, native text
+    cx = 10.45
+    rows = [("Time per slice", 18, BLACK), ("1000 × 1000 Å, 4096² pixels", 14, INK2), ("", 8, INK2)]
+    if T:
+        make = TIMING["make_s_per_slice"]
+        rows += [("Atomic water", 17, BLACK),
+                 (f"make: {ms(make)}", 16, INK2), (f"potential: {ms(T['explicit'])}", 16, INK2), ("", 8, INK2),
+                 ("Surrogate water", 17, BLUE), (f"draw: {ms(T['surrogate'])}", 16, INK2), ("", 8, INK2),
+                 ("Multislice step", 17, BLACK), (ms(T["step"]), 16, INK2), ("", 8, INK2),
+                 (TIMING.get("machine", TIMING["device"]), 13, INK2)]
+        speed = f"{T['surrogate'] * 1e3:.0f} ms per slice against {(make + T['explicit']) * 1e3:.0f} ms"
+    else:
+        rows += [("pending: timing run", 16, INK2), ("on one unshared GPU", 16, INK2)]
+        speed = ""
+    lines_box(s, cx, fy + 0.25, 2.6, rows)
     bullets(s, [
-        "Surrogate: a seeded Gaussian field with the slice spectrum and slice correlation of our water",
-        "It matches transmission to 0.1% and solvent noise at 4 Å to 4% through 200 nm of water",
-        "Open: the shell border, motion and charging; validate against the atomic-water row",
+        "Surrogate water: skip the atoms, draw each slice as noise with the statistics of atomic water",
+        f"Error against atomic water under {100 * worst:.0f}% of shot noise in every band, to {tmax:g} nm"
+        + (f"; {speed}" if speed else ""),
+        "Open: shell border, motion, charging; validate against the atomic-water benchmark row",
     ])
-    notes(s, (
-        "Most of the cost of explicit water is making it. The idea here is to replace it by a lightweight model "
-        "that gives the beam's response to a slab of ice directly, with the correct statistics, drawn from a seed. "
-        "Before training anything we tested the simplest version that is not learned. From explicit water in a 128 Å "
-        "box (0.25 Å pixels, 2.5 Å slices) we measured the mean potential of a slice, the power spectrum of each "
-        "slice and the correlation between neighbouring slices. The surrogate draws each slice as a Gaussian random "
-        "field with this spectrum and correlation, plus the mean absorptive potential. We then ran multislice "
-        "through 25 to 200 nm of the surrogate and of explicit water made with new seeds. The images use the "
-        "benchmark optics: 300 kV, 3 µm underfocus measured from the mid-plane of the water slab, 2.7 mm Cs and a "
-        "10 mrad aperture. The noise ratio on the left does not depend on dose.\n\n"
-        "The real slice potential is far from Gaussian, since it is made of atoms (kurtosis 22), but after many "
-        "slices only its second-order statistics matter. With independent slices the solvent noise is 25% to 30% too "
-        "high at 4 Å and 30% to 50% too high at 20 Å, because neighbouring 2.5 Å slices of water are anticorrelated "
-        "(correlation −0.17 between 0.05 and 0.2 1/Å). With the measured correlation between neighbours the solvent "
-        "noise agrees to 2% to 4% at 4 Å and 2% to 10% at 20 Å, which is inside the spread between two seeds of "
-        "explicit water in this small box. Transmission inside the 10 mrad aperture agrees to 0.1%, and the spread of "
-        "the exit-wave phase and amplitude to 1% and 2%. Uniform water transmits 12% too much at 200 nm.\n\n"
-        "This baseline needs no water generation and no atom deposits, only one random field per slice. A learned "
-        "surrogate would have to do better than it, for example on correlations beyond the nearest slice or on the "
-        "water next to a surface.\n\n"
-        "Open problems. Around each solute we would keep a shell of explicit water, because water at a protein "
-        "surface is not bulk water and the shell keeps the solute to solvent boundary atomic. Where the shell meets "
-        "the field, the density and the correlations have to match without a seam. For motion and charging, a "
-        "field can be redrawn or shifted per frame, but correlated motion of real water is not a new seed. "
-        "Validation: the atomic-water row of our benchmark, at every thickness from 25 to 800 nm with the same "
-        "solutes, comparing solvent noise, transmission and solute contrast. The full-thickness test is in the run "
-        "plan (talk/water/RUN_PLAN.md)."))
+    frag = [
+        "Surrogate slice: Gaussian random field with the measured slice spectrum and neighbour correlation "
+        "(about −0.17 at 0.05 to 0.2 1/Å), plus the mean potential (11.47 V·Å per 2.5 Å slice); one draw per slice "
+        "from a seed",
+        f"Test: pure water, {L} Å box, 25 to {tmax:g} nm, two seeds each; benchmark optics; error = |noise power, "
+        "surrogate − atomic| / shot noise power of one tilt (benchmark lamella, same thickness); new seed = floor",
+        f"Slices drawn independently: 7 Å error up to {100 * worst_ind:.0f}% of shot noise; transmission within 0.1% "
+        "with or without the correlation",
+        ("Timing: time_water.py on " + TIMING["device"] + ", GPU not shared; 1000 × 1000 Å slice, 4096² pixels; "
+         f"making the water on the CPU ({TIMING['cpu_threads']} threads) {TIMING['make_s_per_slice']:.2f} s, "
+         f"building it {ms(T['explicit'])}, surrogate {ms(T['surrogate'])}, multislice step {ms(T['step'])}")
+        if T else "Timing: pending (time_water.py on one unshared GPU)",
+        "Water MIP 8.7% high in these runs, same in surrogate and atomic water; the surrogate copies the water it is "
+        "calibrated on",
+    ]
+    notes(s, "\n".join("• " + f for f in frag))
 
 
 # ---------------------------------------------------------------- build

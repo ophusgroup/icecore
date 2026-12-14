@@ -11,7 +11,7 @@ Reads (read-only) the forward session's saved runs:
     cell1000s_rowc/images/r5_t*.npy    atomic water, seed 1, contrast images
     cell1000s_rowc/seed2/exit_waves.npz  atomic water, seed 2 (if present): images made here with the
                                        benchmark optics, exactly as icefwd.ladder.images does
-    cell1000s_rowc/analysis.npz        mean zero-loss intensity -> counting noise 1/(D <I_zlp>), D = 3 e/A^2
+    cell1000s_rowc/analysis.npz        mean zero-loss intensity -> shot noise 1/(D <I_zlp>), D = 3 e/A^2
 Splits the error of continuum water, PSD(c_b - c_1), into
     solvent noise  S   = PSD((c_1 - c_2)/sqrt 2)                (needs seed 2)
     systematic     Sys = PSD(c_b - (c_1 + c_2)/2) - S/2          (needs seed 2)
