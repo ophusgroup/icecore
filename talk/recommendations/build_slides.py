@@ -720,16 +720,14 @@ def cost_box(s, x0, x1, y0):
     """Cost of the recommended model for one tilt series, from the tilt piece."""
     C = N["tilt_series"]
     fine, coarse = C["pix"]["0.244"], C["pix"]["0.98"]
-    lines = [("Cost of the recommended model", 12, CARDINAL, True),
-             (f"{C['n_tilts']} tilts, {C['field_nm']:.0f} nm field, {C['t_nm']:.0f} nm lamella", 12, BLACK, False),
-             ("One L40S, potential and propagation:", 12, BLACK, False),
-             (f"{coarse['series_h']:.1f} h at 1 Å pixels (20 and 7 Å bands)", 12, BLACK, False),
-             (f"0.25 Å pixels need {fine['engine_GB']:.0f} GB, over its {C['gpu_GB']:.0f} GB", 12, BLACK, False),
-             (f"Making the water: {C['water_cpu_h']:.1f} h on 32 CPU threads", 12, BLACK, False)]
+    lines = [("Cost of the recommended model", 14, CARDINAL, True),
+             (f"{C['n_tilts']} tilts, {C['field_nm']:.0f} nm field, {C['t_nm']:.0f} nm lamella", 13, BLACK, False),
+             (f"One L40S: {coarse['series_h']:.1f} h at 1 Å pixels", 13, BLACK, False),
+             (f"0.25 Å pixels (3 Å): {fine['engine_GB']:.0f} GB, over its {C['gpu_GB']:.0f} GB", 13, BLACK, False)]
     assert fine["engine_GB"] > C["gpu_GB"] > coarse["engine_GB"], "memory claim"
-    h = 0.14 + 0.2 * len(lines)
+    h = 0.14 + 0.24 * len(lines)
     shape_box(s, x0, y0, x1 - x0, h, WHITE, CARDINAL, line_w=2.0)
-    lines_box(s, x0 + 0.08, y0 + 0.02, x1 - x0 - 0.16, h - 0.04, lines, align=PP_ALIGN.LEFT)
+    lines_box(s, x0 + 0.06, y0 + 0.02, x1 - x0 - 0.12, h - 0.04, lines, align=PP_ALIGN.LEFT)
     return y0 + h
 
 
@@ -756,27 +754,22 @@ def slide_recommendations(s):
     dot_chart(s, *cols[1], y0, samp, cost2, ["build time,", "M3 Max CPU"], 1.6, pitch=0.51, cost_w=0.85)
     takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "At 3 Å, averages of 100 need atoms")]
     for (x0, x1), t in takes:
-        label(s, x0, yb + 0.26, x1 - x0, t, 12, CARDINAL, bold=True, align=PP_ALIGN.CENTER)
+        label(s, x0, yb + 0.28, x1 - x0, t, 14, CARDINAL, bold=True, align=PP_ALIGN.CENTER)
     yc = anchor_cards(s, *cols[2], 1.75)
-    cost_box(s, *cols[2], yc + 0.08)
+    cost_box(s, *cols[2], yc + 0.12)
     absorb = M200["rung5_s"] / M200["rung4_s"] - 1
     dc = S["absorptive_contrast_change"]["value"]
     solv = N["water"]["continuum_solvent_max"]
     atomic_ms = Wt["make_ms"] + Wt["explicit_ms"]
-    lines_box(s, cols[0][0], yb + 0.48, cols[1][1] - cols[0][0], 0.64,
-              [([("Absorptive multislice: ", "b"), (f"multislice plus about {100 * absorb:.0f}% for the absorptive "
-                                                    "term, which sets the zero-loss dose", "")], 12, BLACK, False),
-               (f"The absorptive term changes contrast by under {100 * dc:.2f}% of the shot noise of one tilt: it is "
-                "for the dose", 12, BLACK, False),
-               ("A 3 meV phonon loss passes the energy filter with the zero-loss electrons, so it is not inelastic "
-                "here", 12, BLACK, False)], align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP)
-    lines_box(s, cols[0][0], yb + 1.2, cols[1][1] - cols[0][0], 0.64,
+    lines_box(s, cols[0][0], yb + 0.55, cols[1][1] - cols[0][0], 0.32,
+              [([("Absorptive multislice: ", "b"), (f"about {100 * absorb:.0f}% over multislice; it sets the zero-loss "
+                                                    "dose, not the contrast", "")], 14, BLACK, False)],
+              align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP)
+    lines_box(s, cols[0][0], yb + 1.0, cols[1][1] - cols[0][0], 0.6,
               [([("Atomic water: ", "b"), (f"continuum water misses up to {100 * solv:.0f}% of the shot noise of one "
-                                           "tilt", "")], 12, BLACK, False),
-               ([("To test: ", "b"), (f"bulk water as a Gaussian random field, {atomic_ms / Wt['surrogate_ms']:.0f}× "
-                                      "less water cost; its border with proteins is untested", "")], 12, BLACK, False),
-               (f"Per slice: field draw {Wt['surrogate_ms']:.1f} ms on an L40S, against {atomic_ms:.0f} ms to make "
-                f"atomic water ({Wt['cpu_threads']} CPU threads) and its potential", 12, BLACK, False)],
+                                           "tilt", "")], 14, BLACK, False),
+               (f"A random-field surrogate for bulk water is {atomic_ms / Wt['surrogate_ms']:.0f}× cheaper; its border "
+                "with proteins is untested", 14, BLACK, False)],
               align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP)
     take_home(s, "Accept model and physics errors below 10% of the shot noise of one tilt")
     C = N["tilt_series"]
@@ -789,7 +782,8 @@ def slide_recommendations(s):
         f"weak phase {pas('r1')} nm, strong phase {pas('r2')} nm, single scattering {pas('r3')} nm, multislice 800 nm",
         f"• Times per 200 nm image, M3 Max GPU alone, potential and propagation, atoms in memory: {M200['rung1_s']:.1f} s "
         f"weak phase to {M200['rung4_s']:.0f} s multislice, {M200['rung5_s']:.0f} s absorptive (+{100 * absorb:.0f}%); "
-        f"absorptive term: contrast change under {pow10(dc)} of shot noise (ladder notes), sets the zero-loss dose",
+        f"absorptive term: contrast change under {pow10(dc)} of shot noise (ladder notes), sets the zero-loss dose; "
+        "a 3 meV phonon loss passes the energy filter with the zero-loss electrons, so it is not inelastic here",
         f"• Water: continuum leaves out up to {100 * solv:.0f}% of one tilt's shot noise (3 Å, 200 nm, water piece); "
         f"Gaussian field draw {Wt['surrogate_ms']:.1f} ms per slice (L40S) against {Wt['make_ms']:.0f} ms making water "
         f"({Wt['cpu_threads']} CPU threads) + {Wt['explicit_ms']:.1f} ms potential; transmission within 0.1%, solvent "
@@ -801,10 +795,11 @@ def slide_recommendations(s):
         f"stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 copies, {St['avg10000_20S']} (20S) "
         f"or {St['avg10000_ribo']} (ribosome) for 10,000",
         f"• Tilt series (tilt piece): {C['n_tilts']} tilts to ±{C['theta_max_deg']:.0f}°, {C['field_nm']:.0f} nm field, "
-        f"{C['t_nm']:.0f} nm, one L40S: {C['pix']['0.98']['series_h']:.1f} h at 0.98 Å, "
+        f"{C['t_nm']:.0f} nm, one L40S, potential and propagation, atoms already made: "
+        f"{C['pix']['0.98']['series_h']:.1f} h at 0.98 Å (20 and 7 Å bands), "
         f"{C['pix']['0.49']['series_h']:.0f} h at 0.49 Å ({C['pix']['0.49']['engine_GB']:.0f} GB), "
-        f"{C['pix']['0.244']['series_h']:.0f} h at 0.244 Å ({C['pix']['0.244']['engine_GB']:.0f} GB); water "
-        f"{C['water_cpu_h']:.1f} h CPU; MIP: water {M['liquid_water_V']} V (Yesibolati 2020), ice {M['vitreous_ice_V']} "
+        f"{C['pix']['0.244']['series_h']:.0f} h at 0.244 Å ({C['pix']['0.244']['engine_GB']:.0f} GB); making the water "
+        f"{C['water_cpu_h']:.1f} h on 32 CPU threads; MIP: water {M['liquid_water_V']} V (Yesibolati 2020), ice {M['vitreous_ice_V']} "
         f"± {M['vitreous_ice_sd_V']} V (Harscher and Lichte 1998); L_in 395 / 435 nm at 15 / 20 eV (Rice 2018)",
     ]))
 
