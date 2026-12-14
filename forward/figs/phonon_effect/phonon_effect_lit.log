@@ -1,0 +1,19 @@
+run.sh: GPU 3, 32 threads, 2026-12-14 07:54:32
+static: 97 s
+u = 0.12:0.16 A, configuration 1/12: 101 s
+u = 0.12:0.16 A, configuration 2/12: 102 s
+u = 0.12:0.16 A, configuration 3/12: 101 s
+u = 0.12:0.16 A, configuration 4/12: 102 s
+u = 0.12:0.16 A, configuration 5/12: 101 s
+u = 0.12:0.16 A, configuration 6/12: 102 s
+u = 0.12:0.16 A, configuration 7/12: 102 s
+u = 0.12:0.16 A, configuration 8/12: 101 s
+u = 0.12:0.16 A, configuration 9/12: 101 s
+u = 0.12:0.16 A, configuration 10/12: 101 s
+u = 0.12:0.16 A, configuration 11/12: 101 s
+u = 0.12:0.16 A, configuration 12/12: 101 s
+u = 0.12:0.16 A, rung 4, 100 nm: transmission 0.9167 -> 0.9155 (-0.130%); FP mean / shot {'20A': 0.00078, '7A': 0.0012, '3A': 0.0029}; bias / shot {'20A': 0.00037, '7A': 0.00036, '3A': 0.00083}; one config / shot {'20A': 0.0053, '7A': 0.011, '3A': 0.026}
+u = 0.12:0.16 A, rung 4, 200 nm: transmission 0.8398 -> 0.8378 (-0.246%); FP mean / shot {'20A': 0.002, '7A': 0.0025, '3A': 0.0044}; bias / shot {'20A': 0.00098, '7A': 0.00093, '3A': 0.0015}; one config / shot {'20A': 0.013, '7A': 0.019, '3A': 0.037}
+u = 0.12:0.16 A, rung 5, 100 nm: transmission 0.6996 -> 0.6987 (-0.130%); FP mean / shot {'20A': 0.00078, '7A': 0.0012, '3A': 0.0029}; bias / shot {'20A': 0.00037, '7A': 0.00036, '3A': 0.00083}; one config / shot {'20A': 0.0053, '7A': 0.011, '3A': 0.026}
+u = 0.12:0.16 A, rung 5, 200 nm: transmission 0.4888 -> 0.4876 (-0.246%); FP mean / shot {'20A': 0.002, '7A': 0.0024, '3A': 0.0044}; bias / shot {'20A': 0.00098, '7A': 0.00093, '3A': 0.0015}; one config / shot {'20A': 0.013, '7A': 0.019, '3A': 0.037}
+PHONON_LIT_DONE
