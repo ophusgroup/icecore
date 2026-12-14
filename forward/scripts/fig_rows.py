@@ -2,7 +2,7 @@
 
     python scripts/fig_rows.py --ref cell1000s_rowc --rows c=cell1000s_rowc b=cell1000s_rowb a=cell1000s_rowa
 
-For each lamella thickness in --thick (nm): the rung-5 contrast image (multislice with zero-loss
+For each lamella thickness in --thick (nm): the rung-5 contrast image (absorptive multislice, zero-loss
 attenuation, 10 mrad, 3 um underfocus, no noise) of each row, cropped around the reference target
 and low-passed to --res A, then each row minus the reference on one shared grey scale. Writes
 figs/grid/rows_images.png.
@@ -80,7 +80,7 @@ def main():
         for sp in ax.spines.values():
             sp.set_visible(False)
     fig.subplots_adjust(wspace=0.04, hspace=0.06, bottom=0.07)
-    fig.text(0.01, 0.01, f"Multislice with zero-loss attenuation, 10 mrad, 3 µm underfocus, no noise. "
+    fig.text(0.01, 0.01, f"Absorptive multislice, 10 mrad, 3 µm underfocus, no noise. "
              f"{args.crop:g} Å field around the 20S proteasome, low-passed to {args.res:g} Å. "
              f"Differences share the grey scale of the images.", fontsize=12, color=style.INK2)
     FIG.mkdir(parents=True, exist_ok=True)

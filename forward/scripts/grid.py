@@ -4,7 +4,7 @@
         --rows c=cell1000_F1000_px0.244_dz2.5 b=cell1000_cont_F1000_px0.244_dz2.5
 
 Rows are run tags (analyze_ladder.py must have written runs/<tag>/images/ and analysis.npz).
-The reference is rung 5 (multislice with zero-loss attenuation) of the reference tag: our best
+The reference is rung 5 (absorptive multislice) of the reference tag: our best
 model, atomic proteins in atomic water. Every (row, column, thickness) gets the error power of
 its contrast image against that reference in each resolution band. t_max is the largest
 thickness at which the error power stays below the pass line, metrics.PASS_FRACTION (10%) of the
@@ -123,7 +123,7 @@ def main():
     if args.out:
         FIG = Path(args.out)
     FIG.mkdir(parents=True, exist_ok=True)
-    lines = [f"Reference: rung 5 of `{args.ref}` (multislice with zero-loss attenuation, atomic water). "
+    lines = [f"Reference: rung 5 of `{args.ref}` (absorptive multislice, atomic water). "
              f"Pass line: error power below {M.PASS_FRACTION:g} of the shot-noise power of one tilt "
              f"({args.dose:g} e/Å², zero-loss image).", ""]
     for band in M.BANDS:

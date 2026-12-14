@@ -8,7 +8,7 @@ timed separately ("scene streaming"). Each rung is then timed alone, with device
   rung 2  same projection, exp(i sigma V - A/2), CTF
   rung 3  slabs of --slab3 A (default 50), CTF per slab, linear
   rung 4  multislice, 2.5 A slices, band-limit absorption
-  rung 5  multislice with inelastic zero-loss absorption
+  rung 5  absorptive multislice (zero-loss absorption)
 Writes runs/<tag>/cost_table.json and prints a table.
 """
 from __future__ import annotations

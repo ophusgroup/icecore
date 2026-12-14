@@ -9,7 +9,7 @@ each slice once, and feeds it to every model that needs it:
 * rung 3 (single scattering, CTF per slab) needs, per lamella, the slice spectra weighted
   by cos and sin of the Fresnel phase pi lambda q^2 d from the slice to the mid-plane;
   also accumulated by shell, and optics-independent.
-* rung 4 (multislice) and rung 5 (multislice with inelastic zero-loss absorption) need
+* rung 4 (multislice) and rung 5 (absorptive multislice: zero-loss absorption) need
   one wave per lamella, launched at the lamella's top face and stored at its bottom face.
 
 One frame = one full forward run of one scene state, so per-frame displaced scenes

@@ -16,8 +16,8 @@ CAT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce
 BLUE = ["#b6d5f8", "#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0e3d7e"]
 RUNG_COLOR = {1: CAT[0], 2: CAT[1], 3: CAT[2], 4: INK, 5: CAT[6]}
 RUNG_NAME = {1: "Projection, linear", 2: "Projection, phase grating",
-             3: "Single scattering, CTF per slab", 4: "Multislice", 5: "Multislice + zero-loss filter"}
-RUNG_SHORT = {1: "Linear", 2: "Phase grating", 3: "Single scatt.", 4: "Multislice", 5: "MS + ZLP"}
+             3: "Single scattering, CTF per slab", 4: "Multislice", 5: "Absorptive multislice"}
+RUNG_SHORT = {1: "Linear", 2: "Phase grating", 3: "Single scatt.", 4: "Multislice", 5: "Absorptive MS"}
 
 
 def apply():
