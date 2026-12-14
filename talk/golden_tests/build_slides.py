@@ -187,7 +187,7 @@ def sci_text(x):
 L = ("L", "mi")
 LIN = [("L", "mi"), ("in", "ms")]
 LOUT = [("L", "mi"), ("out", "ms")]
-CITE_L = "Rice et al. 2018"                 # L (their ALS coefficient) and L_in, J. Struct. Biol. 204, 38
+CITE_L = "Rice et al. 2018"                 # L (their ALS coefficient) and L_in, J Struct Biol 204:38 (in notes)
 TOP_Y, TOP_SIZE = 0.98, 18
 GRID_Y = 1.86
 TAKE_Y, TAKE_SIZE = 6.36, 20                # same place as the other v05 pieces (scene)
@@ -216,7 +216,7 @@ def cards():
         ("Elastic scattering", ["loss outside the aperture", "= first Born"], "test"),
     ]
     experiment = [
-        ("Attenuation length", [[L, (" = 322 ± 6 nm, 20 eV slit", "")], "aperture angle not stated"], "measured"),
+        ("Attenuation length", [[L, (" = 322 ± 6 nm, 20 eV slit", "")], "100 µm aperture ≈ 14 mrad"], "measured"),
         ("Inelastic mean free path", [LIN + [(" = 395 ± 11 nm, 15 eV slit", "")],
                                       LIN + [(" = 435 ± 30 nm, 20 eV slit", "")]], "measured"),
         ("Mean inner potential", ["liquid water 4.48 ± 0.19 V", "isolated atoms 4.87 V, too high"], "off"),
@@ -258,19 +258,20 @@ def slide_golden(s, V):
             lines_box(s, x, y, w_card, h, [(title, 15, BLACK, True)] + body)
     text_line(s, TAKE, TAKE_Y, TAKE_SIZE)
     ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
-    lo = min(ms10["engine_nm"]) / 1000
-    hi = max(ms10["engine_nm"]) / 1000
+    born10 = ALS["predicted"]["10.0mrad_0.94"]
     notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
-        "- L and L_in: Rice et al., J Struct Biol 2018; Krios, 100 µm objective aperture, angle not stated; "
-        "L at 20 eV slit; L_in 314 nm also in use (Dickerson et al. 2022, from Yesibolati et al. 2020)",
+        "- L and L_in: Rice et al., J Struct Biol 204:38 (2018), Krios; L = total zero-loss attenuation, 20 eV slit, "
+        "100 µm aperture, about 14 mrad with the C-TWIN lens (f ≈ 3.5 mm); about 315 nm expected at 10 mrad (calc)",
+        "- Other L_in: 317 nm, Malis formula at 10 mrad (Martynowycz et al., PNAS 2021); 314 nm (Peet et al. 2019) "
+        "is a total effective mean free path, not L_in",
         "- Mean inner potential: liquid water, holography, Yesibolati et al., PRL 2020; isolated atoms 4.87 V, 8.7% high; "
         "vitreous ice only 3.5 ± 1.2 V (Harscher and Lichte 1998); no protein value; see MIP slide",
-        f"- If asked, our model: elastic loss outside 10 mrad {lo:.2f}–{hi:.2f} µm (multislice), "
-        f"first Born {ALS['predicted']['10.0mrad_0.94']['elastic_outside_nm'] / 1000:.2f} µm, ice 0.94 g/cm³; with L_in 435 nm, "
-        f"L = {ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad, {ms14['with_20eV_slit_nm']:.0f} nm at 14 mrad",
-        "- Random water: our first water kept 14% of its 3.16 Å seeding lattice; fixed by a random offset "
-        "per lattice row",
-        "- Second simulator: abTEM, same potential, exit waves within 1 × 10⁻³",
+        f"- If asked, our model: L_out {min(ms10['engine_nm']) / 1000:.2f}–{max(ms10['engine_nm']) / 1000:.2f} µm at 10 mrad (independent atoms "
+        f"{born10['elastic_outside_independent_nm'] / 1000:.2f} µm, calc 1.14 µm), {min(ms14['engine_nm']) / 1000:.2f}–{max(ms14['engine_nm']) / 1000:.2f} µm "
+        f"at 14 mrad; with L_in 435 nm (same 20 eV slit) L = {ms14['with_20eV_slit_nm']:.0f} nm at 14 mrad, "
+        f"{100 * (ms14['with_20eV_slit_nm'] / 322 - 1):.0f}% above Rice",
+        "- Random water: our first water kept 14% of its seeding lattice, fixed by a random offset per row; "
+        "abTEM exit waves within 1 × 10⁻³ of ours",
     ]))
 
 
