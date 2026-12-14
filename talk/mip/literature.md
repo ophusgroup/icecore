@@ -1,0 +1,105 @@
+# Mean inner potential of water, ice and biomolecules: literature
+
+Review for the slide "Sample: Mean Inner Potential of Ice" (Biohub digital twin talk, 15 December 2026). Compiled 13 December 2026.
+
+Status: [R] number read in the source itself (abstract or full text); Yesibolati et al. 2020 (full text, Table I) and Shang and Sigworth 2012 (full text) were read by me, the rest marked [R] by a literature-search subagent. [S] seen only as quoted in another paper (named). [snip] seen only in a search-engine snippet. [C] our calculation with the Kirkland scattering factors of `icefwd`.
+Scaling: the mean inner potential (MIP) is proportional to mass density at fixed composition (Yesibolati et al. 2020), so V(0.94) = V(ρ) × 0.94/ρ. The "at 0.94" column is our scaling.
+Isolated atoms: V0 = 2π a0 e Σ f_i(0) / Ω, with f(0) = 0.5297 (H), 2.5114 (C), 2.2188 (N), 1.9897 (O), 5.1721 (S) Å (Kirkland, `icefwd.physics`).
+
+## Water and ice
+
+| V0 as reported (V) | Density (g/cm³) | At 0.94 (V) | Method | Phase | Source |
+|---|---|---|---|---|---|
+| 4.587 | 0.94 | 4.59 | isolated atoms, Kirkland | vitreous ice | [C] |
+| 4.865 | 0.997 | 4.59 | isolated atoms, Kirkland | liquid water, 25 °C | [C] |
+| < 4.87 | 0.997 | 4.59 | isolated atoms, Dirac-Fock f(0); an upper bound | liquid water, 25 °C | Yesibolati et al. 2020 [R] |
+| 4.53 | 0.93 (LDA) | 4.58 | isolated atoms | low-density amorphous ice | Vulovic et al. 2013 [S: Okamoto 2022]; Okamoto 2022 gives 4.5276 V with NIST f(0) [R] |
+| **4.48 ± 0.19** | 0.997 | **4.22 ± 0.18** | off-axis holography, nanochannel liquid cell, phase against SEM-measured thickness, three channels | liquid water, 25 °C | Yesibolati et al. 2020 [R] |
+| 4.3 ± 0.8 | 0.997 | 4.1 ± 0.8 | same data, thickness from phase against log amplitude with a holographic mean free path of 164 ± 40 nm | liquid water | Yesibolati et al. 2020 [R] |
+| 4.3 ± 0.6 | liquid | 4.0 ± 0.6 | holography, liquid cell, "preliminary" | liquid water | Yesibolati et al. 2018 [snip] |
+| 3.2 ± 0.36 | liquid | 3.0 ± 0.34 | holography, nanochannel chips, early value | 1 mM NaCl | Yesibolati et al. 2016 [snip] |
+| 3.5 ± 0.5 | liquid, taken as 1.0 | 3.3 ± 0.5 | holography, thickness estimated from a droplet shape | liquid water | Prozorov et al. 2017 [S: Yesibolati et al. 2020, Table I] |
+| 3.5 ± 1.2 | 0.94 | 3.5 ± 1.2 | off-axis holography at cryo temperature, relative to embedded polystyrene spheres of assumed MIP | vitreous ice | Harscher and Lichte 1998 [S: Yesibolati et al. 2020] |
+| 4.32 ± 0.20 | 1.0 | 4.06 ± 0.19 | DFT-MD, flexible water; 3.84 V bulk quadrupole + 0.48 V surface dipole, nuclear core term included (adds about 0.4 V) | liquid water | Remsing et al. 2014 [S: Yesibolati et al. 2020] |
+| 4.35 | not stated | | DFT-MD, BLYP-D3, 352 molecules, slab | liquid water | Becker, Loche and Netz 2022 [R] |
+| 4.05 | not stated | | DFT, bulk | liquid water | Leung, Rempe and von Lilienfeld 2009 [S: Leung 2010] |
+| 3.63 ± 0.04 | 0.92 | 3.70 | DFT (PBE) slab, with core term; 2.8 V without it | liquid water | Leung 2010 [S: Yesibolati et al. 2020; R per agent, arXiv:1009.4162] |
+| 3.1 ± 0.2 | about 0.80 (3.87 V at 1.0 in Yesibolati Table I) | 3.64 | DFT-MD slab | liquid water | Kathmann et al. 2009 erratum and 2011 [S: Yesibolati et al. 2020, Leung 2010] |
+| 3.8 ± 0.2 | 1.0 | 3.57 | DFT, rigid water | liquid water | Sellner and Kathmann 2014 [S: Yesibolati et al. 2020] |
+| about 3.70 | (about 3.4 at 1.0 in Yesibolati Table I) | 3.20 | DFT | liquid water | Pham et al. 2014 [S: Yesibolati et al. 2020] |
+| about 3.41 | not stated | | DFT-MD (revPBE-D3, BLYP-D2), Bethe potential of the cell | liquid water | Duignan et al. 2017 [R] |
+| 3.2 | cluster | | DFT (BLYP), cluster of 105 molecules | water cluster | Beck 2013 [R] |
+| 3.6 | | 3.6 | value said to be used in cryoEM simulation | vitreous ice | attributed to Shang and Sigworth 2012 by Okamoto 2022 [S]; **not found in the Shang and Sigworth full text**, which uses isolated Kirkland atoms (H 25, O 97 V·Å³) [R] |
+
+Notes on the theory values:
+- DFT gives the MIP as bulk quadrupole (Bethe) term plus surface dipole term. Values without the nuclear core term or at low simulated density come out low; Yesibolati et al. trace the agreement of Remsing et al. with experiment to the correct density, the core term (about +0.4 V) and the surface dipole (+0.48 V).
+- Leung (2010): 3.63 V with the core term, 2.8 V without it; the result scales with density (about 9.6% for an 8% density change).
+- Becker et al. (2022): averaging over the whole volume includes the positive cores, which gives the large positive value; averaging only between molecules gives values near classical force fields (−0.6 V). Duignan et al. (2017): the choice of molecular centre shifts the Bethe potential by 0.14 V.
+- Kathmann et al. (2011) argue that electrochemistry and holography measure different quantities. Holography measures the total, cores included, which is what a multislice simulation needs.
+- Yesibolati et al. (2020, Supplemental S9) report that 4.48 V agrees with the diamagnetic susceptibility of water.
+
+## Amorphous carbon, organic solids and biomolecules
+
+No mean inner potential has been measured for any protein, virus, lipid membrane or nucleic acid, and we found no DFT calculation of a protein MIP against isolated atoms. The closest evidence:
+
+| Material | V0 (V) | Isolated atoms (V) [C] | Ratio | Method | Source |
+|---|---|---|---|---|---|
+| Liquid water, 0.997 g/cm³ | 4.48 ± 0.19 | 4.865 | 0.921 ± 0.039 | holography | Yesibolati et al. 2020 [R] |
+| Polystyrene, 5.3 K | 6.48 ± 0.24 | 7.07 at 1.05 g/cm³, 7.27 at 1.08 | 0.89 to 0.92 | off-axis holography, 230 to 600 nm spheres, 300 kV, charging separated | Lu et al. 2026 [R abstract] |
+| Polystyrene, room temperature | 5.55 ± 0.07 | 7.07 at 1.05 g/cm³ | 0.78 | same; the MIP rises 16.8 ± 4.2% on cooling to 5.3 K | Lu et al. 2026 [R abstract] |
+| Polystyrene latex | 8.5 (σ 0.7 over 10 spheres) | 7.07 | 1.20 | holography | Wang et al. 1998 [S] |
+| Amorphous carbon, 1.75 g/cm³ | 9.09 | 10.55 | 0.86 | holography, 1 to 16 nm films, plus a thickness-independent phase of 0.497 rad | Wanner et al. 2006 [R abstract] |
+| Amorphous carbon, about 2.0 g/cm³ | 10.7 | 12.06 | 0.89 | holography (density uncertain) | Harscher and Lichte 1998 [S: Werner et al. 2005] |
+| Carbamazepine crystal | electron amplitudes, 8.5 to 1.5 Å | | 0.92 | periodic DFT (B3LYP-D*) against isolated atoms; isolated atoms "mostly too large" | Gruza et al. 2020 [R] |
+| Si, Ge, III-V semiconductors | | | about 0.90 | DFT against isolated atoms, DFT matches holography for Si and GaAs | Kruse et al. 2006 [R abstract] |
+| Oxides | electron structure factors at 0 to 0.5 Å⁻¹ | | change 5 to 7% | crystal density against superposed atoms | Deng and Marks 2006 [S] |
+| Biomolecules in cryoEM simulation | | | charge redistribution under 10% of the potential | Poisson-Boltzmann term added to isolated atoms | Vulović et al. 2013 [R abstract] |
+| Amorphous carbon phase plate in cryoEM simulation | | | 1.038 (scaled up) | isolated-atom a-C at 1.75 g/cm³ came out 3.8% below Wanner et al.; factor applied to the potentials | Himes and Grigorieff 2021 [R] |
+| Water in parakeet (cryoEM simulation) | 145.59 V·Å³ per molecule | ours 145.98 V·Å³ | 1.00 | isolated atoms, no bonding term | Parkhurst et al. 2024 [R] |
+| Protein, 1.35 g/cm³, average residue C4.94 H7.76 N1.36 O1.48 S0.04 | not measured | 7.94 | | | [C] |
+
+Isolated-atom values for polystyrene (C8H8, 1.05 g/cm³) and amorphous carbon are ours, at the densities named. Hydrogen carries 35% of the isolated-atom f(0) of water and 18% of protein; isolated hydrogen has a diffuse 1s electron that contracts into a bond, so a hydrogen-share scaling of the water drop gives about 4% for protein, a lower bound since it ignores heavy-atom bonding.
+
+## Conclusions
+
+- Liquid water is the only well-measured case: 4.48 ± 0.19 V, 8% (2σ) below isolated atoms. DFT with the nuclear core and surface dipole terms agrees (Remsing et al. 2014; Becker et al. 2022). DFT values of 3.1 to 3.9 V lack the core term or used low density.
+- Vitreous ice has one measurement, 3.5 ± 1.2 V (Harscher and Lichte 1998), referenced to polystyrene spheres whose own MIP is uncertain (8.5 V in 1998, 5.55 V in 2026 at room temperature, 17% higher at 5 K). It cannot tell isolated atoms from the liquid value.
+- Every bonded organic or covalent solid we found sits below isolated atoms by 8 to 14% (polystyrene at 5 K, carbamazepine, amorphous carbon, semiconductors). The one opposite case, Himes and Grigorieff's 1.038, rests on a single phase plate calibration that mixes in a surface phase offset and an uncertain carbon density.
+- Protein to ice contrast is the difference of two large numbers (7.94 − 4.59 = 3.35 V with isolated atoms), so errors in either are amplified: correcting ice alone raises it 11%; scaling both by 0.92 lowers it 8%; the ice values in the older DFT literature raise it 26 to 41%.
+
+## Recommendation for the forward model
+
+1. **Vitreous ice at 0.94 g/cm³: 4.22 ± 0.20 V**, isolated atoms (4.587 V) × 0.921. The factor is the measured liquid value over isolated atoms at the same density, 4.48 / 4.865. The ±0.20 V is the measurement (±0.18 V) plus the transfer from liquid at 25 °C to vitreous ice.
+2. **Proteins, RNA and lipids: the same factor, 0.92 ± 0.04.** Nothing has been measured; the organic and covalent evidence above gives 0.86 to 0.92, and the hydrogen-share estimate 0.96. The ±0.04 alone is ±9% in protein contrast.
+3. **Low q only.** Bonding moves valence electrons over about 1 Å; cores and high q stay isolated-atom. Use f(q) × [1 − 0.079 g(q)] with g(q) = exp(−(q / 0.42 Å⁻¹)²), q = 1/d. The width comes from a bonded-hydrogen model (Slater 1s exponent 1.0 to 1.24): the change falls to half at q = 0.34 Å⁻¹ (d = 3 Å) and to 3% at q = 1 Å⁻¹. At the deck's bands g = 0.98 (20 Å), 0.89 (7 Å), 0.53 (3 Å). The q = 0 value is measured; the shape is a model. With one factor for all atoms this is a single multiply of each slice potential in Fourier space.
+4. **Measure it.** A vitreous ice MIP to 2% needs: off-axis holography at cryo temperature and 300 kV; a vacuum reference wave next to the ice; ice of known thickness at several thicknesses (phase slope against thickness cancels offsets), with thickness known to ±2 nm at 100 nm, for example in fabricated wells or channels, or from tomography of the same area; low dose and a conductive path to keep charging out; a diffraction check of vitrification. At 300 kV, 100 nm of ice shifts the phase by 2.75 rad at 4.22 V and 3.00 rad at 4.59 V, so phase precision is not the limit; thickness is. Protein microcrystals of known thickness in the same ice would give the protein minus ice difference directly, which is what sets image contrast.
+
+## References
+Journal, volume and page as read in the reference list of Yesibolati et al. (2020) or in the source; titles and DOIs only where read.
+
+- Beck, T. L. arXiv:1209.4516 (2012)
+- Becker, M. R., Loche, P. and Netz, R. R. J. Chem. Phys. 157, 240902 (2022). doi:10.1063/5.0127869
+- Deng, B. and Marks, L. D. Acta Cryst. A62, 208 (2006)
+- Duignan, T. T., Baer, M. D., Schenter, G. K. and Mundy, C. J. J. Chem. Phys. (2017). doi:10.1063/1.4994912; arXiv:1702.05203
+- Gruza, B., Chodkiewicz, M. L., Krzeszczakowska, J. and Dominiak, P. M. Acta Cryst. A76, 92 (2020). doi:10.1107/S2053273319015304
+- Harscher, A. and Lichte, H. Inelastic mean free path and mean inner potential of carbon foil and vitrified ice measured with electron holography. Electron Microscopy 1998, Proc. ICEM-14, Vol. 1 (IOP, Bristol, 1998), p. 553
+- Himes, B. and Grigorieff, N. Cryo-TEM simulations of amorphous radiation-sensitive samples using multislice wave propagation. IUCrJ 8, 943 (2021). doi:10.1107/S2052252521008538
+- Kathmann, S. M., Kuo, I.-F. W. and Mundy, C. J. J. Am. Chem. Soc. 130, 16556 (2008); erratum J. Am. Chem. Soc. 131, 17522 (2009), doi:10.1021/ja908142d
+- Kathmann, S. M., Kuo, I.-F. W., Mundy, C. J. and Schenter, G. K. J. Phys. Chem. B 115, 4369 (2011)
+- Kruse, P. et al. Ultramicroscopy 106, 105 (2006). doi:10.1016/j.ultramic.2005.06.057
+- Leung, K. J. Phys. Chem. Lett. 1, 496 (2010). doi:10.1021/jz900268s
+- Leung, K., Rempe, S. B. and von Lilienfeld, O. A. J. Chem. Phys. 130, 204507 (2009)
+- Lu, Y. et al. Temperature-dependent mean inner potential of polystyrene spheres. Ultramicroscopy 285, 114409 (2026)
+- Okamoto, H. Resilient quantum electron microscopy. Phys. Rev. A 106, 022605 (2022); arXiv:2001.05603
+- Parkhurst, J. M. et al. Computational models of amorphous ice for accurate simulation of cryo-EM images of biological samples. Ultramicroscopy 256, 113882 (2024). doi:10.1016/j.ultramic.2023.113882
+- Pham, T. A., Zhang, C., Schwegler, E. and Galli, G. Phys. Rev. B 89, 060202(R) (2014)
+- Prozorov, T., Almeida, T. P., Kovács, A. and Dunin-Borkowski, R. E. J. R. Soc. Interface 14, 20170464 (2017)
+- Remsing, R. C., Baer, M. D., Schenter, G. K., Mundy, C. J. and Weeks, J. D. J. Phys. Chem. Lett. 5, 2767 (2014). doi:10.1021/jz501067w
+- Sellner, B. and Kathmann, S. M. J. Chem. Phys. 141, 18C534 (2014)
+- Shang, Z. and Sigworth, F. J. Hydration-layer models for cryo-EM image simulation. J. Struct. Biol. 180, 10 (2012). doi:10.1016/j.jsb.2012.04.021
+- Vulovic, M. et al. Image formation modeling in cryo-electron microscopy. J. Struct. Biol. 183, 19 (2013). doi:10.1016/j.jsb.2013.05.008
+- Wang, Y. C., Chou, T. M., Libera, M., Voelkl, E. and Frost, B. G. Measurement of polystyrene mean inner potential by transmission electron holography of latex spheres. Microsc. Microanal. 4, 146 (1998). doi:10.1017/S143192769898014X
+- Wanner, M., Bach, D., Gerthsen, D., Werner, R. and Tesche, B. Ultramicroscopy 106, 341 (2006)
+- Werner, W. S. M. et al. Phys. Rev. B 72, 045426 (2005)
+- Yesibolati, M. N. et al. Microsc. Microanal. (2016), doi:10.1017/S1431927616012460; Microsc. Microanal. 24 (S1) (2018), doi:10.1017/S1431927618001770 (conference abstracts)
+- Yesibolati, M. N., Laganà, S., Sun, H., Beleggia, M., Kathmann, S. M., Kasama, T. and Mølhave, K. Mean inner potential of liquid water. Phys. Rev. Lett. 124, 065502 (2020). doi:10.1103/PhysRevLett.124.065502
