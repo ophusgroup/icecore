@@ -54,6 +54,17 @@ def smooth(y, k=3):
     return np.convolve(yp, w, mode="valid")
 
 
+def nmax_axis(ax):
+    """Right axis N_max = 1 / (error power / counting noise of one tilt), for errors that repeat in every copy."""
+    sec = ax.secondary_yaxis("right", functions=(lambda y: 1.0 / np.clip(y, 1e-30, None),
+                                                  lambda n: 1.0 / np.clip(n, 1e-30, None)))
+    sec.set_ylabel(r"$N_\mathrm{max}$", rotation=0, labelpad=30, va="center")
+    y0, y1 = ax.get_ylim()
+    ticks = [1.0 / t for t in ax.get_yticks() if y0 <= t <= y1 and t <= 1.0]   # on the left gridlines; N_max >= 1
+    sec.set_yticks(ticks)
+    return sec
+
+
 def save(fig, name):
     C.FIGS.mkdir(parents=True, exist_ok=True)
     out = C.FIGS / name

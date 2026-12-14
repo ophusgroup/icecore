@@ -3,7 +3,10 @@
     python slide_numbers.py
 
 Reads $ICECORE_DATA/talk/protein/: box_*.npz and box_*_errors.npz (box_study.py, analyze_box.py --t 1000),
-lamella_errors.npz (lamella_errors.py), stamp_summary.json (fig_stamp.py). Writes numbers.json there.
+lamella_errors.npz (lamella_errors.py), stamp_summary.json (fig_stamp.py), and timing_proteasome_20S.json
+(timing_split.py) for the build times if it exists. Writes numbers.json there.
+N_max = counting noise of one tilt / error power: the number of particles we can average before an error
+that repeats in every copy shows (deck CONVENTIONS.md).
 """
 from __future__ import annotations
 
@@ -38,9 +41,17 @@ def main():
         r[f"box20_{k}"] = float(E[f"band20A_{k}"])
         r[f"box4_{k}"] = float(E[f"band4A_{k}"])
         r[f"rel_{k}"] = {f"{d}A": float(np.interp(1 / d, E["q"], E[f"rel_{k}"])) for d in (20, 8, 4)}
-    r["ua_over"] = r["box4_ua"] * C.N_AVG
-    r["map4_over"] = r["box4_map4"] * C.N_AVG
-    r["beads_over"] = r["box4_beads"] * C.N_AVG
+    for k in ("ua", "beads", "map4", "map8", "map20"):
+        r[f"nmax4_{k}"] = 1.0 / r[f"box4_{k}"]
+    r["timing_source"] = "box_study.py t_potential (busy CPU)"
+    tf = C.OUT / "timing_proteasome_20S.json"
+    if tf.exists():                       # cleaner timing, with the FFT share (timing_split.py)
+        R = json.loads(tf.read_text())["reps"]
+        r.update(t_all=R["all"]["full"], t_ua=R["ua"]["full"], t_beads=R["beads"]["full"],
+                 build_ua=R["ua"]["full"] / R["all"]["full"], build_beads=R["beads"]["full"] / R["all"]["full"],
+                 fft_share_all=R["all"]["ffts"] / R["all"]["full"], deposits_ua=R["ua"]["deposits"],
+                 species_all=R["all"]["channels_per_slice"], species_beads=R["beads"]["channels_per_slice"],
+                 timing_source="timing_split.py, best of 2, CPU")
     r["sig20_target"] = band(E["sig_img"], E["q"], "20A") / float(E["P_count"])
     r["sig4_target"] = band(E["sig_img"], E["q"], "4A") / float(E["P_count"])
     # ---------------------------------------------------------------- whole lamella, 100 nm
@@ -69,6 +80,10 @@ def main():
               t_ribo_nm=S["ribosome"]["thickness_nm"],
               one20_20S=S["20S"]["band20A"]["1"], one20_ribo=S["ribosome"]["band20A"]["1"],
               one4_20S=S["20S"]["band4A"]["1"], one4_ribo=S["ribosome"]["band4A"]["1"])
+    st["nmax4_one_20S"] = 1.0 / st["one4_20S"]
+    st["nmax4_one_ribo"] = 1.0 / st["one4_ribo"]
+    st["nmax4_K_20S"] = 1.0 / S["20S"]["band4A"][str(st["K_20S"])]
+    st["nmax4_K_ribo"] = 1.0 / S["ribosome"]["band4A"][str(st["K_ribo"])]
     st["slab_20S_nm"] = st["t_20S_nm"] / st["K_20S"]
     st["slab_ribo_nm"] = st["t_ribo_nm"] / st["K_ribo"]
     lam_A = 0.019687
@@ -88,6 +103,12 @@ def main():
     print(out["notes_rep"])
     print()
     print(out["notes_stamp"])
+
+
+def about(x):
+    """Two significant figures, with thousands separators: 4189 -> '4,200', 116.5 -> '120'."""
+    e = int(math.floor(math.log10(abs(x))))
+    return f"{round(x, 1 - e):,.0f}"
 
 
 def sci(x):
@@ -113,20 +134,25 @@ def notes_rep(r):
         f"{sci(lam['ua20'])} of the noise, beads at {sci(lam['beads20'])}, and a 20 Å map at "
         f"{lam['map2020']:.1f}. All of them are adequate for one tomogram.\n\n"
         "The right panel is one 20S proteasome in its window, which is what matters for subtomogram averaging. "
-        "This error repeats in every copy, so it has to stay below the noise divided by the number of particles. "
-        f"For 10^4 particles the line sits at 10^-4. In the 4 Å band (3.2 to 5 Å), united atoms are "
-        f"{r['ua_over']:.1f} times over this line, a 4 Å map {r['map4_over']:.0f} times, and beads "
-        f"{r['beads_over']:.0f} times. None of the coarser options passes, so a 4 Å average of 10^4 particles needs "
-        "the full atomic model, hydrogens included. With 10^3 particles, united atoms would pass.\n\n"
-        f"The table gives the cost and the input of each option for the 20S ({r['mass_kDa']:.0f} kDa). Beads have "
-        f"{r['all'] / r['beads']:.0f} times fewer scatterers than atoms, but in our engine they take "
-        f"{r['build_beads']:.1f} times longer to build, because each bead type needs its own Fourier transform "
-        f"per slice. A map at 20 Å has about {r['vox20']:,.0f} voxels, while a map at 4 Å has about "
+        "This error repeats in every copy, so averaging does not remove it. We read it as N_max, the counting "
+        "noise of one tilt over the error power, which is the number of particles we can average before the "
+        f"error shows; the right axis gives it. In the 4 Å band (3.2 to 5 Å), N_max is about {about(r['nmax4_beads'])} "
+        f"for beads, {about(r['nmax4_map4'])} for a 4 Å map and {about(r['nmax4_ua'])} for united atoms. A 4 Å "
+        "average of more than a few thousand particles needs the full atomic model, hydrogens included.\n\n"
+        f"The table gives the cost and the input of each option for the 20S ({r['mass_kDa']:.0f} kDa). The build "
+        f"time is the potential of the 20S alone, {r['slices']} slices of 1024² pixels on a laptop CPU; all atoms "
+        f"take {r['t_all']:.1f} s. In a box with one molecule, the Fourier transforms take "
+        f"{100 * r['fft_share_all']:.0f}% of this time, one per species in each slice. United atoms have the same "
+        f"species, and their bonded hydrogens are still deposits at the heavy atoms, so they save only "
+        f"{100 * (1 - r['build_ua']):.0f}% here. Beads have {r['all'] / r['beads']:.0f} times fewer scatterers "
+        f"than atoms, but on average {r['species_beads']:.0f} bead types per slice instead of {r['species_all']:.0f} elements, "
+        f"so they take {r['build_beads']:.1f} times longer. The hydrogen slide timed proteins and RNA across the "
+        f"whole field instead. A map at 20 Å has about {r['vox20']:,.0f} voxels, while a map at 4 Å has about "
         f"{r['vox4']:,.0f}, more than five times the number of atoms. A map from cryoEM also needs an absolute "
         "scale in volts, which the map itself does not give.\n\n"
         "Limits: the 20S sits alone in vacuum, in its scene orientation, on 0.25 Å pixels with 2.5 Å slices. "
         "The maps are ideal maps, the exact potential blurred so that the amplitude halves at the stated "
-        "resolution. Build times are for one CPU on a busy machine. Our reference uses neutral, isolated atoms, "
+        "resolution. Our reference uses neutral, isolated atoms, "
         "with no bonding or charge, and these change the potential at low resolution as well.")
 
 
@@ -141,12 +167,14 @@ def notes_stamp(st, r):
         "A molecule of thickness t is split into K slabs of thickness t/K, and each slab becomes one transmission "
         f"at its potential-weighted depth. Along the beam the 20S is {st['t_20S_nm']:.0f} nm thick and the "
         f"ribosome {st['t_ribo_nm']:.0f} nm. The y axis is the same as on the protein slide: error power in the "
-        "molecule's window over the counting noise of one tilt, with images at 3 µm underfocus measured at the "
+        "molecule's window over the counting noise of one tilt, and N_max on the right axis, with images at 3 µm underfocus measured at the "
         "center of the molecule.\n\n"
         f"At 20 Å one stamp is far below every threshold, {sci(st['one20_20S'])} of the noise for the 20S and "
-        f"{sci(st['one20_ribo'])} for the ribosome. At 4 Å, for an average of 10^4 particles, a stamp can be at "
-        f"most about {st['slab_20S_nm']:.0f} nm thick for the 20S and about {st['slab_ribo_nm']:.0f} nm for the "
-        f"ribosome. The 20S therefore needs {st['K_20S']} stamps and the ribosome {st['K_ribo']}. The larger "
+        f"{sci(st['one20_ribo'])} for the ribosome. Near 4 Å one stamp gives N_max of about "
+        f"{about(st['nmax4_one_20S'])} for the 20S and {about(st['nmax4_one_ribo'])} for the ribosome. To keep "
+        f"N_max above 10^4, a stamp can be at most about {st['slab_20S_nm']:.0f} nm thick for the 20S and about "
+        f"{st['slab_ribo_nm']:.0f} nm for the ribosome, so the 20S needs {st['K_20S']} stamps "
+        f"(N_max {about(st['nmax4_K_20S'])}) and the ribosome {st['K_ribo']} (N_max {about(st['nmax4_K_ribo'])}). The larger "
         "molecule needs thinner stamps because its signal, and therefore its error, is larger.\n\n"
         f"The usual depth of field, d²/λ, is {st['dof4_nm']:.0f} nm at 4 Å and 300 kV. One stamp of the 20S "
         f"already has an error of {100 * st['rel4_one_20S']:.1f}% of its signal power at 4 Å. Scaling this as the "

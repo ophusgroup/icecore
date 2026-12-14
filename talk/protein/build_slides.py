@@ -11,6 +11,7 @@ Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_protein_<version>.pptx
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -160,6 +161,12 @@ def arrow_down(slide, cx, y0, y1, rgb=GREY, w=0.26):
     return fill(a, rgb)
 
 
+def about(x):
+    """Two significant figures with separators, as slide_numbers.about."""
+    e = int(math.floor(math.log10(abs(x))))
+    return f"{round(x, 1 - e):,.0f}"
+
+
 def fmt(n):
     return f"{n:,.0f}"
 
@@ -174,7 +181,7 @@ def slide_representation(s):
         ["Residue beads", f"{fmt(r['beads'])} beads", f"{r['build_beads']:.1f}×", "residue positions"],
         ["Map at 20 Å", f"{fmt(r['vox20'])} voxels", "not timed", "EM map"],
         ["Map at 4 Å", f"{fmt(r['vox4'])} voxels", "not timed", "EM map"],
-        ["United atom", f"{fmt(r['ua'])} atoms", f"{r['build_ua']:.1f}×", "atomic model"],
+        ["United atom", f"{fmt(r['ua'])} atoms", f"{r['build_ua']:.2f}×", "atomic model"],
         ["All atoms + H", f"{fmt(r['all'])} atoms", "1", "model + H"],
     ]
     y0, dy = 1.35, 0.56
@@ -187,14 +194,14 @@ def slide_representation(s):
             label(s, x, y, w, 0.36, txt, 15, BLACK, al)
     yb = y0 + 0.55 + len(rows) * dy
     line(s, 0.4, yb - 0.08, 6.55, yb - 0.08, RULE, 1.0)
-    label(s, 0.35, yb, 5.9, 0.3, f"Build time relative to all atoms ({r['t_all']:.1f} s on one CPU, 256 Å box)",
+    label(s, 0.35, yb, 5.9, 0.3, f"Build time of the 20S potential alone, vs all atoms ({r['t_all']:.1f} s)",
           12, INK2)
     label(s, 0.35, yb + 0.26, 5.9, 0.3, "Map voxels: bounding box at half the resolution (estimate)", 12, INK2)
     picture(s, "fig_representation.png")
     bullets(s, [
-        "At 20 Å, beads or a 20 Å map stay below the noise of one tilt in a 100 nm lamella",
-        [("At 4 Å, an average of 10", ""), ("4", "p"), (f" copies needs all atoms: united atoms miss by "
-                                                         f"{r['ua_over']:.1f}×", "")],
+        "Near 20 Å, beads or a 20 Å map stay below the noise of one tilt in a 100 nm lamella",
+        [("Near 4 Å the 20S needs every atom: N", ""), ("max", "s"),
+         (f" is about {about(r['nmax4_beads'])} for beads, {about(r['nmax4_ua'])} for united atoms", "")],
     ])
     notes(s, N["notes_rep"])
 
@@ -233,7 +240,7 @@ def slide_stamp(s):
     label(s, 4.1, 5.08, 1.9, 0.35, "each at its depth", 14, INK2, PP_ALIGN.CENTER)
     picture(s, "fig_stamp.png")
     bullets(s, [
-        f"At 20 Å one stamp per molecule is enough; at 4 Å the 20S needs {st['K_20S']} stamps, a ribosome "
+        f"Near 20 Å one stamp per molecule is enough; near 4 Å the 20S needs {st['K_20S']} stamps, a ribosome "
         f"{st['K_ribo']}",
         "Not covered: one stamp per beam direction, flexible molecules, and the hydration shell",
     ])

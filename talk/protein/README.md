@@ -15,21 +15,21 @@ Slides "Sample: Protein Representation" and "Learned Surrogates: Coarse Graining
 ## Adequacy (from the noise slide, proposed)
 
 - One tomogram: band-mean error below the counting noise of one tilt, in the 20 Å band (16 to 25 Å), over the whole field.
-- Subtomogram average of N = 10^4 particles: band-mean error of the target below the noise divided by N, in the 4 Å band (3.2 to 5 Å).
+- Subtomogram average: an error that repeats in every copy is read as N_max = counting noise of one tilt / band-mean error power of the target, in the 4 Å band (3.2 to 5 Å), the number of particles we can average before it shows (deck `talk/deck/CONVENTIONS.md`). The stamp test asks for N_max above 10^4, the 4 Å threshold of the Tradeoffs grid.
 
 ## Results (13 December)
 
-| 20S, 4 Å band, error / noise of one tilt | Value | Against 10^-4 |
+| 20S, 4 Å band | Error / noise of one tilt | N_max |
 |---|---|---|
-| United atom | 2.4 × 10^-4 | 2.4× over |
-| Map at 4 Å | 2.9 × 10^-3 | 29× over |
-| Residue beads | 8.6 × 10^-3 | 86× over |
-| One stamp (18 nm thick) | 2.8 × 10^-4 | 2.8× over |
-| Two stamps (9 nm) | 8.1 × 10^-5 | passes |
+| United atom | 2.4 × 10^-4 | 4,200 |
+| Map at 4 Å | 2.9 × 10^-3 | 340 |
+| Residue beads | 8.6 × 10^-3 | 120 |
+| One stamp (18 nm thick) | 2.8 × 10^-4 | 3,600 |
+| Two stamps (9 nm) | 8.1 × 10^-5 | 12,000 |
 
-- Ribosome (30.5 nm along the beam): one stamp is 1.1 × 10^-3, and 6 stamps (5 nm each) pass.
+- Ribosome (30.5 nm along the beam): one stamp gives N_max 890, and 6 stamps (5 nm each) 12,000.
 - At 20 Å, every option is far below one tomogram's threshold. In a 100 nm lamella, united atoms are at 3.5 × 10^-4 of the noise and a 20 Å map at 0.37 (estimate).
-- Build time of the 20S potential on one CPU, 256 Å box: all atoms 6.5 s, united atoms 0.87×, beads 2.3× (one FFT per bead type per slice; 38 types).
+- Build time (`timing_split.py`): slice potentials V and A of the 20S alone, 73 slices of 1024² at 0.25 Å, M3 Max CPU, best of 2: all atoms 1.6 s, united atoms 0.84× (1.2× faster), beads 2.9×. In this box the FFTs, one per species present in a slice, take 81% of the all-atom time; united atoms have the same 5.5 species per slice and 80,058 deposits (the bonded-H channel deposits at every heavy atom that carries H) against 96,773, and beads 17 species per slice. The forward hydrogen study's 1.45 to 1.5× is for proteins and RNA over the whole 1000 Å field. An earlier run on the busy CPU (box_study.py) gave 6.5 s, 0.87× and 2.3×.
 
 ## Not done
 

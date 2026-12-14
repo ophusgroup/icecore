@@ -5,7 +5,8 @@
 A molecule of thickness t along the beam is split into K slabs; each slab becomes one transmission
 (stamp) at its potential-weighted depth. x: stamp thickness t/K. y: error power of the image in the
 molecule's window over the counting noise of one tilt (3 e/A^2, 100 nm lamella), band means near 4 A
-(solid) and near 20 A (dashed). Threshold 1e-4: average of 1e4 copies (noise slide definition).
+(solid) and near 20 A (dashed). Right axis: N_max = 1/y, the number of particles we can average before the
+error shows (deck CONVENTIONS.md); the dashed line marks N_max = 1e4, the 4 A threshold of the Tradeoffs grid.
 Inputs: $ICECORE_DATA/talk/protein/box_*_errors.npz from analyze_box.py (--t 1000).
 """
 from __future__ import annotations
@@ -36,7 +37,7 @@ def load(f):
 
 def main():
     S.apply()
-    fig, ax = plt.subplots(figsize=(7.0, 4.45))
+    fig, ax = plt.subplots(figsize=(6.2, 4.45))
     summary = {}
     for key, f in FILES.items():
         Ks, x, b4, b20, thick, Pc = load(f)
@@ -50,7 +51,7 @@ def main():
         summary[key] = dict(thickness_nm=thick / 10, K_needed_4A=min(ok) if ok else None,
                             band4A=dict(zip(Ks, b4.tolist())), band20A=dict(zip(Ks, b20.tolist())))
     ax.axhline(1 / C.N_AVG, color=S.INK, lw=1.6, ls=(0, (4, 3)))
-    ax.text(1.05, 1.5 / C.N_AVG, "average of $10^4$", fontsize=14, color=S.INK, va="bottom")
+    ax.text(1.05, 1.5 / C.N_AVG, r"$N_\mathrm{max} = 10^4$", fontsize=14, color=S.INK, va="bottom")
     ax.text(1.05, 1.6e-3, "3 µm underfocus", fontsize=13, color=S.INK2, va="center")   # at the molecule centre
     ax.set_xlim(1.0, 40)
     ax.set_ylim(1e-7, 3e-3)
@@ -59,6 +60,7 @@ def main():
     ax.set_xlabel("Stamp thickness along the beam (nm)")
     ax.set_ylabel("Error power / noise of one tilt")
     ax.legend(loc="lower right", fontsize=13, handlelength=2.2, labelspacing=0.25, borderaxespad=0.2)
+    S.nmax_axis(ax)
     S.save(fig, "fig_stamp.png")
     print(json.dumps(summary, indent=1))
     (C.OUT / "stamp_summary.json").write_text(json.dumps(summary, indent=1))
