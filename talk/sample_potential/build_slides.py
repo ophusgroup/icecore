@@ -361,16 +361,19 @@ def slide_hydrogen(s):
                                      (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")], 13, INK2)
     pic = picture(s, "fig_hydrogen.png", y=2.78, h=3.65)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
-    take_home(s, ["Explicit hydrogens cost only 1% more GPU time per slice than united atoms, so we just use them"])
+    take_home(s, ["Explicit H costs 1% (Mac GPU) to about 17% (L40S, estimate) more per slice; keep it for averages"])
     notes(s, (
         "- United atom: orientation-averaged f_X(q) + n f_H(q) sinc(2π q r_XH); a PDB model then needs only the "
         "hydrogen count per heavy atom\n"
         "- Error: water alone and proteins and RNA alone, cut from cell1000 (25 and 100 nm), bonding-corrected rerun "
         "on the L40S; 0.244 Å pixels, 2.5 Å slices, 3 µm underfocus at the lamella mid-plane, 10 mrad; worst is "
         "water, 100 nm, 3 Å band, 1.3% of the shot noise of one tilt (3 e/Å²)\n"
-        "- Compute per slice: multislice through 100 nm of the cell, 4096², Mac M3 Max GPU: 83.3 against 82.3 ms, "
-        "33 s per lamella either way; one FFT per species sets the cost, so 2.7× fewer atoms gain nothing; water "
-        "alone (2 species become 1) builds its potential 2.4 to 2.8× faster with united atoms (L40S)\n"
+        "- Mac GPU, measured on the cell (h_cost, 100 nm, 4096²): 83.3 against 82.3 ms per slice; one FFT per species "
+        "sets the cost there, so 2.7× fewer atoms gain little\n"
+        "- L40S, estimate from two runs: potential of water 7.9 against 3.3 ms and of proteins and RNA 16.4 against "
+        "16.2 ms (hydrogen_study_mip, built apart), plus a 9.2 ms multislice step: 33.5 against 28.7 ms, 17% more\n"
+        "- Averages: the pass line for N particles is 10% / N of the shot noise of one tilt; united atoms exceed it "
+        "for N = 10,000 (protein slide), so keep explicit H\n"
         "- Building the potential is about 3/4 of each multislice slice (77% Mac GPU, about 70% L40S, estimate) "
         "and nearly all of a projection\n"
         "- Potential of one 2.5 Å water slice, 1024 Å at 0.25 Å, 247k atoms, Mac GPU under load: lookup table "

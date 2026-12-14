@@ -10,8 +10,9 @@ lamella at that thickness (mean_I5 in analysis.npz), as on the Tradeoffs grid.
 Uses the bonding-corrected rerun (runs/hydrogen_study_mip, ICEFWD_BONDING=all, L40S) and the zero-loss mean of
 its reference cell1000mip_rowc. Curves are cached in $ICECORE_DATA/talk/sample_potential/hydrogen_mip_shot_curves.npz.
 CPU only.
-The middle panel is the GPU time per slice of forward/scripts/h_cost.py (runs/h_cost/h_cost_t1000.json): rung 4 of
-one 100 nm lamella of the cell, 4096^2, explicit hydrogens against united atoms, on the Mac (M3 Max) GPU.
+The middle panel is the GPU time per slice, explicit hydrogens against united atoms: on the Mac (M3 Max) GPU measured
+by forward/scripts/h_cost.py (runs/h_cost/h_cost_t1000.json, rung 4 through 100 nm of the cell, 4096^2), and on one
+L40S estimated from hydrogen_study_mip potential times plus the water session's multislice step (l40s_cost).
 The right panel is the potential build of one 2.5 A water slice by three methods (potential_cost.py on the Mac GPU,
 Talks/.../sample_potential/potential_cost_mps.json, 1024 A field at 0.25 A, busy machine).
 """
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -114,35 +116,58 @@ STAGES = (("potential", "potential", "#555555"), ("transmission", "transmission"
           ("propagation", "propagation", "#d0d0d0"))
 
 
+L40S_STEP = Path.home() / "data/icecore/talk/water/time_water.json"     # water session: clean multislice step
+
+
+def l40s_cost():
+    """Estimate for one benchmark slice on one L40S: potential of water plus potential of proteins and RNA
+    (hydrogen_study_mip, 100 nm, built separately, so the O and H channels are counted twice for explicit H),
+    plus one multislice step (transmission and propagation, 4096^2) from the water session's clean timing."""
+    h = json.loads((C.FORWARD_RUNS / RUN / "summary.json").read_text())
+    n_sl = 1000 / 2.5
+    step = json.loads(L40S_STEP.read_text())["per_slice_s"]["step"]
+    out = {}
+    for mode in ("ex", "ua"):
+        pot = (h["water_1000"]["potential_s"][mode] + h["macromolecules_1000"]["potential_s"][mode]) / n_sl
+        out[mode] = dict(potential=pot, step=step)
+    return out
+
+
 def cost_panel(bx):
-    """GPU time per slice, explicit hydrogens against united atoms, stacked by stage."""
+    """GPU time per slice, explicit hydrogens against united atoms, on the Mac GPU (measured, whole cell) and on
+    one L40S (estimate), stacked as potential and multislice step."""
     h = json.loads((C.FORWARD_RUNS / "h_cost" / "h_cost_t1000.json").read_text())
     rows = {r["mode"]: r for r in h["rows"]}
-    order = (("explicit", "explicit H"), ("united atom", "united atom"))
-    for k, (mode, name) in enumerate(order):
-        i = 1.7 * k
-        r = rows[mode]
+    mac = {m: dict(potential=rows[k]["per_slice_s"]["potential"],
+                   step=rows[k]["per_slice_s"]["transmission"] + rows[k]["per_slice_s"]["propagation"],
+                   atoms=rows[k]["atoms_per_slice"]) for m, k in (("ex", "explicit"), ("ua", "united atom"))}
+    l40 = l40s_cost()
+    bars = ((0.0, mac["ex"], "explicit\nH"), (1.0, mac["ua"], "united\natom"),
+            (2.45, l40["ex"], "explicit\nH"), (3.45, l40["ua"], "united\natom"))
+    for x, r, name in bars:
         y0 = 0.0
-        for key, label, col in STAGES:
-            v = 1e3 * r["per_slice_s"][key]
-            bx.bar(i, v, bottom=y0, width=0.85, color=col, edgecolor="white", lw=1.0, zorder=3)
-            if k == 1:
-                bx.text(i + 0.52, y0 + v / 2, label, fontsize=13, color=C.INK2, va="center")
+        for key, col in (("potential", "#555555"), ("step", "#b5b5b5")):
+            v = 1e3 * r[key]
+            bx.bar(x, v, bottom=y0, width=0.8, color=col, edgecolor="white", lw=1.0, zorder=3)
             y0 += v
-        bx.text(i, y0 + 2, f"{y0:.0f} ms", ha="center", va="bottom", fontsize=14, color=C.INK)
-        bx.text(i, -4, name, ha="center", va="top", fontsize=13, color=C.INK)
-        bx.text(i, 4, f"{r['atoms_per_slice'] / 1e3:.0f}k\natoms", ha="center", va="bottom",
-                fontsize=12, color="white", linespacing=1.1)
-    bx.set_xlim(-0.6, 4.25)
+        bx.text(x, y0 + 2, f"{y0:.0f} ms", ha="center", va="bottom", fontsize=14, color=C.INK)
+        bx.text(x, -3, name, ha="center", va="top", fontsize=12, color=C.INK, linespacing=1.05)
+    for x, txt in ((0.5, "Mac GPU"), (2.95, "L40S, estimate")):
+        bx.text(x, -21, txt, ha="center", va="top", fontsize=14, color=C.INK)
+    from matplotlib.patches import Patch
+    bx.legend([Patch(color="#555555"), Patch(color="#b5b5b5")], ["potential", "multislice step"], loc="upper right",
+              bbox_to_anchor=(1.0, 0.82), fontsize=13, handlelength=1.0, borderaxespad=0.1)
+    bx.set_xlim(-0.55, 4.0)
     bx.set_ylim(0, 100)
     bx.set_xticks([])
     bx.spines["bottom"].set_visible(False)
     bx.grid(axis="x", visible=False)
     bx.set_ylabel("GPU time per slice (ms)")
     bx.set_title("Compute per slice", fontsize=17)
-    print("cost per slice (ms):", {m: round(1e3 * sum(rows[m]["per_slice_s"][k] for k, _, _ in STAGES), 1)
-                                   for m, _ in order})
-
+    tot = {f"{mach} {m}": round(1e3 * (r["potential"] + r["step"]), 1) for mach, d in (("mac", mac), ("l40s", l40))
+           for m, r in d.items()}
+    print("cost per slice (ms):", tot, "explicit / united: mac",
+          round(tot["mac ex"] / tot["mac ua"], 3), "l40s", round(tot["l40s ex"] / tot["l40s ua"], 3))
 
 
 def method_panel(cx):
