@@ -91,8 +91,8 @@ ROWS = ["a", "b", "c"]
 ROW_NAME = {"a": ["coarse-grained proteins,", "continuum water"], "b": ["atomic proteins,", "continuum water"],
             "c": ["atomic proteins,", "atomic water"]}
 T_GOOD = 200.0                          # nm: green if the cell passes at this thickness
-COL_TIMES = None                        # {"1": s, ...}: L40S time per image for each column (forward, pending)
-COL_TIME_LABEL = [["one L40S,"], [f"one {G['t_nm']:.0f} nm image"]]
+COL_TIMES = G["columns"]                # one L40S GPU, one 200 nm image (forward/hpc_times.json); est: estimate
+COL_TIME_LABEL = [["One L40S GPU,"], [f"one {G['t_nm']:.0f} nm image"]]
 
 
 def block_y(row):
@@ -153,7 +153,9 @@ def grid_slide(s, g):
               MSO_ANCHOR.BOTTOM, name=f"Column {c}")
         if COL_TIMES is None:        # slot kept empty until the L40S per-image times arrive
             continue
-        label(s, x, 1.97 + DY, w, 0.28, fmt_s(COL_TIMES[str(c)]), 15, INK2, PP_ALIGN.CENTER,
+        v = COL_TIMES[str(c)]
+        txt = (f"{v['s']:.1f} s" if v["s"] < 5 else f"{v['s']:.0f} s") + (" (est.)" if v["est"] else "")
+        label(s, x, 1.97 + DY, w, 0.28, txt, 15, INK2, PP_ALIGN.CENTER,
               name=f"Column {c} time")
     if COL_TIMES is not None:
         label(s, XA + 0.1, 1.80, X0 - XA - 0.2, 0.62, COL_TIME_LABEL, 13, INK2, PP_ALIGN.RIGHT, MSO_ANCHOR.BOTTOM,

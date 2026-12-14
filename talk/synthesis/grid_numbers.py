@@ -1,6 +1,6 @@
 """Numbers for the synthesis slides (Tradeoffs grid and take-home messages), from saved runs.
 
-    ~/data/icecore/env/scene/bin/python grid_numbers.py [--cost cost_mac] [--t 200]
+    ~/data/icecore/env/scene/bin/python grid_numbers.py [--t 200]
 
 Accuracy (v04 conventions, talk/deck/CONVENTIONS.md): error power over the shot noise power of one tilt
 (Poisson noise of a 3 e/A^2 energy-filtered image), band means in the 20 A (16-25 A), 7 A (5.6-8.75 A)
@@ -59,7 +59,6 @@ def t_max(tnm, ratio):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--table", default=str(HERE / "error_table.json"))
-    ap.add_argument("--cost", default="cost_mac", help="tag holding the clean cost_table.json")
     ap.add_argument("--t", type=float, default=200.0, help="stated thickness, nm")
     ap.add_argument("--out", default=str(HERE / "grid_numbers.json"))
     a = ap.parse_args()
@@ -110,15 +109,14 @@ def main():
                     v = G["tmax_at"][pct][key][b]
                     assert v["flag"] == c[b][fk] and abs(v["t"] - c[b][tk]) < 1e-6 * c[b][tk], (pct, key, b, v, c[b])
 
-    # ---------------------------------------------------------------- physics cost per image (clean)
-    cf = RUNS / a.cost / "cost_table.json"
-    C = json.loads(cf.read_text())
-    row = next(r for r in C["rows"] if r["thickness_nm"] == a.t)
-    G["columns"] = {str(r): dict(s=row[f"rung{r}_s"], rel=row[f"rung{r}_s"] / row["rung5_s"]) for r in range(1, 6)}
-    G["cost_note"] = dict(tag=a.cost, n=C["n"], pixel=C["pixel"], footprint=C["footprint"], device=C["device"],
-                          thickness_nm=a.t, gpu="Apple M3 Max GPU, not shared" if C["device"] == "mps" else C["device"])
-    r800 = next((r for r in C["rows"] if r["thickness_nm"] == 800), None)
-    G["multislice_800_s"] = r800["rung4_s"] if r800 else None   # pixel 0.244 A, for the coarse-pixel comparison
+    # ---------------------------------------------------------------- physics cost per image: one L40S (forward HPC table)
+    H = json.loads((REPO / "forward" / "hpc_times.json").read_text())
+    rk = sorted(H["rungs"], key=lambda k: int(k.split()[0]))
+    G["columns"] = {k.split()[0]: dict(s=H["rungs"][k]["l40s_s"], est=H["rungs"][k]["label"] == "estimate") for k in rk}
+    G["cost_note"] = dict(source="forward/hpc_times.json", machine=H["machine"], image=H["image"])
+    G["hpc"] = dict(stages=H["stages_200nm_rung5"], per_slice=H["per_slice"],
+                    water_pass_s=H["water"]["l40s_s_800nm_pass"], water_200nm_s=H["water"]["l40s_s_200nm"],
+                    pass_made_s=H["full_pass"]["water_made_s"], pass_cached_s=H["full_pass"]["cached_water_s"])
 
     # ---------------------------------------------------------------- sample cost per row (clean runs only)
     for rk, tag in E["rows"].items():
@@ -128,7 +126,7 @@ def main():
         s = json.loads(f[0].read_text())
         tm = s["timings_s"]
         G["row_cost"][rk] = dict(
-            tag=tag, machine=CLEAN_MACHINE.get(tag, "this Mac, GPU shared with other runs"),
+            tag=tag, machine=CLEAN_MACHINE.get(tag, "not timed alone"),
             clean=tag in CLEAN_MACHINE, wall_s=s["wall_s"],
             water_s=s["wall_s"] - sum(tm.values()),            # scene streaming: making the atomic water on the CPU
             potential_s=tm.get("potential", 0) + tm.get("scene_bin", 0), continuum_s=tm.get("continuum", 0),
