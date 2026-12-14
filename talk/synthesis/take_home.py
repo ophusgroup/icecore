@@ -96,13 +96,14 @@ LINES = [
      "0.25 Å pixels with the absorptive term: transmission through 800 nm within 0.2%",
      "sample potential piece; forward README pixel study (-0.22%)"),
 ]
-if cp1:
+if cp1 and cp05:
     e1 = cp1["add-back"]["error_over_shot_20A"]
-    sp = f"; {ms800 / cp1['forward_s']:.0f}× faster" if ms800 else ""
     LINES.append(("Physics: Coarse Pixels, Absorbed Electrons",
-                  f"{cp1['dx']:.2f} Å pixels, absorbed electrons added back: 20 Å band under 10% to 800 nm{sp}",
+                  f"{cp1['dx']:.2f} Å pixels, absorbed electrons added back: 20 Å band under 10% to 800 nm; "
+                  f"{cp05['forward_s'] / cp1['forward_s']:.0f}× faster than {cp05['dx']:.2f} Å",
                   f"sample_potential/coarse_pixel_summary.json ({pct(max(e1))} at worst; {cp1['forward_s']:.0f} s "
-                  f"for 800 nm against {ms800:.0f} s at 0.24 Å, forward cost_mac); 7 and 3 Å bands to come"))
+                  f"against {cp05['forward_s']:.0f} s for 800 nm, same machine; the Mac 800 nm times in cost_mac "
+                  "are memory-bound, so not used); 7 and 3 Å bands to come"))
 LINES += [
     ("Sample: Explicit or United-Atom Hydrogen",
      "United atoms: 3× fewer atoms for water, 2× for proteins",
