@@ -3,7 +3,7 @@
     python fig_sweep.py TAG [--bin 8] [--lowpass 20] [--panel 1.62] [--scale pooled|<thickness A>]
 
 TAG is a folder written by render_images.py. Rows: noise free and one tilt (3 e/A^2); each column is labelled
-with its thickness and, in small grey type, the defocus (at the mid-plane). One grey scale per row, shared by all thicknesses: +-the 99.5th percentile of
+with its thickness; one grey header line gives the defocus (at the mid-plane) and the display filter. One grey scale per row, shared by all thicknesses: +-the 99.5th percentile of
 |c| pooled over the row (default), or +-3 standard deviations of the panel at the given thickness.
 Writes $HERO_FIGS/fig_sweep.png (and fig_sweep_<tag>.png when TAG is not the default run).
 """
@@ -49,10 +49,13 @@ def draw(tag, b=8, lowpass=20.0, panel=1.62, scale="pooled", doses=(None, C.TILT
             ax.imshow(img.T, cmap="gray", vmin=-v, vmax=v, origin="lower", interpolation="lanczos")
             C.clean_axis(ax)
             if i == 0:
-                ax.text(0.5, 1.0 + 0.27 / panel, f"{t / 10:g} nm", transform=ax.transAxes, ha="center",
+                ax.text(0.5, 1.0 + 0.06 / panel, f"{t / 10:g} nm", transform=ax.transAxes, ha="center",
                         va="bottom", fontsize=16)
-                ax.text(0.5, 1.0 + 0.06 / panel, focus, transform=ax.transAxes, ha="center", va="bottom",
-                        fontsize=10, color=C.INK2)
+        if i == 0:      # one header for all columns: what the columns are, the defocus, the display filter
+            x_end = left + len(thick) * panel + (len(thick) - 1) * gap
+            fig.text((left + x_end) / 2 / W, (H - 0.04) / H,
+                     f"lamella thickness, {focus} at the mid-plane; {lowpass:g} Å Gaussian filter, for display only",
+                     ha="center", va="top", fontsize=12, color=C.INK2)
         lab = "no noise" if d is None else f"shot noise\nof one tilt\n{d:g} e/Å²"
         fig.text((left - 0.12) / W, (y + panel / 2 + (0.1 if i == len(doses) - 1 else 0)) / H, lab, ha="right",
                  va="center", fontsize=14, linespacing=1.3)

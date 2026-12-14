@@ -1,6 +1,6 @@
 # Hero slides: one lamella imaged through increasing thickness
 
-Slides "Example Benchmark: Thicker Lamellae", "Example Benchmark: Noise on a Ribosome", "Example Benchmark: Noise on a Proteasome" and "Example Benchmark: Thickness Sweep" (v05 layout after Colin's review of v04: text at the top or beside the figure, one take-home line at the bottom; text follows `talk/deck/CONVENTIONS.md` and `FEEDBACK.md`) in `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_hero_v01.pptx`. Figures and the movie are in `Talks/2026_CZI_cryoET/hero/`.
+Slides "Example Benchmark: Thicker Lamellae", "Example Benchmark: Noise on a Ribosome", "Example Benchmark: Noise on a Proteasome", "Example Benchmark: Thickness Sweep" and the backup "Beam Effects: Objective Aperture" (v05 layout after Colin's review of v04: text at the top or beside the figure, one take-home line at the bottom; text follows `talk/deck/CONVENTIONS.md` and `FEEDBACK.md`) in `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_hero_v01.pptx`. Figures and the movie are in `Talks/2026_CZI_cryoET/hero/`.
 
 `HOLD=0.3 ./make_all.sh [RUN] [BAR_NM]` rebuilds everything in under a minute: the sweep and the movie from `RUN` (default `cell1000_movie`, 31 thicknesses rendered on mallard), the noise grids from water seeds 1 and 2 of `NOISE_RUN` (default `cell1000m_rowc`). A better run is a re-render, nothing else. Rendering runs on the CPU (`DEVICE=cpu`); the script refuses a GPU device on the Mac.
 
@@ -13,7 +13,7 @@ Slides "Example Benchmark: Thicker Lamellae", "Example Benchmark: Noise on a Rib
 | `fig_targets.py` | Noise grid per target: images with no noise, solvent noise (new water) and solvent + shot noise; residuals against no noise on one diverging scale |
 | `fig_zoom.py` | Ribosome and 20S proteasome crops, with `--alone` for the target-only run (v04; not in the piece now) |
 | `make_movie.py` | mp4 of the sweep (ffmpeg, libx264) and the still for the slide |
-| `build_slides.py` | The pptx piece from a copy of the v02 deck; the movie is not embedded |
+| `build_slides.py` | The pptx piece from a copy of the v02 deck; the movie is not embedded; copies the forward session's `figs/aperture_effect/aperture_backup.png` to `hero/fig_aperture.png` for the aperture slide |
 | `compare_runs.py` | Mean intensity, correlation and rms difference of two rendered runs at their shared thicknesses (mallard rerun against the Mac benchmark) |
 | `run_hero.py` | Portable driver for the hero runs (`--device`, `--scene-root`, `--out`, `--dry-run`); tested on CUDA on mallard; see `RUN_PLAN.md` |
 
@@ -31,7 +31,7 @@ Slides "Example Benchmark: Thicker Lamellae", "Example Benchmark: Noise on a Rib
 - Over each target the solvent residual has the same rms as around it (proteasome: ratio 0.92 to 1.08, ribosome 0.95 to 1.03).
 - Grey scale: ±the 99.5th percentile of |contrast| over all 18 image panels (about 0.50); residual scale the same over all 12 residual panels (about 0.36). Shot noise: Poisson counts at 0.49 Å pixels, seed fixed per dose and thickness.
 - Cost of one pass, one water arrangement through all six thicknesses (`cost.json`, mallard): 795 and 828 s wall per seed for 790 M atoms at 800 nm; 188 s of it the timed GPU steps on the L40S (binning 14 s, potential 79 s, transmission 37 s, multislice 50 s), the rest making the water on 32 CPU threads. Slides (v06, orchestrator's wording): "13 min per pass on one L40S (10 min making the water on 32 CPU threads, 3 min on the GPU)". The thickness sweep (`hero_m`, 31 thicknesses, water read from disk): 382 s wall, 227 s of timed GPU steps.
-- v06 wording (deck-wide rules, 2026-12-14): band names as on the scoring slide ("20 Å shape band"); "of one tilt" after every "shot noise", in the figures too; the field is "100 nm"; one take-home line, Wingdings square bullet, not bold, left-aligned. The aperture line waits for the orchestrator's literature check and forward's 10 / 14.3 mrad / no-aperture comparison.
+- v06 wording (deck-wide rules, 2026-12-14): band names as on the scoring slide ("20 Å shape band"); "of one tilt" after every "shot noise", in the figures too; the field is "100 nm"; one take-home line, Wingdings square bullet, not bold, left-aligned. Aperture (from the orchestrator's literature check and forward's re-imaging, `forward/README.md`, "Objective aperture"): slide 1 says "10 mrad objective aperture (70 µm on a Krios); cryoET mostly uses 70 or 100 µm", the display filter moved into the sweep figure's header; slide 5 is the backup "Beam Effects: Objective Aperture" with forward's six-panel figure. Sources in the notes: `talk/deck/LITERATURE.md`, "Objective aperture in practice".
 
 ## Findings
 

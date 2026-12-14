@@ -5,8 +5,9 @@ one take-home line at the bottom).
 
 Slides: Example Benchmark: Thicker Lamellae (fig_sweep.png); Noise on a Ribosome and Noise on a Proteasome
 (fig_targets_<name>.png, from fig_targets.py); Thickness Sweep (still of hero_sweep.mp4, an alternative to the
-first). Keeps slide 2 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Benchmark: Atomic Model of a Cell Lamella")
-only for its layout, retitles it, and adds three more slides with the same layout. Never edits the source deck.
+first); Beam Effects: Objective Aperture (backup; the forward session's figs/aperture_effect/aperture_backup.png,
+copied to hero/fig_aperture.png). Keeps slide 2 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Benchmark: Atomic
+Model of a Cell Lamella") only for its layout, retitles it, and adds four more slides with the same layout. Never edits the source deck.
 Figures in Talks/2026_CZI_cryoET/hero/. The movie is NOT embedded (python-pptx movies have broken these decks
 before): the still sits where the movie goes, and its shape is named "Movie still: replace with hero/hero_sweep.mp4".
 Text beside a figure is broken into lines here with the Arial metrics of check_text.py, so no line wraps.
@@ -14,6 +15,7 @@ Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_hero_vNN.pptx
 """
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -28,6 +30,8 @@ from pptx.util import Emu, Inches, Pt
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
 SRC = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
 FIGS = TALK / "hero"
+# forward session's figure (read only; copied next to the hero figures at build time)
+APERTURE_FIG = Path.home() / "repos/icecore/forward/figs/aperture_effect/aperture_backup.png"
 VERSION = next((a for a in sys.argv[1:] if not a.startswith("--")), "v01")
 OUT = TALK / f"20261215_CZI_cryoET_hero_{VERSION}.pptx"
 BLACK = RGBColor(0, 0, 0)
@@ -146,19 +150,22 @@ def notes(slide, lines):
 
 FILTER = "20 Å Gaussian filter, for display only"
 ZERO_LOSS = "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
-APERTURE = "10 mrad objective aperture (70 µm on a Krios)"
+APERTURE = "10 mrad objective aperture (70 µm on a Krios); cryoET mostly uses 70 or 100 µm"
 # one pass: one water arrangement, one multislice run to 800 nm keeping every thickness (cost.json of cell1000m_rowc:
 # 795 and 828 s wall per seed on mallard; 188 s of it timed GPU steps, the rest making the water on the CPU)
 COST = "13 min per pass on one L40S (10 min making the water on 32 CPU threads, 3 min on the GPU)"
 PASS_NOTE = ("Pass: one water arrangement, one multislice run to 800 nm keeping every thickness, 790 M atoms at 800 nm; "
              "filter: without it a 3 e/Å² image shows mostly noise, scores use unfiltered images")
-APERTURE_NOTE = "10 mrad = 70 µm aperture on a Krios (f ≈ 3.5 mm); the common 100 µm is 14 mrad (ESRF CM01, Cambridge cryo-EM facility)"
+APERTURE_NOTE = ("CryoET papers 2021 to 2026 that state it: about 23 at 100 µm, 19 at 70 µm (Klumpe 2021, 10.7554/eLife.70506; "
+                 "Hou 2023, 10.1038/s41467-023-42072-1); none without one, except with a phase plate")
+OPTICS_NOTE = ("Krios C-TWIN (f ≈ 3.5 mm): 70 µm ≈ 10 mrad, 100 µm ≈ 14.3 mrad; simulator defaults: InSilicoTEM 10.6 mrad "
+               "(Vulović 2013), Parakeet and abTEM none; backup slide: Objective Aperture")
 
 
 def slide_sweep(s):
     y = top_text(s, [
         "One 100 nm field, lamellae 25 to 800 nm thick; multislice at 300 kV, zero-loss energy filter",
-        f"{APERTURE}; {FILTER}",
+        APERTURE,
         f"Cost: {COST}",
     ])
     figure_between(s, "fig_sweep.png", y, shape_name="Sweep figure")
@@ -168,7 +175,7 @@ def slide_sweep(s):
         "Absorptive multislice (removes the electrons the energy filter rejects), 0.244 Å pixels, 2.5 Å slices, C_s 2.7 mm",
         PASS_NOTE,
         APERTURE_NOTE,
-        "Simulator defaults: InSilicoTEM 10.6 mrad (Vulović 2013, JSB); Parakeet (Parkhurst 2021) and abTEM none",
+        OPTICS_NOTE,
     ])
 
 
@@ -219,8 +226,35 @@ def slide_movie(s):
         "Alternative to the thicker lamellae slide; same field and settings",
         "31 thicknesses, 25 to 800 nm; side view to scale, beam from the top; field 100 nm wide",
         "Defocus from the mid-plane; pass: 382 s wall on mallard, water read from disk; 227 s of it timed GPU steps (multislice 114 s)",
-        APERTURE_NOTE,
+        OPTICS_NOTE,
         "Movie: hero/hero_sweep.mp4, not embedded; insert over the still at the same size",
+    ])
+
+
+APERTURE_SIDE = [
+    "L: decay length of the zero-loss image, ⟨I⟩\u00a0=\u00a0exp(−t\u00a0/\u00a0L). Dotted line: ice, inelastic only (Rice\u00a02018).",
+    "Lower row: each image minus the 10\u00a0mrad image, over the shot noise of one tilt, in the 20\u00a0Å shape, "
+    "7\u00a0Å helices and sheets, and 3\u00a0Å side chain bands.",
+    "Cost: no new simulation. One run serves every aperture up to 26.5\u00a0mrad; re-imaging takes 0.5\u00a0s per image on an M3\u00a0Max CPU.",
+]
+
+
+def slide_aperture(s):
+    y = top_text(s, [
+        "CryoET tilt series: 70 or 100 µm objective aperture (10 or 14 mrad); none only with a phase plate",
+        "No aperture: high-angle electrons add a flat background; L = 280, 300, 370 nm for 10, 14 mrad, none",
+    ])
+    shutil.copy2(APERTURE_FIG, FIGS / "fig_aperture.png")
+    w, h = picture(s, "fig_aperture.png", 0.30, y, h=TAKE_HOME_Y - 0.06 - y, shape_name="Aperture figure")
+    x = 0.30 + w + 0.2
+    side_text(s, APERTURE_SIDE, x, y + 0.05, SLIDE_W - x - 0.2)
+    take_home(s, "No aperture: SNR per tilt 0.84× at 200 nm, image change under 10% of the shot noise of one tilt")
+    notes(s, [
+        "CryoET on a Krios with energy filter, 2021 to 2026 papers that state it: about 23 at 100 µm, 19 at 70 µm; most do not state it",
+        "70 µm: Mahamid lab and UCSD/Villa (Klumpe 2021, 10.7554/eLife.70506); 100 µm: Hou 2023 (10.1038/s41467-023-42072-1), eBIC and NCCAT SOPs",
+        "No aperture only with a Volta phase plate in its place; single particle without one only at atomic resolution (Nakane 2020, 10.1038/s41586-020-2829-0)",
+        "Rice 2018 (10.1016/j.jsb.2018.06.007): every Krios image at 100 µm; L = 322 nm with a 20 eV slit; ice L_in = 395 nm with 15 eV",
+        "Coherent imaging, so the differences are an upper bound; no aperture: all to the 26.5 mrad band limit, electrons past it added back flat; saved exit waves of the 100 nm benchmark cell, seeds 1 and 2",
     ])
 
 
@@ -236,7 +270,7 @@ def main():
     s1.shapes.title.text = "Example Benchmark: Thicker Lamellae"
     new = []
     for title in ("Example Benchmark: Noise on a Ribosome", "Example Benchmark: Noise on a Proteasome",
-                  "Example Benchmark: Thickness Sweep"):
+                  "Example Benchmark: Thickness Sweep", "Beam Effects: Objective Aperture"):
         s = prs.slides.add_slide(s1.slide_layout)
         for ph in list(s.placeholders):
             if ph.placeholder_format.type != 1:     # keep the title only
@@ -247,6 +281,7 @@ def main():
     slide_ribosome(new[0])
     slide_proteasome(new[1])
     slide_movie(new[2])
+    slide_aperture(new[3])
     prs.save(str(OUT))
     print("wrote", OUT)
 
