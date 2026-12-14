@@ -172,6 +172,8 @@ def _fallback_png(paras, w, h, size, color, align, spacing, name):
         WARN.append(f"{name}: equation line {meta['widest_in']:.2f} in wide in a {w:.2f} in box")
     if meta["height_in"] > h * 1.02:
         WARN.append(f"{name}: equation lines need {meta['height_in']:.2f} in in a {h:.2f} in box")
+    if meta.get("top_in", 0) > h:
+        WARN.append(f"{name}: equation top cut off by {meta['top_in'] - h:.2f} in")
     return io.BytesIO(png.read_bytes())
 
 

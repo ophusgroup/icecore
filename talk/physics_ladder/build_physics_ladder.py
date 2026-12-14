@@ -165,7 +165,7 @@ def rung_sketch(s, i, x0, w):
 
 
 labels = {
-    1: ("Weak phase projection", "linear in V, one plane, one CTF"),
+    1: ("Weak phase projection", "linear, one plane, one CTF"),
     2: ("Strong phase projection", "full phase, one plane, one CTF"),
     3: ("Single scattering", "one event, CTF for each depth"),
     4: ("Multislice", "all elastic paths, the reference"),
@@ -407,7 +407,7 @@ cx = 1.5
 for xb in (cx - 0.55, cx, cx + 0.55):
     seg(s, xb, 1.35, xb, 1.75, GRAY, 1.25, "inel beam", arrows="tailEnd")
 rect(s, cx - 0.9, 1.8, 1.8, 1.1, "inel lamella", fill=H.ICE, line=H.ICE_LINE, lw=0.75)
-text(s, cx + 0.55, 2.95, 1.2, 0.25, "high angle", size=11, color=GRAY, name="inel high-angle label")
+text(s, cx + 0.95, 2.9, 1.2, 0.25, "high angle", size=11, color=GRAY, name="inel high-angle label")
 text(s, cx - 0.85, 2.62, 1.0, 0.25, "lamella", size=12, color=GRAY, name="inel lamella label")
 # unscattered and elastic zero-loss electrons: straight to the detector
 seg(s, cx, 1.8, cx, 6.02, BLACK, 1.6, "inel zero-loss ray")
@@ -441,7 +441,7 @@ eq_box(s, 3.75, 1.3, 4.75, 0.95, [
 ], size=20, name="Equations", spacing=1.15)
 eq_box(s, 3.75, 2.3, 4.75, 1.0, [
     d(Eq(Sub(I("μ"), I("n"))), Tx(": inelastic absorption in slice "), Eq(I("n"))),
-    d(Eq(Sub(I("L"), "in")), Tx(": inelastic mean free path" + SEP), Eq(*dz), Tx(": slice")),
+    d(Eq(Sub(I("L"), "in")), Tx(": inelastic mean free path" + SEP), Eq(*dz), Tx(": slice thickness")),
     d(Eq(I("σ")), Tx(": interaction constant" + SEP), Eq(Sub(I("V"), I("n"))), Tx(": potential")),
 ], size=13, name="Symbols", spacing=1.1)
 text(s, 8.6, 1.3, 4.55, 1.9, [

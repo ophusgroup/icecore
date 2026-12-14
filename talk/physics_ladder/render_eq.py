@@ -72,7 +72,7 @@ def main(spec_path, png, info):
     fig.patch.set_alpha(0)
     r = fig.canvas.get_renderer()
     x, ha = {"l": (0.0, "left"), "c": (0.5, "center"), "r": (1.0, "right")}[sp["align"]]
-    y, widest, used = 1.0, 0.0, 0.0
+    y, widest, used, top = 1.0, 0.0, 0.0, 0.0
     for para in sp["paras"]:
         # one text artist per segment, laid side by side, so text and math can differ in color and weight
         arts, total = [], 0.0
@@ -82,12 +82,14 @@ def main(spec_path, png, info):
             else:
                 s = sg["t"].replace("$", r"\$")
                 col, bold, fs = sg.get("color", sp["color"]), sg.get("bold", False), sg.get("size", size)
-            a = fig.text(0, y, s, fontsize=fs, color="#" + col, ha="left", va="top",
+            # baseline alignment, as PowerPoint sets runs of different size in one line
+            a = fig.text(0, y - size * 0.95 / 72 / h, s, fontsize=fs, color="#" + col, ha="left", va="baseline",
                          fontweight="bold" if bold else "normal")
             bb = a.get_window_extent(r)
             arts.append((a, bb.width / 300))
             total += bb.width / 300
-            used = max(used, (1 - y) * h + bb.height / 300)
+            used = max(used, h - bb.y0 / 300)
+            top = max(top, bb.y1 / 300)
         x0 = {"left": 0.0, "center": (w - total) / 2, "right": w - total}[ha]
         for a, wi in arts:
             a.set_x(x0 / w)
@@ -95,7 +97,7 @@ def main(spec_path, png, info):
         widest = max(widest, total)
         y -= size * 1.2 * sp["spacing"] / 72 / h
     fig.savefig(png, dpi=300, transparent=True)
-    open(info, "w").write(json.dumps({"widest_in": widest, "height_in": used}))
+    open(info, "w").write(json.dumps({"widest_in": widest, "height_in": used, "top_in": top}))
 
 
 if __name__ == "__main__":
