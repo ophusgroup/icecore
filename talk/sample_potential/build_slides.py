@@ -428,7 +428,7 @@ NOTES_9 = (
     "- Add-back: absorbed intensity binned by depth; the part inside the aperture is added as an incoherent "
     "background, blurred by the defocus at that depth; it does not scatter again\n"
     "- Largest error at 400 nm: 0.98 Å 7.6% (20 Å) and 7.5% (7 Å) of the shot noise of one tilt with the add-back, "
-    "10.2% and 8.5% absorption only; 1.95 Å fails, 11.4% with the add-back\n"
+    "10.2% and 8.5% absorption only; 1.95 Å fails at 400 nm (11.4% with the add-back), passes to about 330 nm\n"
     "- Transmission at 800 nm, 0.98 / 1.95 Å: +95% / +100% without absorption, −29% / −45% absorption only, "
     "−8.2% / −9.2% with the add-back\n"
     "- GPU time for the 25-800 nm stack, one L40S, each pixel size alone (nvidia-smi: no other process): 123 s at "
