@@ -7,8 +7,9 @@ Rows are run tags (analyze_ladder.py must have written runs/<tag>/images/ and an
 The reference is rung 5 (multislice with zero-loss attenuation) of the reference tag: our best
 model, atomic proteins in atomic water. Every (row, column, thickness) gets the error power of
 its contrast image against that reference in each resolution band. t_max is the largest
-thickness at which the error power stays below the shot-noise power at the dose per tilt
-(log-log interpolation between the simulated thicknesses). The cost of a cell is the wall time
+thickness at which the error power stays below the pass line, metrics.PASS_FRACTION (10%) of the
+shot-noise power of one tilt (log-log interpolation between the simulated thicknesses);
+t_max_1x_nm is the same at the full shot-noise power of one tilt. The cost of a cell is the wall time
 of that column at t_max, interpolated from the row's cost table when there is one.
 
 Writes runs/<ref>/grid.json, figs/grid/grid_table.md, figs/grid/grid_tmax.png and
@@ -107,10 +108,11 @@ def main():
             cell = dict(row=row, column=r, tag=tag)
             for band, (lo, hi) in M.BANDS.items():
                 err = [M.band_mean(p, qc, lo, hi) for p in psd]
-                tm, flag = t_max(tnm, np.maximum(err, 1e-30), [shot[t] for t in th])
-                tm10, flag10 = t_max(tnm, np.maximum(err, 1e-30), [M.PASS_FRACTION * shot[t] for t in th])
-                cell[band] = dict(error=err, t_max_nm=tm, flag=flag,
-                                  t_max_10pct_nm=tm10, flag_10pct=flag10,       # proposed threshold
+                tm1, flag1 = t_max(tnm, np.maximum(err, 1e-30), [shot[t] for t in th])
+                tm, flag = t_max(tnm, np.maximum(err, 1e-30), [M.PASS_FRACTION * shot[t] for t in th])
+                cell[band] = dict(error=err, t_max_nm=tm, flag=flag,                # at the pass line
+                                  t_max_1x_nm=tm1, flag_1x=flag1,                   # at one tilt's shot noise
+                                  t_max_10pct_nm=tm, flag_10pct=flag,               # old name of t_max_nm
                                   cost_at_t_max_s=interp_cost(cost, r, tm))
             cell["cost_s"] = None if cost is None else [row_[f"rung{r}_s"] for row_ in cost["rows"]]
             out["cells"][f"{row}{r}"] = cell
@@ -122,7 +124,8 @@ def main():
         FIG = Path(args.out)
     FIG.mkdir(parents=True, exist_ok=True)
     lines = [f"Reference: rung 5 of `{args.ref}` (multislice with zero-loss attenuation, atomic water). "
-             f"Acceptable: error power below shot-noise power at {args.dose:g} e/Å² per tilt.", ""]
+             f"Pass line: error power below {M.PASS_FRACTION:g} of the shot-noise power of one tilt "
+             f"({args.dose:g} e/Å², zero-loss image).", ""]
     for band in M.BANDS:
         lines += [f"**t_max, {M.BAND_LABEL[band]}** (wall time at t_max)", "",
                   "| Row | " + " | ".join(COL_NAME[c].replace("\n", " ") for c in COLUMNS) + " |",
@@ -244,7 +247,7 @@ def main():
                 err = np.maximum(cell[band]["error"], 1e-30)
                 tm = []
                 for D in doses:
-                    v, flag = t_max(tnm, err, [1.0 / (D * float(A[f"mean_I5_{int(t)}"])) for t in th])
+                    v, flag = t_max(tnm, err, [M.PASS_FRACTION / (D * float(A[f"mean_I5_{int(t)}"])) for t in th])
                     tm.append(np.nan if flag == "<" else v)
                 ax.plot(doses, tm, color=style.RUNG_COLOR[c], lw=3, label=COL_NAME[c].replace("\n", " "))
             for D, lab in marks.items():
@@ -256,7 +259,7 @@ def main():
             ax.set_yticklabels([f"{t:g}" for t in tnm])
             ax.minorticks_off()
             ax.set_ylim(tnm[0] * 0.9, tnm[-1] * 1.1)
-            ax.set_xlabel("Dose that sets the noise floor (e/Å²)")
+            ax.set_xlabel(f"Dose per tilt (e/Å²); pass line {M.PASS_FRACTION:g} of its shot noise")
             ax.set_title(M.BAND_LABEL[band], fontsize=17)
         axs[0, 0].set_ylabel("Largest acceptable thickness (nm)")
         axs[0, -1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=14, frameon=False)
