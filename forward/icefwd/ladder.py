@@ -261,6 +261,18 @@ def addback_kernels(res: dict, optics: Optics, g: Grid, n_q: int = 600):
     return f_det, K
 
 
+def addback_survival(lost, f_det):
+    """Fraction of the electrons removed in each depth bin that still leave the lamella inside the
+    aperture. Below their bin they scatter out of the aperture at the rate the main beam does in
+    the same run: per bin, (1 - f_det) times the fraction of the beam the bin removed."""
+    lost = np.asarray(lost, np.float64)
+    I_in = np.clip(1.0 - np.concatenate([[0.0], np.cumsum(lost)[:-1]]), 1e-6, None)
+    out_rate = (1.0 - f_det) * lost / I_in                 # fraction leaving the aperture, per bin
+    keep = np.clip(1.0 - out_rate, 0.0, 1.0)
+    below = np.concatenate([np.cumprod(keep[::-1])[::-1][1:], [1.0]])
+    return below * np.sqrt(keep)                           # half of its own bin
+
+
 def images(res: dict, optics: Optics, device: str = "cpu", rungs=(1, 2, 3, 4, 5),
            absorption: bool = True, addback: bool = False) -> dict:
     """Form images (intensity, incident = 1) for every rung and thickness.
@@ -312,6 +324,9 @@ def images(res: dict, optics: Optics, device: str = "cpu", rungs=(1, 2, 3, 4, 5)
                         kern = addback_kernels(res, optics, g)
                     f_det, Kb = kern
                     if f_det > 0:
-                        spec = (torch.fft.rfft2(Ls[k].to(device)) * Kb).sum(0)
+                        Lk = Ls[k].to(device)
+                        surv = addback_survival(Lk.mean(dim=(1, 2)).cpu().numpy(), f_det)
+                        w = torch.as_tensor(surv, dtype=torch.float32, device=device)[:, None, None]
+                        spec = (torch.fft.rfft2(Lk) * Kb * w).sum(0)
                         out[(rung, t)] = out[(rung, t)] + f_det * torch.fft.irfft2(spec, s=(n, n))
     return out

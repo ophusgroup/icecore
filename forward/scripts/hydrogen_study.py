@@ -132,10 +132,12 @@ def plot(args):
             err = M.radial_psd(ua - ex, dx, idx, nb)
             sig = M.radial_psd(ex - ex.mean(), dx, idx, nb)
             rel = err / sig
+            frc = M.frc(ua - ua.mean(), ex - ex.mean(), idx, nb)
             ax.plot(qc, rel, dash.get(t, "-"), color=colors[sample], lw=2.5,
                     label=f"{'Water' if sample == 'water' else 'Proteins and RNA'}, {t / 10:g} nm")
             summary[f"{sample}_{int(t)}"] = dict(
                 rel_err_at={f"{r}A": float(np.interp(1 / r, qc, rel)) for r in (20, 8, 4)},
+                frc_at={f"{r}A": float(np.interp(1 / r, qc, frc)) for r in (20, 8, 4)},
                 potential_s=info["t_pot"], atoms=info["atoms"],
                 speedup_potential=info["t_pot"]["ex"] / max(info["t_pot"]["ua"], 1e-9))
     for r in (20, 8, 4):

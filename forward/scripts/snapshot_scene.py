@@ -2,8 +2,10 @@
 
     python scripts/snapshot_scene.py cell1000            # -> $ICECORE_DATA/forward/scene_snapshots/cell1000_<hash>
 
-Copies the scene's manifest, instances and templates (no water). Runs then pass
---scene-root <printed path>; water caches for the snapshot are written inside it.
+Copies the scene's manifest, instances and templates (no water), and the scene code
+(cellscene.py, water.py) into <snapshot>/code, so that changes to ../scene during a benchmark
+do not reach it. Runs then pass --scene-root <printed path>; water caches for the snapshot are
+written inside it. Run again on an existing snapshot to add the code if it is missing.
 """
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ import json
 import shutil
 import sys
 import time
+from pathlib import Path
 
 from icefwd.paths import DATA_ROOT, FORWARD
 
@@ -29,4 +32,14 @@ if not dst.exists():
     shutil.copytree(src / "templates", root / "templates")
     (root / "snapshot.json").write_text(json.dumps(dict(scene=name, instances_sha1=h, source=str(src),
                                                         copied=time.strftime("%Y-%m-%d %H:%M")), indent=1))
+code = root / "code"
+if not code.exists():
+    code.mkdir()
+    scene_code = Path(__file__).resolve().parents[2] / "scene"
+    for f in ("cellscene.py", "water.py"):
+        shutil.copy2(scene_code / f, code / f)
+    meta = json.loads((root / "snapshot.json").read_text())
+    meta["code_copied"] = time.strftime("%Y-%m-%d %H:%M")
+    meta["code_sha1"] = {f: hashlib.sha1((code / f).read_bytes()).hexdigest()[:12] for f in ("cellscene.py", "water.py")}
+    (root / "snapshot.json").write_text(json.dumps(meta, indent=1))
 print(root)

@@ -31,7 +31,7 @@ FIG = Path(__file__).resolve().parents[1] / "figs" / "grid"
 COLUMNS = [1, 2, 3, 4, 5]
 COL_NAME = {1: "Weak phase\nprojection", 2: "Strong phase\nprojection", 3: "Single scatt.,\nCTF per slab",
             4: "Multislice", 5: "Multislice +\ninelastic"}
-ROW_NAME = {"a": "Coarse-grained", "b": "Atomic proteins,\ncontinuum water", "c": "Atomic proteins,\natomic water"}
+ROW_NAME = {"a": "Residue beads,\ncontinuum water", "b": "Atomic proteins,\ncontinuum water", "c": "Atomic proteins,\natomic water"}
 
 
 def t_max(tnm, err, noise):
@@ -124,6 +124,29 @@ def main():
                     cells.append(fmt_t(b["t_max_nm"], b["flag"]) + ("" if cs is None else f" ({cs:.3g} s)"))
             lines.append(f"| {ROW_NAME.get(row, row).replace(chr(10), ' ')} | " + " | ".join(cells) + " |")
         lines.append("")
+    # per-row cost of building the sample potential, from each row's own 800 nm nested run
+    lines += ["**Cost of the sample potential per row** (one nested 25-800 nm pass, 4096², all rungs; "
+              "seconds for the whole pass; runs shared the machine with other jobs)", "",
+              "| Row | Scatterers | Scene streaming (s) | Atoms or beads to potential (s) | Continuum water (s) "
+              "| Multislice, 12 waves (s) | Wall (s) |", "|---|---|---|---|---|---|---|"]
+    costs = {}
+    for row, tag in sorted(rows.items()):
+        f = sorted((RUNS / tag).glob("seed*"))
+        if not f:
+            continue
+        sm = json.loads((f[0] / "summary.json").read_text())
+        tm = sm["timings_s"]
+        timed = sum(tm.values())
+        c = dict(scatterers=sm["atoms"], streaming_s=sm["wall_s"] - timed,
+                 potential_s=tm.get("potential", 0.0) + tm.get("scene_bin", 0.0),
+                 continuum_s=tm.get("continuum", 0.0),
+                 multislice_s=tm.get("multislice", 0.0) + tm.get("transmission", 0.0), wall_s=sm["wall_s"])
+        costs[row] = c
+        lines.append(f"| {ROW_NAME.get(row, row).replace(chr(10), ' ')} | {c['scatterers']:.3g} | {c['streaming_s']:.0f} "
+                     f"| {c['potential_s']:.0f} | {c['continuum_s']:.0f} | {c['multislice_s']:.0f} | {c['wall_s']:.0f} |")
+    lines.append("")
+    out["potential_cost"] = costs
+    (ref_root / "grid.json").write_text(json.dumps(out, indent=1))
     (FIG / "grid_table.md").write_text("\n".join(lines))
 
     # ---------------------------------------------------------------- t_max grid figure

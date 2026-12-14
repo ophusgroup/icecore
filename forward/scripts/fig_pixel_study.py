@@ -53,11 +53,25 @@ def metrics(runs, optics=Optics(), n_img=160):
     qq = np.sqrt(fq[:, None] ** 2 + fq[None, :] ** 2)
     rings = {b: (qq >= lo) & (qq < hi) for b, (lo, hi) in BANDS.items()}
     out = {}
+    ref_index = {(int(a), int(b)): i for i, (a, b) in enumerate(zip(hx, hy))}
+
+    def on_ref(r, c):
+        """Coefficients of a run on the reference's (hx, hy) set; zero where the run has none
+        (coarse grids whose band limit is inside the aperture)."""
+        if c is None or len(c) == len(hx) and np.array_equal(r["hx"], hx) and np.array_equal(r["hy"], hy):
+            return c
+        out = np.zeros(len(hx), complex)
+        for a, b, v in zip(r["hx"], r["hy"], c):
+            i = ref_index.get((int(a), int(b)))
+            if i is not None:
+                out[i] = v
+        return out
+
     for key, r in runs.items():
         Iap, eI, eImg = [], [], []
         eB = {b: [] for b in BANDS}
         for t in TH:
-            c, cr = r.get(f"c_{t}"), ref[f"c_{t}"]
+            c, cr = on_ref(r, r.get(f"c_{t}")), ref[f"c_{t}"]
             if c is None:
                 Iap.append(np.nan); eI.append(np.nan); eImg.append(np.nan)  # noqa: E702
                 for b in BANDS:

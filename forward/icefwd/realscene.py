@@ -20,16 +20,31 @@ import numpy as np
 SCENE_DIR = Path(__file__).resolve().parents[2] / "scene"
 
 
+CODE_FILES = ("cellscene.py", "water.py")
+
+
 def _import_cellscene(root=None):
-    """Import ../scene/cellscene.py. With root, read scenes and templates from a snapshot
-    (scripts/snapshot_scene.py) instead of the live scene data folder."""
-    if str(SCENE_DIR) not in sys.path:
-        sys.path.insert(0, str(SCENE_DIR))
+    """Import cellscene. With root, read scenes and templates from a snapshot
+    (scripts/snapshot_scene.py) instead of the live scene data folder, and import the scene code
+    frozen in <root>/code when it is there (the live ../scene code can change during a benchmark)."""
+    code = Path(root) / "code" if root is not None else None
+    where = code if code is not None and (code / "cellscene.py").exists() else SCENE_DIR
+    if "cellscene" in sys.modules:
+        have = Path(sys.modules["cellscene"].__file__).resolve().parent
+        if have != where.resolve():
+            raise RuntimeError(f"cellscene already imported from {have}, not {where}")
+    if str(where) not in sys.path:
+        sys.path.insert(0, str(where))
     import cellscene  # noqa: E402
 
     if root is not None:
         cellscene.DATA = Path(root)
     return cellscene
+
+
+def code_fingerprint(cs) -> dict:
+    d = Path(cs.__file__).resolve().parent
+    return {"folder": str(d), **{f: hashlib.sha1((d / f).read_bytes()).hexdigest()[:12] for f in CODE_FILES}}
 
 
 class RealScene:
@@ -50,7 +65,8 @@ class RealScene:
     def scene_fingerprint(self) -> dict:
         f = self.cs.DATA / "scenes" / self.name / "instances.npz"
         h = hashlib.sha1(f.read_bytes()).hexdigest()[:12]
-        return dict(scene=self.name, instances_sha1=h, instances_mtime=f.stat().st_mtime)
+        return dict(scene=self.name, instances_sha1=h, instances_mtime=f.stat().st_mtime,
+                    code=code_fingerprint(self.cs), water_cache=self.sc.water_cache_folder(self.water_seed).name)
 
     def manifest(self):
         out = []

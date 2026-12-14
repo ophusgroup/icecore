@@ -33,16 +33,16 @@ The reference is rung 5 of row (c): multislice with atomic water and the zero-lo
 
 **Row (b), continuum water.** `ContinuumWaterScene` streams the solutes only and adds a uniform water density inside the solvent region. The solvent region is where the scene would allow a water oxygen: farther than the carve radius from every solute heavy atom and outside the hydrophobic cores of the membranes. We rasterize it on the simulation grid on planes 0.5 Å apart and average over each slice. The water potential is this density convolved with the orientation-averaged potential of one molecule, v_O(q) + 2 v_H(q) sinc(2πq r_OH), and it carries the same band-limit and inelastic absorption as atomic water. On a 50 Å slab through the mid-plane, the continuum water fraction (0.756) and the mean potential agree with the atomic water to 0.2%.
 
-**Row (a), coarse-grained.** Not done yet. The plan is one bead per residue, nucleotide, or lipid, each a Gaussian that carries the summed scattering factor of its atoms, in continuum water.
+**Row (a), residue beads.** `BeadScene` replaces every residue and nucleotide by one bead at its center of mass (`cellscene.Scene.beads`). Each bead type carries the orientation-averaged potential of its own atoms, hydrogens included, about the bead center: Σ_j v_j(q) sinc(2πq r_j), averaged over all beads of that type in the scene. The 20 amino acids and 8 standard nucleotides are separate types, and modified residues are pooled by kind. One bead per lipid was a poor model of a membrane, since it puts each leaflet's mass in a thin sheet and gave 7 to 10 times the atomic power at 20 to 30 Å. We therefore split each POPC into 7 beads of 3 to 11 heavy atoms, about the size of a residue. Compared with the atomic solutes on a 50 Å slab, the bead potential has an error power of 5% of the signal at 20 Å, 9% at 15 Å, 35% at 10 Å, and 83% at 4 Å. The water is continuous as in row (b), but the solvent region comes from the beads alone: spheres of radius c m^(1/3) for a bead of mass m in Da, plus the membrane cores. We fit c = 0.70 so that the solvent fraction of the lamella matches the atomic carve.
 
-**Scene snapshot.** The scene layout was still changing during this work, so `scripts/snapshot_scene.py` copies the scene files into `$ICECORE_DATA/forward/scene_snapshots/`, and every run of one benchmark reads the same copy (`--scene-root`).
+**Scene snapshot.** The scene layout and code were still changing during this work, so `scripts/snapshot_scene.py` copies the scene files and the scene code (`cellscene.py`, `water.py`) into `$ICECORE_DATA/forward/scene_snapshots/`. Every run of one benchmark reads the same copy (`--scene-root`), and each run records the hashes of the code and of the water settings.
 
 ## Numerics
 
 - **Potential engine** (`icefwd/potential.py`). Atoms of one slice are spread onto the grid with a cubic B-spline (16 adds per atom). Each species then gets one real FFT, which we multiply by the Kirkland projected scattering factor divided by the B-spline transfer function. The cost per slice is one FFT per species present plus 16 adds per atom. On a 4096² grid the deposit runs at about 16 million atoms/s on the Apple GPU (MPS).
 - **Projection.** Each atom sits wholly in the slice that holds its center (infinite projection, as in abTEM). The potential is band-limited to 2/3 of Nyquist.
 - **Band-limit absorptive term.** A band-limited multislice cannot scatter beyond its band limit, so on a coarse grid it lets too many electrons through the objective aperture. We give each atom an imaginary potential a(r) = σ²[v(r)² − v_bl(r)²], whose integral is the elastic cross-section beyond the band limit.
-- **Absorbed-electron add-back.** When the band limit lies inside the objective aperture (pixels coarser than about 0.65 Å at 10 mrad), some of the removed electrons would have reached the detector. With `loss_bin_A` set, the multislice records the intensity each slice removes, binned in depth. Image formation then adds the fraction that passes the aperture back as an incoherent background, blurred by r(q) = λq(C_s λ²q² − Δf + d), where d is the height of the bin above the mid-plane. Removed electrons do not scatter again coherently in this model.
+- **Absorbed-electron add-back.** When the band limit lies inside the objective aperture (pixels coarser than about 0.65 Å at 10 mrad), some of the removed electrons would have reached the detector. With `loss_bin_A` set, the multislice records the intensity each slice removes, binned in depth. Image formation then adds the fraction that passes the aperture back as an incoherent background, blurred by r(q) = λq(C_s λ²q² − Δf + d), where d is the height of the bin above the mid-plane. Below their bin, the added electrons leave the aperture at the same rate as the main beam of that run. Removed electrons do not scatter again coherently in this model, and none return into the aperture by plural scattering. On the 64 Å stand-in column at 1 Å pixels, the add-back moves the transmission error at 800 nm from −26% to −5.0%, the same as 0.5 Å pixels with the term alone (−4.9%).
 - **Pixel 0.244 Å, slice 2.5 Å.** The benchmark uses 4096² pixels over 1000 Å (4096² FFTs run 3× faster than 4000² on MPS). Slices of 2.5 Å divide 125 Å, so every lamella face is a slice boundary.
 - **Nested lamellae in one pass.** One pass from the top of the 800 nm lamella builds each slice once. Rungs 1 to 3 accumulate per shell, and the shells are summed into lamellae at the end. Rungs 4 and 5 carry one wave per lamella, each launched at its own top face. A golden test checks that this gives the same images as one run per lamella.
 - **Optics** (`icefwd/optics.py`). Cs 2.7 mm, 3 µm underfocus at the mid-plane, a 10 mrad objective aperture, and coherent illumination. Focal spread and illumination angle are parameters that are off by default.
@@ -51,14 +51,15 @@ The reference is rung 5 of row (c): multislice with atomic water and the zero-lo
 
 **Pixel size and the absorptive term** (`scripts/pixel_study.py`, `figs/pixel_study_*.png`). A 64 × 64 Å column of water with ubiquitin at the mid-plane, compared with 0.05 Å pixels:
 
-| Pixel (Å) | Transmission at 800 nm, no term | Transmission at 800 nm, with term | Image error, with term, 25 to 800 nm | Seconds per slice, 1024 Å field |
-|---|---|---|---|---|
-| 0.0625 | +1.5% | −0.09% | 0.01% to 0.19% | 0.95 |
-| 0.125 | +5.7% | −0.06% | 0.11% to 1.4% | 0.20 |
-| 0.25 | +21% | −0.22% | 0.8% to 8.7% | 0.034 |
-| 0.5 | +63% | −5.1% | 3.9% to 30% | 0.013 |
+| Pixel (Å) | Transmission at 800 nm, no term | Transmission at 800 nm, with term | Image error | Error near 20 Å | Error near 4 Å |
+|---|---|---|---|---|---|
+| 0.0625 | +1.5% | −0.09% | 0.01% to 0.19% | 0.01% to 0.17% | 0.01% to 0.18% |
+| 0.125 | +5.7% | −0.06% | 0.11% to 1.4% | 0.07% to 0.87% | 0.11% to 1.3% |
+| 0.25 | +21% | −0.22% | 0.8% to 8.7% | 0.5% to 7.5% | 0.9% to 7.9% |
+| 0.5 | +63% | −5.1% | 3.9% to 30% | 1.7% to 26% | 3.9% to 29% |
+| 1.0 | +91% | −26% | 75% to 86% | 6.7% to 49% | 12% to 64% |
 
-Transmission is the intensity inside the 10 mrad aperture, and image error is the rms of the contrast difference over the rms of the reference contrast. The absorptive term fixes the transmission, but not the image error, which comes from the band limit on the elastic wave.
+Transmission is the intensity inside the 10 mrad aperture. The errors are the rms of the contrast difference over the rms of the reference contrast, for the whole image or inside a band, from 25 to 800 nm. The absorptive term fixes the transmission down to 0.25 Å pixels, but not the image error, which comes from the band limit on the elastic wave. At 1 Å the band limit (0.33/Å) sits inside the aperture (0.51/Å): the term then removes electrons that should reach the detector, which is what the add-back below is for. abTEM at 0.05 Å agrees with our 0.05 Å reference to 0.15% to 1.9%.
 
 **Coarse pixels with the add-back** (`scripts/coarse_pixel.py`, `figs/coarse_pixel.png`). Results pending.
 
@@ -118,3 +119,4 @@ We found that abTEM's infinite projection loses potential power at high spatial 
 - **Optics and detector.** Illumination is coherent and the detector is ideal unless set otherwise.
 - **Not modeled.** Beam damage, beam-induced motion, drift, charging, the FIB damage layer, and platinum or support films. One frame is one forward run, so motion can be added later as one call per frame.
 - **Rest-of-cell noise** is measured around one target only.
+- **Water lattice.** The scene's water is built on a grid of 316 × 316 cells across 1000 Å, and a weak memory of that grid stays in phase through the whole lamella. In a 25 nm lamella the (316, 0) spot is 30 times the diffuse level, and we expect about 1000 times at 800 nm. The spots sit at 3.16 Å and 2.24 Å, inside the aperture but outside both bands, so they do not enter the grid. They would show in the power spectrum of a thick lamella.
