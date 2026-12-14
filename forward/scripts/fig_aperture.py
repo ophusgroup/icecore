@@ -102,86 +102,92 @@ def _end_label(ax, x, y, text, col, dy=0.0):
                 fontsize=15, color=col)
 
 
+BAND_DECK = {"20A": ("20 Å shape", "16–25 Å"), "7A": ("7 Å helices, sheets", "5.6–8.75 Å"),
+             "3A": ("3 Å side chains", "2.4–3.75 Å")}
+
+
 def backup(res, t, j, out):
-    """Slide-ready backup figure: zero-loss kept, L and the contrast (= signal-to-noise per tilt)
-    relative to 10 mrad on top; the band error against 10 mrad with the pass line below. Every
-    line is labelled at its end. No aperture means the electrons past the band limit are added
-    back as a flat background."""
+    """Slide-ready backup figure, sized to be shown about 6.7 in wide (fonts near 10 pt there):
+    zero-loss fraction kept, L and the contrast (= signal-to-noise per tilt) relative to 10 mrad on
+    top; the band error against 10 mrad with the pass line below. One shared legend names every line;
+    no footnote (the slide carries the conditions). No aperture means the electrons past the band
+    limit are added back as a flat background."""
     cases = [("10 mrad (70 µm)", "10 mrad", "kept", None, style.INK),
              ("14.3 mrad (100 µm)", "14.3 mrad", "kept", "err_over_shot", style.CAT[0]),
              ("No aperture", "none", "kept_addback", "err_over_shot_addback", style.CAT[1])]
-    fig = plt.figure(figsize=(21, 12.5))
-    gs = fig.add_gridspec(2, 3, hspace=0.45, wspace=0.45)
-    xt = [25, 50, 100, 200, 400, 800]
+    xt = [25, 100, 400]
+    rc = {"xtick.labelsize": 16, "ytick.labelsize": 16, "axes.labelsize": 18, "axes.titlesize": 19,
+          "lines.linewidth": 2.6, "lines.markersize": 7}
+    with plt.rc_context(rc):
+        fig = plt.figure(figsize=(11, 7.6))
+        gs = fig.add_gridspec(2, 3, hspace=0.62, wspace=0.42, left=0.09, right=0.97, top=0.82, bottom=0.08)
 
-    def xaxis(ax):
-        ax.set_xscale("log")
-        ax.set_xticks(xt)
-        ax.set_xticklabels([f"{x:g}" for x in xt])
-        ax.xaxis.set_minor_formatter(NullFormatter())
-        ax.set_xlim(20, 1900)
-        ax.set_xlabel("Thickness (nm)")
+        def xaxis(ax):
+            ax.set_xscale("log")
+            ax.set_xticks(xt)
+            ax.set_xticklabels([f"{x:g}" for x in xt])
+            ax.set_xticks([50, 200, 800], minor=True)
+            ax.xaxis.set_minor_formatter(NullFormatter())
+            ax.tick_params(axis="x", which="minor", length=5)
+            ax.set_xlim(19, 1000)
+            ax.set_xlabel("Thickness (nm)")
 
-    ax = fig.add_subplot(gs[0, 0])
-    k10 = np.array([r["kept"] for r in res["10 mrad"]["rows"]])
-    for i, (lab, key, kk, _, col) in enumerate(cases):
-        kept = np.array([r[kk] for r in res[key]["rows"]])
-        ax.plot(t, kept, "-", color=col, marker="o")
-        _end_label(ax, t[-1], kept[-1], lab.split(" (")[0], col, dy=(-9, 0, 9)[i])
-    ax.set_yscale("log")
-    ax.set_ylim(0.03, 1.2)
-    xaxis(ax)
-    ax.set_ylabel("Zero-loss fraction kept")
-    ax.set_title("Electrons in the image")
-
-    ax = fig.add_subplot(gs[0, 1])
-    for lab, key, kk, _, col in cases:
-        L = np.array([-x / np.log(r[kk]) for x, r in zip(t, res[key]["rows"])])
-        ax.plot(t, L, "-", color=col, marker="o")
-        ax.annotate(f"{lab.split(' (')[0]}, L = {np.median(L):.0f} nm", (t[0], L[0]), xytext=(0, 9),
-                    textcoords="offset points", ha="left", va="bottom", fontsize=15, color=col)
-    ax.axhline(395, color=style.INK2, ls=":", lw=2)
-    ax.annotate("Ice, inelastic only, 395 nm (Rice 2018)", (22, 395), xytext=(0, 6), textcoords="offset points",
-                fontsize=14, color=style.INK2)
-    ax.set_ylim(250, 420)
-    xaxis(ax)
-    ax.set_ylabel("L = −t / ln(fraction kept) (nm)")
-    ax.set_title("Attenuation length L")
-
-    ax = fig.add_subplot(gs[0, 2])
-    for lab, key, kk, _, col in cases:
-        kept = np.array([r[kk] for r in res[key]["rows"]])
-        sc = k10 / kept
-        ax.plot(t, sc, "-", color=col, marker="o")
-        _end_label(ax, t[-1], sc[-1], lab.split(" (")[0], col)
-    ax.set_ylim(0.4, 1.05)
-    xaxis(ax)
-    ax.set_ylabel("Relative to 10 mrad")
-    ax.set_title("Contrast and signal / noise per tilt")
-
-    for i, b in enumerate(M.BANDS):
-        ax = fig.add_subplot(gs[1, i])
-        for lab, key, _, ek, col in cases[1:]:
-            e = np.array([r[ek][b] for r in res[key]["rows"]])
-            ax.plot(t, e, "-", color=col, marker="o")
-            _end_label(ax, t[-1], e[-1], lab.split(" (")[0], col, dy=-8 if key == "none" else 0)
-        ax.axhline(M.PASS_FRACTION, color=M.PASS_COLOR, ls="--", lw=2.5)
-        ax.annotate("Pass line, 10% of the shot noise of one tilt", (22, M.PASS_FRACTION), xytext=(0, 6),
-                    textcoords="offset points", fontsize=14, color=M.PASS_COLOR)
+        ax = fig.add_subplot(gs[0, 0])
+        k10 = np.array([r["kept"] for r in res["10 mrad"]["rows"]])
+        for lab, key, kk, _, col in cases:
+            ax.plot(t, [r[kk] for r in res[key]["rows"]], "-", color=col, marker="o")
         ax.set_yscale("log")
-        ax.set_ylim(1e-4, 0.3)
+        ax.set_ylim(0.03, 1.3)
         xaxis(ax)
-        ax.set_title(BAND_TITLE[b])
-        if i == 0:
-            ax.set_ylabel("Difference from 10 mrad /\nshot noise of one tilt")
-    fig.text(0.07, 0.02,
-             "Absorptive multislice of the cell, atomic proteins in atomic water, seeds 1 and 2; 300 kV, 3 µm underfocus, "
-             "Cs 2.7 mm, coherent; zero-loss filter; 3 e/Å² per tilt.\nNo aperture: everything to the 26.5 mrad band limit, "
-             "plus the electrons scattered past it added back as a flat background.\nAll three apertures come from one simulation "
-             "(350 s per seed on one L40S); re-imaging takes 0.5 s per image. Errors relative to the 10 mrad image, not to experiment.",
-             ha="left", va="top", fontsize=13, color=style.INK2)
-    style.GRID_NOTE = f"{j['n']}² pixels of {j['pixel_A']:.4f} Å ({j['n'] * j['pixel_A'] / 10:g} nm field)"
-    style.save(fig, out / "aperture_backup.png")
+        ax.set_ylabel("Fraction kept")
+        ax.set_title("Zero-loss electrons")
+
+        ax = fig.add_subplot(gs[0, 1])
+        for i, (lab, key, kk, _, col) in enumerate(cases):
+            L = np.array([-x / np.log(r[kk]) for x, r in zip(t, res[key]["rows"])])
+            ax.plot(t, L, "-", color=col, marker="o")
+            above = i == 1
+            ax.annotate(f"{np.median(L):.0f} nm", (t[0], L[0]), xytext=(0, 8 if above else -9),
+                        textcoords="offset points", ha="left", va="bottom" if above else "top",
+                        fontsize=15, color=col)
+        ax.axhline(395, color=style.INK2, ls=":", lw=2)
+        ax.annotate("Ice, inelastic only (Rice 2018)", (21, 395), xytext=(0, 5), textcoords="offset points",
+                    fontsize=13, color=style.INK2)
+        ax.set_ylim(255, 425)
+        xaxis(ax)
+        ax.set_ylabel("L (nm)")
+        ax.set_title("Attenuation length")
+
+        ax = fig.add_subplot(gs[0, 2])
+        for lab, key, kk, _, col in cases:
+            kept = np.array([r[kk] for r in res[key]["rows"]])
+            ax.plot(t, k10 / kept, "-", color=col, marker="o")
+        ax.set_ylim(0.4, 1.05)
+        xaxis(ax)
+        ax.set_ylabel("Relative to 10 mrad")
+        ax.set_title("Contrast and S/N per tilt")
+
+        for i, b in enumerate(M.BANDS):
+            ax = fig.add_subplot(gs[1, i])
+            for lab, key, _, ek, col in cases[1:]:
+                ax.plot(t, [r[ek][b] for r in res[key]["rows"]], "-", color=col, marker="o")
+            ax.axhline(M.PASS_FRACTION, color=M.PASS_COLOR, ls="--", lw=2.5)
+            ax.set_yscale("log")
+            ax.set_ylim(1e-4, 0.5)
+            xaxis(ax)
+            name, rng = BAND_DECK[b]
+            ax.set_title(name, pad=22)
+            ax.text(0.5, 1.02, rng, transform=ax.transAxes, ha="center", va="bottom", fontsize=14, color=style.INK2)
+            if i == 0:
+                ax.set_ylabel("Difference from 10 mrad /\nshot noise of one tilt")
+        handles = [plt.Line2D([], [], color=col, marker="o", lw=2.6, label=lab) for lab, _, _, _, col in cases]
+        handles.append(plt.Line2D([], [], color=M.PASS_COLOR, ls="--", lw=2.5,
+                                  label="Pass line, 10% of the shot noise of one tilt"))
+        fig.legend(handles=handles[:3], loc="upper center", ncol=3, bbox_to_anchor=(0.54, 1.0), fontsize=16,
+                   handlelength=1.8, columnspacing=1.6)
+        fig.legend(handles=handles[3:], loc="upper center", ncol=1, bbox_to_anchor=(0.54, 0.945), fontsize=16,
+                   handlelength=1.8)
+        style.save(fig, out / "aperture_backup.png", grid_note=False)
     print(out / "aperture_backup.png")
 
 
