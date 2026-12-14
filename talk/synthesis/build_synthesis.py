@@ -1,4 +1,5 @@
-"""Build the synthesis piece: the Tradeoffs grid and the take-home slide, from a copy of the v02 deck.
+"""Build the synthesis piece from a copy of the v02 deck: the Tradeoffs grid at 10% and at 100% of the shot noise
+of one tilt, then the two take-home slides (Accuracy, Computational Cost).
 
     /Users/cophus/miniconda3/bin/python3 build_synthesis.py [v01]
 
@@ -77,10 +78,11 @@ def clear(slide):
 # Sample blocks down the side (cost column: time per run), physics across (cost row: time per image),
 # the 20, 7 and 3 A bands as the rows inside each sample block.
 X0, CW, CG = 3.12, 1.96, 0.08           # first cell x, column pitch, gap
-Y0, RH, RG, BG = 2.42, 0.38, 0.04, 0.14  # first row y, row height, gap in a block, gap between blocks
+Y0, RH, RG, BG = 2.72, 0.36, 0.04, 0.10  # first row y, row height, gap in a block, gap between blocks
+DY = 0.30                               # header rows shifted down to make room for the legend row
 COLS = [1, 2, 3, 4, 5]
 COL_NAME = {1: ["weak phase", "projection"], 2: ["strong phase", "projection"], 3: ["single", "scattering"],
-            4: ["multislice"], 5: ["inelastic", "multislice"]}
+            4: ["multislice"], 5: ["absorptive", "multislice"]}
 ROWS = ["a", "b", "c"]
 ROW_NAME = {"a": ["coarse-grained", "proteins"], "b": ["atomic proteins,", "continuum water"],
             "c": ["atomic proteins,", "atomic water"]}
@@ -96,12 +98,13 @@ def cell_xy(row, col, band):
     return (X0 + COLS.index(col) * CW, block_y(row) + BANDS.index(band) * (RH + RG), CW - CG, RH)
 
 
-def tmax_text(v):
-    if v["flag"] == ">":
+def tmax_text(v, full=False):
+    t, f = (v["t_full"], v["flag_full"]) if full else (v["t"], v["flag"])
+    if f == ">":
         return "≥800 nm", "adequate"
-    if v["flag"] == "<":
+    if f == "<":
         return "<25 nm", "fails"
-    return f"{v['t']:.0f} nm", ("adequate" if v["t"] >= T_GOOD else "marginal")
+    return f"{t:.0f} nm", ("adequate" if t >= T_GOOD else "marginal")
 
 
 def tile(s, x, y, w, h, status_, runs, size, name, bold=True):
@@ -112,18 +115,24 @@ def tile(s, x, y, w, h, status_, runs, size, name, bold=True):
     label(s, x, y, w, h, runs, size, text_c, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE, name=f"{name} text", inset=0.0)
 
 
-def grid_slide(s):
+def grid_slide(s, full=False, title=None):
+    """full=False: pass line at 10% of the shot noise of one tilt; full=True: at 100% (grid.json t_max_1x_nm)."""
     clear(s)
+    if title:
+        s.shapes.title.text = title
     # what the chart shows (top left) and what the colors mean (top right)
-    label(s, 0.3, 0.98, 6.0, 0.4, "Thickest lamella with error under 10% of shot noise", 18, BLACK,
-          name="Chart label")
-    lx = 7.0
-    for st, word in (("adequate", f"passes at {T_GOOD:.0f} nm"), ("marginal", "thinner only"),
-                     ("fails", "fails at 25 nm")):
+    cut = "100%" if full else "10%"
+    label(s, 0.3, 0.98, 12.6, 0.4, f"Thickest lamella with error under {cut} of the shot noise of one tilt", 18,
+          BLACK, name="Chart label")
+    items = (("adequate", f"passes at {T_GOOD:.0f} nm"), ("marginal", "passes only thinner"),
+             ("fails", "fails even at 25 nm"))
+    lx = 0.34
+    for st, word in items:
+        ww = 0.11 * len(word) + 0.3
         f, l, _ = STATUS[st]
-        rect(s, lx, 1.07, 0.24, 0.24, f, line=l, line_w=1.25, name=f"Legend {st}")
-        label(s, lx + 0.3, 0.98, 0.105 * len(word) + 0.2, 0.4, word, 16, BLACK, name=f"Legend {st} text")
-        lx += 0.3 + 0.105 * len(word) + 0.32
+        rect(s, lx, 1.47, 0.22, 0.22, f, line=l, line_w=1.25, name=f"Legend {st}")
+        label(s, lx + 0.27, 1.38, ww, 0.4, word, 16, BLACK, name=f"Legend {st} text")
+        lx += 0.27 + ww + 0.25
 
     # axes, as on the v02 slide (red arrows, physics across, sample down)
     ya = Y0 - 0.1
@@ -134,10 +143,11 @@ def grid_slide(s):
     for c in COLS:
         x = X0 + COLS.index(c) * CW
         w = CW - CG
-        label(s, x - 0.05, 1.42, w + 0.1, 0.56, [[n] for n in COL_NAME[c]], 16, BLACK, PP_ALIGN.CENTER,
+        label(s, x - 0.05, 1.42 + DY, w + 0.1, 0.56, [[n] for n in COL_NAME[c]], 16, BLACK, PP_ALIGN.CENTER,
               MSO_ANCHOR.BOTTOM, name=f"Column {c}")
-        label(s, x, 1.97, w, 0.28, fmt_s(cols[str(c)]["s"]), 15, INK2, PP_ALIGN.CENTER, name=f"Column {c} time")
-    label(s, 0.2, 1.97, 2.25, 0.28, f"time per {G['t_nm']:.0f} nm image", 14, INK2, PP_ALIGN.RIGHT,
+        label(s, x, 1.97 + DY, w, 0.28, fmt_s(cols[str(c)]["s"]), 15, INK2, PP_ALIGN.CENTER,
+              name=f"Column {c} time")
+    label(s, 0.2, 1.97 + DY, 2.25, 0.28, f"time per {G['t_nm']:.0f} nm image", 14, INK2, PP_ALIGN.RIGHT,
           name="Image time label")
 
     rc = G["row_cost"]
@@ -164,7 +174,7 @@ def grid_slide(s):
                 x, y, w, _ = cell_xy(r, c, "20A")
                 rect(s, x, y, w, hb, None, line=CARDINAL, line_w=3.0, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
                      name=f"{nm} outline")
-                label(s, x, y, w, hb, [[("reference", "b")], [("our best model", "")]], 16, CARDINAL,
+                label(s, x, y, w, hb, [[("reference", "b")], [("best model", "")]], 16, CARDINAL,
                       PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE, name=f"{nm} text")
                 continue
             for b in BANDS:
@@ -172,7 +182,7 @@ def grid_slide(s):
                 if key not in T10:
                     tile(s, x, y, w, h, "not run", "not run", 15, f"{nm} {b}", bold=False)
                     continue
-                txt, st = tmax_text(T10[key][b])
+                txt, st = tmax_text(T10[key][b], full)
                 tile(s, x, y, w, h, st, txt, 17, f"{nm} {b}")
 
     # motion: not on the benchmark; its cost is known
@@ -186,9 +196,9 @@ def grid_slide(s):
     # what to take from it
     tb = textbox(s, X0 - 0.05, ym + 0.36, 9.9, 0.42, name="Take-away")
     rest = [v["t"] for k_, c_ in T10.items() if k_ not in ("c4", "c5") for v in c_.values() if v["flag"] == ""]
-    bullet_para(tb.text_frame.paragraphs[0],
-                f"Only multislice with atomic water passes at 800 nm; the rest fail by {max(rest):.0f} nm",
-                18)
+    take = TH["take_100"] if full else \
+        f"Only multislice with atomic water passes at 800 nm; the rest fail by {max(rest):.0f} nm"
+    bullet_para(tb.text_frame.paragraphs[0], take, 18)
 
 
 # ---------------------------------------------------------------- take-home icons (native shapes)
@@ -236,6 +246,23 @@ def icon(s, kind, x, y, sz):
         for k_, (a, b) in enumerate(pts):
             oval(s, x + (a - 0.1) * sz, y + (b - 0.1) * sz, 0.2 * sz, 0.2 * sz, PROTEIN, line=INK2, line_w=0.75,
                  name=f"Icon bead {k_}")
+    elif kind == "passline":          # three error bars against a dashed pass line
+        base = y + 0.92 * sz
+        for k_, (fx, hh, st) in enumerate(((0.08, 0.3, "adequate"), (0.38, 0.5, "adequate"), (0.68, 0.85, "fails"))):
+            f, l, _ = STATUS[st]
+            rect(s, x + fx * sz, base - hh * sz, 0.24 * sz, hh * sz, f, line=l, line_w=1.0, name=f"Icon bar {k_}")
+        line(s, x, base - 0.6 * sz, x + sz, base - 0.6 * sz, BLACK, 1.5, dash=True, name="Icon pass line")
+        line(s, x, base, x + sz, base, BLACK, 1.25, name="Icon base")
+    elif kind == "bars":              # time per image rising from projection to multislice
+        base = y + 0.92 * sz
+        for k_, hh in enumerate((0.12, 0.32, 0.85)):
+            rect(s, x + (0.08 + 0.3 * k_) * sz, base - hh * sz, 0.24 * sz, hh * sz, PROTEIN, line=INK2, line_w=1.0,
+                 name=f"Icon time {k_}")
+        line(s, x, base, x + sz, base, BLACK, 1.25, name="Icon base")
+    elif kind == "absorb":            # beam into a slab, fewer electrons out
+        line(s, c, y, c, y + 0.3 * sz, BLUE, 4.0, arrow=True, name="Icon beam in")
+        rect(s, x + 0.1 * sz, y + 0.34 * sz, 0.8 * sz, 0.3 * sz, WATER, line=BLUE, line_w=1.0, name="Icon slab")
+        line(s, c, y + 0.66 * sz, c, y + sz, BLUE, 1.25, arrow=True, name="Icon beam out")
     elif kind == "optics":            # lens with a beam
         oval(s, x + 0.1 * sz, y + 0.38 * sz, 0.8 * sz, 0.24 * sz, WATER, line=BLUE, line_w=1.0, name="Icon lens")
         line(s, c, y, c, y + sz, BLUE, 1.5, name="Icon axis")
@@ -244,30 +271,39 @@ def icon(s, kind, x, y, sz):
 RGB_DARK_PROTEIN = PROTEIN
 
 
-def takehome_slide(s):
+def takehome_slide(s, spec):
+    """One take-home slide: a top line that says what everything is compared with, then one line per message."""
     clear(s)
-    s.shapes.title.text = TH["slide_title"]
-    msgs = TH["slide"]
-    sz, x_icon, x_text, y0, pitch = 0.75, 0.6, 1.75, 1.3, 1.1
-    for k, m in enumerate(msgs):
+    s.shapes.title.text = spec["title"]
+    label(s, 0.3, 1.0, 12.6, 0.42, spec["top"], 20, BLACK, name="Top line")
+    sz, x_icon, x_text, y0, pitch = 0.75, 0.6, 1.75, 1.75, 1.05
+    for k, m in enumerate(spec["msgs"]):
         y = y0 + k * pitch
         icon(s, m["icon"], x_icon, y, sz)
-        runs = [(m["lead"], "b")] + [tuple(r) for r in m["runs"]]
+        runs = [(m["lead"], "b"), (m["text"], "")]
         label(s, x_text, y + 0.04, 11.4, 0.64, runs, 24, BLACK, anchor=MSO_ANCHOR.MIDDLE, name=f"Message {k + 1}",
               spacing=1.5)
-    if TH["slide_footnote"]:
-        label(s, 2.9, 6.98, 10.0, 0.28, [tuple(r) for r in TH["slide_footnote"]], 12, INK2, name="Take-home footnote")
 
 
 def main():
     shutil.copy(V02, OUT)
     prs = Presentation(OUT)
     keep_slides(prs, {15, 16})
-    s_grid, s_th = prs.slides[0], prs.slides[1]
+    s_grid, s_acc = prs.slides[0], prs.slides[1]
+    s_full = prs.slides.add_slide(s_grid.slide_layout)
+    s_cost = prs.slides.add_slide(s_grid.slide_layout)
+    ids = prs.slides._sldIdLst                         # order: grid 10%, grid 100%, accuracy, cost
+    el = ids[2]
+    ids.remove(el)
+    ids.insert(1, el)
     grid_slide(s_grid)
-    takehome_slide(s_th)
+    grid_slide(s_full, full=True, title=TH["title_100"])
+    takehome_slide(s_acc, TH["accuracy"])
+    takehome_slide(s_cost, TH["cost"])
     notes(s_grid, TH["notes_grid"])
-    notes(s_th, TH["notes_takehome"])
+    notes(s_full, TH["notes_grid100"])
+    notes(s_acc, TH["accuracy"]["notes"])
+    notes(s_cost, TH["cost"]["notes"])
     prs.save(OUT)
     print(OUT)
 
