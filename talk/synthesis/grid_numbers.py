@@ -31,7 +31,10 @@ DROP = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 PASS = 0.1                      # proposed pass line, fraction of the shot noise power of one tilt
 BANDS = ["20A", "7A", "3A"]
 CLEAN_MACHINE = {"cell1000m_rowa": "L40S workstation, GPU not shared",
-                 "cell1000m_rowc": "L40S workstation, GPU not shared"}
+                 "cell1000m_rowc": "L40S workstation, GPU not shared",
+                 "cell1000mip_rowa": "L40S workstation, GPU not shared",
+                 "cell1000mip_rowb": "L40S workstation, GPU not shared",
+                 "cell1000mip_rowc": "L40S workstation, GPU not shared"}
 
 
 def main():

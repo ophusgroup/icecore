@@ -156,7 +156,7 @@ def grid_slide(s, full=False, title=None):
         yb = block_y(r)
         hb = 3 * RH + 2 * RG
         v = rc.get(r)
-        when = f"run: {v['wall_s'] / 60:.0f} min" if v and v["clean"] else "run: not timed alone"
+        when = f"run: {v['wall_s']:.0f} s" if v and v["clean"] else "run: not timed alone"
         label(s, 0.15, yb, 2.2, hb, [[n] for n in ROW_NAME[r]] + [[(when, "")]], 14, BLACK, PP_ALIGN.CENTER,
               MSO_ANCHOR.MIDDLE, name=f"Row {r}")
         # recolor the time line grey
@@ -266,6 +266,16 @@ def icon(s, kind, x, y, sz):
         line(s, c, y, c, y + 0.3 * sz, BLUE, 4.0, arrow=True, name="Icon beam in")
         rect(s, x + 0.1 * sz, y + 0.34 * sz, 0.8 * sz, 0.3 * sz, WATER, line=BLUE, line_w=1.0, name="Icon slab")
         line(s, c, y + 0.66 * sz, c, y + sz, BLUE, 1.25, arrow=True, name="Icon beam out")
+    elif kind == "runs":              # run time: continuum water against atomic water, nearly equal
+        base = y + 0.92 * sz
+        rect(s, x + 0.1 * sz, base - 0.74 * sz, 0.32 * sz, 0.74 * sz, WATER, line=BLUE, line_w=1.0,
+             name="Icon bar continuum")
+        rect(s, x + 0.55 * sz, base - 0.8 * sz, 0.32 * sz, 0.8 * sz, None, line=BLUE, line_w=1.0, name="Icon bar atomic")
+        for j in range(4):
+            for i in range(2):
+                oval(s, x + (0.6 + 0.12 * i) * sz, y + (0.2 + 0.17 * j) * sz, 0.08 * sz, 0.08 * sz, BLUE,
+                     name=f"Icon water {i}{j}")
+        line(s, x, base, x + sz, base, BLACK, 1.25, name="Icon base")
     elif kind == "pixels":            # coarse pixel grid next to a fine one
         for i in range(2):
             for j in range(2):

@@ -1,5 +1,5 @@
 {
- "made": "2026-12-14 07:02",
+ "made": "2026-12-14 07:07",
  "lines": [
   [
    "Benchmark: Scoring Each Model",
@@ -14,7 +14,7 @@
   [
    "Example Benchmark: Thicker Lamellae",
    "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm",
-   "hero piece slide 1; cell1000m_rowc analysis.npz"
+   "hero piece slide 1; cell1000mip_rowc analysis.npz"
   ],
   [
    "Sample: Tilt Geometry and Minimum Volume",
@@ -43,7 +43,7 @@
   ],
   [
    "Sample: Water Representation",
-   "Continuum water leaves out solvent noise, up to 40% of the shot noise of one tilt; united-atom water at most 1.4%",
+   "Continuum water leaves out solvent noise, up to 38% of the shot noise of one tilt; united-atom water at most 1.4%",
    "water piece slide 1; error_table.json"
   ],
   [
@@ -78,17 +78,17 @@
   ],
   [
    "Tradeoffs: Accuracy and Computational Cost",
-   "Under 10% of the shot noise of one tilt: only multislice with atomic water passes at 800 nm; all others fail by 141 nm",
+   "Under 10% of the shot noise of one tilt: only multislice with atomic water passes at 800 nm; all others fail by 155 nm",
    "this piece; forward grid.json"
   ],
   [
    "Tradeoffs: Pass Line at the Full Shot Noise",
-   "At 100% of the shot noise of one tilt: every model stays under it at every thickness except weak phase at 7 and 3 Å; strong phase at 3 Å",
+   "At 100% of the shot noise of one tilt: every model stays under it at every thickness except weak phase at 3 Å; strong phase at 3 Å",
    "this piece; forward grid.json t_max_1x_nm and error"
   ]
  ],
  "title_100": "Tradeoffs: Pass Line at the Full Shot Noise",
- "take_100": "At the full shot noise of one tilt, only the phase projections exceed it, at 7 and 3 Å",
+ "take_100": "At the full shot noise of one tilt, only the phase projections exceed it, at 3 Å",
  "accuracy": {
   "title": "Take Home Messages: Accuracy",
   "top": "Pass: error under 10% of the shot noise of one tilt; numbers from the example benchmark",
@@ -96,7 +96,7 @@
    {
     "icon": "tomogram",
     "lead": "Physics: ",
-    "text": "use multislice; simpler models fail above 34 to 141 nm"
+    "text": "use multislice; simpler models fail above 35 to 155 nm"
    },
    {
     "icon": "water",
@@ -119,7 +119,7 @@
     "text": "at the full shot noise, most models pass"
    }
   ],
-  "notes": "- Pass: error under 10% of the shot noise of one tilt (3 e/Å²), against absorptive multislice with atomic water\n- Example: 1000 × 1000 Å cell lamella, 25 to 800 nm, 20, 7, 3 Å bands\n- Thickest passing: projections and single scattering 34 to 141 nm; continuum water 70 nm at 20 Å; coarse-grained proteins with continuum water 42 nm at 20 Å\n- Averaging: multislice repeating error at 3 Å, 200 nm: 0.0006% of the shot noise of one tilt, so N up to 16,000\n- Source: talk/synthesis/take_home.md, grid_numbers.json"
+  "notes": "- Pass: error under 10% of the shot noise of one tilt (3 e/Å²), against absorptive multislice with atomic water\n- Example: 1000 × 1000 Å cell lamella, 25 to 800 nm, 20, 7, 3 Å bands\n- Thickest passing: projections and single scattering 35 to 155 nm; continuum water 83 nm at 20 Å; coarse-grained proteins with continuum water 51 nm at 20 Å\n- Averaging: multislice repeating error at 3 Å, 200 nm: 0.0006% of the shot noise of one tilt, so N up to 17,000\n- Source: talk/synthesis/take_home.md, grid_numbers.json"
  },
  "cost": {
   "title": "Take Home Messages: Computational Cost",
@@ -136,9 +136,9 @@
     "text": "the absorptive potential adds 10% to multislice"
    },
    {
-    "icon": "cost",
+    "icon": "runs",
     "lead": "Sample: ",
-    "text": "making atomic water is most of a run (example: 10 of 13 min)"
+    "text": "atomic water adds only 8% to a run over continuum water"
    },
    {
     "icon": "motion",
@@ -151,8 +151,8 @@
     "text": "1 Å pixels run 5.6× faster than 0.25 Å, for 20 and 7 Å work"
    }
   ],
-  "notes": "- Per 200 nm image, 4096², Apple M3 Max GPU, not shared: 4.5 s, 4.1 s, 28 s, 99 s, 109 s (weak phase to absorptive multislice)\n- Per run, 25 to 800 nm, L40S alone: atomic water 13 min, 10 of it making the water; coarse-grained proteins 10 min; continuum water not timed alone yet\n- 1 Å pixels, absorbed electrons added back: under 10% of the shot noise of one tilt at 20 and 7 Å to 800 nm (7.6% at worst), 3 Å past their band limit; GPU time 22 s against 123 s, L40S alone\n- Motion: lookup-table potential per frame, talk/motion/cost_model.json (mallard, one L40S, 32 threads)\n- Source: forward runs/cost_mac/cost_table.json, run summary.json files"
+  "notes": "- Per 200 nm image, 4096², Apple M3 Max GPU, not shared: 4.5 s, 4.1 s, 28 s, 99 s, 109 s (weak phase to absorptive multislice)\n- Per run, 25 to 800 nm, all physics, L40S alone: atomic water 350 s, continuum water 324 s, coarse-grained proteins 630 s (261 s of it turning beads into the potential)\n- 1 Å pixels, absorbed electrons added back: under 10% of the shot noise of one tilt at 20 and 7 Å to 800 nm (7.6% at worst), 3 Å past their band limit; GPU time 22 s against 123 s, L40S alone\n- Motion: lookup-table potential per frame, talk/motion/cost_model.json (mallard, one L40S, 32 threads)\n- Source: forward runs/cost_mac/cost_table.json, run summary.json files"
  },
- "notes_grid": "- Cell: thickness up to which the error stays under 10% of the shot noise of one tilt (3 e/Å²)\n- Against absorptive multislice, atomic proteins and water; whole 1000 × 1000 Å field\n- Green: passes at 200 nm; amber: passes only thinner; red: fails even at 25 nm\n- Times: one 200 nm image, 4096², Apple M3 Max GPU, not shared; runs 25 to 800 nm, L40S alone\n- Source: forward runs/cell1000m_rowc/grid.json; runs/cost_mac/cost_table.json",
- "notes_grid100": "- Same grid at 100% of the shot noise of one tilt; cell: thickness up to which the error stays under it\n- Error / shot noise peaks at 200 to 400 nm, then falls: the shot noise grows faster (zero-loss 6% at 800 nm)\n- Over the line at 200 to 400 nm: weak phase at 7 and 3 Å; strong phase at 3 Å; all back under it at 800 nm\n- Error / shot noise, 25 to 800 nm, all physics: row (a) 0.07 to 0.82 at 20 Å, 0.13 to 0.76 at 7 Å, 0.14 to 0.54 at 3 Å; row (b) 0.04 to 0.83 at 20 Å, 0.05 to 0.82 at 7 Å, 0.11 to 0.71 at 3 Å\n- Source: forward runs/cell1000m_rowc/grid.json (t_max_1x_nm, error / shot_psd)"
+ "notes_grid": "- Cell: thickness up to which the error stays under 10% of the shot noise of one tilt (3 e/Å²)\n- Against absorptive multislice, atomic proteins and water; whole 1000 × 1000 Å field\n- Green: passes at 200 nm; amber: passes only thinner; red: fails even at 25 nm\n- Times: one 200 nm image, 4096², Apple M3 Max GPU, not shared; runs 25 to 800 nm, L40S alone\n- Source: forward runs/cell1000mip_rowc/grid.json; runs/cost_mac/cost_table.json",
+ "notes_grid100": "- Same grid at 100% of the shot noise of one tilt; cell: thickness up to which the error stays under it\n- Error / shot noise peaks at 200 to 400 nm, then falls: the shot noise grows faster (zero-loss 6% at 800 nm)\n- Over the line at 200 to 400 nm: weak phase at 3 Å; strong phase at 3 Å; all back under it at 800 nm\n- Error / shot noise, 25 to 800 nm, all physics: row (a) 0.06 to 0.67 at 20 Å, 0.11 to 0.67 at 7 Å, 0.14 to 0.51 at 3 Å; row (b) 0.03 to 0.67 at 20 Å, 0.05 to 0.73 at 7 Å, 0.10 to 0.67 at 3 Å\n- Source: forward runs/cell1000mip_rowc/grid.json (t_max_1x_nm, error / shot_psd)"
 }

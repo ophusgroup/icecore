@@ -212,9 +212,8 @@ COST = dict(
         dict(icon="bars", lead="Physics: ",
              text=f"single scattering costs {r_ss:.0f}× a projection, multislice {r_ms:.0f}×"),
         dict(icon="absorb", lead="Absorption: ", text=f"the absorptive potential adds {r_abs:.0%} to multislice"),
-        dict(icon="cost", lead="Sample: ",
-             text=f"making atomic water is most of a run (example: {RC['c']['water_s'] / 60:.0f} of "
-                  f"{RC['c']['wall_s'] / 60:.0f} min)"),
+        dict(icon="runs", lead="Sample: ",
+             text=f"atomic water adds only {RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} to a run over continuum water"),
         dict(icon="motion", lead="Motion: ",
              text=f"10 frames per tilt cost {G['motion']['frames_cost']:.1f}× a static image"),
         dict(icon="pixels", lead="Pixels: ", text=f"1 Å pixels run {cpx:.1f}× faster than 0.25 Å, for 20 and 7 Å work"),
@@ -223,9 +222,9 @@ COST = dict(
         f"- Per {T:.0f} nm image, 4096², {cn['gpu']}: " + ", ".join(fmt for fmt in
             (f"{cols[r]['s']:.1f} s" if cols[r]["s"] < 10 else f"{cols[r]['s']:.0f} s" for r in "12345"))
         + " (weak phase to absorptive multislice)",
-        f"- Per run, 25 to 800 nm, L40S alone: atomic water {RC['c']['wall_s'] / 60:.0f} min, "
-        f"{RC['c']['water_s'] / 60:.0f} of it making the water; coarse-grained proteins {RC['a']['wall_s'] / 60:.0f} min; "
-        "continuum water not timed alone yet",
+        f"- Per run, 25 to 800 nm, all physics, L40S alone: atomic water {RC['c']['wall_s']:.0f} s, continuum water "
+        f"{RC['b']['wall_s']:.0f} s, coarse-grained proteins {RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s "
+        "of it turning beads into the potential)",
         f"- 1 Å pixels, absorbed electrons added back: under 10% {SN} at 20 and 7 Å to 800 nm ({pct(max(e20))} at "
         f"worst), 3 Å past their band limit; GPU time {ct['1024']:.0f} s against {ct['4096']:.0f} s, L40S alone",
         f"- Motion: lookup-table potential per frame, {G['motion']['frames_cost_source']}",
