@@ -127,7 +127,7 @@ SLIDE = [
     dict(icon="tomogram", lead="One tomogram, 20 Å: ", runs=[["even the weak phase projection holds to 800 nm", ""]]),
     dict(icon="average", lead="Averaging, 4 Å: ",
          runs=[["N", ""], ["max", "s"], [f" {n(ms4)} for multislice, {n(proj4)} for projection", ""]]),
-    dict(icon="water", lead="Continuum water: ", runs=[[f"its contrast bias limits averages to {n(cw4)}", ""]]),
+    dict(icon="water", lead="Continuum water: ", runs=[[f"its contrast bias limits averages to {n(cw4)} particles", ""]]),
     dict(icon="cost", lead="Cost: ",
          runs=[[f"making the atomic water takes {sc['water_over_physics']:.0f}× as long as all the physics", ""]]),
     dict(icon="motion", lead="Motion: ", runs=[["water moves 1.8 Å in each tilt, which matters at 4 Å only", ""]]),
@@ -146,6 +146,8 @@ Near 20 Å every combination we ran stays below the noise of one tilt up to 800 
 Cost is in the margins. Under each column is the cost of that physics for one 800 nm image once the atoms are in memory, relative to the reference: the projections cost about 2% of inelastic multislice, single scattering about 9%, multislice without the inelastic term about half. These are from the 256 Å stand-in scene and will be replaced by the cell1000 cost table. Beside each row is the cost of a whole pass with that sample, relative to atomic water on the same machine. Continuum water as we coded it saves nothing ({G['row_cost']['b'].get('rel_to_c', 1):.2f}), because rasterizing the solvent mask costs as much as making the water. In our row (c) run, making the atomic water took {sc['water_over_physics']:.1f} times as long as building the potentials and running multislice together.
 
 The motion row is not run on the benchmark. The closed-form estimates for a 100 nm lamella and one tilt of 3 e/Å² in 10 frames: damage lowers the signal by {100 * (1 - mot['damage20']):.0f}% near 20 Å and {100 * (1 - mot['damage4']):.0f}% near 4 Å (Grant and Grigorieff critical exposure), water motion lowers the solvent noise power to {mot['water20']:.2f} and {mot['water4']:.2f} of a static water model, and a lamella tilt of {mot['tilt_half4_mrad']:.0f} mrad during the tilt halves the 4 Å signal at the faces. Ten frames per tilt cost {mot['frames_cost']:.1f} times a static image.
+
+The reference is converged to about the same level: on a 64 Å column, 0.25 Å pixels keep N_max above 600 up to 800 nm and 2.5 Å slices above 30,000, so N_max values far above that measure agreement with the reference, not accuracy.
 
 Provenance: rows (b) and (c) are from {G['rowc']}{', one water seed; the two-seed rerun replaces them' if seed1 else ''}. Row (a) {'is running' if G['rows'].get('a', {}).get('status') == 'pending' else 'is from ' + G['rows']['a']['tag']}. Daggers on the slide mark the stand-in cost numbers, the double dagger one water seed, the star an estimate."""
 
