@@ -8,10 +8,10 @@ Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward
 
 | Run (`runs/<tag>`) | Sample | Contents | Status |
 |---|---|---|---|
-| `cell1000s_rowc` | Row (c) | `seed1`, `seed2` (second water seed), `target_seed1` (reference target in water only), `images`, `analysis.npz` | Seed 1 done and analyzed; seed 2 running; all about 20:00 |
+| `cell1000s_rowc` | Row (c) | `seed1`, `seed2` (second water seed), `target_seed1` (reference target in water only), `images`, `analysis.npz` | Seed 1 done and analyzed; seed 2, target-only run and analysis queued, about 23:30 |
 | `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Done |
-| `cell1000s_rowa` | Row (a) | `seed1`, `images`, `analysis.npz` | Running: about 19:00 |
-| `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` (written after each grid) | Running: about 19:00 |
+| `cell1000s_rowa` | Row (a) | `seed1`, `images`, `analysis.npz` | Running: about 21:45 |
+| `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` (written after each grid) | 2048² done; 1024² and 512² running, about 20:30 |
 | `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info`; `summary.json` | Done |
 | `pixel_study` | 64 Å stand-in column | `engine_dx*.npz`, `abtem_dx*.npz`, `metrics.json` | Done |
 | `slice_convergence.json` | 64 Å stand-in column | Errors for 1.25, 2.5 and 5 Å slices | Done |
@@ -31,12 +31,12 @@ A run folder holds:
 | Pixel size and absorptive term | `figs/pixel_study_error.png`, `figs/pixel_study_transmission.png` | Done |
 | Slice and pixel convergence | `figs/convergence.png` | Done |
 | United-atom hydrogens | `figs/hydrogen_study.png` | Done |
-| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | About 19:00 |
-| Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000s_rowc/` | About 20:00 |
-| Benchmark grid, t_max against dose, cost table | `figs/grid/` | About 20:30 |
-| Images of the three rows and their differences | `figs/grid/rows_images.png` | About 20:30 |
+| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | About 20:30 |
+| Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000s_rowc/` | About 23:30 |
+| Benchmark grid, t_max against dose, cost table | `figs/grid/` | Rows and t_max about 22:00, costs about midnight |
+| Images of the three rows and their differences | `figs/grid/rows_images.png` | About 22:00 |
 
-`runs/cell1000s_rowc/grid.json` now holds a provisional grid of rows (b) and (c), without costs; it will be rewritten when row (a) and the cost benchmark are done. We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
+This Mac stopped at 18:12 on 13 December with a kernel panic (watchdog timeout) while three of our runs and other jobs shared its memory, and the runs in progress were lost. We restarted them at 19:46 one at a time, with the MPS memory pool capped (`PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.7`, `PYTORCH_MPS_LOW_WATERMARK_RATIO=0.5`) so that a run that needs too much fails instead of stalling the machine. The water already written for seed 2 is reused. `runs/cell1000s_rowc/grid.json` now holds a provisional grid of rows (b) and (c), without costs; it will be rewritten when row (a) and the cost benchmark are done. We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
 
 ## The benchmark grid
 
@@ -206,8 +206,8 @@ We found that abTEM's infinite projection loses potential power at high spatial 
 - **Independent neutral atoms.** We use Kirkland scattering factors with no bonding or charge transfer. Atoms are frozen in one configuration per frame, with no thermal smearing beyond the positional jitter of the scene.
 - **The reference is converged, not exact.** See the convergence numbers above, which come from a 64 Å column and not from the full scene. abTEM agreement was checked only on 24 × 24 × 20 Å boxes.
 - **Inelastic model.** The mean free path of 395 nm comes from one measurement (Rice et al. 2018, bioRxiv 10.1101/302018) that agrees with Yonekura et al. 2006. The Z^0.5 scaling of the cross-section and the 10 Å delocalization are assumptions. The energy filter is perfect.
-- **Mean free path cross-check.** Our multislice gives an elastic mean free path for scattering outside 10 mrad of about 1.2 µm in the stand-in. Rice et al. report 322 nm for "objective scattering" at 300 kV, which is shorter than the total elastic mean free path of ice (645 nm for independent atoms at 0.94 g/cm³). We have not resolved this difference.
+- **Mean free path cross-check.** For scattering outside 10 mrad, our multislice gives an elastic mean free path of 1.20 to 1.23 µm (the 64 Å column of water with ubiquitin, 0.05 Å pixels, 25 to 800 nm, two water seeds). First Born scattering with the interference between water molecules gives 1.21 µm (`talk/golden_tests/anchors.md`), and independent atoms give 1.13 µm at 0.94 g/cm³. So multislice agrees with first Born, and the structure of the water makes the path about 7% longer than for independent atoms. Rice et al. report 322 nm for "objective scattering" at 300 kV, which is shorter than even the total elastic mean free path of ice (645 nm for independent atoms). We have not resolved that difference.
 - **Optics and detector.** Illumination is coherent and the detector is ideal unless set otherwise.
 - **Not modeled.** Beam damage, beam-induced motion, drift, charging, the FIB damage layer, and platinum or support films. One frame is one forward run, so motion can be added later as one call per frame.
 - **Rest-of-cell noise** is measured around one target only.
-- **Water lattice.** The scene's water is built on a grid of 316 × 316 cells across 1000 Å, and a weak memory of that grid stays in phase through the whole lamella. In a 25 nm lamella the (316, 0) spot is 30 times the diffuse level, and we expect about 1000 times at 800 nm. The spots sit at 3.16 Å and 2.24 Å, inside the aperture but outside both bands, so they do not enter the grid. They would show in the power spectrum of a thick lamella.
+- **Water lattice, fixed.** The scene seeds its water on a grid of 3.16 Å cells (316 × 316 across 1000 Å) and then relaxes it. The first versions kept a weak memory of that grid with the same phase everywhere, so the grid reflections added up coherently through a thick lamella: in a 25 nm lamella the (316, 0) reflection was 30 times the diffuse level of its ring. Since scene commit 5bc0f16 (16:41 on 13 December), every row of the grid is shifted as a whole by a random fraction of a cell, so the phase of each reflection changes at random from row to row and nothing adds up. We checked the water of `cell1000` (seed 1, 25 nm about the mid-plane, oxygen positions binned on the 4096² grid). At (316, 0), (0, 316), (316, ±316), (632, 0) and (0, 632) the power is 0.1 to 5.3 times the median of its ring, within the scatter of a random speckle field, where single pixels reach about 10 times the median. The strongest spots left are at 125 Å and longer, and they come from the solutes, not the water. Every benchmark run uses the fixed water.
