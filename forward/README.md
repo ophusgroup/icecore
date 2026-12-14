@@ -107,7 +107,7 @@ Transmission is the intensity inside the 10 mrad aperture. The errors are the rm
 |---|---|---|---|---|
 | 0.49 Å (0.67/Å) | +67%, −3.9%, −3.9% | 0.10, 0.09 | 360 nm, 340 nm | 14 min, with other runs on the GPU |
 | 0.98 Å (0.34/Å) | +96%, −29%, −7.7% | 0.54, 0.48 | 100 nm, 99 nm | 2.4 min |
-| 1.95 Å (0.17/Å) | +102%, −45%, −8.2% | 0.74, not resolved | 73 nm, not resolved | 2.5 min |
+| 1.95 Å (0.17/Å) | +102%, −44%, −8.2% | 0.74, not resolved | 73 nm, not resolved | 2.5 min |
 
 At 0.49 Å the band limit lies outside the aperture, so the add-back adds nothing and the term alone fixes the transmission. At 1 and 2 Å the term alone removes too much, and the add-back brings the mean intensity back to within 8% at 800 nm. In the bands the add-back matters only for thick samples: at 2 Å pixels near 20 Å, without it the error crosses the shot noise of one tilt at 510 nm, and with it stays below to 800 nm. At one tilt every pixel size passes to 800 nm in every band it resolves. At 40 tilts the coarse pixels limit the thickness: about 100 nm at 1 Å pixels and about 350 nm at 0.5 Å. The 2048² grid ran before the 18:12 panic with other runs sharing the GPU, so its time is not clean; the other two ran alone. The 1024² and 512² passes take the same time, because building the potential (binning 7.9 × 10⁸ atoms for 800 nm) costs more than the FFTs at these sizes; the reference 4096² pass takes about 45 min on the same Mac. These are differences from our own fine multislice, with water from one machine, not from experiment.
 
