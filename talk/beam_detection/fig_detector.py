@@ -4,7 +4,7 @@
 
 Falcon 4i DQE at 0, 1/2 and 1 x Nyquist and the K3 lower bound at 1/2 Nyquist are published values (common.py).
 The Falcon 4i MTF is our estimate sqrt(DQE / DQE(0)), which assumes a white noise power spectrum. The ideal
-pixel MTF sinc(f / 2) is drawn for reference. The 20 A and 4 A
+pixel MTF sinc(f / 2) is drawn for reference. The 20, 7 and 3 A
 bands are drawn for the detector pixel of common.PIXEL_DET_A at the specimen.
 Output: beam_detection/fig_detector.png
 """

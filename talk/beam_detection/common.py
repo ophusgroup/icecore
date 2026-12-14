@@ -56,7 +56,7 @@ DOSE_PER_TILT = 3.0              # e/A^2, the noise session's dose per tilt (41 
 # N_max near 4 A of multislice without the zero-loss term against the reference (row c, cell1000s_rowc seed 1),
 # from talk/synthesis/grid_numbers.json cells/c4/nmax4_total. Used as the reference level for 4 A, not as a particle count.
 NMAX_MULTISLICE = {"1000": 124336.0, "2000": 30394.0, "4000": 11129.0}
-PIXEL_DET_A = 1.5                # A, detector pixel at the specimen; lamella studies use 1.2-2.2 A (ESTIMATE)
+PIXEL_DET_A = 1.0                # A, detector pixel at the specimen (ESTIMATE): the 3 A band reaches 2.4 A, which needs pixels of 1.2 A or less
 MAG_ANISO = 0.005                # anisotropic magnification: vendor spec below 0.5% (Krios G4 datasheet);
                                  # measured 0.5-2.7% (Grant and Grigorieff 2015; Zivanov 2020; Dickerson et al., Ultramicroscopy 256:113883, 2024)
 INEL_MFP_A = 3950.0              # A, ice at 300 kV (Rice et al., JSB 204:38, 2018, as in the forward runs)
@@ -75,7 +75,10 @@ DETECTORS = {
     "K3": {"f_dqe": [0.5], "dqe": [0.71]},
 }
 
-BANDS = {"20A": (1 / 25.0, 1 / 16.0), "4A": (1 / 5.0, 1 / 3.2)}   # same as icefwd.metrics.BANDS
+BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
+# deck convention (talk/deck/CONVENTIONS.md): 20 A structures, 7 A helices and beta sheets, 3 A residues, 1.25x either side
+BAND_NAMES = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
+PASS_LINE = 0.1                  # proposed pass line: error power below 10% of the shot noise power of one tilt
 
 
 def relativistic_factor(e_ev: float = E0) -> float:
@@ -149,3 +152,79 @@ def save(fig, name):
     plt.close(fig)
     print("wrote", out)
     return out
+
+
+# ------------------------------------------------------------------ shared error axes (aberration and incoherence plots)
+RES_LIM = (50.0, 2.4)            # resolution axis, A (coarse on the left)
+ERR_LIM = (1e-9, 30.0)           # error power / shot noise power of one tilt
+
+
+def log_bins(q, y, n=70):
+    """Mean of a radial spectrum y(q) in n log-spaced bins over the resolution axis; returns (q_centres, means)."""
+    q = np.asarray(q)
+    y = np.asarray(y)
+    edges = np.geomspace(1 / RES_LIM[0], 1 / RES_LIM[1], n + 1)
+    idx = np.digitize(q, edges) - 1
+    ok = (idx >= 0) & (idx < n)
+    s = np.bincount(idx[ok], y[ok], minlength=n)
+    c = np.bincount(idx[ok], minlength=n)
+    m = c > 0
+    return np.sqrt(edges[1:] * edges[:-1])[m], s[m] / c[m]
+
+
+def error_axes(ax):
+    """Resolution (A, log, coarse left) against error power / shot noise power of one tilt (log), with the three
+    deck bands shaded and named and the 10% pass line."""
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(*RES_LIM)
+    ax.set_ylim(*ERR_LIM)
+    ax.set_xticks([50, 20, 10, 7, 5, 3])
+    ax.set_xticklabels(["50", "20", "10", "7", "5", "3"])
+    ax.minorticks_off()
+    ax.set_yticks([1e-8, 1e-6, 1e-4, 1e-2, 1])
+    for b, (lo, hi) in BANDS.items():
+        ax.axvspan(1 / lo, 1 / hi, color="#efefef", zorder=0, lw=0)
+        ax.text(math.sqrt(1 / lo / hi), ERR_LIM[1] * 0.55, BAND_NAMES[b], ha="center", va="top", color=INK2,
+                fontsize=14)
+    ax.axhline(PASS_LINE, color=INK2, lw=1.6, ls="--", zorder=1)
+    ax.set_xlabel("Resolution (Å)")
+    ax.set_ylabel("Error power / shot noise\npower of one tilt")
+
+
+def error_figure():
+    """Figure with the shared error axes at a fixed position (identical in both backup plots) and room on the
+    right for the legend."""
+    import matplotlib.pyplot as plt
+    W, H = 8.8, 4.6
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([1.35 / W, 0.85 / H, 4.4 / W, 3.55 / H])
+    error_axes(ax)
+    ax.text(48, PASS_LINE * 1.3, "10%", ha="left", va="bottom", color=INK2, fontsize=14)
+    return fig, ax
+
+
+def error_legend(ax):
+    leg = ax.legend(loc="upper left", bbox_to_anchor=(1.03, 1.0), fontsize=14, handlelength=1.5,
+                    title="200 nm lamella\n3 µm underfocus", title_fontsize=14, alignment="left", borderaxespad=0.0)
+    leg.get_title().set_color(INK2)
+
+
+def save_fixed(fig, name):
+    """Save without cropping, so figures that share axes keep the same layout."""
+    import matplotlib.pyplot as plt
+    SLIDES.mkdir(parents=True, exist_ok=True)
+    out = SLIDES / name
+    fig.savefig(out)
+    plt.close(fig)
+    print("wrote", out)
+
+
+def band_smooth(q, y, n=60):
+    """Mean of a radial spectrum over [q0 / 1.25, 1.25 q0] for q0 on a log grid over the resolution axis. This is
+    the band definition, so the curve at 20, 7 and 3 A equals the band values of the ranked chart."""
+    q = np.asarray(q)
+    y = np.asarray(y)
+    qc = np.geomspace(1 / RES_LIM[0], 1 / RES_LIM[1], n)
+    out = np.array([np.mean(y[(q >= c / 1.25) & (q < c * 1.25)]) for c in qc])
+    return qc, out

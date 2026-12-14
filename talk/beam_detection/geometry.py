@@ -77,8 +77,7 @@ def main():
             row[b] = {"series_mean": float(np.mean(per_tilt)), "at30": per_tilt[list(tilts).index(30.0)],
                       "at60": per_tilt[list(tilts).index(60.0)], "per_tilt": per_tilt}
         out["gradient"][str(t)] = row
-        print(f"gradient t={t}: 20A mean {row['20A']['series_mean']:.3g} (30: {row['20A']['at30']:.3g}, "
-              f"60: {row['20A']['at60']:.3g});  4A mean {row['4A']['series_mean']:.3g}")
+        print(f"gradient t={t}: " + "  ".join(f"{b} mean {row[b]['series_mean']:.3g}" for b in cm.BANDS))
     # ---- longer path at 60 deg: lamella 2t against lamella t
     files = {int(np.load(p)["thickness"]): p for p in a.waves.glob(f"{a.tag}_t*.npz")}
     for t in sorted(files):
@@ -96,7 +95,8 @@ def main():
         row = {b: im1.band(pe, b) / pc for b in cm.BANDS}
         row["mean_I_t"], row["mean_I_2t"] = float(I1.mean()), float(I2.mean())
         out["path60"][str(t)] = row
-        print(f"path t={t} -> {2 * t}: 20A {row['20A']:.3g}  4A {row['4A']:.3g}  <I> {I1.mean():.3f} -> {I2.mean():.3f}")
+        print(f"path t={t} -> {2 * t}: " + "  ".join(f"{b} {row[b]:.3g}" for b in cm.BANDS)
+              + f"  <I> {I1.mean():.3f} -> {I2.mean():.3f}")
     (a.out / "geometry.json").write_text(json.dumps(out, indent=1))
     print("mean path factor over the tilt series:", round(out["mean_path_factor"], 3))
 

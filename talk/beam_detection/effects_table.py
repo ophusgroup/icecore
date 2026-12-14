@@ -57,49 +57,51 @@ def main():
         ps = np.array(r["psd_sig"])
         e = r["errors"]
 
-        def put(key, v20, v4):
-            rows.setdefault(key, {})[str(t)] = {"20A": v20, "4A": v4}
+        def put(key, f):
+            rows.setdefault(key, {})[str(t)] = {b: float(f(b)) for b in cm.BANDS}
 
-        put("ctf", e["ctf_off"]["20A"] / pc, e["ctf_off"]["4A"] / pc)
+        ps_sig = r["P_sig"]
+        put("ctf", lambda b: e["ctf_off"][b] / pc)
         gr = geo["gradient"][str(t)]
-        put("gradient", gr["20A"]["series_mean"], gr["4A"]["series_mean"])
+        put("gradient", lambda b: gr[b]["series_mean"])
         p60 = geo["path60"].get(str(t))
         if p60:
-            put("path", p60["20A"], p60["4A"])
-        put("cs", e["cs_off"]["20A"] / pc, e["cs_off"]["4A"] / pc)
+            put("path", lambda b: p60[b])
+        put("cs", lambda b: e["cs_off"][b] / pc)
         d = dof[str(t)]
-        put("dof", d["20A"]["err_over_sig"] * r["P_sig"]["20A"] / pc, d["4A"]["err_over_sig"] * r["P_sig"]["4A"] / pc)
-        put("astig", e["astig"]["20A"] / pc, e["astig"]["4A"] / pc)
-        put("beam_tilt", e["beam_tilt"]["20A"] / pc, e["beam_tilt"]["4A"] / pc)
-        put("spatial", e["spatial_exact"]["20A"] / pc, e["spatial_exact"]["4A"] / pc)
-        put("temporal", e["temporal_exact"]["20A"] / pc, e["temporal_exact"]["4A"] / pc)
+        put("dof", lambda b: d[b]["err_over_sig"] * ps_sig[b] / pc)
+        put("astig", lambda b: e["astig"][b] / pc)
+        put("beam_tilt", lambda b: e["beam_tilt"][b] / pc)
+        put("spatial", lambda b: e["spatial_exact"][b] / pc)
+        put("temporal", lambda b: e["temporal_exact"][b] / pc)
         # image-level effects
         mt = mtf(q)
-        put("mtf", band_mean(q, (1 - mt) ** 2 * ps, "20A") / pc, band_mean(q, (1 - mt) ** 2 * ps, "4A") / pc)
+        put("mtf", lambda b: band_mean(q, (1 - mt) ** 2 * ps, b) / pc)
         mf = mag_factor(q)
-        put("mag", band_mean(q, mf * ps, "20A") / pc, band_mean(q, mf * ps, "4A") / pc)
+        put("mag", lambda b: band_mean(q, mf * ps, b) / pc)
         L = cm.COINCIDENCE_LOSS
-        put("coincidence", L ** 2 * r["P_sig"]["20A"] / pc, L ** 2 * r["P_sig"]["4A"] / pc)
+        put("coincidence", lambda b: L ** 2 * ps_sig[b] / pc)
         survive = r["I_total_ms_in"] / r["I_total_ms"]          # zero-loss fraction of the elastic wave
         B = survive - r["I_ap"]                                 # zero-loss electrons outside the aperture
-        f = (B / (r["I_ap"] + B)) ** 2
-        put("aperture", f * r["P_sig"]["20A"] / pc, f * r["P_sig"]["4A"] / pc)
-        b = cm.SLIT_INELASTIC_FRACTION * t / cm.INEL_MFP_A
-        f = (b / (1 + b)) ** 2
-        put("slit", f * r["P_sig"]["20A"] / pc, f * r["P_sig"]["4A"] / pc)
+        fa = (B / (r["I_ap"] + B)) ** 2
+        put("aperture", lambda b: fa * ps_sig[b] / pc)
+        bs = cm.SLIT_INELASTIC_FRACTION * t / cm.INEL_MFP_A
+        fs = (bs / (1 + bs)) ** 2
+        put("slit", lambda b: fs * ps_sig[b] / pc)
+        b = bs
         rows.setdefault("_meta", {})[str(t)] = {"P_count": pc, "P_sig": r["P_sig"], "mean_I": r["mean_I"],
                                                 "aperture_B_over_I": B / r["I_ap"], "slit_B_over_I": b}
     out = {"rows": rows, "params": {k: getattr(cm, k) for k in (
         "E0", "DEFOCUS", "CS", "CC", "APERTURE_MRAD", "DE_FWHM", "ALPHA_MRAD", "ASTIG_A", "BEAM_TILT_MRAD",
-        "FIELD_A", "TILT_MAX_DEG", "TILT_STEP_DEG", "DOSE_PER_TILT", "NMAX_MULTISLICE", "PIXEL_DET_A", "MAG_ANISO",
+        "FIELD_A", "TILT_MAX_DEG", "TILT_STEP_DEG", "DOSE_PER_TILT", "PASS_LINE", "BANDS", "PIXEL_DET_A", "MAG_ANISO",
         "INEL_MFP_A", "COINCIDENCE_LOSS", "SLIT_INELASTIC_FRACTION", "DET_F", "DET_MTF")},
         "focal_spread_A": cm.focal_spread(), "mean_path_factor": geo["mean_path_factor"]}
     (cm.CACHE / "effects_table.json").write_text(json.dumps(out, indent=1))
-    print(f"{'effect':12s} " + "  ".join(f"{t / 10:.0f}nm 20A   4A   " for t in T_SHOW))
+    print(f"{'effect':12s} " + "  ".join(f"{t / 10:.0f}nm " + " ".join(f"{b:>7s}" for b in cm.BANDS) for t in T_SHOW))
     for k, v in rows.items():
         if k.startswith("_"):
             continue
-        print(f"{k:12s} " + "  ".join(f"{v[str(t)]['20A']:8.2g} {v[str(t)]['4A']:8.2g}" if str(t) in v else " " * 17
+        print(f"{k:12s} " + "  ".join(" ".join(f"{v[str(t)][b]:7.2g}" for b in cm.BANDS) if str(t) in v else " " * 24
                                       for t in T_SHOW))
     for t in T_SHOW:
         print(t, rows["_meta"][str(t)])

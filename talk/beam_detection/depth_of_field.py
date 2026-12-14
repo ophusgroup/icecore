@@ -59,8 +59,17 @@ def main():
             p_sig = float(np.mean(np.abs(r3[m]) ** 2))
             res[b] = {"err_over_sig": p_err / p_sig,
                       "P_sig_r3": p_sig * dx * dx / n ** 2, "P_err": p_err * dx * dx / n ** 2}
+        # ring means of error and signal power (ring width 1 / extent), for the incoherence plot
+        dq = 1.0 / extent
+        nb = int(1.3 / cm.RES_LIM[1] / dq) + 2
+        idx = np.floor(q / dq).astype(int)
+        ok = (idx > 0) & (idx < nb)
+        cnt = np.maximum(np.bincount(idx[ok], minlength=nb), 1)
+        num = np.bincount(idx[ok], (np.abs(r3 - r1) ** 2)[ok], minlength=nb) / cnt
+        den = np.bincount(idx[ok], (np.abs(r3) ** 2)[ok], minlength=nb) / cnt
+        res["radial"] = {"q": ((np.arange(nb) + 0.5) * dq).tolist(), "err": num.tolist(), "sig": den.tolist()}
         out[str(int(t))] = res
-        print(f"t={t:.0f}  20A {res['20A']['err_over_sig']:.3g}  4A {res['4A']['err_over_sig']:.3g}", flush=True)
+        print(f"t={t:.0f}  " + "  ".join(f"{b} {res[b]['err_over_sig']:.3g}" for b in cm.BANDS), flush=True)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "dof.json").write_text(json.dumps(out, indent=1))
 

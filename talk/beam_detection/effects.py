@@ -1,4 +1,4 @@
-"""Size of each beam and detection effect on the saved cell1000 exit waves, as error power over counting noise.
+"""Size of each beam and detection effect on the saved cell1000 exit waves, as error power over shot noise power.
 
     python effects.py --t 1000 [--waves DIR] [--out DIR]
 
@@ -6,8 +6,9 @@ For one lamella thickness, forms the energy-filtered image of the rung 5 exit wa
 water, zero-loss attenuation) with the reference optics of the forward runs (300 kV, 3 um underfocus at the
 mid-plane, Cs 2.7 mm, 10 mrad aperture, coherent), then with one effect switched on at a time. For every
 effect the error is the contrast difference between the two images, and we report its band-mean power
-spectral density near 20 A (16-25 A) and near 4 A (3.2-5 A), in the units of icefwd.metrics. The counting
-noise of one tilt is P_count = 1 / (D <I>), D = 3 e/A^2 (the noise session's definition).
+spectral density in the deck bands (common.BANDS: 20, 7 and 3 A, 1.25x either side), in the units of
+icefwd.metrics. The shot noise power of one tilt is P_count = 1 / (D <I>), D = 3 e/A^2. The radial error spectra
+of the effects on the backup plots are kept as well (radial_err).
 
 Effects that act on the image after it forms (detector MTF, magnification distortion, coincidence loss,
 energy filter leakage, no objective aperture) scale the reference spectrum by an analytic factor.
@@ -117,10 +118,16 @@ def main():
     res["psd_sig"] = p0.tolist()
     res["q"] = im.centers.tolist()
     err = {}
+    radial = {}
+    keep = {"ctf_off", "cs_off", "astig", "beam_tilt", "temporal_exact", "temporal_exact_cfeg", "temporal_env",
+            f"spatial_exact_{cm.ALPHA_MRAD}", "spatial_exact_0.02", "spatial_env_0.02"} | \
+        {f"spatial_exact_{a_}" for a_ in cm.ALPHA_SIMULATORS}
 
     def record(key, I, extra=None):
         Cx = im.contrast_spec(I)
         pe = im.psd(Cx - C0)
+        if key in keep:
+            radial[key] = pe.tolist()
         err[key] = {b: im.band(pe, b) for b in cm.BANDS}
         if extra:
             err[key].update(extra)
@@ -129,12 +136,14 @@ def main():
     # --- defocus and CTF left out: the exit wave imaged in focus (no defocus, no Cs, same aperture)
     record("ctf_off", im.intensity(im.H(defocus=0.0, cs=0.0)))
     # --- defocus error, both signs (for the tilt gradient and the precision needed)
-    deltas = [25, 50, 100, 200, 400, 800, 1600, 3200, 6400, 9000]
+    deltas = [25, 50, 100, 200, 400, 500, 800, 1600, 3200, 6400, 9000]
     dfe = {}
     for s in (1, -1):
         for d in deltas:
             pe = record("_tmp", im.intensity(im.H(defocus=cm.DEFOCUS + s * d)))
             dfe[str(s * d)] = err.pop("_tmp")
+            if d == 500:
+                radial[f"defocus_{s * d}"] = pe.tolist()
     res["defocus_error"] = dfe
     # --- spherical aberration left out
     record("cs_off", im.intensity(im.H(cs=0.0)))
@@ -170,13 +179,13 @@ def main():
     err["spatial_exact"] = err[f"spatial_exact_{cm.ALPHA_MRAD}"]
     err["temporal_exact"] = err["temporal_exact"]
     res["errors"] = err
+    res["radial_err"] = radial
     res["wall_s"] = time.perf_counter() - t_start
     out = a.out / f"effects_t{a.t}.json"
     out.write_text(json.dumps(res))
     print(f"t={a.t}  {res['wall_s']:.1f} s  P_count={res['P_count']:.3g}  P_sig={res['P_sig']}")
     for kk, v in err.items():
-        print(f"  {kk:18s} 20A {v['20A'] / res['P_count']:.3g}   4A {v['4A'] / res['P_count']:.3g}   "
-              f"(rel. to signal {v['20A'] / res['P_sig']['20A']:.3g}, {v['4A'] / res['P_sig']['4A']:.3g})")
+        print(f"  {kk:18s} " + "  ".join(f"{b} {v[b] / res['P_count']:.3g}" for b in cm.BANDS))
 
 
 if __name__ == "__main__":
