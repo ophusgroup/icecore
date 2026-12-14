@@ -10,6 +10,9 @@ Talks/2026_CZI_cryoET/physics_ladder/methods/:
     method_<k>_<slug>_named.png  the same with the method name above, in its color
     method_symbols.png           σ, V and the other symbols, defined once for all five
 
+and to talk/physics_ladder/figs/method_icons/<slug>.png: the drawing alone (no name, equation or ΔE label) at the
+geometry of deck slide 3 (lamella 2.05 x 1.95 in), 600 px wide, for the column heads of the opening grid.
+
 At 300 dpi, 2.7 in wide, so 0.6 in of transparent margin each side keeps every lamella centred
 (the ΔE label of the absorptive drawing needs it).
 """
@@ -18,6 +21,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
+
+from pathlib import Path  # noqa: E402
 
 import slide_style as S  # noqa: E402
 
@@ -44,17 +49,17 @@ def line(ax, x0, y0, x1, y1, color, lw, dash=None, arrow=False):
         ax.plot([x0, x1], [y0, y1], color=color, lw=lw, ls=DASH.get(dash, "-"), solid_capstyle="butt")
 
 
-def sketch(ax, i, bx, by, bw=BW, bh=BH):
+def sketch(ax, i, bx, by, bw=BW, bh=BH, label=True):
     """rung_sketch() of build_physics_ladder.py, in inches with y down."""
     k = bw / 1.5
     for f in (0.2, 0.5, 0.8):
-        line(ax, bx + f * bw, by - 0.25, bx + f * bw, by - 0.03, GRAY, 1.25, arrow=True)
+        line(ax, bx + f * bw, by - 0.3, bx + f * bw, by - 0.03, GRAY, 1.25, arrow=True)
     ax.add_patch(Rectangle((bx, by), bw, bh, facecolor=ICE, edgecolor=ICE_LINE, lw=0.75, zorder=0))
     mid = by + bh / 2
     if i in (1, 2):
         for xf in (0.12, 0.88):
-            line(ax, bx + xf * bw, by + 0.08, bx + xf * bw, mid - 0.1, GRAY2, 1.0, arrow=True)
-            line(ax, bx + xf * bw, by + bh - 0.08, bx + xf * bw, mid + 0.1, GRAY2, 1.0, arrow=True)
+            line(ax, bx + xf * bw, by + 0.1, bx + xf * bw, mid - 0.12, GRAY2, 1.0, arrow=True)
+            line(ax, bx + xf * bw, by + bh - 0.1, bx + xf * bw, mid + 0.12, GRAY2, 1.0, arrow=True)
         line(ax, bx + 0.02, mid, bx + bw - 0.02, mid, RUNG[i], 3.0)
         return
     if i == 3:
@@ -71,7 +76,8 @@ def sketch(ax, i, bx, by, bw=BW, bh=BH):
         for j, a in enumerate((0.5, 0.36, 0.24, 0.14, 0.07)):
             ax.add_patch(Rectangle((bx + 0.1, by + j * bh / 5), bw - 0.2, bh / 5, facecolor=RUNG[5], alpha=a, lw=0))
         line(ax, bx + 0.95 * k, ys[1], bx + bw + 0.22, by + bh - 0.05, RUNG[5], 1.5, dash="sysDash")
-        ax.text(bx + bw + 0.1, by + bh - 0.3, r"$\Delta E$", fontsize=14, color=RUNG[5], va="center")
+        if label:
+            ax.text(bx + bw + 0.1, by + bh - 0.3, r"$\Delta E$", fontsize=14, color=RUNG[5], va="center")
     xa, xb, xc = bx + 0.42 * k, bx + 0.72 * k, bx + 0.5 * k
     ax.plot([xa, xa, xb, xc], [by, ys[1], ys[3], by + bh], color=RUNG[4], lw=1.6, solid_joinstyle="miter")
 
@@ -108,3 +114,19 @@ fig.text(0.5, 0.25, r"$\mu_n$: absorption,   $\Delta z$: slice thickness,   $\De
          fontsize=13, ha="center", va="center")
 fig.savefig(OUT / "method_symbols.png", transparent=True, dpi=DPI)
 print(OUT / "method_symbols.png")
+
+# icons for the opening grid: drawing only, as on deck slide 3 (rung_sketch with SBW, SBH = 2.05, 1.95)
+ICONS = Path(__file__).resolve().parent / "figs/method_icons"
+ICONS.mkdir(parents=True, exist_ok=True)
+IBW, IBH, MX, MTOP, MBOT = 2.05, 1.95, 0.3, 0.32, 0.06
+for i in range(1, 6):
+    w, h = IBW + 2 * MX, MTOP + IBH + MBOT
+    fig = plt.figure(figsize=(w, h), dpi=DPI)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, w)
+    ax.set_ylim(h, 0)
+    ax.axis("off")
+    sketch(ax, i, MX, MTOP, IBW, IBH, label=False)
+    fig.savefig(ICONS / f"{SLUG[i]}.png", transparent=True, dpi=600 / w)
+    plt.close(fig)
+    print(ICONS / f"{SLUG[i]}.png")
