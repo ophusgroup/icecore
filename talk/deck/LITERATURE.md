@@ -60,3 +60,12 @@ A subagent read primary sources and code; its own calculations are marked "calc"
 - 2/3 is Orszag's 1971 dealiasing rule: wrapped products land at |k| ≥ (1 − f)/Δx.
 - No study of relaxing f toward 1 was found. For a weak object, aliasing is a second-order effect.
 - At Δx = 1 Å, θ_max is 4.9, 6.6 and 9.8 mrad for f = 1/2, 2/3 and 1. So at f = 2/3 the band limit, not the 10 mrad aperture, sets the cutoff. Reaching 10 mrad needs Δx ≤ 0.66 Å at f = 2/3.
+
+## Objective aperture in practice (checked 14 December, for v06)
+- Cryo-ET on a Krios with energy filter, 2021 to 2026 papers that state the aperture: about 23 at 100 µm and 19 at 70 µm; none reported tilt series with no aperture except with a Volta phase plate in the aperture position. Most papers do not state it.
+  - 70 µm: Mahamid lab and UCSD/Villa, e.g. Klumpe 2021, 10.7554/eLife.70506; Fung 2023, 10.1038/s41592-023-02053-0; Khusainov 2024, 10.1038/s41467-024-49084-5
+  - 100 µm: Hou 2023, 10.1038/s41467-023-42072-1; Eibauer 2024, 10.1038/s41594-024-01261-2
+  - SOPs: eBIC Tomo5 guide ("Insert the 100 µm objective aperture"); NCCAT 2025 short course (100 µm); UCSD PACEtomo (70 or 100 µm), 10.17504/protocols.io.6qpvr3442vmk/v1
+- Single particle: mostly 100 µm; no aperture for atomic resolution (Nakane 2020, 10.1038/s41586-020-2829-0).
+- Rice 2018 (10.1016/j.jsb.2018.06.007): all Krios images at 100 µm. Log-ratio L_in did not change measurably without the aperture. Aperture-limited λ: 322 nm (100 µm, 20 eV), 3,329 nm (100 µm, no filter), 78,788 nm (no aperture, no filter). On an F20, 100 to 70 µm lowers λ from 392 to 302 nm.
+- Our simulation (forward, aperture_effect): L = 280, 300, 370 nm at 10 mrad, 14.3 mrad, none (cell, 15 eV). No aperture adds a flat background: contrast and SNR per tilt 0.84 at 200 nm; image change under 10% of the shot noise of one tilt.
