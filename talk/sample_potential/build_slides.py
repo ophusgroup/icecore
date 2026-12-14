@@ -216,11 +216,11 @@ def slide_potential(s):
         "0.5 Å pixels, 16% at 0.25 Å, and 5% at 0.125 Å (first Born, isolated atoms).\n\n"
         "We remove this scattering with an absorptive (imaginary) potential. In our pixel study (a 64 × 64 Å "
         "column of water with ubiquitin, compared with 0.05 Å pixels), 0.25 Å pixels with this term give the "
-        "transmission at 800 nm to within 0.2% and the image contrast to within 8.7% rms, at 0.034 s per slice "
+        "transmission at 800 nm to within 0.2% and the image contrast to within 8.7% rms, at 0.033 s per slice "
         "instead of 0.95 s for 0.0625 Å pixels (1024 Å field). Without the term, 0.25 Å pixels transmit 21% too much.\n\n"
         "For pixels coarser than 0.66 Å the band limit falls inside the 10 mrad aperture. We then keep the absorbed "
         "intensity in a separate incoherent array and add the part that passes the aperture back as a background, "
-        "blurred by the defocus of the depth where it was lost. The next slide tests this add-back at 0.98 and "
+        "blurred by the defocus of the depth where it was lost. The coarse-pixel slide tests this add-back at 0.98 and "
         "1.95 Å pixels."))
 
 
@@ -283,8 +283,8 @@ def slide_hydrogen(s):
         "The water error changes the solvent noise, which is random. The macromolecule error comes from hydrogens at "
         "fixed positions, so it is the same in every copy and averaging does not remove it. Whether 2% matters "
         "depends on the averaging criterion on the noise slide. The atom count drops by a factor of 3 for water and 2 "
-        "for proteins and RNA, but the potential builds only 1.3 to 1.5 times faster, because the FFTs do not "
-        "change."))
+        "for proteins and RNA, but the potential builds only 1.4 times faster for water and 1.5 times faster for "
+        "proteins and RNA (100 nm, on the GPU), because the FFTs do not change."))
 
 
 def slide_mip(s):
@@ -308,28 +308,29 @@ def slide_mip(s):
 
 
 def slide_coarse(s):
-    """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
+    """Coarse pixels with the add-back of absorbed electrons, against the counting noise of one tilt."""
     zones_sketch(s, k=0.82, ox=0.45, oy=1.15, size=15)
-    picture(s, "fig_coarse_pixel.png", h=4.05)
+    picture(s, "fig_coarse_pixel.png", h=4.3)
+    nm = [("N", "i"), ("max", "s")]
     bullets(s, [
-        "Near 4 Å, 0.98 Å pixels with the add-back stay below the shot noise of one tilt to 800 nm",
-        "Near 20 Å, 1.95 Å pixels also stay below it, with the transmission 8% low at 800 nm",
-        "Both grids take 41 s for 800 nm, so pixels coarser than 1 Å do not run faster",
+        [("Near 4 Å, the lowest ", "")] + nm + [(" up to 800 nm is 12 at 0.98 Å pixels and 89 at 0.49 Å", "")],
+        [("Near 20 Å, 1.95 Å pixels give a lowest ", "")] + nm + [(" of 8 with the add-back and 4 without", "")],
+        "Both coarse grids take 41 s for 800 nm, so pixels coarser than 1 Å do not run faster",
     ], y=5.42)
     notes(s, (
         "We ran the cell1000 lamellae (atomic water, one water seed) with multislice at 0.49, 0.98 and 1.95 Å "
         "pixels and compared each with multislice at 0.24 Å pixels, our best elastic model. The images are at "
-        "300 kV with 3 µm underfocus at the mid-plane and a 10 mrad aperture. The plot gives the error power near "
-        "20 Å (16 to 25 Å) and near 4 Å (3.2 to 5 Å) divided by the shot noise of one tilt at 3 e/Å².\n\n"
+        "300 kV with 3 µm underfocus at the lamella mid-plane and a 10 mrad aperture. We compare the error power "
+        "near 20 Å (16 to 25 Å) and near 4 Å (3.2 to 5 Å) with the counting noise of one tilt at 3 e/Å² in the "
+        "zero-loss image, as on the Tradeoffs grid. N_max is that noise divided by the error. The zero-loss noise "
+        "rises quickly past 400 nm, so N_max is lowest near 400 nm.\n\n"
         "At 0.49 Å the band limit (13 mrad) lies outside the aperture, so the absorptive term alone is correct, and "
-        "the error stays below a tenth of the shot noise to 800 nm. At 0.98 and 1.95 Å the band limit lies inside "
-        "the aperture. The absorptive term alone then removes electrons that should reach the image: the "
-        "transmission through 800 nm is 29% low at 0.98 Å and 44% low at 1.95 Å. With the add-back it is 7.7% and "
-        "8.2% low. At 1.95 Å near 20 Å, the error crosses the shot noise at 510 nm without the add-back and stays "
-        "below it to 800 nm with it, at 0.74 times the shot noise. Near 4 Å, 0.98 Å pixels reach 0.48 times the "
-        "shot noise at 800 nm. The 1.95 Å grid cannot represent 4 Å, since its band limit is 5.9 Å.\n\n"
-        "A tilt series of 40 tilts has 40 times less noise power than one tilt. There the pixels do limit the "
-        "thickness: to about 100 nm at 0.98 Å and about 350 nm at 0.49 Å.\n\n"
+        "N_max stays above 80 in both bands. At 0.98 and 1.95 Å the band limit lies inside the aperture. The "
+        "absorptive term alone then removes electrons that should reach the image: the transmission through 800 nm "
+        "is 29% low at 0.98 Å and 44% low at 1.95 Å. With the add-back it is 7.7% and 8.2% low. Near 20 Å at "
+        "1.95 Å pixels, the add-back raises the lowest N_max from 4 to 8. Near 4 Å, 0.98 Å pixels give N_max of 12 "
+        "at 400 nm and 18 at 800 nm. The 1.95 Å grid cannot represent 4 Å, since its band limit is 5.9 Å. Every "
+        "pixel size stays below the counting noise of one tilt up to 800 nm.\n\n"
         "Both coarse grids take 41 s on one Apple GPU for all six lamellae up to 800 nm, with the Mac running "
         "nothing else. Since 4 times fewer pixels gives no gain, we think the per-atom work (8 × 10⁸ atoms) now "
         "sets the cost. Making the scene on the CPU takes another 100 s, which does not depend on the pixel size. "
