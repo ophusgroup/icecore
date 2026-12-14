@@ -11,7 +11,7 @@ g = W.WaterGenerator(L, L, seed=3, n_steps=0)
 N = int(g.n_dens * L * L * 20)
 for r3c in (g.r3cut, 3.75):
     g2 = W.WaterGenerator(L, L, seed=3, n_steps=0, r3cut=r3c)
-    pos, gid = W._init_positions(np.uint64(3), g2.nx, g2.ny, 0, 6, g2.ax, g2.ay, g2.az, 1 << 20)
+    pos, gid = W._init_positions(np.uint64(3), g2.nx, g2.ny, 0, 6, g2.ax, g2.ay, g2.az, 1 << 20, 4, True)
     # relax a little so no pair is inside the soft cap
     g2._relax(pos, 0.0, 6 * g2.az, 30, freeze=False)
     n = len(pos)

@@ -56,13 +56,20 @@ def _u01(seed, idx, stream):
 # initial positions
 # ---------------------------------------------------------------------------------------------
 @nb.njit(parallel=True, cache=True)
-def _init_positions(seed, nx, ny, iz0, iz1, ax, ay, az, zoff, kj):
+def _init_positions(seed, nx, ny, iz0, iz1, ax, ay, az, zoff, kj, shift):
     """Jittered-grid oxygens for global z-cell indices [iz0, iz1). Returns pos (N,3), gid (N,).
 
     The offset from the cell centre is a sum of kj uniform numbers per axis (width one cell each).  Its
     characteristic function is sinc^kj, which is zero at every reciprocal lattice point of the grid.  With
     kj = 1 that zero is simple and the relaxation brings back about 10 % of the Bragg amplitude of the grid;
-    with kj = 4 the zero is of fourth order and no lattice memory survives.
+    with kj = 4 the zero is of fourth order and about 0.3 % survives (the relaxation turns the lattice-periodic
+    pair statistics of the start into a weak density wave).  That remainder has the same phase everywhere, so
+    it adds coherently through a thick sample.
+
+    With shift set, every row of the grid is displaced as a whole by a random fraction of a cell along its own
+    axis: rows along x by a hash of (iy, iz), rows along y by a hash of (ix, iz), rows along z by a hash of
+    (ix, iy).  A row is still an evenly spaced line of sites, so the long-wavelength density fluctuations stay
+    suppressed, but the phase of every grid reflection is now random from row to row and nothing adds up.
     """
     nzl = iz1 - iz0
     n = nx * ny * nzl
@@ -78,6 +85,11 @@ def _init_positions(seed, nx, ny, iz0, iz1, ax, ay, az, zoff, kj):
                 jx = 0.0
                 jy = 0.0
                 jz = 0.0
+                if shift:
+                    izg = np.int64(iz) + zoff
+                    jx = _u01(seed, np.uint64(izg * ny + iy), np.uint64(200)) - 0.5
+                    jy = _u01(seed, np.uint64(izg * nx + ix), np.uint64(201)) - 0.5
+                    jz = _u01(seed, np.uint64(iy * nx + ix), np.uint64(202)) - 0.5
                 for q in range(kj):
                     st = np.uint64(0) if q == 0 else np.uint64(100 + 3 * q)
                     jx += _u01(seed, gu, st) - 0.5
@@ -510,8 +522,9 @@ class WaterGenerator:
         seed: int = 0,
         n_steps: int = 20,
         chunk_cells: int = 40,
-        halo_cells: int = 10,
+        halo_cells: int = 12,
         jitter_order: int = 4,
+        row_shift: bool = True,
         sigma_thermal: float = 0.05,
         sw_sigma: float | None = None,
         sw_lambda: float = SW_LAMBDA,
@@ -538,6 +551,7 @@ class WaterGenerator:
         self.chunk_cells = int(chunk_cells)
         self.halo_cells = int(halo_cells)
         self.jitter_order = int(jitter_order)
+        self.row_shift = bool(row_shift)
         self.sigma_thermal = float(sigma_thermal)
         # sigma = 2.34 A (mW uses 2.3925) puts the first O-O peak at 2.78 A at 0.94 g/cm3 after the short relaxation
         self.sw_sigma = float(sw_sigma) if sw_sigma is not None else 2.34
@@ -563,7 +577,7 @@ class WaterGenerator:
         iz0 = ic * self.chunk_cells
         iz1 = iz0 + self.chunk_cells
         seed = np.uint64(self.seed)
-        pos, gid = _init_positions(seed, self.nx, self.ny, iz0 - h, iz1 + h, self.ax, self.ay, self.az, self._zoff, self.jitter_order)
+        pos, gid = _init_positions(seed, self.nx, self.ny, iz0 - h, iz1 + h, self.ax, self.ay, self.az, self._zoff, self.jitter_order, self.row_shift)
         zlo = (iz0 - h) * self.az
         zhi = (iz1 + h) * self.az
         self._relax(pos, zlo, zhi, n_steps)
@@ -581,7 +595,7 @@ class WaterGenerator:
         F = np.zeros_like(pos)
         fnb = np.zeros((n, maxn, 3), np.float32)
         scratch = np.zeros((nb.get_num_threads(), _MAX3, 7), np.float64)
-        band = (1.5 + 0.5 * (self.jitter_order - 1)) * self.az     # molecules this close to the open ends do not move
+        band = (1.5 + 0.5 * (self.jitter_order - 1) + 0.5 * self.row_shift) * self.az     # molecules this close to the open ends do not move
         zf_lo = zlo + band if freeze else -1e30
         zf_hi = zhi - band if freeze else 1e30
         nl = np.empty((n, maxn), np.int32)

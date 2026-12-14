@@ -93,7 +93,9 @@ Solutes are placed by random sequential insertion on a 3.5 A occupancy grid, whi
 
 We do not tile a simulated water box. The oxygens start on a grid with one molecule per cell, which gives the exact density and suppresses density fluctuations at long wavelengths. Each oxygen is displaced from its cell centre by a sum of four uniform random numbers per axis (up to two cells). A short relaxation (20 steps of damped dynamics under a Stillinger-Weber potential of the mW form) then removes close contacts and builds the first coordination shell. Two hydrogens are added to each oxygen with the correct geometry (0.98 A, 106 degrees) and a random orientation.
 
-The width of the initial displacement matters. With a displacement of one cell, the relaxation pulls each molecule back towards its cell centre and the water keeps 14% of the Bragg amplitude of the 3.17 A seeding grid, which shows up as sharp spots in projection. With the four-cell-wide displacement the surviving amplitude is below 0.2%, the noise floor of the test (`tests/lattice_memory.py`).
+The width of the initial displacement matters. With a displacement of one cell, the relaxation pulls each molecule back towards its cell centre and the water keeps 14% of the Bragg amplitude of the 3.17 A seeding grid, which shows up as sharp spots in projection. With the four-cell-wide displacement 0.13% survives. That is below the diffuse scattering of a thin slab, but it has the same phase everywhere and adds coherently through a thick sample.
+
+We therefore also displace every row of the grid as a whole by a random fraction of a cell along its own axis (rows along x, along y, and along z). A row stays an evenly spaced line of sites, which keeps the long-wavelength suppression, and the phase of every grid reflection becomes random from row to row. Measured on 6.5 million molecules, the grid reflections are then at the level of the diffuse scattering and their phase is random along z (`tests/lattice_coherence.py`).
 
 Every random number is a hash of the seed and the molecule index, and the relaxation is local. A chunk can therefore be generated on its own and it joins its neighbours without a seam. The hydrogens are added in a separate step, so the oxygen positions are the same with and without explicit hydrogens.
 
@@ -106,8 +108,9 @@ The scene has not been validated beyond these checks.
 - Water (`validate_water.py`, `figs/validation_water.png`): density 0.940 g/cm^3, first O-O peak at 2.8 A with height 3.0, 4.0 neighbours within 3.25 A, smallest O-O distance 2.3 A. The pair distribution is close to liquid water and is less ordered than a low-density amorphous network made with ATOMODE (first peak height 4.1, 96% of molecules four-coordinated).
 - The structure factor S(q) is 0.03 at q = 0.08 1/A and 0.11 to 0.17 for q between 0.25 and 0.8 1/A. Liquid water is about 0.06 in this range and a Poisson gas is 1.
 - Regenerating the molecules near a chunk boundary with a different chunk grid moves them by less than 0.001 A.
-- The projection of the water has no power above the noise at the reflections of the seeding grid (`tests/water_projection_check.py`, `figs/water_projection_check.png`).
-- `figs/validation_water.png` was made before the change to the four-cell displacement. The pair distribution numbers above are from the current water; its S(q) curve in that figure is lower than the current one.
+- The projection of a 25 nm water layer shows no grid (`tests/water_projection_check.py`, `figs/water_projection_check.png`).
+- On 6.5 million molecules and two seeds, the amplitude at the grid reflections was 0.1 to 1.7 times the rms diffuse amplitude in 17 of 18 measurements. One reflection, (1,1,0) for one seed, read 2.9. The second seed showed no consistent phase along z for any reflection.
+- `figs/validation_water.png` was made before the changes to the seeding. The pair distribution numbers above are from the current water; its S(q) curve in that figure is lower than the current one.
 - A slab of `cell1000` at the mid-plane has a density of 1.01 to 1.02 g/cm^3 and about 0.1 atoms per cubic Angstrom, which is 2.5 million atoms per 25 A of z.
 
 `validate_scene.py` and `stream_benchmark.py` compute the density, composition, overlap, and timing numbers for a scene. They have not been run on the final scenes.

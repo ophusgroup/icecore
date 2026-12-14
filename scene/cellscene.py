@@ -1118,7 +1118,7 @@ class Scene:
             self._scene_hash = h.hexdigest()
         c = self.cfg
         key = [self._scene_hash, g.density, g.n_steps, g.sigma_thermal, g.sw_sigma, g.sw_lambda, g.r3cut, g.dt, g.dmax, g.r_oh, g.hoh,
-               g.chunk_cells, g.halo_cells, g.jitter_order, g.skin, list(c["carve_radius"]), c["membrane_core"]]
+               g.chunk_cells, g.halo_cells, g.jitter_order, g.row_shift, g.skin, list(c["carve_radius"]), c["membrane_core"]]
         tag = hashlib.sha1(json.dumps(key).encode()).hexdigest()[:8]
         return self.folder / f"water_seed{g.seed}_{tag}"
 

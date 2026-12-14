@@ -8,7 +8,7 @@ g = W.WaterGenerator(L, L, seed=1, n_steps=K, skin=skin, dt=dt, dmax=dmax)
 g.chunk_oxygens(0, n_steps=2)
 h = g.halo_cells; iz0 = 3 * g.chunk_cells; iz1 = iz0 + g.chunk_cells
 t0 = time.time()
-pos, gid = W._init_positions(np.uint64(1), g.nx, g.ny, iz0 - h, iz1 + h, g.ax, g.ay, g.az, g._zoff)
+pos, gid = W._init_positions(np.uint64(1), g.nx, g.ny, iz0 - h, iz1 + h, g.ax, g.ay, g.az, g._zoff, g.jitter_order, g.row_shift)
 t_init = time.time() - t0
 zlo = (iz0 - h) * g.az; zhi = (iz1 + h) * g.az
 n = len(pos); rc = W.SW_ACUT * g.sw_sigma; maxn = 40
