@@ -65,7 +65,8 @@ def main():
         "Solvent: same molecules, two water seeds. Crowding: full cell minus target-only cell, same water",
         f"- L: 1/L = 1/L_in + 1/L_out, {L:.0f} nm fit to this cell (10 mrad, 15 eV slit). L_in = 395 nm, "
         "inelastic (Rice et al. 2018). L_out = 1.21 to 1.23 µm, elastic outside 10 mrad (golden tests). "
-        "Pure ice at 14 mrad, 20 eV slit: 346 nm in this model, 322 nm measured (Rice et al. 2018)",
+        "Pure ice at 14 mrad, 20 eV slit: 344 nm in this model, 7% above the 322 nm measured by Rice et al. 2018 "
+        "(physics_ladder/aperture_loss_vs_angle.py)",
         f"- 20 Å band at {tt} nm: shot {vals(num['shot_noise'])}, crowding {vals(num['20A']['crowding'])}, "
         f"solvent {vals(num['20A']['solvent'])} Å². Crowding and solvent grow about as t (slopes "
         f"{num['20A']['crowding_slope']:g}, {num['20A']['solvent_slope']:g}). At 7 and 3 Å, crowding is at most "
