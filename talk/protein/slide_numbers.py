@@ -46,10 +46,10 @@ def main():
     ms = lambda h: 1e3 * sum(v for k, v in h["per_slice_s"].items() if k != "streaming")   # multislice per slice
     tj = json.loads((C.OUT / "timing_proteasome_20S.json").read_text())
     R, a = tj["reps"], tj["reps"]["all"]["full"]
-    r.update(build_ua=un["per_slice_s"]["potential"] / ex["per_slice_s"]["potential"],
+    r.update(build_ua_lam=un["per_slice_s"]["potential"] / ex["per_slice_s"]["potential"],
              ms_slice_ex=ms(ex), ms_slice_ua=ms(un), atoms_slice_ex=ex["atoms_per_slice"],
              atoms_slice_ua=un["atoms_per_slice"], build_beads=R["beads"]["full"] / a,
-             build_ua_box=R["ua"]["full"] / a, t_all=a, fft_share_all=R["all"]["ffts"] / a,
+             build_ua=R["ua"]["full"] / a, t_all=a, timing_threads=tj["threads"], fft_share_all=R["all"]["ffts"] / a,
              species_all=R["all"]["channels_per_slice"], species_beads=R["beads"]["channels_per_slice"],
              deposit_ms=1e3 * tj["stamps"]["atoms_deposit_s"], timing_load=tj["load_avg"])
     for d, m in tj["maps"].items():
@@ -71,7 +71,7 @@ def main():
     if lam["rows_ab"]:
         ta, tb = lam["rows_ab"].split(" minus ")
         ca, cb = (json.loads((C.DATA / "forward" / "runs" / x / "cost.json").read_text())[0] for x in (ta, tb))
-        r.update(build_beads_box=r["build_beads"], build_beads=ca["timings_s"]["potential"] / cb["timings_s"]["potential"],
+        r.update(build_beads_lam=ca["timings_s"]["potential"] / cb["timings_s"]["potential"],
                  pot_beads_s=ca["timings_s"]["potential"], pot_atoms_s=cb["timings_s"]["potential"],
                  n_beads_lam=int(ca["atoms"]), n_atoms_lam=int(cb["atoms"]))
     out["rep"] = r
@@ -102,6 +102,7 @@ def main():
     st["bond_ratio_3A_max"] = max(max(st[f"bond_ratio_{n}"]["3A"]) for n in ("20S", "ribo"))
     st["bond_ratio_3A_min"] = min(min(st[f"bond_ratio_{n}"]["3A"]) for n in ("20S", "ribo"))
     st["dirs"] = {d: round(4 * math.pi / (d / 90.0) ** 2, -1 if d > 10 else -2 if d > 5 else -3) for d in (20, 7, 3)}
+    st["make_set_h"] = {d: 4 * math.pi / (d / 90.0) ** 2 * st["make_s"] / 3600 for d in (20, 7, 3)}   # estimate
     out["stamp"] = st
     out["notes_rep"] = notes_rep(r, tj)
     out["notes_stamp"] = notes_stamp(st, tj)
@@ -135,9 +136,10 @@ def notes_rep(r, tj):
         f"{lam['hstudy']}; maps estimated as (1 - T)² × signal",
         "- Right: 20S alone in vacuum, scene orientation, 0.25 Å pixels, 2.5 Å slices, 3 µm underfocus at its "
         "centre; maps = exact potential blurred to half amplitude at 1/d",
-        f"- Build, whole benchmark lamella: beads {r['pot_beads_s']:.0f} against {r['pot_atoms_s']:.0f} s on the "
-        f"L40S (each bead type is its own FFT); united atoms {r['ms_slice_ua']:.1f} against {r['ms_slice_ex']:.1f} "
-        f"ms per slice (Mac GPU); maps: 20S alone, laptop CPU, all atoms {r['t_all']:.1f} s",
+        f"- Build: table = 20S alone, 1024² × {r['slices']} slices, M3 Max CPU, best of 5; all atoms {r['t_all']:.2f} s, "
+        f"{r['deposit_ms']:.0f} ms of it spreading atoms, the rest FFTs; whole lamella: beads {r['pot_beads_s']:.0f} "
+        f"against {r['pot_atoms_s']:.0f} s (L40S), united atoms {r['ms_slice_ua']:.1f} against {r['ms_slice_ex']:.1f} ms "
+        "per slice (Mac GPU)",
         "- Bonding correction on every organic atom, 0.92 ± 0.04 at low q: assumed, no protein mean inner "
         "potential measured; ±9% in protein contrast",
     ])
@@ -155,10 +157,12 @@ def notes_stamp(st, tj):
         f"- Worst direction, average of 10,000 at 3 Å: {st['Kmax_3A_N10000_20S']} stamps (20S), "
         f"{st['Kmax_3A_N10000_ribo']} (ribosome); bonding correction lowers these errors "
         f"{100 * (1 - st['bond_ratio_3A_max']):.0f} to {100 * (1 - st['bond_ratio_3A_min']):.0f}%, same counts (estimate)",
-        f"- Laptop CPU: one copy {st['copy1_ms']:.0f} ms per stamp, {st['atoms_deposit_ms']:.0f} ms to spread the "
-        f"atoms; FFTs ({st['atoms_potential_s']:.1f} s for the 20S alone) are shared by every molecule in a slice",
-        f"- Beam directions per molecule, spaced d / radius (estimate): {d[20]:,.0f} at 20 Å, {d[7]:,.0f} at 7 Å, "
-        f"{d[3]:,.0f} at 3 Å",
+        f"- M3 Max CPU, 20S: make {st['make_s']:.2f} s per direction (all-atom potential + slab sums); place one "
+        f"copy {st['copy1_ms']:.1f} ms per stamp (shift and add into a 4096² slice) against {st['atoms_deposit_ms']:.1f} "
+        "ms to spread its atoms; FFTs shared by every molecule in a slice",
+        f"- Beam directions per molecule, spaced d / radius, 20S (estimate): {d[20]:,.0f} at 20 Å, {d[7]:,.0f} at 7 Å, "
+        f"{d[3]:,.0f} at 3 Å; make {st['make_set_h'][20] * 60:.0f} min, {st['make_set_h'][7] * 60:.0f} min, "
+        f"{st['make_set_h'][3]:.1f} h",
     ])
 
 

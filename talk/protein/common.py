@@ -32,7 +32,7 @@ PASS = 0.1           # proposed pass line: error power below 10% of the shot noi
 # resolution bands of the deck (CONVENTIONS.md): 1.25x either side of 20 A (structures), 7 A (helices and
 # beta sheets) and 3 A (residues)
 BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
-BAND_LABEL = {"20A": "20 Å\nstructures", "7A": "7 Å\nhelices,\nβ sheets", "3A": "3 Å\nresidues"}
+BAND_LABEL = {"20A": "20 Å\nshape", "7A": "7 Å\nhelices,\nsheets", "3A": "3 Å\nside chains"}   # as deck slide 3
 
 
 def map_transfer(q, d):
