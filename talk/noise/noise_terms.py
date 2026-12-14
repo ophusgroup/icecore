@@ -99,7 +99,8 @@ def main():
         r = args.radius
     w = window(n, dx, x0, y0, r)
     q_ap = optics.q_aperture
-    idx, qc, _ = M.ring_bins(n, dx, nbins=min(400, n // 2), q_max=min(0.5 / dx, q_ap))
+    # same rings as forward/scripts/analyze_ladder.py, so band means agree across the talk
+    idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=min(0.5 / dx, 1.2 * q_ap))
     nb = len(qc)
     out = dict(q=qc, thicknesses=np.array(th), n=n, dx=dx, target=np.array([x0, y0, r]),
                target_name=name, rung=args.rung, seeds=np.array(seeds), mean_I=np.zeros(len(th)))
