@@ -11,7 +11,7 @@ rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" ~/repo
 ICE_CWD=$B/repo/talk/water $B/submit.sh water_surrogate_800nm bash run_full_water.sh
 # afterwards, copy back the small result files and make the figure on the Mac
 rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" cophus@mallard.stanford.edu:$B/data/talk/water/surrogate/ ~/data/icecore/talk/water/surrogate/
-python fig_surrogate.py --L 512 --n 2048 --thick 250 500 1000 2000 4000 8000      # writes fig_surrogate_L512.png
+python fig_surrogate.py --t 2000      # picks the 512 Å files when present; writes fig_surrogate.png
 ```
 
 Estimate for job 1 on mallard: 3 boxes (6.6 × 10⁷ molecules per 800 nm box, about 3 min each), calibration at 2048² (about 2 min, CPU statistics), explicit runs at 2048² and 3200 slices (about 2 min each, scaled from 512²), 4 surrogate runs (about 1 min each). The water boxes (2.4 GB each) stay on mallard.
@@ -56,7 +56,7 @@ done
 $PY surrogate_test.py continuum --calib <data>/surrogate/calib_water_L512_s2_n2048_dz2.5.npz --n 2048 --thick $T --out <data>/surrogate
 ```
 
-`fig_surrogate.py` reads the 128 Å file names; the file names for 512 Å differ by `L512` and `n2048` (one edit).
+`fig_surrogate.py` uses the 512 Å files when present, else 128 Å.
 
 Inputs needed on the machine: this folder, `forward/icefwd` (imported read-only), the frozen scene code folder (`water.py`), Python with numba (boxes) and with torch, numpy, scipy (multislice). No scene data.
 

@@ -290,16 +290,16 @@ def slide_surrogate(s):
     cx = 10.45
     rows = [("Time per slice", 18, BLACK), ("1000 × 1000 Å, 4096² pixels", 14, INK2), ("", 8, INK2)]
     if T:
-        make = TIMING["make_s_per_slice"]
-        rows += [("Atomic water", 17, BLACK),
-                 (f"make: {ms(make)}", 16, INK2), (f"potential: {ms(T['explicit'])}", 16, INK2), ("", 8, INK2),
-                 ("Surrogate water", 17, BLUE), (f"draw: {ms(T['surrogate'])}", 16, INK2), ("", 8, INK2),
-                 ("Multislice step", 17, BLACK), (ms(T["step"]), 16, INK2), ("", 8, INK2),
-                 (TIMING.get("machine", TIMING["device"]), 13, INK2)]
+        make, gpu = TIMING["make_s_per_slice"], TIMING["device"]
+        v = dict(make=ms(make), pot=ms(T["explicit"]), draw=ms(T["surrogate"]), step=ms(T["step"]))
+        machine = "one L40S" if "L40S" in gpu else f"one {gpu}"
         speed = f"{T['surrogate'] * 1e3:.0f} ms per slice against {(make + T['explicit']) * 1e3:.0f} ms"
-    else:
-        rows += [("pending: timing run", 16, INK2), ("on one unshared GPU", 16, INK2)]
-        speed = ""
+    else:                                   # placeholders until time_water.json comes back from mallard
+        v = dict(make="– ms", pot="– ms", draw="– ms", step="– ms")
+        machine, speed = "one L40S", ""
+    rows += [("Atomic water", 17, BLACK), (f"make: {v['make']}", 16, INK2), (f"potential: {v['pot']}", 16, INK2),
+             ("", 8, INK2), ("Surrogate water", 17, BLUE), (f"draw: {v['draw']}", 16, INK2), ("", 8, INK2),
+             ("Multislice step", 17, BLACK), (v["step"], 16, INK2), ("", 8, INK2), (machine, 14, INK2)]
     lines_box(s, cx, fy + 0.25, 2.6, rows)
     bullets(s, [
         "Surrogate water: skip the atoms, draw each slice as noise with the statistics of atomic water",
@@ -315,10 +315,12 @@ def slide_surrogate(s):
         "surrogate − atomic| / shot noise power of one tilt (benchmark lamella, same thickness); new seed = floor",
         f"Slices drawn independently: 7 Å error up to {100 * worst_ind:.0f}% of shot noise; transmission within 0.2% "
         "with or without the correlation",
-        ("Timing: time_water.py on " + TIMING["device"] + ", GPU not shared; 1000 × 1000 Å slice, 4096² pixels; "
+        ("Timing: time_water.py on " + TIMING["machine"] + ", GPU not shared; load before/after "
+         f"{TIMING['load_before']['loadavg'][0]:.0f}/{TIMING['load_after']['loadavg'][0]:.0f} on "
+         f"{TIMING['load_before']['cpu_count']} cores; 1000 × 1000 Å slice, 4096² pixels; "
          f"making the water on the CPU ({TIMING['cpu_threads']} threads) {TIMING['make_s_per_slice']:.2f} s, "
          f"building it {ms(T['explicit'])}, surrogate {ms(T['surrogate'])}, multislice step {ms(T['step'])}")
-        if T else "Timing: pending (time_water.py on one unshared GPU)",
+        if T else "Timing: time_water.py, one L40S (mallard), queued; seconds to come; CPU load and GPU use recorded",
         "Water MIP 8.7% high in these runs, same in surrogate and atomic water; the surrogate copies the water it is "
         "calibrated on",
     ]
