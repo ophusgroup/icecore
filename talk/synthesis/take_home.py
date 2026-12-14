@@ -47,7 +47,8 @@ nmin20 = min(C[k]["nmax20_min"] for k in C if not C[k].get("reference"))
 sc = G["sample_cost"]
 mot = G["motion"]
 P = G["protein_20S"]
-cp = G["coarse_pixel"]["512"]
+cpg = G["coarse_pixel"]["grids"]
+cp1, cp05 = cpg["1024"], cpg["2048"]
 zlp = G["mean_I_zlp"]
 
 # (title, sentence, provenance or source note)
@@ -72,9 +73,11 @@ LINES = [
      "With the absorptive term, 0.25 Å pixels give the transmission through 800 nm to within 0.2%.",
      "sample potential piece; forward README pixel study (-0.22%)"),
     ("Physics: Coarse Pixels, Absorbed Electrons",
-     f"With the absorbed electrons added back, {cp['dx']:.2f} Å pixels keep the error near 20 Å below the noise of "
-     f"one tilt up to 800 nm (N_max {cp['nmax20'][-1]:.1f}), with 64 times fewer pixels than our reference.",
-     f"coarse_pixel metrics.json, rung 4 counting noise; {PROV_ROWC}"),
+     f"With the absorbed electrons added back, {cp1['dx']:.2f} Å pixels keep N_max at {cp1['nmax20_min']:.0f} or more "
+     f"near 20 Å and 4 Å up to 800 nm, and an 800 nm image takes {cp1['forward_s']:.0f} s instead of "
+     f"{cp05['forward_s']:.0f} s at {cp05['dx']:.2f} Å; coarser pixels run no faster.",
+     "sample potential piece v02 slide 4, coarse_pixel_summary.json (zero-loss counting noise, lowest N_max near "
+     f"400 nm); {PROV_ROWC}"),
     ("Sample: Explicit or United-Atom Hydrogen",
      "United atoms cut the atom count 3 times for water and 2 times for proteins; for proteins the error at 4 Å is "
      "2.0% of the signal and repeats in every copy.",

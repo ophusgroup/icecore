@@ -223,19 +223,20 @@ def main():
         G["motion"] = mot
 
     # ---------------------------------------------------------------- coarse pixels with add-back
-    cp = RUNS / "coarse_pixel" / "metrics.json"
-    if cp.exists():
-        Q = json.loads(cp.read_text())
-        I4 = np.array([float(A[f"mean_I4_{int(t)}"]) for t in th])
-        shot4 = 1.0 / (DOSE * I4)            # coarse-pixel runs are rung 4: noise of the elastic image
-        def ratio(err):
-            return [None if e is None else float(s / e) for s, e in zip(shot4, err)]
-        G["coarse_pixel"] = {
-            n_: dict(dx=v["dx"],
-                     mean_err_pct=[100 * (x - 1) for x in v["variants"]["add-back"]["mean_ratio"]],
-                     nmax20=ratio(v["variants"]["add-back"]["band"]["20A"]),
-                     nmax4=ratio(v["variants"]["add-back"]["band"]["4A"]))
-            for n_, v in Q.items() if "add-back" in v["variants"]}
+    # Scored against the zero-loss counting noise of one tilt, as the grid is (the sample potential piece's
+    # summary, Talks/2026_CZI_cryoET/sample_potential/coarse_pixel_summary.json). The lowest N_max over
+    # 25-800 nm sits near 400 nm, where the zero-loss noise starts to rise steeply.
+    cps = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/sample_potential/"
+               "coarse_pixel_summary.json")
+    if cps.exists():
+        S = json.loads(cps.read_text())
+        G["coarse_pixel"] = dict(source=str(cps), noise=S["noise"], grids={
+            n_: dict(dx=g["dx"], forward_s=g.get("forward_s"),
+                     nmax20=g["add-back"]["N_max_20A"], nmax4=g["add-back"]["N_max_4A"],
+                     nmax20_min=min(g["add-back"]["N_max_20A"]),
+                     nmax4_min=min(g["add-back"]["N_max_4A"]) if g["add-back"]["N_max_4A"] else None,
+                     nmax20_min_noterm=min(g["no term"]["N_max_20A"]))
+            for n_, g in S["grids"].items()})
 
     Path(a.out).write_text(json.dumps(G, indent=1))
     # short report

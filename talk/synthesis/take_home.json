@@ -27,8 +27,8 @@
   },
   {
    "title": "Physics: Coarse Pixels, Absorbed Electrons",
-   "sentence": "With the absorbed electrons added back, 1.95 \u00c5 pixels keep the error near 20 \u00c5 below the noise of one tilt up to 800 nm (N_max 1.3), with 64 times fewer pixels than our reference.",
-   "source": "coarse_pixel metrics.json, rung 4 counting noise; [provisional: cell1000s_rowc, water seed 1 only]"
+   "sentence": "With the absorbed electrons added back, 0.98 \u00c5 pixels keep N_max at 12 or more near 20 \u00c5 and 4 \u00c5 up to 800 nm, and an 800 nm image takes 41 s instead of 528 s at 0.49 \u00c5; coarser pixels run no faster.",
+   "source": "sample potential piece v02 slide 4, coarse_pixel_summary.json (zero-loss counting noise, lowest N_max near 400 nm); [provisional: cell1000s_rowc, water seed 1 only]"
   },
   {
    "title": "Sample: Explicit or United-Atom Hydrogen",
