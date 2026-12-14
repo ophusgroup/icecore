@@ -15,4 +15,4 @@ The figure scripts import `icefwd` from `../../forward` read-only and run with t
 
 `one_slide.py` writes a one-slide copy of a deck for Quick Look rendering. Line widths are checked with `Talks/2026_ACOM_Covalent/check_text.py`.
 
-The pixel-size transmission numbers on slide 1 come from the forward pixel study (`forward/README.md`). Slide 4 takes its errors from the coarse-pixel run. Only the 0.98 and 1.95 A grids were timed with the Mac running nothing else (41 s each); the 0.49 A grid and the 0.24 A reference were timed while other runs shared the GPU, so slide 4 quotes no speedup.
+The pixel-size transmission numbers on slide 1 come from the forward pixel study (`forward/README.md`). Slide 4 takes its errors from the coarse-pixel run. Only the 0.98 and 1.95 A grids were timed with the Mac running nothing else (41 s each); the 0.49 A grid and the 0.24 A reference were timed while other runs shared the GPU, so slide 4 quotes no speedup. The Mac 800 nm reference time (372 s in cost_mac) did not reproduce and is memory-bound; the clean ratio waits for the L40S rerun (coarse_pixel_mip), which times each pixel size alone.

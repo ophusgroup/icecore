@@ -326,7 +326,7 @@ def slide_coarse(s):
          ("1/(2", "m")] + DX + [(")", "m"), (" to avoid aliasing; angle ", "")] + TMAX + [(" = ", "m")] + LAM + QMAX,
         [("Above ", "")] + DX + [(" = 0.66 Å, ", "")] + TMAX +
         [(" is inside the 10 mrad aperture, so we add back the absorbed electrons", "")],
-        "With the add-back, 1 Å pixels pass in the 20 Å band to 800 nm, 9 times faster than 0.24 Å",
+        "With the add-back, 1 Å pixels pass in the 20 Å band all the way to 800 nm",
     ], y=5.02)
     notes(s, (
         "- 2/3 of Nyquist so that multiplying by the transmission function does not alias (Kirkland); "
@@ -335,8 +335,8 @@ def slide_coarse(s):
         "background, blurred by the defocus at that depth; it does not scatter again\n"
         "- At 800 nm, 0.98 / 1.95 Å: transmission +96% / +102% without absorption, −29% / −44% absorption only, "
         "−7.7% / −8.2% with the add-back\n"
-        "- Time, Mac GPU, nothing else running: 41 s at 0.98 and at 1.95 Å (six nested lamellae to 800 nm), 372 s "
-        "for one 800 nm lamella at 0.24 Å; 1.95 Å is no faster, likely because the per-atom work then dominates\n"
+        "- Speed-up not quoted yet: the Mac times were memory-bound or shared the GPU; the L40S rerun times each "
+        "pixel size alone\n"
         "- Reference: multislice at 0.24 Å, same water; 3 µm underfocus at the lamella mid-plane, 10 mrad; "
         "shot noise of one tilt, 3 e/Å², zero-loss; 1.95 Å fails at 400 nm (13% of the shot noise)"))
 
