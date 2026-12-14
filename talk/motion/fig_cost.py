@@ -10,10 +10,11 @@ per slice and state 0.031 s potential, 0.0065 s transmission, 0.0040 s wave step
 Frames per tilt: 10, as in Tuijtel et al. 2024 (Sci. Adv. 10:eadk6285). A tilt series of 41 tilts is counted
 as 41 untilted lamellae, which is a lower bound (tilted paths are longer).
 Potential methods: the measured potential time is icefwd's lookup table (B-spline spread, one FFT per species,
-tabulated v_Z(q)). The sample-potential session timed one 2.5 A water slice at 4096^2 on the CPU (M3 Max under
-load, talk/sample_potential/potential_cost.py): a real-space table read per pixel takes 2 to 5 times the lookup
-table, direct integration of every atom (Kirkland V(r), Gauss-Legendre along z) 40 to 150 times (about 100).
-Those ratios are applied to the GPU potential time here, so those bars are estimates; the whiskers span the range.
+tabulated v_Z(q)). The sample-potential and forward sessions timed one 2.5 A water slice at 0.25 A pixels on the
+Mac GPU (M3 Max, MPS; Talks/2026_CZI_cryoET/sample_potential/potential_cost_mps.json): a real-space table read per
+pixel took 7 to 17 times the lookup table (256 A and 1024 A footprints), direct integration along z about 150 to
+300 times. Those ratios are applied to the L40S potential time here, so those bars are scaled, not run; the
+whiskers span the range.
 Writes motion/fig_cost.png and cost_model.json.
 """
 from __future__ import annotations
@@ -40,8 +41,8 @@ def per_state():
 
 
 METHODS = [("lookup table", 1.0, 1.0, 1.0, True),                 # name, ratio (central, low, high), measured
-           ("real-space table", 10 ** 0.5, 2.0, 5.0, False),
-           ("direct integration", 100.0, 40.0, 150.0, False)]
+           ("real-space table", (7.4 * 17.0) ** 0.5, 7.4, 17.0, False),
+           ("direct integration", (150.0 * 300.0) ** 0.5, 150.0, 300.0, False)]
 
 
 def main():
@@ -70,7 +71,7 @@ def main():
         else:
             ax.barh(yy, m, color="white", edgecolor=C.BLUE, hatch="///", lw=1.5, height=0.6)
             ax.errorbar(m, yy, xerr=[[m - rng[0] / 60], [rng[1] / 60 - m]], fmt="none", ecolor=C.INK, capsize=5, lw=1.3)
-        txt = f"{m:.1f} min" if m < 60 else f"{m / 60:.1f} h"
+        txt = f"{m:.1f} min" if m < 10 else f"{m:.0f} min" if m < 60 else f"{m / 60:.1f} h"
         xt = (rng[1] / 60 if rng else m) * 1.15
         ax.text(xt, yy, txt, va="center", fontsize=15, color=C.INK)
     ax.set_yticks(y)
@@ -85,7 +86,7 @@ def main():
     ax.tick_params(axis="y", length=0)
     from matplotlib.patches import Patch
     ax.legend(handles=[Patch(color=C.BLUE, label="Measured, one L40S GPU"),
-                       Patch(facecolor="white", edgecolor=C.BLUE, hatch="///", label="Estimate from CPU time ratios")],
+                       Patch(facecolor="white", edgecolor=C.BLUE, hatch="///", label="Scaled by time ratios on a Mac GPU")],
               loc="upper right", fontsize=13, frameon=False)
     C.save(fig, "fig_cost.png")
     print(json.dumps(model, indent=1))

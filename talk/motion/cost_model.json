@@ -12,8 +12,8 @@
  "one_tilt_minutes": {
   "Static, lookup table": 1.8463050342912901,
   "10 frames, lookup table": 4.963050342912902,
-  "10 frames, real-space table": 9.404541363318566,
-  "10 frames, direct integration": 208.3169577157154
+  "10 frames, real-space table": 25.94765338853897,
+  "10 frames, direct integration": 438.6451125434595
  },
  "one_tilt_range_minutes": {
   "10 frames, lookup table": [
@@ -21,12 +21,12 @@
    4.963050342912902
   ],
   "10 frames, real-space table": [
-   7.017130215365452,
-   13.179369832723104
+   18.109161526609228,
+   37.828328302153714
   ],
   "10 frames, direct integration": [
-   85.07216536856237,
-   311.02095133834285
+   311.02095133834285,
+   619.1329322062254
   ]
  },
  "ratio_frames_to_static": 2.688098797725471,
@@ -42,14 +42,14 @@
    1.0
   ],
   "real-space table": [
-   3.1622776601683795,
-   2.0,
-   5.0
+   11.216059914247962,
+   7.4,
+   17.0
   ],
   "direct integration": [
-   100.0,
-   40.0,
-   150.0
+   212.13203435596427,
+   150.0,
+   300.0
   ]
  }
 }

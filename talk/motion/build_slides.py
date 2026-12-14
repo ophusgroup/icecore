@@ -92,9 +92,9 @@ def slide_charging(s):
     pts = [(cx + u, base + 0.5 * (u / 1.6) ** 2) for u in [i / 20 * 1.6 for i in range(-20, 21)]]
     poly(s, pts, None, None, RED, 2.25, close=False)
     M = "im"
-    label(s, 4.45, 3.5, 2.05, 0.45, [("φ", M), ("(", "m"), ("r", M), (") = ", "m"), ("φ", M), ("0", "ms"), (" − ", "m"),
+    label(s, 4.45, 3.5, 2.3, 0.45, [("φ", M), ("(", "m"), ("r", M), (") = ", "m"), ("φ", M), ("0", "ms"), (" − ", "m"),
                                    ("c", M), (" ", "m"), ("r", M), ("2", "mu")], 20)
-    label(s, 0.55, 4.2, 6.0, 0.4, [("φ", M), (": phase,  ", ""), ("r", M), (": distance from the center,  ", ""),
+    label(s, 0.55, 4.2, 6.3, 0.4, [("φ", M), (": phase,  ", ""), ("r", M), (": distance from the center,  ", ""),
                                    ("c", M), (": set by the charge", "")], 16, INK2)
     label(s, 0.55, 4.6, 6.0, 0.4, [("A lens of focal length ", ""), ("f", M), (" = π / (", "m"), ("λc", M), (")", "m"),
                                    (",  ", ""), ("λ", M), (": electron wavelength", "")], 16, INK2)

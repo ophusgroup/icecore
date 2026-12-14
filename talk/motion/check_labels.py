@@ -28,7 +28,7 @@ def main(path):
                 marl = int(pPr.get("marL", "0")) / 914400 if pPr is not None else 0.0
                 avail = sh.width / 914400 - ins - marl
                 w = width_in(runs)
-                if w > avail:
+                if w > 0.95 * avail:          # margin: PowerPoint and Quick Look wrap a little early
                     bad += 1
                     print(f"slide {i} {w:5.2f} / {avail:5.2f} in: {p.text}")
     print(f"{bad} text lines would wrap")

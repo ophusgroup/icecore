@@ -24,13 +24,13 @@
   "Left out: ice dielectric response, image charges (both lower the phase); no charge measured on lamellae; Pt coat cut lamella motion about 100× (Wang 2023, Sci Rep)"
  ],
  "fraction_bullets": [
-  "A new potential per frame is needed only because atoms move: beam-induced motion and damage",
+  "Each frame needs a new potential only because atoms move: beam-induced motion, damage",
   "Thermal vibration is the same in every frame: one Debye-Waller factor and diffuse background",
-  "With a lookup table 10 frames cost 2.7 times a static image; direct integration, 40 times more"
+  "Lookup table: 10 frames cost 2.7 static images; direct integration, 60 to 120 times more"
  ],
  "fraction_notes": [
   "Per frame, 100 nm, 4096² pixels, one L40S, lookup table: potential 12 s, transmission and multislice 4 s, moving atoms 4 s (CPU); scene and water 90 s, once per tilt",
-  "Real-space table 2 to 5×, direct integration 40 to 150× the lookup table per slice: CPU timings (M3 Max under load, sample-potential session); applied to the GPU time, so estimates; whiskers give the range",
+  "Real-space table 7 to 17×, direct integration about 150 to 300× the lookup table per slice: one water slice on the Mac GPU (sample-potential session, potential_cost_mps.json); ratios applied to the L40S lookup time, so scaled, not run",
   "Same accuracy: band error power 0.4% lookup table, 0.9% real-space methods (one O atom)",
   "41 tilts, lookup table: 1.3 h static, 3.4 h with 10 frames, 12.6 h if the scene is read again per frame; lower bounds, tilts counted as untilted",
   "Thermal: ps period, ms frames, same spread every frame; smooth lamella motion could shift slices instead of a rebuild (not tested); 10 frames per tilt: Tuijtel et al. 2024"
