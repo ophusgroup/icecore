@@ -1,4 +1,11 @@
-"""Predicted attenuation length L of the zero-loss beam through the objective aperture in vitreous ice at 300 kV,
+"""SUPERSEDED for the talk's pure-ice numbers (14 Dec 2026): use `talk/physics_ladder/aperture_loss_vs_angle.py`
+(writes Talks/2026_CZI_cryoET/physics_ladder/aperture_loss_vs_angle.json): ice at 0.94 g/cm^3 with the scene's water
+S(q), first Born, L_out = 1639 nm at 14 mrad and 1209 nm at 10 mrad; with L_in = 435 nm (20 eV slit) L = 343.8 nm at
+14 mrad, 7% above Rice's 322 nm. This script's first-Born values agree (1653 nm and L = 344.4 nm at 14.1 mrad). Its
+multislice values (1.68 to 1.72 µm at 14.1 mrad, L = 346 nm) are from the forward pixel study's water column with
+ubiquitin, not pure ice, and are no longer quoted. Kept as the record; not rerun.
+
+Predicted attenuation length L of the zero-loss beam through the objective aperture in vitreous ice at 300 kV,
 for comparison with Rice et al., J Struct Biol 204, 38 (2018), Table 2 (which calls it the ALS coefficient).
 
     ~/data/icecore/env/scene/bin/python aperture_loss.py [--forward-runs DIR]

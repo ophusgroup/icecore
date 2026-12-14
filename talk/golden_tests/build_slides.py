@@ -47,7 +47,6 @@ ORANGE = RGBColor(0xE0, 0x62, 0x20)
 TINT = {1: RGBColor(0xE3, 0xF1, 0xEC), 2: RGBColor(0xE3, 0xF1, 0xEC), 3: RGBColor(0xF0, 0xF0, 0xF0)}
 
 TEXT_Y = 5.72
-ALS = json.loads((FIGS / "aperture_loss.json").read_text())        # aperture_loss.py
 FONT_DIR = "/System/Library/Fonts/Supplemental/"
 _fonts = {}
 WRAPS = []
@@ -244,8 +243,14 @@ def slide_golden(s, V):
                 shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
             lines_box(s, x, y, w_card, h, [(title, 16, BLACK, True)] + body)
     bullets(s, [TAKE], size=TAKE_SIZE, y=TAKE_Y)
-    ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
-    born10 = ALS["predicted"]["10.0mrad_0.94"]
+    pl = json.loads((TALK / "physics_ladder" / "aperture_loss_vs_angle.json").read_text())
+
+    def lout(mrad):                            # first Born, ice at 0.94 g/cm³ with the scene's water S(q)
+        return pl["L_out_nm_interference"][pl["theta_mrad"].index(float(mrad))]
+
+    def l20(mrad):                             # with L_in = 435 nm, Rice's 20 eV slit
+        return 1 / (1 / 435 + 1 / lout(mrad))
+
     notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
         "- Zero-loss fraction inside the objective aperture: L = 322 ± 6 nm, Rice et al., J Struct Biol 204:38 (2018), "
         "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); our benchmark uses 15 eV and 10 mrad; L_in "
@@ -256,11 +261,9 @@ def slide_golden(s, V):
         "- Pass line as on the scoring slides: a numerical error is the same in every copy, so it must stay under "
         "10% / N of the shot noise of one tilt; also check the thin-sample limit (multislice = projection) and the "
         "loss outside the aperture against first Born",
-        f"- If asked, our model: L_out {min(ms10['engine_nm']) / 1000:.2f}–{max(ms10['engine_nm']) / 1000:.2f} µm at 10 mrad "
-        f"(independent atoms {born10['elastic_outside_independent_nm'] / 1000:.2f} µm), "
-        f"{min(ms14['engine_nm']) / 1000:.2f}–{max(ms14['engine_nm']) / 1000:.2f} µm at 14 mrad; at Rice's 20 eV and 14 mrad "
-        f"L = {ms14['with_20eV_slit_nm']:.0f} nm, {100 * (ms14['with_20eV_slit_nm'] / 322 - 1):.0f}% above; "
-        "benchmark cell about 280 nm",
+        f"- If asked, our model (pure ice, first Born, physics ladder): L_out {lout(10) / 1000:.2f} µm at 10 mrad, "
+        f"{lout(14) / 1000:.2f} µm at 14 mrad; at Rice's 20 eV and 14 mrad L = {l20(14):.0f} nm, "
+        f"{100 * (l20(14) / 322 - 1):.0f}% above; benchmark cell about 280 nm",
         "- Random water: our first water kept 14% of its seeding lattice, fixed by a random offset per row; "
         "abTEM exit waves within 1 × 10⁻³ of ours",
     ]))
