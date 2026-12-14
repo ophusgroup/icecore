@@ -1,4 +1,4 @@
-"""Convergence of the multislice reference in slice thickness and pixel size, in units of shot noise.
+"""Convergence of the multislice reference in slice thickness and pixel size, in units of the counting noise of one tilt.
 
     ~/data/icecore/env/scene/bin/python fig_convergence_slide.py
 
@@ -11,7 +11,7 @@ absorptive term, 300 kV):
   cost:            $ICECORE_DATA/forward/runs/slice_cost_F1024.json (seconds per slice, 1024 Å field)
 Images are formed from the exit-wave coefficients with a 10 mrad aperture and 3 µm underfocus
 (icefwd.optics.Optics), as in forward/scripts/fig_pixel_study.py. The error is the power of the
-contrast difference averaged over a band, divided by the shot-noise power 1/(D <I_zlp>) at
+contrast difference averaged over a band, divided by the counting-noise power of one tilt, 1/(D <I_zlp>) at
 D = 3 e/Å², where <I_zlp> is the intensity inside the aperture times exp(-t / 395 nm), the
 zero-loss attenuation used for the ladder.
 """

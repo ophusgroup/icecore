@@ -6,7 +6,7 @@ Reads the noise-free contrast images $ICECORE_DATA/forward/runs/TAG/images/r{run
 written by forward/scripts/run_ladder.py, centers them on the reference target, low-pass
 filters them with a Gaussian of 1/e^0.5 radius 0.15 1/Å (about 7 Å) and shows each row on
 the gray scale of its multislice image (±3 standard deviations). Below the panels: the defocus
-(3 um underfocus, measured at the lamella mid-plane). The images have no shot noise.
+(3 um underfocus, measured at the lamella mid-plane). The images have no counting noise.
 fig_ladder_diff.py uses the same grid, so the two figures line up when the slide flips.
 """
 import json
@@ -26,7 +26,7 @@ from icefwd.optics import Optics  # noqa: E402  (the forward runs use the defaul
 OPT = Optics()
 # Defocus is referenced to the lamella mid-plane (icefwd/optics.py): the exit wave is propagated
 # back to the mid-plane before the transfer function is applied.
-DEFOCUS_LABEL = f"{OPT.defocus_A / 1e4:g} µm underfocus at the lamella mid-plane, no shot noise"
+DEFOCUS_LABEL = f"{OPT.defocus_A / 1e4:g} µm underfocus at the lamella mid-plane, no counting noise"
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else "standin_F256_px0.25_dz2.5"
 CROP = float(sys.argv[2]) if len(sys.argv) > 2 else 200.0

@@ -2,7 +2,7 @@
 
     ~/data/icecore/env/scene/bin/python aperture_loss_vs_angle.py
 
-First-Born cross-sections (Kirkland f_e, scatter_fractions.py) of ice at 0.93 g/cm^3, with the
+First-Born cross-sections (Kirkland f_e, scatter_fractions.py) of ice at 0.94 g/cm^3 (the model's density), with the
 interference between molecules from elastic_mfp_ice.json (S(q) of the scene's water, binned to
 q < 1.5 1/Å; S = 1 above). Single scattering, no plural scattering back into the aperture.
 Compared with Rice et al. 2018 (J Struct Biol 204:38), Krios, 100 um objective aperture, no angle
@@ -18,7 +18,7 @@ from scatter_fractions import A0_E, OUT, f_e, lam, sigma
 
 M = json.loads((OUT / "elastic_mfp_ice.json").read_text())
 qS, S = np.array(M["radial_q"]), np.array(M["radial_ratio"])
-nw = 0.93 / 18.01528 * 6.02214076e23 * 1e-24            # molecules per Å^3
+nw = 0.94 / 18.01528 * 6.02214076e23 * 1e-24            # molecules per Å^3
 
 
 def s_of_q(q):

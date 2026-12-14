@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Rebuild every figure and the pptx piece for one forward run.
 #   ./make_all.sh                      # stand-in scene (default)
-#   ./make_all.sh cell1000s_rowc 300   # benchmark scene, 300 Å image crop
+#   ./make_all.sh cell1000m_rowc 300   # benchmark scene, 300 Å image crop
 # Needs $ICECORE_DATA/forward/runs/TAG/{analysis.npz,cost_table.json,images/,seed1/}.
 set -e
 cd "${0:A:h}"

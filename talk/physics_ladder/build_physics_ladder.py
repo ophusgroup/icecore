@@ -191,6 +191,8 @@ leak_note = (
 ladder_slide(s7, "ladder_images.png")
 ladder_slide(s7b, "ladder_diff.png")
 r4 = LS["ratio_4A"]
+min20 = min(nmax(LS['ratio_20A']['1'] + LS['ratio_20A']['2'] + LS['ratio_20A']['3']))
+i200 = [round(t) for t in LK['thickness_nm']].index(200)          # ladder thicknesses, same tag as LS
 notes(s7, (
     "Each rung adds one piece of physics. The weak and strong phase projections put the whole lamella in one plane "
     "with one CTF. Single scattering keeps each slab at its own depth, so it has the right depth of field but no "
@@ -202,10 +204,13 @@ notes(s7, (
     "near 20 Å needs N_max of at least 1, the dashed line. A subtomogram average near 4 Å needs N_max at least as "
     "large as the number of particles. We use counting noise only, which is conservative: solvent and crowding add "
     "noise and raise N_max.\n\n"
-    f"Near 20 Å every approximate rung keeps N_max above {min(nmax(LS['ratio_20A']['1'] + LS['ratio_20A']['2'] + LS['ratio_20A']['3'])):.1f} "
-    "up to 800 nm, so for a single tomogram even the weak phase projection does the job here. The three approximate "
+    f"Near 20 Å every approximate rung keeps N_max above {min20:.1f} up to 800 nm, "
+    + ("so for a single tomogram even the weak phase projection does the job here. " if min20 >= 1 else
+       "so in the thickest lamellae even a single tomogram sees the error of the approximate rungs. ")
+    + "The three approximate "
     "rungs are close to each other, so this error comes from multiple scattering rather than depth of field.\n\n"
-    "Near 4 Å the projections fall to N_max of about 1 at 200 nm, because they have no depth of field. Single "
+    f"Near 4 Å the projections fall to N_max of {nmax(r4['1'])[i200]:.1f} and {nmax(r4['2'])[i200]:.1f} at 200 nm, "
+    "because they have no depth of field. Single "
     f"scattering stays at {num(min(nmax(r4['3'])))} or more. For subtomogram averaging none of the approximate rungs "
     f"goes far: single scattering allows about {num(nmax(r4['3'])[0])} particles at 25 nm and fewer in thicker "
     "lamellae. This is the error of the whole field, so N_max for one particle can only be higher.\n\n"
@@ -214,7 +219,7 @@ notes(s7, (
     "It costs dose, not contrast.\n\n"
     + ("NUMBERS ARE FROM THE 256 Å STAND-IN SCENE, NOT THE cell1000 BENCHMARK. " if STANDIN else "")
     + "The images are at 3 µm underfocus, with defocus measured at the lamella mid-plane, Cs 2.7 mm and a 10 mrad "
-    "aperture. They have no shot noise and are low-pass filtered at about 7 Å for display. "
+    "aperture. They have no counting noise and are low-pass filtered at about 7 Å for display. "
     + f"Wall times: one 800 nm image, {LS['n']}² pixels, Apple M3 Max GPU."))
 
 notes(s7b, (
@@ -228,7 +233,7 @@ notes(s7b, (
     f"at 800 nm the leaked electrons add {100 * LK['leak_fraction_of_zl'][-1]:.0f}% to the image, but their image is "
     "close to the zero-loss one.\n\n"
     + ("Stand-in scene numbers. " if STANDIN else "")
-    + "Images at 3 µm underfocus, with defocus measured at the lamella mid-plane, no shot noise, low-pass "
+    + "Images at 3 µm underfocus, with defocus measured at the lamella mid-plane, no counting noise, low-pass "
     "filtered at about 7 Å for display."))
 
 # ====================================================================== slide 8: convergence
@@ -348,9 +353,9 @@ backup(b3, [
     "Multislice alternates transmission through thin slices with Fresnel propagation between them, so it keeps every "
     "elastic path, including electrons that scatter more than once. It assumes forward scattering and no energy loss.\n\n"
     f"We calculated the elastic mean free path of ice at 300 kV from first-Born cross-sections of the scene's water, "
-    f"including interference between neighboring molecules: {ms['mfp_elastic_nm']:.0f} nm at 0.93 g/cm³ "
+    f"including interference between neighboring molecules: {ms['mfp_elastic_nm']:.0f} nm at {ms['density_g_cm3']} g/cm³, the density of our model "
     f"({ms['mfp_beyond_10mrad_nm']:.0f} nm for scattering outside 10 mrad, {ms['mfp_inside_10mrad_nm']:.0f} nm inside). "
-    "Independent atoms give 652 nm. These are our calculations, not measurements; we found no published measurement "
+    f"Independent atoms give {ms['mfp_elastic_independent_nm']:.0f} nm. These are our calculations, not measurements; we found no published measurement "
     "of the total elastic mean free path of vitreous ice at 300 kV. At 400 nm, "
     f"{100 * ms['p2plus_all_400nm']:.0f}% of electrons scatter elastically more than once, "
     f"but only {100 * ms['p2plus_inside_400nm']:.0f}% do so inside the 10 mrad aperture.\n\n"
@@ -369,7 +374,7 @@ backup(b4, [
     M(("L", "i"), ("in", "subr"), " = 395 nm in vitreous ice at 300 kV", size=20),
 ], [
     B("Removes losses above 7.5 eV, as a 15 eV slit does"),
-    B(f"Costs dose: {inl['shot_penalty_800nm']:.1f}× more shot noise at 800 nm"),
+    B(f"Counting noise of one tilt: {inl['noise_penalty_800nm']:.1f}× higher at 800 nm"),
     B("A 20 eV slit also passes 7.5 to 10 eV losses"),
 ], "backup_inelastic.png",
     cite="WJ Rice et al., J. Struct. Biol. 204, 38 (2018)",
@@ -379,9 +384,9 @@ backup(b4, [
     "a 15 eV slit. The loss is delocalized over about 10 Å, which is an "
     "assumption. The filter removes every electron that lost more than 7.5 eV.\n\n"
     f"Because the attenuation is nearly uniform, the contrast image barely changes: N_max above {floor1(1 / inel_max)}. "
-    f"What changes is the dose: at 800 nm only {inl['I5'][-1]:.3f} of the beam reaches the zero-loss image inside the "
-    f"aperture, against {inl['I4'][-1]:.2f} without inelastic scattering, so the shot noise power is "
-    f"{inl['shot_penalty_800nm']:.1f} times higher.\n\n"
+    f"What changes is the dose: at 800 nm only {100 * inl['I5'][-1]:.1f}% of the beam reaches the zero-loss image inside the "
+    f"aperture, against {100 * inl['I4'][-1]:.0f}% without inelastic scattering, so the power of the counting noise "
+    f"of one tilt is {inl['noise_penalty_800nm']:.1f} times higher.\n\n"
     "The right plot is an estimate of where the model fails. A 20 eV slit passes losses from 7.5 to 10 eV, which our "
     f"model removes. From the two slits of Rice et al. these happen once every {LK['lambda_leak_nm'] / 1000:.1f} µm. "
     "We add their image to the zero-loss image: the same exit wave, with the chromatic defocus of the loss "

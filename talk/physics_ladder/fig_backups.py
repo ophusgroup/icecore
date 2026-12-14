@@ -5,7 +5,7 @@
 backup_weak_phase.png   rms projected phase inside the 10 mrad aperture vs thickness (from the
                         projected potentials in runs/TAG/seed*/lamella.npz), and the band error of
                         the weak phase image against the strong phase image (images r1, r2), in
-                        units of the shot noise at 3 e/Å² (analysis.npz).
+                        units of the counting noise of one 3 e/Å² tilt (analysis.npz).
 backup_strong_phase.png CTF envelope sinc(lambda q^2 t / 2) of scatterers spread evenly through a
                         lamella of thickness t, which a single projection plane leaves out.
 backup_multislice.png   fraction of electrons scattered elastically once and more than once
@@ -125,8 +125,10 @@ out["strong_phase"] = {"first_zero_nm": {"20A": 2 * 400 / lamb / 10, "4A": 2 * 1
 
 # ------------------------------------------------------------------ multislice: plural scattering
 mfp = json.loads((S.OUT / "elastic_mfp_ice.json").read_text())["with_interference"]
-lam_all = mfp["mfp_total_nm_at_0.93"]
-lam_out = mfp["mfp_beyond_10mrad_nm_at_0.93"]
+RHO = 0.94                     # g/cm³, the scene and forward model (talk/deck/CONVENTIONS.md)
+lam_all = mfp[f"mfp_total_nm_at_{RHO}"]
+lam_out = mfp[f"mfp_beyond_10mrad_nm_at_{RHO}"]
+lam_ind = json.loads((S.OUT / "elastic_mfp_ice.json").read_text())["independent"][f"mfp_total_nm_at_{RHO}"]
 lam_in_ap = 1 / (1 / lam_all - 1 / lam_out)
 tt = np.geomspace(20, 1000, 200)
 fig, ax = plt.subplots(figsize=(6.4, 3.3))
@@ -142,7 +144,7 @@ ax.set_xlabel("Lamella thickness (nm)")
 ax.legend(loc="upper left", fontsize=11)
 fig.subplots_adjust(left=0.13, right=0.98, bottom=0.17, top=0.97)
 fig.savefig(S.OUT / "backup_multislice.png")
-out["multislice"] = {"mfp_elastic_nm": lam_all, "mfp_beyond_10mrad_nm": lam_out, "mfp_inside_10mrad_nm": lam_in_ap,
+out["multislice"] = {"density_g_cm3": RHO, "mfp_elastic_independent_nm": lam_ind, "mfp_elastic_nm": lam_all, "mfp_beyond_10mrad_nm": lam_out, "mfp_inside_10mrad_nm": lam_in_ap,
                      "p2plus_all_400nm": 1 - math.exp(-400 / lam_all) * (1 + 400 / lam_all),
                      "p2plus_inside_400nm": 1 - math.exp(-400 / lam_in_ap) * (1 + 400 / lam_in_ap)}
 
@@ -177,7 +179,7 @@ ax.set_title("20 eV slit against our model, estimate", fontsize=13, pad=4)
 ax.legend(loc="upper right", fontsize=11)
 fig.subplots_adjust(wspace=0.36, left=0.08, right=0.99, bottom=0.17, top=0.9)
 fig.savefig(S.OUT / "backup_inelastic.png")
-out["inelastic"] = {"I4": I4.tolist(), "I5": I5.tolist(), "shot_penalty_800nm": float(I4[-1] / I5[-1]),
+out["inelastic"] = {"I4": I4.tolist(), "I5": I5.tolist(), "noise_penalty_800nm": float(I4[-1] / I5[-1]),
                     "leak_ratio_4A": LEAK["ratio_4A"], "leak_ratio_20A": LEAK["ratio_20A"],
                     "leak_fraction_of_zl": LEAK["leak_fraction_of_zl"], "lambda_leak_nm": LEAK["lambda_leak_nm"]}
 (S.OUT / "backup_summary.json").write_text(json.dumps(out, indent=1))

@@ -20,7 +20,7 @@ E = 300e3                     # eV
 M0C2 = 510998.95              # eV
 HC = 12398.419843             # eV A
 A0_E = 0.5291772109 * 14.399645  # a0 e in V A^2 (Kirkland's 2 pi a0 e prefactor uses this)
-RHO = 0.93                    # g/cm^3, amorphous ice (Dickerson et al. 2022, 2025)
+RHO = 0.94                    # g/cm^3, the scene and forward model (talk/deck/CONVENTIONS.md)
 LAMBDA_IN_NM = 395.0          # Rice et al. 2018
 T_NM = np.array([25, 50, 100, 200, 400, 800], float)
 
