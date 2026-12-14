@@ -1,6 +1,6 @@
 """Static atoms against frozen phonons: how much thermal vibration moves the benchmark images.
 
-    python scripts/phonon_effect.py --scene-root <snapshot> [--thick 1000 2000] [--u 0.05 0.1]
+    python scripts/phonon_effect.py --scene-root <snapshot> [--thick 1000 2000] [--u 0.05 0.12:0.16]
                                     [--configs 12] [--n 4096] [--out phonon_effect]
 
 The benchmark uses static atoms: one configuration, isolated-atom (Kirkland) scattering factors
@@ -8,7 +8,8 @@ and no Debye-Waller factor, so it has no thermal diffuse scattering (TDS). Here 
 proteins in atomic water), one water seed, is run through rungs 4 (multislice) and 5 (absorptive
 multislice) once with static atoms and then for N frozen-phonon configurations: every atom
 (water, protein, ions) gets an independent Gaussian displacement of rms u in each of x, y and z
-(Einstein model, as abTEM's FrozenPhonons sigmas). The frozen-phonon image is the incoherent
+(Einstein model, as abTEM's FrozenPhonons sigmas). Each --u case is "u" (every atom) or
+"u_heavy:u_H" (hydrogens, in water and in macromolecules, get u_H; every other atom u_heavy). The frozen-phonon image is the incoherent
 mean of the N configuration images.
 
 For each u, rung and thickness it reports, in the three resolution bands:
@@ -34,24 +35,29 @@ from icefwd import metrics as M
 from icefwd.ladder import LadderConfig, images, run_lamellae
 from icefwd.optics import Optics
 from icefwd.paths import RUNS
-from icefwd.potential import BONDING_MODE, InelasticModel, default_device
+from icefwd.potential import BONDED_H, BONDING_MODE, WATER_H, InelasticModel, default_device
 from icefwd.realscene import RealScene
 
 
 class ThermalScene:
-    """A scene whose atoms are displaced by independent Gaussians of rms u per Cartesian axis.
+    """A scene whose atoms are displaced by independent Gaussians of rms u per Cartesian axis:
+    u_H for hydrogens (element 1, water H, bonded-H codes), u_heavy for every other atom.
     The displacements depend only on (seed, config, slab index), so a configuration is the same
     whichever lamellae are run."""
 
-    def __init__(self, base, u_A: float, config: int, seed: int = 20261215):
-        self.base, self.u, self.config, self.seed = base, float(u_A), int(config), int(seed)
+    def __init__(self, base, u_heavy: float, u_H: float, config: int, seed: int = 20261215):
+        self.base, self.config, self.seed = base, int(config), int(seed)
+        self.u_heavy, self.u_H = float(u_heavy), float(u_H)
         self.footprint = base.footprint
 
     def iter_slabs(self, z0, z1, slab_A):
         for i, (pos, Z) in enumerate(self.base.iter_slabs(z0, z1, slab_A)):
-            if self.u > 0 and len(Z):
+            if len(Z):
                 rng = np.random.default_rng([self.seed, self.config, i])
-                pos = pos + rng.normal(0.0, self.u, size=pos.shape).astype(pos.dtype)
+                z = np.asarray(Z)
+                is_h = (z == 1) | (z == WATER_H) | ((z >= BONDED_H) & (z < BONDED_H + 100))
+                u = np.where(is_h, self.u_H, self.u_heavy).astype(np.float32)[:, None]
+                pos = pos + u * rng.standard_normal(size=pos.shape).astype(np.float32)
                 pos[:, :2] %= np.float32(self.footprint)
             yield pos, Z
 
@@ -62,7 +68,8 @@ def main():
     ap.add_argument("--scene-root", default=None)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--thick", type=float, nargs="+", default=[1000.0, 2000.0])
-    ap.add_argument("--u", type=float, nargs="+", default=[0.05, 0.1], help="rms displacement per axis (A)")
+    ap.add_argument("--u", nargs="+", default=["0.05", "0.12:0.16"],
+                    help='rms displacement per axis (A): "u" for every atom or "u_heavy:u_H"')
     ap.add_argument("--configs", type=int, default=12)
     ap.add_argument("--n", type=int, default=4096)
     ap.add_argument("--dose", type=float, default=3.0)
@@ -103,14 +110,15 @@ def main():
     sig = {k: bands(c_s[k]) for k in keys}
 
     results = []
-    for u in args.u:
+    for spec in args.u:
+        u_heavy, u_H = (float(x) for x in (spec.split(":") if ":" in spec else (spec, spec)))
         N = args.configs
         csum = {k: np.zeros_like(c_s[k]) for k in keys}
         msum = {k: 0.0 for k in keys}
         psum = {k: np.zeros(len(M.BANDS)) for k in keys}
         walls = []
         for j in range(N):
-            im, w = run(ThermalScene(base, u, j))
+            im, w = run(ThermalScene(base, u_heavy, u_H, j))
             walls.append(w)
             for k in keys:
                 m = float(im[k].mean())
@@ -119,7 +127,7 @@ def main():
                 csum[k] += c
                 psum[k] += bands(c - c_s[k])
             del im
-            print(f"u = {u:g} A, configuration {j + 1}/{N}: {w:.0f} s", flush=True)
+            print(f"u = {spec} A, configuration {j + 1}/{N}: {w:.0f} s", flush=True)
         rows = []
         for k in keys:
             r, t = k
@@ -137,11 +145,11 @@ def main():
                 single_over_shot=dict(zip(M.BANDS, (e_one / shot[t]).tolist())),
                 bias_over_shot=dict(zip(M.BANDS, (bias / shot[t]).tolist())),
                 var_over_shot=dict(zip(M.BANDS, (var / shot[t]).tolist()))))
-        results.append(dict(u_A=u, configs=N, wall_s=walls, wall_one_s=float(np.median(walls)),
+        results.append(dict(case=spec, u_A=u_heavy, u_H_A=u_H, configs=N, wall_s=walls, wall_one_s=float(np.median(walls)),
                             cost_s=float(np.sum(walls)), rows=rows))
         for row in rows:
             f = lambda d: {b: float(f"{x:.2g}") for b, x in d.items()}  # noqa: E731
-            print(f"u = {u:g} A, rung {row['rung']}, {row['thickness_nm']:g} nm: transmission "
+            print(f"u = {spec} A, rung {row['rung']}, {row['thickness_nm']:g} nm: transmission "
                   f"{row['transmission_static']:.4f} -> {row['transmission_fp']:.4f} "
                   f"({row['transmission_change_pct']:+.3f}%); FP mean / shot {f(row['fp_over_shot'])}; "
                   f"bias / shot {f(row['bias_over_shot'])}; one config / shot {f(row['single_over_shot'])}",
@@ -149,8 +157,8 @@ def main():
         out = dict(scene=args.scene, seed=args.seed, n=args.n, pixel=dx, dose=args.dose, bands=M.BANDS,
                    bonding_mode=BONDING_MODE, thicknesses_nm=[t / 10 for t in th], rungs=list(rungs),
                    aperture_mrad=optics.aperture_mrad,
-                   wall_static_s=w_static, displacement="Gaussian, rms u per Cartesian axis, every atom, "
-                   "independent (Einstein model)", results=results)
+                   wall_static_s=w_static, displacement="Gaussian, rms u per Cartesian axis (u_A for heavy atoms, u_H_A for "
+                   "hydrogens), every atom independent (Einstein model)", results=results)
         (out_dir / "phonon_effect.json").write_text(json.dumps(out, indent=1))
 
 
