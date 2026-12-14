@@ -6,15 +6,17 @@ Tested on mallard at 17:56 on 13 Dec through `run.sh` (GPU 3, 32 threads, a 50 n
 
 ```bash
 B=/data/users/cophus/icecore
-rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard -o BatchMode=yes" ~/repos/icecore/talk/water/ cophus@mallard.stanford.edu:$B/repo/talk/water/
+rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" ~/repos/icecore/talk/water/ cophus@mallard.stanford.edu:$B/repo/talk/water/
 # job 1, about 20 to 25 min, under 4 GB GPU memory, about 10 GB host memory, 20 GB disk in $B/data/talk/water
 ICE_CWD=$B/repo/talk/water $B/submit.sh water_surrogate_800nm bash run_full_water.sh
 # afterwards, copy back the small result files and make the figure on the Mac
-rsync -a -e "ssh ..." cophus@mallard.stanford.edu:$B/data/talk/water/surrogate/ ~/data/icecore/talk/water/surrogate/
+rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" cophus@mallard.stanford.edu:$B/data/talk/water/surrogate/ ~/data/icecore/talk/water/surrogate/
 python fig_surrogate.py --L 512 --n 2048 --thick 250 500 1000 2000 4000 8000      # writes fig_surrogate_L512.png
 ```
 
 Estimate for job 1 on mallard: 3 boxes (6.6 × 10⁷ molecules per 800 nm box, about 3 min each), calibration at 2048² (about 2 min, CPU statistics), explicit runs at 2048² and 3200 slices (about 2 min each, scaled from 512²), 4 surrogate runs (about 1 min each). The water boxes (2.4 GB each) stay on mallard.
+
+Order (13 Dec, after the Mac crashed from three GPU jobs at once): the forward session reruns the lost benchmark runs on mallard first, through the same queue. Water jobs wait for Colin's go. No water GPU job on the Mac while the forward runs are going. Connection: control socket `cm-mallard-b` (the old `cm-mallard` is dead).
 
 Job 2 (below) needs a sample class in `forward/` first. On mallard its memory must fit in 46 GB per GPU: row (c) peaked at 69 GB on the Mac with six nested lamellae, so the forward session would need to split the lamellae over two runs or reduce what it keeps on the device.
 

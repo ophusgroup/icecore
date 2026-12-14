@@ -1,6 +1,10 @@
 """What continuum water gets wrong: benchmark row (b) against row (c), energy-filtered multislice (rung 5).
 
     python continuum_error.py [--runs ~/data/icecore/forward/runs] [--out ~/data/icecore/talk/water]
+                              [--rowb cell1000s_rowb] [--rowc cell1000s_rowc] [--seed2 PATH]
+
+--rowb/--rowc are run tags (folders under --runs). --seed2 is a folder holding either exit_waves.npz and
+summary.json (as <rowc>/seed2) or contrast images r5_t*.npy (as <tag>/images); default <rowc>/seed2.
 
 Reads (read-only) the forward session's saved runs:
     cell1000s_rowb/images/r5_t*.npy    continuum water, contrast images
@@ -60,10 +64,13 @@ def main():
     ap.add_argument("--dose", type=float, default=3.0)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--thick", type=float, nargs="*", default=None)
+    ap.add_argument("--rowb", default="cell1000s_rowb", help="run tag of row (b), continuum water")
+    ap.add_argument("--rowc", default="cell1000s_rowc", help="run tag of row (c) seed 1, atomic water")
+    ap.add_argument("--seed2", default=None, help="row (c) seed 2: folder with exit_waves.npz or r5_t*.npy")
     a = ap.parse_args()
     W = a.workers
     runs = Path(a.runs)
-    rb, rc = runs / "cell1000s_rowb", runs / "cell1000s_rowc"
+    rb, rc = runs / a.rowb, runs / a.rowc
     s = json.loads((rc / "seed1" / "summary.json").read_text())
     n, dx, th = s["n"], s["dx"], s["thicknesses"]
     if a.thick:
@@ -72,11 +79,17 @@ def main():
     an_b = np.load(rb / "analysis.npz")
     idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=0.6)
     nb = len(qc)
-    seed2 = rc / "seed2" / "exit_waves.npz"
-    have2 = seed2.exists() and (rc / "seed2" / "summary.json").exists()
-    ew2 = np.load(seed2) if have2 else None
+    d2 = Path(a.seed2).expanduser() if a.seed2 else rc / "seed2"
+    if d2.is_dir() and not (d2 / "exit_waves.npz").exists() and (d2 / "images").is_dir():
+        d2 = d2 / "images"                              # a run tag was given: use its contrast images
+    img2 = sorted(d2.glob("r5_t*.npy")) if d2.is_dir() else []
+    have_ew2 = (d2 / "exit_waves.npz").exists() and (d2 / "summary.json").exists()
+    have2 = have_ew2 or bool(img2)
+    ew2 = np.load(d2 / "exit_waves.npz") if have_ew2 else None
+    print("row b", rb, "| row c", rc, "| seed 2", d2 if have2 else "none", flush=True)
     optics = Optics()
-    out = dict(q=qc, thicknesses=np.array(th), dose=a.dose, have_seed2=have2)
+    out = dict(q=qc, thicknesses=np.array(th), dose=a.dose, have_seed2=have2,
+               rowb=a.rowb, rowc=a.rowc, seed2=str(d2) if have2 else "")
     norm = dx * dx / (n * n)
     for k, t in enumerate(s["thicknesses"]):
         if t not in th:
@@ -98,15 +111,19 @@ def main():
         out[f"I5_c_{T}"], out[f"I5_b_{T}"] = I5c, float(an_b[f"mean_I5_{T}"])
         out[f"I4_c_{T}"], out[f"I4_b_{T}"] = float(an_c[f"mean_I4_{T}"]), float(an_b[f"mean_I4_{T}"])
         out[f"shot_{T}"] = 1.0 / (a.dose * I5c)
-        if have2 and f"ms_in_{k}" in ew2.files:
+        c2 = None
+        if ew2 is not None and f"ms_in_{k}" in ew2.files:
             I2 = image_from_exit(ew2[f"ms_in_{k}"], t, n, dx, optics)
             c2 = I2 / I2.mean() - 1.0
+            out[f"I5_c2_{T}"] = float(I2.mean())
+        elif ew2 is None and (d2 / f"r5_t{T}.npy").exists():
+            c2 = np.load(d2 / f"r5_t{T}.npy").astype(np.float64)
+        if c2 is not None:
             F2 = sfft.fft2(c2, workers=W)
             S = ring_mean(np.abs(F1 - F2) ** 2 * norm, idx, nb) / 2.0
             Em = ring_mean(np.abs(Fb - 0.5 * (F1 + F2)) ** 2 * norm, idx, nb)
             out[f"solv_{T}"] = S
             out[f"sys_{T}"] = Em - S / 2.0
-            out[f"I5_c2_{T}"] = float(I2.mean())
         for name, (lo, hi) in BANDS.items():
             for key in ("err", "sys1", "res1", "sys", "solv", "P_b", "P_1"):
                 if f"{key}_{T}" in out:
