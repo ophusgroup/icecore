@@ -7,6 +7,7 @@ physics slides (main slides 7 and 8 and the backup slides 19 to 22, titles uncha
 and adds native vector sketches, the figures in Talks/2026_CZI_cryoET/physics_ladder/
 (fig_*.py in this folder) and speaker notes. The main deck is never modified.
 """
+import copy
 import json
 from pathlib import Path
 
@@ -36,6 +37,26 @@ for i, sid in reversed(list(enumerate(list(ids)))):
         ids.remove(sid)
 slides = list(prs.slides)
 s7, s8, b1, b2, b3, b4 = slides
+
+
+def duplicate_after(src):
+    """Copy a slide that holds only placeholders (no pictures) and put the copy right after it."""
+    new = prs.slides.add_slide(src.slide_layout)
+    # add_slide names the part slide{count + 1}.xml, which can clash with a kept slide of the deck
+    new.part.partname = prs.part.package.next_partname("/ppt/slides/slide%d.xml")
+    tree = new.shapes._spTree
+    for el in list(tree)[2:]:
+        tree.remove(el)
+    for el in list(src.shapes._spTree)[2:]:
+        tree.append(copy.deepcopy(el))
+    lst = prs.slides._sldIdLst
+    sid = lst[-1]
+    lst.remove(sid)
+    lst.insert(list(lst).index(next(i for i in lst if prs.slides.get(int(i.get("id"))) is src)) + 1, sid)
+    return new
+
+
+s7b = duplicate_after(s7)
 
 
 def secs(v):
@@ -107,26 +128,53 @@ labels = {
     4: ("Multislice", "all elastic paths, the reference"),
     5: ("Inelastic multislice", "plus zero-loss attenuation"),
 }
-x_start, w_panel = 0.3, 2.55
-for i in range(1, 6):
-    x0 = x_start + (i - 1) * w_panel
-    rung_sketch(s7, i, x0, w_panel)
-    name, assume = labels[i]
-    text(s7, x0, 2.72, w_panel, 0.28, name, size=15, bold=True, color=RUNG[i], align="c", name=f"rung{i} name")
-    text(s7, x0, 3.0, w_panel, 0.26, assume, size=13, align="c", name=f"rung{i} assumption")
-    text(s7, x0, 3.25, w_panel, 0.24, f"{secs(LS['wall_s'][str(i)])} for 800 nm", size=12, color=GRAY,
-         align="c", name=f"rung{i} cost")
-pic(s7, FIG / "ladder_images.png", (0.25, 3.6, 5.05, 3.42), "Images by rung", halign="l")
-pic(s7, FIG / "ladder_error.png", (5.55, 3.6, 7.55, 3.42), "Error vs thickness", halign="r")
-text(s7, 5.6, 7.04, 7.5, 0.26, "Error is relative to multislice, our best model, not to experiment",
-     size=14, color=BLACK, align="c", name="Error note")
-text(s7, 5.6, 7.29, 7.5, 0.2, provenance(), size=10, color=GRAY, align="c", name="Provenance")
+def ladder_slide(s7, panel):
+    x_start, w_panel = 0.3, 2.55
+    for i in range(1, 6):
+        x0 = x_start + (i - 1) * w_panel
+        rung_sketch(s7, i, x0, w_panel)
+        name, assume = labels[i]
+        text(s7, x0, 2.72, w_panel, 0.28, name, size=15, bold=True, color=RUNG[i], align="c", name=f"rung{i} name")
+        text(s7, x0, 3.0, w_panel, 0.26, assume, size=13, align="c", name=f"rung{i} assumption")
+        text(s7, x0, 3.25, w_panel, 0.24, f"{secs(LS['wall_s'][str(i)])} for 800 nm", size=12, color=GRAY,
+             align="c", name=f"rung{i} cost")
+    pic(s7, FIG / panel, (0.25, 3.55, 5.75, 3.5), "Images by rung", halign="l", valign="t")
+    pic(s7, FIG / "ladder_error.png", (5.55, 3.6, 7.55, 3.42), "Error vs thickness", halign="r")
+    text(s7, 5.6, 7.04, 7.5, 0.26, "Error is relative to multislice, our best model, not to experiment",
+         size=14, color=BLACK, align="c", name="Error note")
+    text(s7, 5.6, 7.29, 7.5, 0.2, provenance(), size=10, color=GRAY, align="c", name="Provenance")
+
+
+LK = json.loads((FIG / "inelastic_leak.json").read_text())
+
+
+def crossing(ts, vs, level):
+    """Thickness where a rising curve crosses level, by log-log interpolation."""
+    import math
+    for (t0, v0), (t1, v1) in zip(zip(ts, vs), zip(ts[1:], vs[1:])):
+        if v0 < level <= v1:
+            f = math.log(level / v0) / math.log(v1 / v0)
+            return t0 * (t1 / t0) ** f
+    return None
+
+
+leak_x = crossing(LK["thickness_nm"], LK["ratio_4A"], 1e-4)
+leak_note = (
+    "The purple dashed curve is a different comparison, and an estimate. Our inelastic model removes every electron "
+    "that lost more than 7.5 eV, which is what a 15 eV slit does; the 395 nm mean free path was measured that way. "
+    "A 20 eV slit also passes losses from 7.5 to 10 eV. Rice et al. measured 435 nm with the 20 eV slit, so these "
+    f"losses happen once every {LK['lambda_leak_nm'] / 1000:.1f} µm. At 800 nm they add "
+    f"{100 * LK['leak_fraction_of_zl'][-1]:.0f}% to the zero-loss image, slightly defocused and blurred by the "
+    f"inelastic scattering angle. The error stays below {max(LK['ratio_20A'] + LK['ratio_4A']):.1g} of the noise of one tilt, "
+    f"but for an average of 10^4 particles near 4 Å it crosses the line near {leak_x:.0f} nm.\n\n")
+ladder_slide(s7, "ladder_images.png")
+ladder_slide(s7b, "ladder_diff.png")
 r4 = LS["ratio_4A"]
 notes(s7, (
     "Each rung adds one piece of physics. The weak and strong phase projections put the whole lamella in one plane "
     "with one CTF. Single scattering keeps each slab at its own depth, so it has the right depth of field but no "
     "multiple scattering. Multislice keeps every elastic path and is our reference. The inelastic rung adds the "
-    "zero-loss attenuation for a perfect energy filter.\n\n"
+    "zero-loss attenuation of an energy filter that removes every loss above 7.5 eV.\n\n"
     "The plot shows the error of each rung against multislice, averaged over a band near 20 Å and a band near 4 Å, "
     "divided by the counting noise of one 3 e/Å² tilt. This error is relative to our best model, not to experiment. "
     "The thresholds are the ones on the noise slide. A single tomogram needs the error below the noise of one tilt, "
@@ -140,9 +188,23 @@ notes(s7, (
     f"approximate rung is good enough at any thickness: single scattering is already {r4['3'][0] * 1e4:.0f} times "
     "above the dotted line at 25 nm. This is the error of the whole field, an upper bound on the error of one "
     "particle.\n\n"
-    "The inelastic attenuation changes the contrast image by less than 1e-5 of the shot noise. It costs dose, not contrast.\n\n"
+    + leak_note +
+    "The inelastic attenuation itself changes the contrast image by less than 1e-5 of the shot noise. It costs dose, "
+    "not contrast.\n\n"
     + ("NUMBERS ARE FROM THE 256 Å STAND-IN SCENE, NOT THE cell1000 BENCHMARK. " if STANDIN else "")
     + f"Wall times: one 800 nm image, {LS['n']}² pixels, Apple M3 Max GPU."))
+
+notes(s7b, (
+    "Same plot, but now the images show where the error is. Each panel is the image of one model minus the "
+    "multislice image, on the scale of the multislice image in that row: white is no error, and full red or blue "
+    "is an error as large as the image contrast.\n\n"
+    "At 25 nm every model is close. At 200 nm the projections are wrong in the fine detail, because they have no "
+    "depth of field, while the single scattering error is coarser. At 800 nm all three are wrong by as "
+    "much as the image itself.\n\n"
+    "The last column is the image through a 20 eV slit minus our inelastic model, an estimate. It is almost white: "
+    f"at 800 nm the leaked electrons add {100 * LK['leak_fraction_of_zl'][-1]:.0f}% to the image, but their image is "
+    "close to the zero-loss one.\n\n"
+    + ("Stand-in scene numbers. " if STANDIN else "") + "Low-pass filtered at about 7 Å for display."))
 
 # ====================================================================== slide 8: convergence
 bx, by, bw, bh = 0.85, 1.95, 2.6, 3.0
@@ -276,21 +338,29 @@ backup(b4, [
       ("μ", "i"), ("n", "sub"), "(", ("r", "i"), ") ", ("Δz", "i"), "/2]"),
     M(("λ", "i"), ("in", "subr"), " = 395 nm in vitreous ice at 300 kV", size=20),
 ], [
-    B("A perfect filter removes energy-loss electrons"),
-    B("Contrast changes by under 10", {"text": f"{inel_exp}", "sup": True}, " of shot noise"),
+    B("Removes losses above 7.5 eV, as a 15 eV slit does"),
     B(f"Costs dose: {inl['shot_penalty_800nm']:.1f}× more shot noise at 800 nm"),
+    B("A 20 eV slit also passes 7.5 to 10 eV losses"),
 ], "backup_inelastic.png",
     cite="WJ Rice et al., J. Struct. Biol. 204, 38 (2018)",
     note=(
     "The inelastic rung adds a zero-loss attenuation to every slice. The cross-section of each atom scales as Z^0.5 and "
     "is set so that pure ice gives an inelastic mean free path of 395 nm, the value Rice et al. measured at 300 kV with "
     "a 15 eV slit. The loss is delocalized over about 10 Å, which is an "
-    "assumption. The energy filter is perfect, so electrons that lose energy are removed.\n\n"
+    "assumption. The filter removes every electron that lost more than 7.5 eV.\n\n"
     f"Because the attenuation is nearly uniform, the contrast image changes by at most {inel_max:.0e} of the shot noise. "
     f"What changes is the dose: at 800 nm only {inl['I5'][-1]:.3f} of the beam reaches the zero-loss image inside the "
     f"aperture, against {inl['I4'][-1]:.2f} without inelastic scattering, so the shot noise power is "
-    f"{inl['shot_penalty_800nm']:.1f} times higher. This model fails without an energy filter, where the energy-loss "
-    "electrons add a blurred image."))
+    f"{inl['shot_penalty_800nm']:.1f} times higher.\n\n"
+    "The right plot is an estimate of where the model fails. A 20 eV slit passes losses from 7.5 to 10 eV, which our "
+    f"model removes. From the two slits of Rice et al. these happen once every {LK['lambda_leak_nm'] / 1000:.1f} µm. "
+    "We add their image to the zero-loss image: the same exit wave, with the chromatic defocus of the loss "
+    "(Cc = 2.7 mm, about 0.1 µm) and blurred by the inelastic scattering angle (a Lorentzian with a 5 mrad cutoff, "
+    "averaged over the depth of the event). The error stays far below the noise of one tilt, but crosses the "
+    f"10^4-particle line near {leak_x:.0f} nm. The cutoff and the sign of the defocus change it by less than 25%; "
+    "the leak rate comes from the difference of two measured mean free paths, and the error scales as its square. "
+    f"Without an energy filter this model does not apply: at 800 nm, {100 * (1 - inl['I5'][-1] / inl['I4'][-1]):.0f}% of "
+    "the electrons inside the aperture have lost energy."))
 
 prs.save(str(OUT))
 print("wrote", OUT)

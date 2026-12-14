@@ -5,13 +5,16 @@
 Reads the noise-free contrast images $ICECORE_DATA/forward/runs/TAG/images/r{rung}_t{A}.npy
 written by forward/scripts/run_ladder.py, centers them on the reference target, low-pass
 filters them with a Gaussian of 1/e^0.5 radius 0.15 1/Å (about 7 Å) and shows each row on
-the gray scale of its multislice image (±3 standard deviations).
+the gray scale of its multislice image (±3 standard deviations). fig_ladder_diff.py uses the
+same grid, so the two figures line up when the slide flips from one to the other.
 """
 import json
 import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import Normalize
 
 import slide_style as S
 
@@ -22,6 +25,8 @@ root = S.RUNS / TAG
 A = np.load(root / "analysis.npz")
 summ = json.loads(next(root.glob("seed*/summary.json")).read_text())
 dx = summ["dx"]
+THICK = (250, 2000, 8000)
+W = int(CROP / dx)
 
 
 def lowpass(img, q_cut=0.15):
@@ -37,28 +42,58 @@ def centred(img):
     return np.roll(img, (sx, sy), axis=(0, 1))
 
 
-rungs, thick = (1, 2, 3, 4), (250, 2000, 8000)
-short = {1: "Weak phase", 2: "Strong phase", 3: "Single scatt.", 4: "Multislice"}
-fig, axs = plt.subplots(len(thick), len(rungs), figsize=(4.75, 3.55))
-w = int(CROP / dx)
-for i, t in enumerate(thick):
+def crop(img):
+    c0 = img.shape[0] // 2
+    return img[c0 - W // 2:c0 + W // 2, c0 - W // 2:c0 + W // 2]
+
+
+def reference(t):
+    """Low-pass multislice image, centred, and its display scale (3 standard deviations in the crop)."""
     ref = lowpass(centred(np.load(root / "images" / f"r4_t{t}.npy")))
-    c0 = ref.shape[0] // 2
-    sl = np.s_[c0 - w // 2:c0 + w // 2, c0 - w // 2:c0 + w // 2]
-    vmax = 3 * ref[sl].std()
-    for j, r in enumerate(rungs):
-        ax = axs[i, j]
-        img = ref if r == 4 else lowpass(centred(np.load(root / "images" / f"r{r}_t{t}.npy")))
-        ax.imshow(img[sl].T, cmap="gray", vmin=-vmax, vmax=vmax, origin="lower", interpolation="lanczos")
-        ax.set_xticks([])
-        ax.set_yticks([])
-        ax.grid(False)
-        for sp in ax.spines.values():
-            sp.set_visible(False)
-        if i == 0:
-            ax.set_title(short[r], fontsize=12, color=S.RUNG_COLOR[r], pad=3, fontweight="bold")
-        if j == 0:
-            ax.set_ylabel(f"{t // 10} nm", fontsize=13)
-fig.subplots_adjust(wspace=0.04, hspace=0.04, left=0.07, right=1, bottom=0, top=0.93)
-fig.savefig(S.OUT / "ladder_images.png")
-print("crop", CROP, "A, dx", dx)
+    return ref, 3 * crop(ref).std()
+
+
+def grid_figure(titles):
+    """3 thickness rows x 4 image columns plus a colorbar strip, shared by both figures."""
+    fig = plt.figure(figsize=(5.35, 3.4))
+    gs = fig.add_gridspec(len(THICK), 5, width_ratios=[1, 1, 1, 1, 0.07], wspace=0.04, hspace=0.04,
+                          left=0.065, right=0.86, bottom=0.03, top=0.92)
+    axs = [[fig.add_subplot(gs[i, j]) for j in range(4)] for i in range(len(THICK))]
+    for i, t in enumerate(THICK):
+        for j, (title, color) in enumerate(titles):
+            ax = axs[i][j]
+            ax.set_xticks([])
+            ax.set_yticks([])
+            ax.grid(False)
+            for sp in ax.spines.values():
+                sp.set_color("#cfcfcf")
+                sp.set_linewidth(0.6)
+            if i == 0:
+                ax.set_title(title, fontsize=11, color=color, pad=3, fontweight="bold")
+            if j == 0:
+                ax.set_ylabel(f"{t // 10} nm", fontsize=13)
+    return fig, axs, fig.add_subplot(gs[:, 4])
+
+
+def colorbar(fig, cax, cmap, label):
+    cb = fig.colorbar(ScalarMappable(Normalize(-1, 1), cmap), cax=cax, orientation="vertical")
+    cb.set_ticks([-1, 0, 1])
+    cb.set_ticklabels(["−3σ", "0", "+3σ"])
+    cb.ax.tick_params(labelsize=10, length=2, pad=1)
+    cb.outline.set_visible(False)
+    cb.set_label(label, fontsize=10, color=S.INK2, labelpad=4, linespacing=1.1)
+    return cb
+
+
+if __name__ == "__main__":
+    rungs = (1, 2, 3, 4)
+    short = {1: "Weak phase", 2: "Strong phase", 3: "Single scatt.", 4: "Multislice"}
+    fig, axs, cax = grid_figure([(short[r], S.RUNG_COLOR[r]) for r in rungs])
+    for i, t in enumerate(THICK):
+        ref, vmax = reference(t)
+        for j, r in enumerate(rungs):
+            img = ref if r == 4 else lowpass(centred(np.load(root / "images" / f"r{r}_t{t}.npy")))
+            axs[i][j].imshow(crop(img).T / vmax, cmap="gray", vmin=-1, vmax=1, origin="lower", interpolation="lanczos")
+    colorbar(fig, cax, "gray", "contrast, in σ of the\nmultislice image")
+    fig.savefig(S.OUT / "ladder_images.png")
+    print("crop", CROP, "A, dx", dx)

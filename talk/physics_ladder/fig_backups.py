@@ -11,7 +11,8 @@ backup_strong_phase.png CTF envelope sinc(lambda q^2 t / 2) of scatterers spread
 backup_multislice.png   fraction of electrons scattered elastically once and more than once
                         (Poisson statistics, elastic_mfp_ice.json, scene water with interference).
 backup_inelastic.png    mean intensity inside the aperture without and with the zero-loss
-                        attenuation (rungs 4 and 5, analysis.npz), and the inelastic fraction.
+                        attenuation (rungs 4 and 5, analysis.npz), and the estimated error of
+                        our model against a 20 eV slit (inelastic_leak.py, run it first).
 """
 import json
 import math
@@ -143,16 +144,38 @@ out["multislice"] = {"mfp_elastic_nm": lam_all, "mfp_beyond_10mrad_nm": lam_out,
 # ------------------------------------------------------------------ inelastic: zero-loss intensity
 I4 = np.array([float(A[f"mean_I4_{t}"]) for t in TH])
 I5 = np.array([float(A[f"mean_I5_{t}"]) for t in TH])
-fig, ax = plt.subplots(figsize=(6.4, 3.3))
-ax.plot(t_nm, I4, "-o", color=S.INK, label="elastic, inside aperture")
-ax.plot(t_nm, I5, "-o", color=S.RUNG_COLOR[5], label="zero-loss, inside aperture")
+LEAK = json.loads((S.OUT / "inelastic_leak.json").read_text())
+fig, axs = plt.subplots(1, 2, figsize=(9.2, 3.3))
+ax = axs[0]
+ax.plot(t_nm, I4, "-o", color=S.INK, label="elastic")
+ax.plot(t_nm, I5, "-o", color=S.RUNG_COLOR[5], label="zero-loss")
 S.thickness_axis(ax)
 ax.set_ylim(0, 1.05)
-ax.set_ylabel("Mean intensity")
+ax.set_ylabel("Intensity inside aperture")
 ax.set_xlabel("Lamella thickness (nm)")
 ax.legend(loc="lower left", fontsize=11)
-fig.subplots_adjust(left=0.13, right=0.98, bottom=0.17, top=0.97)
+ax = axs[1]
+ax.axhline(1.0, color=S.INK, lw=1.4, ls="--")
+ax.axhline(1e-4, color=S.INK2, lw=1.3, ls=":")
+for bnd, ls in (("20A", "-"), ("4A", "--")):
+    ax.plot(LEAK["thickness_nm"], LEAK[f"ratio_{bnd}"], ls, marker="o", color=S.RUNG_COLOR[5],
+            label={"20A": "near 20 Å", "4A": "near 4 Å"}[bnd])
+S.thickness_axis(ax)
+ax.set_yscale("log")
+ax.set_ylim(1e-6, 4)
+ax.minorticks_off()
+ax.set_yticks([1e-6, 1e-4, 1e-2, 1])
+ax.set_yticklabels([r"$10^{-6}$", r"$10^{-4}$", r"$10^{-2}$", "1"])
+ax.text(22, 1.3, "one tilt", fontsize=11, color=S.INK, va="bottom")
+ax.text(22, 1.4e-4, r"average of $10^4$", fontsize=11, color=S.INK2, va="bottom")
+ax.set_ylabel("Error / shot noise")
+ax.set_xlabel("Lamella thickness (nm)")
+ax.set_title("20 eV slit against our model, estimate", fontsize=13, pad=4)
+ax.legend(loc="lower right", fontsize=11)
+fig.subplots_adjust(wspace=0.36, left=0.08, right=0.99, bottom=0.17, top=0.9)
 fig.savefig(S.OUT / "backup_inelastic.png")
-out["inelastic"] = {"I4": I4.tolist(), "I5": I5.tolist(), "shot_penalty_800nm": float(I4[-1] / I5[-1])}
+out["inelastic"] = {"I4": I4.tolist(), "I5": I5.tolist(), "shot_penalty_800nm": float(I4[-1] / I5[-1]),
+                    "leak_ratio_4A": LEAK["ratio_4A"], "leak_ratio_20A": LEAK["ratio_20A"],
+                    "leak_fraction_of_zl": LEAK["leak_fraction_of_zl"], "lambda_leak_nm": LEAK["lambda_leak_nm"]}
 (S.OUT / "backup_summary.json").write_text(json.dumps(out, indent=1))
 print(json.dumps(out, indent=1))
