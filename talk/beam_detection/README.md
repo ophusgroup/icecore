@@ -78,7 +78,7 @@ Volume, page and year of every paper below were checked in Crossref on 2026-12-1
 | Illumination 0.1 mrad in Parakeet | Parkhurst et al., Open Biol 11:210160 (2021) | 10.1098/rsob.210160 |
 | Magnification distortion 0.5 to 2.7% | Grant & Grigorieff, J Struct Biol 192:204 (2015); Zivanov et al., IUCrJ 7:253 (2020); Dickerson et al., Ultramicroscopy 256:113883 (2024) | 10.1016/j.jsb.2015.08.006; 10.1107/s2052252520000081; 10.1016/j.ultramic.2023.113883 |
 | Slit 15 eV passes about 3% of ice plasmon losses | Himes & Grigorieff, IUCrJ 8:943 (2021), from Du & Jacobsen, Ultramicroscopy 184:293 (2018) | 10.1107/s2052252521008538; 10.1016/j.ultramic.2017.10.003 |
-| Inelastic mean free path 395 nm | Rice et al., J Struct Biol 204:38 (2018) | 10.1016/j.jsb.2018.06.007 |
+| Inelastic mean free path L_in = 395 nm with a 15 eV slit (435 nm with 20 eV; total zero-loss attenuation length L = 322 nm with a 20 eV slit and 100 µm aperture, not used here) | Rice et al., J Struct Biol 204:38 (2018) | 10.1016/j.jsb.2018.06.007 |
 | Field size on lamellae | Hoffmann et al., Nat Commun 13:7435 (2022) | 10.1038/s41467-022-34997-w |
 | Tilt range and step | Hagen et al., J Struct Biol 197:191 (2017) | 10.1016/j.jsb.2016.06.007 |
 

@@ -59,7 +59,7 @@ NMAX_MULTISLICE = {"1000": 124336.0, "2000": 30394.0, "4000": 11129.0}
 PIXEL_DET_A = 1.0                # A, detector pixel at the specimen (ESTIMATE): the 3 A band reaches 2.4 A, which needs pixels of 1.2 A or less
 MAG_ANISO = 0.005                # anisotropic magnification: vendor spec below 0.5% (Krios G4 datasheet);
                                  # measured 0.5-2.7% (Grant and Grigorieff 2015; Zivanov 2020; Dickerson et al., Ultramicroscopy 256:113883, 2024)
-INEL_MFP_A = 3950.0              # A, ice at 300 kV (Rice et al., JSB 204:38, 2018, as in the forward runs)
+INEL_MFP_A = 3950.0              # A, L_in of ice at 300 kV with a 15 eV slit (Rice et al., JSB 204:38, 2018; 435 nm with 20 eV), as in the forward runs
 COINCIDENCE_LOSS = 0.09          # Falcon 4i loses about 17% at 8 e/px/s (Thermo application note v1.6, 2022);
                                  # 9% at 4 e/px/s assuming loss = 1 - exp(-rate tau) (ESTIMATE)
 SLIT_EV = 15.0
