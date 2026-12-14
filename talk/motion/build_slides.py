@@ -118,11 +118,11 @@ def slide_charging(s):
 
 
 def frame_loop(s, xs=0.5, y=1.95, step=0.68, bw=2.65, bh=0.46):
-    """Schematic of the frame loop with the time of each step (one L40S, fig_cost.py): atoms made once per tilt,
-    then moved, turned into a potential and passed by multislice once per frame."""
+    """Schematic of the frame loop with the time of each step (one L40S, fig_cost.py): atoms read once per tilt
+    (made once per tilt series), then moved, turned into a potential and passed by multislice once per frame."""
     T = json.loads((HERE / "cost_model.json").read_text())
-    fr, atoms = T["per_frame_s"], T["atoms_once_per_tilt_s"]["made_estimate"]
-    boxes = [(f"Make atoms, once per tilt: {atoms:.0f} s", GREY),
+    fr, atoms = T["per_frame_s"], T["atoms_s"]["read_once_per_tilt_timed"]
+    boxes = [(f"Read atoms, once per tilt: {atoms:.0f} s", GREY),
              (f"Move atoms for frame k: {fr['move_atoms_cpu']:.0f} s", BLUE),
              (f"Potential for frame k: {fr['potential']:.0f} s", BLUE),
              (f"Multislice wave k: {fr['transmission'] + fr['multislice']:.0f} s", BLUE)]

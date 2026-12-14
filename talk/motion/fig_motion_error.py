@@ -9,8 +9,8 @@ envelope of Grant and Grigorieff where damage is on); the atom-level model is th
 computed from moved atoms, each frame shifted back by one rigid shift. Images at 3 um underfocus at the
 lamella mid-plane. Dashed line: the proposed pass line, 10% of the shot noise power of one tilt.
 Under the term names, the cost of including each term, as the time for one tilt with that term over one static tilt:
-10 frames of moving atoms (cost_model.json, from fig_cost.py: atoms made once per tilt, 90 s estimate; moving atoms,
-potential and absorptive multislice 18 s per frame, timed on one L40S GPU) for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
+10 frames of moving atoms (cost_model.json, from fig_cost.py: atoms read once per tilt, 16 s; moving atoms,
+potential and absorptive multislice 18 s per frame, timed on one L40S GPU; 5.7x, shown as about 6x) for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
 With --late, hollow markers give a later tilt. Not used on the slide: the late run restarted the walk at the
 start of its tilt, so its atoms carry one tilt of damage while its envelope carries the earlier dose too.
 Terms missing from compare.json are left out (the log-derived stand-in has damage, water and charging only).
@@ -62,7 +62,7 @@ def main():
     terms = [t for t in TERMS if t[1] in first["models"]]
 
     cost_f = C.HERE / "cost_model.json"
-    ratio = json.loads(cost_f.read_text())["ratio_frames_to_static"] if cost_f.exists() else 2.5
+    ratio = json.loads(cost_f.read_text())["ratio_frames_to_static"] if cost_f.exists() else 5.7
     C.apply()
     fig, ax = plt.subplots(figsize=(7.6, 4.4))
     w = 0.26
@@ -101,7 +101,7 @@ def main():
     # cost row under the term names: time for one tilt over one static image
     row = dict(xycoords=("data", "axes fraction"), textcoords="offset points", ha="center", va="top", fontsize=15)
     for i, (label, key, ref) in enumerate(terms):
-        ax.annotate(f"{ratio:.1f}×" if key in FRAMES else "≈1×", (i, 0), xytext=(0, -44), fontweight="bold",
+        ax.annotate(f"≈{ratio:.0f}×" if key in FRAMES else "≈1×", (i, 0), xytext=(0, -44), fontweight="bold",
                     color=C.INK, **row)
     ax.annotate("Cost", (-0.55, 0), xytext=(-8, -44), **{**row, "ha": "right"}, color=C.INK, fontweight="bold")
     ax.grid(False)

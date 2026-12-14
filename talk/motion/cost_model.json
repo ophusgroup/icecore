@@ -9,20 +9,21 @@
   "multislice": 1.5745790496957106,
   "total": 17.715137069785328
  },
- "atoms_once_per_tilt_s": {
-  "made_estimate": 90.0,
-  "read_from_cache_timed": 16.229134454391897
+ "atoms_s": {
+  "read_once_per_tilt_timed": 16.229134454391897,
+  "made_once_per_series_estimate": 90.0
  },
  "one_tilt_s": {
-  "static": 107.71513706978533,
-  "10 frames": 267.1513706978533,
-  "10 frames, atoms remade each frame": 1077.1513706978533
+  "static": 33.944271524177225,
+  "10 frames": 193.38050515224518,
+  "10 frames, atoms read each frame": 339.44271524177225
  },
- "ratio_frames_to_static": 2.48016553629574,
- "ratio_frames_to_static_cached_atoms": 5.696999713619057,
+ "ratio_frames_to_static": 5.696999713619057,
+ "ratio_frames_to_static_atoms_made_every_tilt": 2.48016553629574,
  "series_hours": {
-  "41 tilts static": 1.2267557277392218,
-  "41 tilts of 10 frames": 3.042557277392218
+  "41 tilts static": 0.4115875368031295,
+  "41 tilts of 10 frames": 2.2273890864561254
  },
+ "series_note": "atoms made once (90 s), then read for every tilt; tilts counted as untilted",
  "per_slice_step_ms": 10.126122762601762
 }
