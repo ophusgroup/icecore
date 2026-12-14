@@ -22,7 +22,7 @@ from pptx.oxml.ns import qn
 
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 BASE = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
-OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v06.pptx"
+OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v07.pptx"
 
 
 def piece(name: str) -> Path:
@@ -52,42 +52,51 @@ SRC = {
 # or ("new", title). A piece slide that does not exist yet becomes a title-only placeholder.
 # CUT marks main-line slides I suggest moving to backup if the talk runs long.
 MAIN = [
+    # Opening and methods
     (("v02", 1), ""),
     (("recommend", 1, "Opening"), ""),
-    (("recommend", 4, "Benchmark: Shot Noise and Pass Line"), ""),
-    (("recommend", 3, "Benchmark: Scoring Each Model"), ""),
+    (("ladder", 1, "Physics: From Projection to Multislice"), ""),
+    # The benchmark and how it is scored
     (("scene", 1, "Example Benchmark: Atomic Model of a Cell Lamella"), ""),
     (("hero", 1, "Benchmark: Images of Thicker Lamellae"), ""),
-    (("tilt", 1, "Sample: Tilt Geometry and Minimum Volume"), ""),
+    (("recommend", 4, "Benchmark: Shot Noise and Pass Line"), ""),
+    (("recommend", 3, "Benchmark: Scoring Each Model"), ""),
+    # Noise
     (("hero", 2, "Example Benchmark: Noise on a Ribosome"), ""),
-    (("hero", 3, "Example Benchmark: Noise on a Proteasome"), "CUT"),
+    (("hero", 3, "Example Benchmark: Noise on a Proteasome"), ""),
+    (("noise", 1, "Noise: Poisson, Solvent, and Crowding"), ""),
+    # Forward model numerics
+    (("ladder", 2, "Physics: From Projection to Multislice"), ""),
+    (("ladder", 3, "Physics: Slice and Pixel Size Convergence"), ""),
     (("potential", 1, "Sample: Atomic Potentials and Pixel Size"), ""),
     (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons"), ""),
-    (("potential", 2, "Sample: Explicit or United-Atom Hydrogen"), ""),
+    # Sample model
+    (("potential", 5, "Sample: Atomic Potentials, Lookup Table or Integration"), ""),
+    (("potential", 6, "Sample: Bonding and Charged Residues"), ""),
     (("mip", 1, "Sample: Mean Inner Potential of Ice", ("potential", 3)), ""),
+    (("potential", 2, "Sample: Explicit or United-Atom Hydrogen"), ""),
     (("water", 1, "Sample: Water Representation"), ""),
     (("protein", 1, "Sample: Protein Representation"), ""),
-    (("ladder", 1, "Physics: From Projection to Multislice"), ""),
-    (("ladder", 2, "Physics: From Projection to Multislice"), "CUT"),
-    (("ladder", 3, "Physics: Slice and Pixel Size Convergence"), "CUT"),
-    (("noise", 1, "Noise: Poisson, Solvent, and Crowding"), ""),
+    # Beam, motion and scale-up
     (("beam", 1, "Beam and Detection: Effects by Priority"), ""),
+    (("hero", 5, "Beam Effects: Objective Aperture"), ""),
     (("motion", 1, "Sample: Beam Induced Motion and Charging"), ""),
-    (("golden", 1, "Golden Tests for Correctness Validation"), ""),
-    (("water", 2, "Surrogates: Bulk Water as a Random Field"), "CUT"),
-    (("protein", 2, "Surrogates: Precomputed Protein Stamps"), "CUT"),
+    (("tilt", 1, "Sample: Tilt Geometry and Minimum Volume"), ""),
+    (("water", 2, "Surrogates: Bulk Water as a Random Field"), ""),
+    (("protein", 2, "Surrogates: Precomputed Protein Stamps"), ""),
+    # Synthesis
     (("synthesis", 1, "Tradeoffs: Pass Line at 10% of Shot Noise"), ""),
     (("synthesis", 2, "Tradeoffs: Pass Line at 30% of Shot Noise"), ""),
     (("synthesis", 3, "Tradeoffs: Pass Line at 100% of Shot Noise"), ""),
     (("synthesis", 4, "Take Home Messages: Accuracy"), ""),
     (("synthesis", 5, "Take Home Messages: Computational Cost"), ""),
+    (("golden", 1, "Golden Tests for Correctness Validation"), ""),
     (("recommend", 2, "Recommendations for the Roadmap"), ""),
     (("acks", 1, "Acknowledgements"), ""),
 ]
 BACKUP = [
     (("v02", 18), ""),
     (("hero", 4, "Example Benchmark: Thickness Sweep"), ""),
-    (("hero", 5, "Beam Effects: Objective Aperture"), ""),
     (("noise", 2, "Detection: Finite Dose Poisson Statistics"), ""),
     (("ladder", 4, "Physics: Weak Phase Approximation"), ""),
     (("ladder", 5, "Physics: Strong Phase Approximation"), ""),
@@ -236,19 +245,27 @@ def main():
     for entry, flag in BACKUP:
         build(entry, flag)
 
-    # Put each main-line slide's take-home sentence at the top of its notes (first slide of a title only).
-    th = take_home_lines()
+    # Put each main-line slide's own bottom line (the take-home, top 5.7 to 6.6 in) at the top of its notes.
     by_sid = {sl.slide_id: sl for sl in prs.slides}
-    done = set()
+    EMU = 914400
+    done, missing = [], []
     for sid in order[: n_main[0]]:
         sl = by_sid[sid]
         t = sl.shapes.title.text_frame.text.strip() if sl.shapes.title is not None else ""
-        key = t if t in th else next((k for k in th if k.split(": ", 1)[-1] == t.split(": ", 1)[-1]), None)
-        if key and key not in done:
-            old = sl.notes_slide.notes_text_frame.text if sl.has_notes_slide else ""
-            set_notes(sl, f"Take home: {th[key]}\n{old}")
-            done.add(key)
-    print(f"take-home lines added to {len(done)} slides; not found: {sorted(set(th) - done)}")
+        if not t or t.startswith(("Take Home", "Acknowledgements", "Digital Twin")) or "|" in t:
+            continue
+        cands = [sh for sh in sl.shapes
+                 if sh.has_text_frame and sh.top is not None and 5.7 * EMU < sh.top < 6.6 * EMU
+                 and sh.text_frame.text.strip() and sh.width > 6 * EMU]
+        if not cands:
+            missing.append(t)
+            continue
+        line = " ".join(max(cands, key=lambda sh: sh.top).text_frame.text.split())
+        old = sl.notes_slide.notes_text_frame.text if sl.has_notes_slide else ""
+        old = "\n".join(l for l in old.split("\n") if not l.startswith("Take home:"))
+        set_notes(sl, f"Take home: {line}\n{old}")
+        done.append(t)
+    print(f"take-home lines added to {len(done)} slides; no bottom line found: {missing}")
 
     # Reorder sldIdLst to `order` and drop v02 slides not used.
     sldIdLst = prs.slides._sldIdLst
