@@ -26,7 +26,8 @@ one absorptive multislice image = potential (lookup-table projected potentials o
 transmission + one wave of propagation, at 4096^2 pixels and 2.47e5 atoms per slice, atoms already made. The
 nested pass also builds the rung 1 to 3 spectra and the rung 4 transmission, so this is an upper bound. Making the
 water on the CPU comes from cell1000m_rowc, the run that made it (the mip run read a water cache). We split it into atom work (the B-spline deposit,
-23 ns per atom, measured on the Mac as rung 1 of runs/cost_mac, an upper bound for the L40S) and grid work
+23 ns per atom: the potential stage of the same cell at 512^2 pixels on the same L40S, where the atoms dominate,
+talk/sample_potential coarse_pixel_mip_timing) and grid work
 (the rest, proportional to the number of pixels). Pixel counts include the 2/3 band limit of the benchmark.
 """
 from __future__ import annotations
@@ -142,17 +143,19 @@ def cost_model():
     nsl = 3200
     wave_slices = 2 * sum(t / DZ for t in (250, 500, 1000, 2000, 4000, 8000))   # rungs 4 and 5, six lamellae
     per_slice = ts["potential"] / nsl + ts["transmission"] / nsl + ts["multislice"] / wave_slices
-    mac = json.loads((RUNS / "cost_mac" / "cost_table.json").read_text())
-    r800 = [r for r in mac["rows"] if r["thickness_nm"] == 800.0][0]
-    r25 = [r for r in mac["rows"] if r["thickness_nm"] == 25.0][0]
-    dep = (r800["rung1_s"] - r25["rung1_s"]) / (r800["atoms"] - r25["atoms"])   # s per atom, Mac rung 1
+    # per-atom cost on the same L40S: potential stage of the same cell at 512^2 pixels (1.95 A), where the grid is
+    # 64 times smaller and the atoms dominate (talk/sample_potential/coarse_timing.py, ticket coarse_pixel_mip_timing)
+    co = json.loads((DATA / "talk" / "sample_potential" / "mallard_runs" / "coarse_pixel_mip_timing" /
+                     "timing_512_1.json").read_text())
+    assert co["gpu_name"] == "NVIDIA L40S" and co["atoms"] == int(c["atoms"])
+    dep = co["stages_s"]["potential"] / co["atoms"]                                 # s per atom, L40S
     atoms_per_slice = atoms / nsl
     grid = per_slice - dep * atoms_per_slice
     return {"machine": "NVIDIA L40S (46 GB), clean GPU, cell1000mip_rowc cost.json seed 1",
             "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
             "per_slice_s_4096": per_slice, "potential_s": ts["potential"] / nsl,
             "transmission_s": ts["transmission"] / nsl, "propagation_s": ts["multislice"] / wave_slices,
-            "deposit_s_per_atom": dep, "grid_s_per_slice_4096": grid, "atoms_per_slice": atoms_per_slice,
+            "deposit_s_per_atom": dep, "deposit_source": "L40S, coarse_pixel_mip_timing/timing_512_1.json potential / atoms", "grid_s_per_slice_4096": grid, "atoms_per_slice": atoms_per_slice,
             "atom_density_A3": atoms / (BENCH_FOOT ** 2 * 8000.0),
             "water_cpu_s_per_atom": (c_water["wall_s"] - sum(c_water["timings_s"].values())) / atoms,
             "peak_GB_25nm_one_lamella": 5.7}       # forward README: 25 nm lamella alone on the L40S
@@ -197,11 +200,8 @@ def main():
     out["L_ice_14mrad_20eV"] = {"nm": m14["with_20eV_slit_nm"], "range_nm": m14["with_20eV_slit_range_nm"],
                                 "measured_nm": ap["measured"]["krios_20eV_slit_100um_nm"],
                                 "source": "talk/golden_tests/aperture_loss.py; Rice et al. 2018 Tables 1 and 2"}
-    # the other benchmark times in the deck, for the notes: the same model alone on the Mac (cost_mac, rung 5),
-    # and the slice-convergence slide's L40S time (talk/physics_ladder/slice_cost_dz.py: water alone, O and H,
+    # the slice-convergence slide's L40S time, for comparison (talk/physics_ladder/slice_cost_dz.py: water alone, O and H,
     # multislice with the band-limit term but no zero-loss absorption, one slice timed in a loop, 1024 A at 0.25 A)
-    mac = json.loads((RUNS / "cost_mac" / "cost_table.json").read_text())
-    out["mac_rung5_200nm_s"] = [r for r in mac["rows"] if r["thickness_nm"] == 200.0][0]["rung5_s"]
     sc = json.loads((DATA / "talk" / "physics_ladder" / "slice_cost_dz_F1024.json").read_text())
     r25 = [r for r in sc if r["kind"] == "dz" and r["dz"] == 2.5][0]
     out["water_only_slice_cost"] = {"ms_per_slice": r25["ms_per_slice"], "s_200nm": r25["s_800nm"] / 4,
@@ -260,9 +260,9 @@ def main():
         "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
         "gpu": "NVIDIA L40S, 46 GB; times are GPU hours, scaled from the cell1000mip_rowc pass (expect +-2x)",
         "lamella_um": [L2["X_nm"] / 1000, L2["Y_nm"] / 1000], "atoms": L2["atoms_sample"],
-        "pixel_0.98A": {"series_h": L2["pix"]["0.98"]["series_h"], "memory_GB": L2["pix"]["0.98"]["engine_GB"],
+        "pixel_0.98A": {"slide_label": "1 Å pixels", "series_h": L2["pix"]["0.98"]["series_h"], "memory_GB": L2["pix"]["0.98"]["engine_GB"],
                         "bands": "20 and 7 A (not 3 A)", "fits_one_L40S": True},
-        "pixel_0.244A": {"series_h": L2["pix"]["0.244"]["series_h"], "memory_GB": L2["pix"]["0.244"]["engine_GB"],
+        "pixel_0.244A": {"slide_label": "0.25 Å pixels", "series_h": L2["pix"]["0.244"]["series_h"], "memory_GB": L2["pix"]["0.244"]["engine_GB"],
                          "bands": "all three", "fits_one_L40S": False,
                          "L40S_needed": math.ceil(L2["pix"]["0.244"]["engine_GB"] / 46), "else": "tiles of the field"},
         "benchmark_image_s": out["benchmark_200nm"]["time_s"],
