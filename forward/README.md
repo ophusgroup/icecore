@@ -13,7 +13,7 @@ Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward
 | `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Done |
 | `cell1000s_rowa` | Row (a), on this Mac | | Lost in the 18:12 panic; empty |
 | `cell1000m_rowa` | Row (a), on the Linux workstation (L40S) | `seed1`, `images`, `analysis.npz` | Queued after `cell1000m_rowc`: on the Mac about 21:15 |
-| `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` (written after each grid) | 2048² done; 1024² and 512² running, about 20:30 |
+| `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` | Done (compared with `cell1000s_rowc`, made on this Mac from the same water) |
 | `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info`; `summary.json` | Done |
 | `pixel_study` | 64 Å stand-in column | `engine_dx*.npz`, `abtem_dx*.npz`, `metrics.json` | Done |
 | `slice_convergence.json` | 64 Å stand-in column | Errors for 1.25, 2.5 and 5 Å slices | Done |
@@ -35,7 +35,7 @@ A run folder holds:
 | Pixel size and absorptive term | `figs/pixel_study_error.png`, `figs/pixel_study_transmission.png` | Done |
 | Slice and pixel convergence | `figs/convergence.png` | Done |
 | United-atom hydrogens | `figs/hydrogen_study.png` | Done |
-| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | About 20:30 |
+| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | Done |
 | Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000s_rowc/` | About 23:30 |
 | Benchmark grid, t_max against dose, cost table | `figs/grid/` | Rows and t_max about 22:00, costs about midnight |
 | Images of the three rows and their differences | `figs/grid/rows_images.png` | About 22:00 |
@@ -101,7 +101,15 @@ The reference is rung 5 of row (c): multislice with atomic water and the zero-lo
 
 Transmission is the intensity inside the 10 mrad aperture. The errors are the rms of the contrast difference over the rms of the reference contrast, for the whole image or inside a band, from 25 to 800 nm. The absorptive term fixes the transmission down to 0.25 Å pixels, but not the image error, which comes from the band limit on the elastic wave. At 1 Å the band limit (0.33/Å) sits inside the aperture (0.51/Å): the term then removes electrons that should reach the detector, which is what the add-back below is for. abTEM at 0.05 Å agrees with our 0.05 Å reference to 0.15% to 1.9%.
 
-**Coarse pixels with the add-back** (`scripts/coarse_pixel.py`, `figs/coarse_pixel.png`). Results pending.
+**Coarse pixels with the add-back** (`scripts/coarse_pixel.py`, `figs/coarse_pixel.png`). We reran row (c), seed 1, at 2048², 1024² and 512² over the same 1000 Å field, each with no absorptive term, with the term, and with the term and the add-back, and compared the images with the 0.2441 Å multislice of `cell1000s_rowc` (rung 4, no zero-loss attenuation). The shot noise here is that of one tilt at 3 e/Å² on the elastic transmission, 1/(3⟨I⟩), which is smaller than the zero-loss shot noise of the grid, so these limits are conservative. t_max is where the error power in the band crosses the shot noise, interpolated on log axes.
+
+| Pixel (band limit) | Mean intensity at 800 nm: no term, term, add-back | Error / shot noise at 800 nm, 20 Å and 4 Å (add-back) | t_max at 40 tilts, 20 Å and 4 Å (add-back) | Time per pass on the Mac |
+|---|---|---|---|---|
+| 0.49 Å (0.67/Å) | +67%, −3.9%, −3.9% | 0.10, 0.09 | 360 nm, 340 nm | 14 min |
+| 0.98 Å (0.34/Å) | +96%, −29%, −7.7% | 0.54, 0.48 | 100 nm, 99 nm | 2.4 min |
+| 1.95 Å (0.17/Å) | +102%, −45%, −8.2% | 0.74, not resolved | 73 nm, not resolved | 2.5 min |
+
+At 0.49 Å the band limit lies outside the aperture, so the add-back adds nothing and the term alone fixes the transmission. At 1 and 2 Å the term alone removes too much, and the add-back brings the mean intensity back to within 8% at 800 nm. In the bands the add-back matters only for thick samples: at 2 Å pixels near 20 Å, without it the error crosses the shot noise of one tilt at 510 nm, and with it stays below to 800 nm. At one tilt every pixel size passes to 800 nm in every band it resolves. At 40 tilts the coarse pixels limit the thickness: about 100 nm at 1 Å pixels and about 350 nm at 0.5 Å. The 1024² and 512² passes take the same time, because building the potential (binning 7.9 × 10⁸ atoms for 800 nm) costs more than the FFTs at these sizes; the reference 4096² pass takes about 45 min on the same Mac. These are differences from our own fine multislice, with water from one machine, not from experiment.
 
 **United-atom hydrogens** (`scripts/hydrogen_study.py`, `figs/hydrogen_study.png`). We cut two samples from the cell scene about the mid-plane, atomic water alone and the proteins and RNA alone, and ran multislice with explicit hydrogens and with united atoms. In the united-atom model a water molecule is one scatterer at its oxygen with the orientation-averaged potential v_O(q) + 2 v_H(q) sinc(2πq r_OH). The hydrogens bonded to a heavy atom add n_H v_H(q) sinc(2πq r) at that atom, all in one channel with r = 1.06 Å, the mean X–H bond length of the scene. The table gives the error power of the exit wave over the power of the sample alone, which for water is its own solvent noise, and the Fourier ring correlation between the two exit waves:
 
