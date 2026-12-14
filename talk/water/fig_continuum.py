@@ -70,7 +70,7 @@ def main():
         a2.text(1.03, y, f"pass for an\naverage of {N:,}", transform=tr, va="center", fontsize=14, color=C.INK2,
                 clip_on=False)
     # what each mark is
-    a1.text(22, 1.35, "noise from the water arrangement,\nleft out by continuum water", fontsize=14, color=C.INK,
+    a1.text(22, 1.35, "solvent noise, left out\nby continuum water", fontsize=14, color=C.INK,
             va="center")
     a1.text(118, 3.2e-3, "united atom\nagainst explicit water", fontsize=14, color=C.INK, va="center")
     # protein contrast in continuum water against atomic water: 1/H - 1, the largest over the three bands

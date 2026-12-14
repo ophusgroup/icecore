@@ -68,7 +68,7 @@ def main():
 
     # ---- error bars at one thickness: groups = water model, colours = band (as on the water slide)
     E = errors(t)
-    kinds = [("uniform", "continuum\nwater"), ("correlated", "surrogate"), ("seed_to_seed", "atomic water,\nnew seed")]
+    kinds = [("uniform", "continuum\nwater"), ("correlated", "surrogate"), ("seed_to_seed", "atomic water,\nanother draw")]
     fig, ax = plt.subplots(figsize=(5.3, 4.6))
     w = 0.26
     for j, bnd in enumerate(C.BANDS):

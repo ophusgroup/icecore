@@ -57,12 +57,7 @@ WATER_ATOMS_PER_SLICE = (ATOMS_ALL - ATOMS_SOLUTE) / SLICES          # 183k
 CE = json.loads((DATA / "talk" / "water" / "continuum_summary.json").read_text())
 TIMING_FILE = DATA / "talk" / "water" / "time_water.json"
 TIMING = json.loads(TIMING_FILE.read_text()) if TIMING_FILE.exists() else None
-# Explicit H against united atom, whole multislice (rung 4) through 100 nm of cell1000, 4096^2, Mac M3 Max GPU,
-# clean (forward h_cost; united atom there covers water and proteins, so a water-only saving is no larger).
-HCOST = json.loads((DATA / "forward" / "runs" / "h_cost" / "h_cost_t1000.json").read_text())
-HC = {r["mode"]: sum(v for k, v in r["per_slice_s"].items() if k != "streaming") for r in HCOST["rows"]}
-UA_SAVING = 1 - HC["united atom"] / HC["explicit"]                    # 0.012
-# The same choice on one L40S (estimate): potential build per slice from the forward hydrogen study with the MIP fix
+# Explicit H against united atom on one L40S (estimate): potential build per slice from the forward hydrogen study with the MIP fix
 # (runs/hydrogen_study_mip, 100 nm = 400 slices, water and proteins built separately) plus the multislice step from
 # time_water.json. United atom speeds up the water potential 2.4x; the protein potential hardly changes.
 HS = json.loads((DATA / "forward" / "runs" / "hydrogen_study_mip" / "summary.json").read_text())
@@ -241,10 +236,9 @@ def top_text(slide, lines, size=16, y=1.0, x=0.35, w=12.6):
 def slide_water(s):
     w_k = WATER_ATOMS_PER_SLICE / 1000
     t_step = TIMING["per_slice_s"]["step"] if TIMING else 0.0
-    # explicit H against united atom, GPU time per slice (potential + multislice step), as on slide 11 (v06)
+    # explicit H against united atom on one L40S (estimate): GPU time per slice, potential + multislice step
     h_l40s = (L40S["ex"] + t_step) / (L40S["ua"] + t_step) - 1            # about 0.17
-    h_mac = HC["explicit"] / HC["united atom"] - 1                         # about 0.012
-    cost_u = [f"explicit H: {100 * h_l40s:.0f}% more GPU time", f"on the L40S (estimate), {100 * h_mac:.0f}% on the Mac"]
+    cost_u = [f"explicit H: {100 * h_l40s:.0f}% more GPU time"]            # v07: Colin, no hardware, no Mac here
     ua_err = json.loads((DATA / "talk" / "water" / "ua_water_check.json").read_text())
     ua_max = max(v[f"err_over_shot_{b}"] for v in ua_err.values() for b in ("20A", "7A", "3A"))
     # making explicit water for one benchmark slice: water molecules per slice / clean making rate (estimate)
@@ -254,62 +248,46 @@ def slide_water(s):
     n_lo, n_hi = min(PHONON["break_even"].values()), max(PHONON["break_even"].values())
     c_lo, c_hi = (n * PHONON["config_s"] / PHONON["static_s"] for n in (n_lo, n_hi))
     b_dw = {k: 8 * math.pi ** 2 * u ** 2 for k, u in (("heavy", PHONON["u"]), ("H", PHONON["u_h"]))}   # 1.1, 2.0 A^2
-    n_bias = round(0.1 / max(bias200.values()), -1)                         # 10%/N passes up to N about 70
+    n_bias = round(0.1 / max(bias200.values()), -1)                         # 10% / N passes up to N about 70
     top_text(s, [
-        "Errors against explicit atomic water, as a fraction of the shot noise of one tilt (3 e/Å²)",
-        "Water arrangement: different around each particle, so random errors average out; it also moves under the beam",
-        f"Thermal vibration, {PHONON['u']:g} Å rms at 100 K: frozen phonons beat static atoms at 3 Å past "
-        f"{n_lo:.0f} configurations, {c_lo:.0f}× the L40S time",
+        "Error: difference from explicit water, as a fraction of the shot noise of one tilt (3 e/Å²)",
+        "Solvent noise: contrast from the water arrangement, different around each particle, so it averages out",
     ])
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
              ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms"] + cost_u),
              ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
-    x0, size, y0, step = 0.35, 1.06, 1.84, 1.24
+    x0, size, y0, step = 0.35, 1.06, 1.62, 1.24
     for i, (f, name, ls) in enumerate(tiles):
         y = y0 + i * step
         s.shapes.add_picture(str(FIGS / f), emu(x0), emu(y), width=emu(size), height=emu(size))
         lines_box(s, x0 + size + 0.1, y - 0.02, 3.6, [(name, 17, BLACK)] + [(l, 14, INK2) for l in ls if l])
     label(s, x0 - 0.05, y0 + 3 * step - 0.06, 4.2, 0.3, "Projected potential at 3 Å, enolase in water", 13, INK2)
-    fy, fh = 1.86, 3.7
+    fy, fh = 1.64, 3.7
     pic = picture(s, "fig_continuum.png", h=fh, y=fy)
-    label(s, pic.left / 914400, fy + fh + 0.02, 8.0, 0.3,
-          "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells; 3 µm underfocus", 13, INK2)
-    bullets(s, [f"Use atomic water: continuum water misses up to {100 * CE['solvent_max']:.0f}% of the shot noise "
-                "of one tilt",
-                f"Static atoms: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; Debye-Waller "
-                f"B ≈ {b_dw['heavy']:.0f} Å² should fix averages past {n_bias:.0f}"], y=TAKE_Y - 0.43)
+    label(s, pic.left / 914400, fy + fh + 0.02, 7.9, 0.3,
+          "Water: random network at 0.94 g/cm³, no hydration shells; 3 µm underfocus", 13, INK2)
+    bullets(s, [f"Use atomic water: continuum water leaves out solvent noise, up to {100 * CE['solvent_max']:.0f}% of "
+                "the shot noise of one tilt",
+                f"Static atoms miss vibration: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; "
+                f"a B-factor of {b_dw['heavy']:.0f} to {b_dw['H']:.0f} Å² should fix it"], y=TAKE_Y - 0.43)
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
-    h_at = {t: (min(CE["H"][t].values()), max(CE["H"][t].values())) for t in ("1000", "8000")}
+    hi = CE["contrast_too_high"]
     frag = [
-        f"Rows: atomic proteins in continuum water ({CE['rowb']}) vs in atomic water ({CE['rowc']}, 2 water seeds); "
-        "300 kV, absorptive multislice, 3 µm underfocus at mid-plane; MIP corrected (bonding factor on water and "
-        "proteins, ice 4.22 V); water frozen, beam-induced motion (about 1.8 Å rms over one tilt) not simulated",
-        f"Random: water-arrangement noise = PSD of (seed 1 − seed 2)/√2; 20 Å {rng['20A']}, 7 Å {rng['7A']}, "
-        f"3 Å {rng['3A']} of the shot noise of one tilt, 25 to 800 nm",
-        "Systematic: (1 − H)² P_b, H = protein contrast in atomic / continuum water, flat in q "
-        f"({h_at['1000'][0]:.2f}–{h_at['1000'][1]:.2f} at 100 nm, {h_at['8000'][0]:.2f}–{h_at['8000'][1]:.2f} at "
-        f"800 nm); 10%/N passes to N ≈ {sig2(CE['n_pass_7A']['1000'])} (7 Å) at 100 nm, "
+        f"Rows {CE['rowb']} (continuum water) and {CE['rowc']} (atomic water, 2 seeds); 300 kV absorptive "
+        "multislice, 3 µm underfocus, mean inner potential corrected (ice 4.22 V); water frozen, beam motion "
+        "(1.8 Å rms per tilt) not simulated",
+        f"Solvent noise, 25 to 800 nm: 20 Å {rng['20A']}, 7 Å {rng['7A']}, 3 Å {rng['3A']} of the shot noise of one tilt",
+        f"Systematic: continuum water makes protein contrast {100 * hi['1000']:.0f}% too high at 100 nm, "
+        f"{100 * hi['8000']:.0f}% at 800 nm; passes 10% / N to N ≈ {sig2(CE['n_pass_7A']['1000'])} (7 Å) at 100 nm, "
         f"{sig2(CE['n_pass_7A']['8000'])} at 800 nm",
-        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; error at most "
-        f"{100 * ua_max:.1f}% of the shot noise of one tilt (hydrogen_study_mip, 25 and 100 nm); explicit H vs united "
-        f"atom, GPU time per slice: Mac M3 Max whole multislice {HC['explicit'] * 1e3:.1f} vs "
-        f"{HC['united atom'] * 1e3:.1f} ms (h_cost, {100 * h_mac:.1f}% more); L40S potential "
-        f"{L40S['ex'] * 1e3:.1f} vs {L40S['ua'] * 1e3:.1f} ms (hydrogen_study_mip) + step {t_step * 1e3:.1f} ms "
-        f"(time_water), {100 * h_l40s:.0f}% more, estimate"
-        + (f"; making explicit water {TIMING['make_molecules_per_s'] / 1e6:.2f} M molecules/s on "
-           f"{TIMING['cpu_threads']} CPU threads (time_water.py, mallard), so {make_s:.2f} s per slice, estimate"
-           if make_s else ""),
-        "Vibration: benchmark atoms static (water displaced once by 0.05 Å per axis); thermal "
-        f"{PHONON['u']:g} Å heavy, {PHONON['u_h']:g} Å H per axis at 100 K (Herrero & Ramírez 2011); forward test "
-        f"(Einstein model, {PHONON['configs']} configurations, row c, one L40S): static vs thermal average "
-        + "/".join(f"{100 * v:.2g}" for v in PHONON["rows"][100]["bias_over_shot"].values()) + "% (100 nm), "
-        + "/".join(f"{100 * v:.2g}" for v in bias200.values()) + "% (200 nm) at 20/7/3 Å, the Debye-Waller "
-        f"damping; one configuration vs thermal average {100 * PHONON['rows'][200]['var_over_shot']['3A']:.1f}% at "
-        f"3 Å, 200 nm; 10%/N passes to N ≈ {sig2(0.1 / max(bias200.values()))}; a Debye-Waller factor on the static "
-        f"potential, B = 8π²u² = {b_dw['heavy']:.1f} Å² heavy, {b_dw['H']:.1f} Å² H, should remove the bias at no cost "
-        f"(not run); transmission "
-        f"−{-PHONON['rows'][200]['transmission_change_pct']:.2f}% at 200 nm; static {PHONON['static_s']:.0f} s, each "
-        f"configuration {PHONON['config_s']:.0f} s",
+        f"United atom: water only; error under {100 * ua_max:.1f}% of the shot noise of one tilt; explicit H "
+        f"{100 * h_l40s:.0f}% more GPU time per slice on one L40S, estimate (potential {L40S['ex'] * 1e3:.1f} vs "
+        f"{L40S['ua'] * 1e3:.1f} ms, multislice step {t_step * 1e3:.1f} ms)"
+        + (f"; making explicit water {make_s:.2f} s per slice on {TIMING['cpu_threads']} CPU threads" if make_s else ""),
+        f"Vibration: {PHONON['u']:g} Å rms O, {PHONON['u_h']:g} Å H at 100 K (Herrero & Ramírez 2011); static atoms "
+        f"off by {100 * bias200['3A']:.2f}% at 3 Å, 200 nm, so they pass 10% / N to N ≈ {n_bias:.0f}; frozen phonons "
+        f"beat static atoms past {n_lo:.0f} (200 nm) to {n_hi:.0f} (100 nm) configurations, {c_lo:.0f} to "
+        f"{c_hi:.0f}× the L40S time; B = 8π²u² = {b_dw['heavy']:.1f} Å² O, {b_dw['H']:.1f} Å² H, not tested",
     ]
     notes(s, "\n".join("• " + f for f in frag))
 
@@ -335,12 +313,11 @@ def offset(pts, cx, cy, d):
 
 def slide_surrogate(s):
     top_text(s, [
-        "Surrogate water: no atoms; each slice is random noise with the spectrum of atomic water, drawn from a seed",
-        "Atomic water only in a shell around each protein; the rest of the lamella is surrogate water",
-        "Not yet tested: the shell border, beam motion, charging, tilt consistency (new draws per tilt are not one 3D water)",
+        "Surrogate water: no atoms; each slice is random noise with the power spectrum of atomic water",
+        "Not tested yet: the shell border, beam motion, charging, the same water at every tilt",
     ])
     # side view, beam vertical (down the slide), moved down under the top text
-    dy = 0.7
+    dy = 0.45
     xl, xr, yt, yb = 0.45, 4.25, 1.8 + dy, 4.1 + dy
     xc = 0.5 * (xl + xr)
     arrow = s.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, emu(xc - 0.3), emu(1.12 + dy), emu(0.6), emu(0.62))
@@ -365,7 +342,7 @@ def slide_surrogate(s):
     summ_f = DATA / "talk" / "water" / ("surrogate_summary_L512.json" if (DATA / "talk" / "water" / "surrogate_summary_L512.json").exists()
                                          else "surrogate_summary.json")
     S = json.loads(summ_f.read_text())
-    L, t_fig = S["L"], int(S["thickness_for_figure"])
+    L, t_fig = int(S["L"]), int(S["thickness_for_figure"])
     E = S["errors"]
     worst = max(E[x][b]["correlated"] for x in E for b in E[x])
     worst_ind = max(E[x]["7A"]["independent"] for x in E)
@@ -373,10 +350,11 @@ def slide_surrogate(s):
     T = TIMING["per_slice_s"] if TIMING else None
     cont3 = E[str(t_fig)]["3A"]["uniform"]
     ce3 = CE["solvent_over_shot"]["3A"][CE["thicknesses_A"].index(t_fig)]
-    fy, fh = 1.95, 3.65
+    fy, fh = 1.7, 3.65
     err = picture(s, "fig_surrogate.png", h=fh, y=fy, right=10.2)
     label(s, err.left / 914400, fy + fh + 0.03, 6.0, 0.3,
-          f"{L} Å box, two seeds each; the benchmark lamella is {100 * WATER_FRAC:.0f}% water", 13, INK2)
+          f"{L / 10:.0f} × {L / 10:.0f} nm field, two draws each; the benchmark lamella is "
+          f"{100 * WATER_FRAC:.0f}% water", 13, INK2)
     # compute time per slice and for a whole lamella, native text
     cx = 10.35
     if T:
@@ -393,36 +371,31 @@ def slide_surrogate(s):
         take = f"Surrogate water: error under {100 * worst:.0f}% of the shot noise of one tilt"
     threads = TIMING["cpu_threads"] if T else 32
     rows = [("Time per slice", 18, BLACK), ("100 × 100 nm field, 4096² pixels", 14, INK2),
-            (f"{machine}, {threads} CPU threads", 14, INK2), ("", 6, INK2),
+            (f"{machine} GPU, {threads} CPU threads", 14, INK2), ("", 6, INK2),
             (f"Atomic water: {v['atomic']}", 16, BLACK), (f"make {v['make']} (CPU)", 14, INK2),
-            (f"potential {v['pot']} (GPU)", 14, INK2), ("", 6, INK2), (f"Surrogate water: {v['draw']}", 16, BLUE),
-            ("draw a slice (GPU)", 14, INK2), ("", 6, INK2), (f"Multislice step: {v['step']}", 16, BLACK),
-            ("", 10, INK2), ("800 nm lamella (estimate)", 16, BLACK), ("water and multislice only", 14, INK2),
+            (f"potential {v['pot']} (GPU)", 14, INK2), ("", 6, INK2),
+            (f"Surrogate water: {v['draw']}", 16, BLUE), ("draw a slice (GPU)", 14, INK2), ("", 6, INK2),
+            (f"Multislice step: {v['step']}", 16, BLACK), ("", 10, INK2),
+            ("800 nm lamella (estimate)", 16, BLACK), ("water and multislice only", 14, INK2),
             (f"atomic water: {v['tot_a']}", 14, INK2), (f"surrogate water: {v['tot_s']}", 14, INK2)]
     lines_box(s, cx, fy + 0.05, 2.95, rows)
     bullets(s, [take], y=TAKE_Y)
     frag = [
-        "Surrogate slice: Gaussian random field with the measured slice spectrum and neighbour correlation "
-        "(about −0.17 at 0.05 to 0.2 1/Å), plus the mean potential (11.47 V·Å per 2.5 Å slice); one draw per slice "
-        "from a seed; nothing is learned, both are measured on atomic water; a new draw per tilt is not one 3D "
-        "water seen at every tilt (not tested)",
-        f"Test: pure water, {L} Å box, 25 to {tmax:g} nm, two seeds each; benchmark optics; error = |noise power, "
-        "surrogate − atomic| / shot noise power of one tilt (benchmark lamella, same thickness); new seed = floor; "
-        f"worst surrogate error over all bands and thicknesses {100 * worst:.1f}%; continuum 3 Å at 200 nm "
-        f"{100 * cont3:.0f}% here vs {100 * ce3:.0f}% on the benchmark: water fraction {WATER_FRAC:.3f} (forward "
-        f"README) × MIP fix {F2_3A:.2f} gives {100 * cont3 * WATER_FRAC * F2_3A:.0f}%",
-        f"Slices drawn independently: 7 Å error up to {100 * worst_ind:.0f}% of the shot noise of one tilt; "
-        "transmission within 0.2% "
-        "with or without the correlation",
-        ("Timing: time_water.py, " + TIMING["machine"] + f", GPU idle before the run "
-         f"({TIMING['load_before']['gpu_samples'][0]['util_pct']}%, "
-         f"{TIMING['load_before']['compute_processes_on_gpu']} other processes); CPU load "
-         f"{TIMING['load_before']['loadavg'][0]:.0f} then {TIMING['load_after']['loadavg'][0]:.0f} on "
-         f"{TIMING['load_before']['cpu_count']} cores; making water on {TIMING['cpu_threads']} CPU threads; "
-         f"800 nm = {SLICES} slices × per-slice times incl. the multislice step, protein potentials not included")
-        if T else "Timing: time_water.py, one L40S (mallard), queued; seconds to come; CPU load and GPU use recorded",
-        "This test uses isolated-atom water (MIP 8.7% high) in surrogate and atomic water alike; the MIP fix scales "
-        "both noise powers by f(q)² = 0.85 at 20 Å to 0.92 at 3 Å; the surrogate copies the water it is calibrated on",
+        "Surrogate slice: Gaussian random field with the power spectrum and neighbor-slice correlation (−0.17) "
+        "measured on atomic water, plus its mean potential (11.5 V·Å per 2.5 Å slice); nothing is learned; one "
+        "draw per slice, so the water is not the same at every tilt",
+        f"Test: pure water, {L / 10:g} nm field, 25 to {tmax:g} nm, two random draws each; surrogate error at most "
+        f"{100 * worst:.1f}% of the shot noise of one tilt; two atomic draws differ by up to "
+        f"{100 * max(E[x][b]['seed_to_seed'] for x in E for b in E[x]):.1f}%",
+        f"Continuum water, 3 Å, 200 nm: {100 * cont3:.0f}% here, {100 * ce3:.0f}% on the benchmark; the benchmark "
+        f"lamella is {100 * WATER_FRAC:.0f}% water and the mean inner potential fix scales noise by {F2_3A:.2f}, "
+        f"so {100 * cont3 * WATER_FRAC * F2_3A:.0f}%",
+        f"Slices drawn without the neighbor correlation: 7 Å error up to {100 * worst_ind:.0f}% of the shot noise "
+        "of one tilt",
+        (f"Times: one L40S GPU and {TIMING['cpu_threads']} CPU threads on one workstation, GPU idle before the run; "
+         f"800 nm = {SLICES} slices, water and multislice step only, estimate; this test water has no mean inner "
+         "potential fix, which scales both noise powers by 0.85 to 0.92")
+        if T else "Times: time_water.py, one L40S GPU, queued",
     ]
     notes(s, "\n".join("• " + f for f in frag))
 

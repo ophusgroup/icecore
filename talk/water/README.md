@@ -59,3 +59,17 @@ Frozen phonons (14 Dec, forward, mallard logs `phonon_effect_lit` and `phonon_ef
 Frozen phonons, final (forward README "Thermal vibration", commit a7afac1; `runs/phonon_effect_lit/phonon_effect.json`, which `build_slides.py` now reads): the cost of leaving vibration out is the bias, static atoms against the thermal average. It is 0.098/0.093/0.15% of the shot noise of one tilt at 200 nm (20/7/3 Å), the Debye-Waller damping. The 12-configuration mean on the earlier slide (0.44% at 3 Å) was mostly sampling noise. One configuration differs from the thermal average by var = 3.5% at 3 Å, 200 nm. N configurations do better than static atoms only when var/N < bias: N above 24 (200 nm) to 30 (100 nm) at 3 Å, which costs 25 to 31× a static run (101 against 97 s per pass). Slide 12: "static atoms are off by under 0.15% of the shot noise of one tilt at 200 nm" and "Frozen phonons need over 24 to 30 configurations at 3 Å to do better than static atoms: 25 to 31× the time". Caveats: Einstein model, one seed, one 1000 Å field.
 
 v06 accuracy review (14 Dec). Slide 13: the water arrangement is no longer called fixed during imaging (water moves about 1.8 Å rms over one tilt, deck slide 20); the notes say motion is not simulated here. The vibration take-home is now the bias with a fix: "Static atoms: 0.15% of the shot noise of one tilt; Debye-Waller B ≈ 1 Å² should fix averages past 70" (10%/N passes to N ≈ 68; B = 8π²u² = 1.1 Å² heavy, 2.0 Å² H; not run). The cost line is the same sentence as slide 11: "explicit H: 17% more GPU time on the L40S (estimate), 1% on the Mac" (GPU time per slice, potential plus multislice step). Slide 22: retitled "Surrogates: Bulk Water as a Random Field" (nothing is learned), tilt consistency added to the untested list, hardware in the time box and take-home. Continuum water misses 53% at 3 Å in the pure-water test against 38% on the benchmark at 200 nm: the benchmark lamella is 75.6% water (forward README) and the MIP fix scales water noise by 0.92 at 3 Å, so 0.53 × 0.756 × 0.92 = 0.37. Legends use the band names of the scoring slide (common.BAND_LABEL).
+
+v07 (14 Dec, Colin's notes on v06). Slide 14 (water representation):
+- The united-atom tile says only "explicit H: 17% more GPU time". The Mac h_cost numbers are dropped from the builder.
+- Take-home 1 names solvent noise: "continuum water leaves out solvent noise, up to 38% of the shot noise of one tilt".
+- Take-home 2: "Static atoms miss vibration: 0.15% of the shot noise of one tilt; a B-factor of 1 to 2 Å² should fix it".
+- The top text is two lines and defines error and solvent noise. The frozen-phonon count and cost moved to the notes.
+
+Slide 23 (surrogates):
+- The top text is two lines; the untested list is one.
+- The time box names one L40S GPU and 32 CPU threads and marks each time CPU or GPU.
+- The caption is in nm and says "draws", not "seeds".
+
+Both slides:
+- Notes are shorter, use "10% / N" and US spelling, and spell out mean inner potential.
