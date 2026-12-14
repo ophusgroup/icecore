@@ -235,7 +235,7 @@ APERTURE_SIDE = [
 def slide_aperture(s):
     y = top_text(s, [
         "CryoET tilt series: 70 or 100 µm aperture (10 or 14 mrad); none only with a phase plate",
-        "No aperture: more electrons reach the camera, as a flat background that adds shot noise",
+        "No aperture: extra electrons form a flat background that adds to the shot noise of one tilt",
     ])
     shutil.copy2(APERTURE_FIG, FIGS / "fig_aperture.png")
     w, h = picture(s, "fig_aperture.png", 0.30, y, h=TAKE_HOME_Y - 0.02 - y, shape_name="Aperture figure")
@@ -243,7 +243,7 @@ def slide_aperture(s):
     side_text(s, APERTURE_SIDE, x, y + 0.6, SLIDE_W - x - 0.2)
     take_home(s, "Keep the aperture: without it, SNR (power) per tilt drops to 0.84× at 200 nm and 0.50× at 800 nm")
     notes(s, [
-        "Why: electrons past 10 mrad carry no 3 to 20 Å signal; they add counts and so shot noise; SNR power per tilt scales as ⟨I_10 mrad⟩ / ⟨I⟩: 0.92, 0.84, 0.71, 0.50 at 100, 200, 400, 800 nm",
+        "Why: electrons past 10 mrad carry no 3 to 20 Å signal; they add counts, so the shot noise of one tilt grows; SNR power per tilt scales as ⟨I_10 mrad⟩ / ⟨I⟩: 0.92, 0.84, 0.71, 0.50 at 100, 200, 400, 800 nm",
         "Image change against 10 mrad under 10% of the shot noise of one tilt (largest 0.089, 20 Å, 400 nm), nearly all flat background; L = 280, 300, 370 nm for 10, 14.3 mrad, none",
         "Papers 2021 to 2026 (Krios, energy filter) that state it: about 23 at 100 µm, 19 at 70 µm (Klumpe 2021, 10.7554/eLife.70506; Hou 2023, 10.1038/s41467-023-42072-1); Rice 2018 (10.1016/j.jsb.2018.06.007) used 100 µm",
         "Absorptive multislice of the 100 nm cell, atomic proteins in atomic water, seeds 1 and 2; 300 kV, 3 µm underfocus, C_s 2.7 mm, coherent, so an upper bound; zero-loss filter, 3 e/Å² per tilt; 4096² pixels of 0.244 Å",
