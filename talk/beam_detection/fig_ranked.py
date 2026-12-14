@@ -75,7 +75,7 @@ def main():
     x_cost = x_p2 + w_p + 0.2
     ax1 = fig.add_axes([x_p1 / W, bot / H, w_p / W, (H - top - bot) / H])
     ax2 = fig.add_axes([x_p2 / W, bot / H, w_p / W, (H - top - bot) / H])
-    lims = {"20A": (1e-8, 10), "4A": (1e-5, 10)}
+    lims = {"20A": (1e-9, 10), "4A": (1e-6, 10)}
     for ax, b, c in ((ax1, "20A", cm.BLUE), (ax2, "4A", cm.ORANGE)):
         ax.set_xscale("log")
         ax.set_xlim(*lims[b])
@@ -91,7 +91,7 @@ def main():
             ax.plot([v], [j], "o", color=c, ms=8.5, mec="white", mew=1.0)
         ax.tick_params(axis="x", labelsize=14)
     ax1.set_xticks([1e-8, 1e-6, 1e-4, 1e-2, 1])
-    ax2.set_xticks([1e-4, 1e-2, 1])
+    ax2.set_xticks([1e-6, 1e-4, 1e-2, 1])
     # noise lines
     ax1.axvline(1.0, color=cm.INK2, lw=1.5, ls="--")
     ax1.axvspan(TIER_V1, 1.0, color=cm.BLUE, alpha=0.06, lw=0)
@@ -113,7 +113,7 @@ def main():
         fig.text((x_cost + 0.05) / W, y, LABELS[k][1], ha="left", va="center", fontsize=14.5, color=cm.INK2)
         if j == 0 or lines[j - 1][0] != ti:
             name, col = TIERS[ti]
-            ax1.text(1.6e-8, j, name, ha="left", va="center", fontsize=14, color=col, fontweight="bold")
+            ax1.text(2e-9 if ti < 2 else 1e-5, j, name, ha="left", va="center", fontsize=14, color=col, fontweight="bold")
             if j > 0:
                 for ax in (ax1, ax2):
                     ax.axhline(j - 0.5, color=cm.AXIS, lw=0.9)

@@ -48,7 +48,7 @@ ALPHA_SIMULATORS = (0.03, 0.05, 0.1)   # mrad used by InSilicoTEM (code) and Par
 ASTIG_A = 500.0                  # A, defocus difference df1 - df2; tilt series show 20-220 nm (Mastronarde, JSB
                                  # 216:108057, 2024), under 7 nm after careful stigmation (Glaeser et al. 2021)
 BEAM_TILT_MRAD = 0.2             # residual beam tilt after coma-free alignment, up to about 0.25 mrad (Zivanov et
-                                 # al., eLife 7:e42166, 2018); 0.10 mrad in PACE-tomo (Eisenstein et al. 2023)
+                                 # al., eLife 7:e42166, 2018); 0.10 mrad in PACE-tomo (Eisenstein et al., Nat Methods 20:131, 2023)
 FIELD_A = 1.0e4                  # A, field across the tilt axis: 0.5 to 1.25 um in Hoffmann et al. 2022 (ESTIMATE)
 TILT_MAX_DEG = 60.0              # tilt range +-60 deg (Hagen et al., JSB 197:191, 2017)
 TILT_STEP_DEG = 3.0              # 3 deg steps (dose-symmetric scheme)
@@ -56,7 +56,7 @@ DOSE_PER_TILT = 3.0              # e/A^2, the noise session's dose per tilt (41 
 N_PARTICLES = 1.0e4              # copies averaged in the subtomogram average (noise session's example)
 PIXEL_DET_A = 1.5                # A, detector pixel at the specimen; lamella studies use 1.2-2.2 A (ESTIMATE)
 MAG_ANISO = 0.005                # anisotropic magnification: vendor spec below 0.5% (Krios G4 datasheet);
-                                 # measured 0.5-2.7% (Grant and Grigorieff 2015; Zivanov 2020; Dickerson 2024)
+                                 # measured 0.5-2.7% (Grant and Grigorieff 2015; Zivanov 2020; Dickerson et al., Ultramicroscopy 256:113883, 2024)
 INEL_MFP_A = 3950.0              # A, ice at 300 kV (Rice et al., JSB 204:38, 2018, as in the forward runs)
 COINCIDENCE_LOSS = 0.09          # Falcon 4i loses about 17% at 8 e/px/s (Thermo application note v1.6, 2022);
                                  # 9% at 4 e/px/s assuming loss = 1 - exp(-rate tau) (ESTIMATE)

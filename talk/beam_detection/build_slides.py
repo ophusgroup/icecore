@@ -376,6 +376,12 @@ def slide_detector(s):
         [("DQE(", ""), ("q", "i"), (") = MTF(", ""), ("q", "i"), (")² / NPS(", ""), ("q", "i"), (")", "")],
         [("P", "i"), ("noise", "s"), (" = ", ""), ("P", "i"), ("count", "s"), (" / DQE(", ""), ("q", "i"), (")", "")],
     ], size=22, spacing=1.35)
+    lines_box(s, 0.45, 3.35, 6.2, [
+        [("NPS noise power spectrum, ", ""), ("P", "i"), ("count", "s"), (" = 1 / (", ""), ("D", "i"),
+         ("⟨", ""), ("I", "i"), ("⟩)", "")],
+        [("Falcon 4i DQE: 0.92, 0.72, 0.50 at 0, ½, 1 Nyquist", "")],
+        [("MTF dashed: estimate from the DQE", "")],
+    ], size=18, color=INK2, spacing=1.3)
     picture(s, "fig_detector.png")
     bullets(s, [
         "MTF is one multiply on the image and DQE one multiply on the noise",
