@@ -25,15 +25,16 @@
  ],
  "mean_path_factor": 1.2764459649579991,
  "cost_model": {
-  "machine": "NVIDIA L40S (46 GB), clean GPU, cell1000mip_rowc cost.json seed 1",
+  "machine": "one NVIDIA L40S GPU (46 GB) with 32 CPU threads, nothing else on its GPU",
+  "source": "forward/hpc_times.json per_slice (forward commit 9efa281)",
   "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
-  "per_slice_s_4096": 0.04452560866142102,
-  "potential_s": 0.028996770430821925,
-  "transmission_s": 0.011537768106500153,
-  "propagation_s": 0.003991070124098942,
-  "deposit_s_per_atom": 2.2714113699888025e-08,
-  "deposit_source": "L40S, coarse_pixel_mip_timing/timing_512_1.json potential / atoms",
-  "grid_s_per_slice_4096": 0.03891754951073034,
+  "per_slice_s_4096": 0.042774286768213876,
+  "potential_s": 0.02897010375687387,
+  "transmission_s": 0.0057674084234167824,
+  "propagation_s": 0.003991979902964972,
+  "deposit_s_per_atom": 3.9093829878181976e-08,
+  "deposit_source": "L40S: coarse_pixel_mip_timing/timing_512_1.json potential / atoms, plus forward's binning per atom",
+  "grid_s_per_slice_4096": 0.033122115731271155,
   "atoms_per_slice": 246897.555625,
   "atom_density_A3": 0.09875902225,
   "water_cpu_s_per_atom": 7.691632215994619e-07,
@@ -43,7 +44,23 @@
   "pixels": 4096,
   "slices": 800,
   "atoms": 197518044.5,
-  "time_s": 35.62048692913682
+  "time_s": 34.2194294145711
+ },
+ "cost_model_check_cell_3200_slices": {
+  "4096": {
+   "measured_s": 131.96745371539146,
+   "measured_no_binning_s": 118.69728628918529,
+   "model_s": 136.8777176582844
+  },
+  "1024": {
+   "measured_s": 34.06256615743041,
+   "measured_no_binning_s": 20.731207602657378,
+   "model_s": 37.51137046447094
+  },
+  "ratio_measured": 3.874266345802137,
+  "ratio_measured_no_binning": 5.725536522723856,
+  "ratio_coarse_pixel_slide": 5.56806555674206,
+  "ratio_model": 3.648966059182741
  },
  "L_ice_14mrad_20eV": {
   "nm": 343.776491156228,
@@ -100,30 +117,30 @@
      "n": 34992,
      "wave_GB": 9.795520512,
      "engine_GB": 415.9991958618164,
-     "tilt0_s": 1298.3247281594922,
-     "tilt60_s": 19330.004672741426,
-     "series_h": 94.64453597599972,
-     "series_over_bench_tilt": 9565.291181769244
+     "tilt0_s": 1246.1110093967968,
+     "tilt60_s": 16733.718079536007,
+     "series_h": 82.60208819789656,
+     "series_over_bench_tilt": 8690.019751930886
     },
     "0.49": {
      "dx_A": 0.48828125,
      "n": 17496,
      "wave_GB": 2.448880128,
      "engine_GB": 103.9997989654541,
-     "tilt0_s": 446.236870192321,
-     "tilt60_s": 5075.812544490253,
-     "series_h": 25.429679383586482,
-     "series_over_bench_tilt": 2570.0616042401125
+     "tilt0_s": 520.9124036362273,
+     "tilt60_s": 4602.198822458057,
+     "series_h": 23.694409806040255,
+     "series_over_bench_tilt": 2492.7322506851347
     },
     "0.98": {
      "dx_A": 0.9765625,
      "n": 8748,
      "wave_GB": 0.612220032,
      "engine_GB": 25.999949741363526,
-     "tilt0_s": 233.21490570052825,
-     "tilt60_s": 1512.264512427459,
-     "series_h": 8.125965235483184,
-     "series_over_bench_tilt": 821.2542098578313
+     "tilt0_s": 339.6127521960849,
+     "tilt60_s": 1569.3190081885705,
+     "series_h": 8.96749020807619,
+     "series_over_bench_tilt": 943.410375373698
     }
    },
    "water_cpu_h": 3.362335896132206,
@@ -161,30 +178,30 @@
      "n": 34992,
      "wave_GB": 9.795520512,
      "engine_GB": 415.9991958618164,
-     "tilt0_s": 2597.663214848945,
-     "tilt60_s": 21954.806118111497,
-     "series_h": 113.65170537160476,
-     "series_over_bench_tilt": 11486.25902143702
+     "tilt0_s": 2493.966823985267,
+     "tilt60_s": 19251.66383690417,
+     "series_h": 100.84322259184285,
+     "series_over_bench_tilt": 10609.048939198523
     },
     "0.49": {
      "dx_A": 0.48828125,
      "n": 17496,
      "wave_GB": 2.448880128,
      "engine_GB": 103.9997989654541,
-     "tilt0_s": 893.4874989146025,
-     "tilt60_s": 5976.844919932606,
-     "series_h": 31.961070106946273,
-     "series_over_bench_tilt": 3230.1594476770056
+     "tilt0_s": 1043.569612464128,
+     "tilt60_s": 5653.071772161664,
+     "series_h": 31.31760473013641,
+     "series_over_bench_tilt": 3294.718204169804
     },
     "0.98": {
      "dx_A": 0.9765625,
      "n": 8748,
      "wave_GB": 0.612220032,
      "engine_GB": 25.999949741363526,
-     "tilt0_s": 467.44356993101695,
-     "tilt60_s": 1982.354620387884,
-     "series_h": 11.538411290781648,
-     "series_over_bench_tilt": 1166.1345542370025
+     "tilt0_s": 680.9703095838433,
+     "tilt60_s": 2253.4237559760386,
+     "series_h": 13.936200264709797,
+     "series_over_bench_tilt": 1466.1355204126244
     }
    },
    "water_cpu_h": 7.3672435631937825,
@@ -222,30 +239,30 @@
      "n": 35000,
      "wave_GB": 9.8,
      "engine_GB": 416.18943214416504,
-     "tilt0_s": 5201.469136461617,
-     "tilt60_s": 27222.35490276411,
-     "series_h": 151.77541729220562,
-     "series_over_bench_tilt": 15339.24854365209
+     "tilt0_s": 4996.697909810822,
+     "tilt60_s": 24308.137398930332,
+     "series_h": 137.45716333697436,
+     "series_over_bench_tilt": 14460.959650086848
     },
     "0.49": {
      "dx_A": 0.48828125,
      "n": 17500,
      "wave_GB": 2.45,
      "engine_GB": 104.04735803604126,
-     "tilt0_s": 1791.5590667114516,
-     "tilt60_s": 7787.972290883121,
-     "series_h": 45.08445724680842,
-     "series_over_bench_tilt": 4556.480275280824
+     "tilt0_s": 2094.5769545242842,
+     "tilt60_s": 7767.83930387574,
+     "series_h": 46.65416133578917,
+     "series_over_bench_tilt": 4908.175959746525
     },
     "0.98": {
      "dx_A": 0.9765625,
      "n": 8750,
      "wave_GB": 0.6125,
      "engine_GB": 26.011839509010315,
-     "tilt0_s": 939.0815492739101,
-     "tilt60_s": 2929.3766379128747,
-     "series_h": 18.41171723545913,
-     "series_over_bench_tilt": 1860.7882081880082
+     "tilt0_s": 1369.0467157026496,
+     "tilt60_s": 3632.764780112092,
+     "series_h": 23.953410835492868,
+     "series_over_bench_tilt": 2519.9800371614447
     }
    },
    "water_cpu_h": 17.316597423360978,
@@ -840,20 +857,20 @@
   "atoms": 34481727782.49252,
   "pixel_0.98A": {
    "slide_label": "1 \u00c5 pixels",
-   "series_h": 11.538411290781648,
+   "series_h": 13.936200264709797,
    "memory_GB": 25.999949741363526,
    "bands": "20 and 7 A (not 3 A)",
    "fits_one_L40S": true
   },
   "pixel_0.244A": {
    "slide_label": "0.25 \u00c5 pixels",
-   "series_h": 113.65170537160476,
+   "series_h": 100.84322259184285,
    "memory_GB": 415.9991958618164,
    "bands": "all three",
    "fits_one_L40S": false,
    "L40S_needed": 10,
    "else": "tiles of the field"
   },
-  "benchmark_image_s": 35.62048692913682
+  "benchmark_image_s": 34.2194294145711
  }
 }

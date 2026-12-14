@@ -70,7 +70,7 @@ def zero_loss(n):
     ax.set_xticks([0, 15, 30, 45, 60])
     ax.set_xlabel(r"Tilt angle $\theta$ (°)")
     ax.set_ylabel("Zero-loss fraction")
-    ax.set_title(r"$\exp(-t\,/\,L \cos\theta)$,  " + f"$L$ = {L:.0f} nm", fontsize=17, color=INK, pad=10)
+    ax.set_title(r"$\exp(-t\,/\,L \cos\theta)$,  " + f"$L$ = {round(L, -1):.0f} nm", fontsize=17, color=INK, pad=10)
     save(fig, "fig_zero_loss.png")
 
 

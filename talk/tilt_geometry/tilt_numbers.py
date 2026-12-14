@@ -20,14 +20,14 @@ rung 5 images (talk/beam_detection geometry.json, 10 mrad aperture).
 Defocus gradient. Error of one defocus per tilt across the field, from the defocus errors measured on the
 cell1000 exit waves by the beam session (effects_t*.json), averaged over the field as in its geometry.py.
 
-Cost. Scaled from the clean L40S timings of the benchmark with the bonding correction, the deck's reference
-(forward/runs/cell1000mip_rowc/cost.json, NVIDIA L40S, 46 GB, nothing else on its GPU): time per 2.5 A slice of
-one absorptive multislice image = potential (lookup-table projected potentials of every element in the slice) +
-transmission + one wave of propagation, at 4096^2 pixels and 2.47e5 atoms per slice, atoms already made. The
-nested pass also builds the rung 1 to 3 spectra and the rung 4 transmission, so this is an upper bound. Making the
-water on the CPU comes from cell1000m_rowc, the run that made it (the mip run read a water cache). We split it into atom work (the B-spline deposit,
-23 ns per atom: the potential stage of the same cell at 512^2 pixels on the same L40S, where the atoms dominate,
-talk/sample_potential coarse_pixel_mip_timing) and grid work
+Cost. Scaled from forward's HPC table (forward/hpc_times.json: the clean L40S pass of the benchmark with the bonding
+correction, cell1000mip_rowc, NVIDIA L40S, 46 GB, nothing else on its GPU): all-in time per 2.5 A slice of one
+absorptive multislice image = potential (lookup-table projected potentials of every element in the slice) + one
+transmission + one wave of propagation + atom binning, at 4096^2 pixels and 2.47e5 atoms per slice, atoms already
+made (42.8 ms; 34 s per 200 nm image). Making the
+water on the CPU comes from cell1000m_rowc, the run that made it (the mip run read a water cache). We split it into atom work (binning, 16 ns per atom, plus the
+B-spline deposit, 23 ns per atom: the potential stage of the same cell at 512^2 pixels on the same L40S, where the
+atoms dominate, talk/sample_potential coarse_pixel_mip_timing) and grid work
 (the rest, proportional to the number of pixels). Pixel counts include the 2/3 band limit of the benchmark.
 """
 from __future__ import annotations
@@ -40,6 +40,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("ICECORE_DATA", Path.home() / "data" / "icecore"))
 RUNS = DATA / "forward" / "runs"
 BEAM = DATA / "talk" / "beam_detection"
@@ -136,26 +137,32 @@ def gradient(t):
 
 # ---------------------------------------------------------------- cost model (L40S, cost.json)
 def cost_model():
+    """Forward's HPC table (forward/hpc_times.json, from the clean cell1000mip_rowc pass on one L40S): all-in time per
+    4096^2 slice of one absorptive multislice image (potential, one transmission, one propagation, atom binning).
+    Split into atom work (binning, plus the potential at 512^2 pixels on the same L40S, where atoms dominate) and
+    grid work (the rest, proportional to pixels)."""
+    h = json.loads((REPO / "forward" / "hpc_times.json").read_text())
+    ps = h["per_slice"]
     c = json.loads((RUNS / "cell1000mip_rowc" / "cost.json").read_text())[0]
     c_water = json.loads((RUNS / "cell1000m_rowc" / "cost.json").read_text())[0]      # made the water
-    ts = c["timings_s"]
     atoms = float(c["atoms"])
     nsl = 3200
-    wave_slices = 2 * sum(t / DZ for t in (250, 500, 1000, 2000, 4000, 8000))   # rungs 4 and 5, six lamellae
-    per_slice = ts["potential"] / nsl + ts["transmission"] / nsl + ts["multislice"] / wave_slices
-    # per-atom cost on the same L40S: potential stage of the same cell at 512^2 pixels (1.95 A), where the grid is
-    # 64 times smaller and the atoms dominate (talk/sample_potential/coarse_timing.py, ticket coarse_pixel_mip_timing)
     co = json.loads((DATA / "talk" / "sample_potential" / "mallard_runs" / "coarse_pixel_mip_timing" /
                      "timing_512_1.json").read_text())
     assert co["gpu_name"] == "NVIDIA L40S" and co["atoms"] == int(c["atoms"])
-    dep = co["stages_s"]["potential"] / co["atoms"]                                 # s per atom, L40S
+    dep = co["stages_s"]["potential"] / co["atoms"] + ps["binning_ns_per_atom"] * 1e-9   # s per atom, L40S
+    per_slice = ps["all_in_ms"] / 1e3
     atoms_per_slice = atoms / nsl
     grid = per_slice - dep * atoms_per_slice
-    return {"machine": "NVIDIA L40S (46 GB), clean GPU, cell1000mip_rowc cost.json seed 1",
+    return {"machine": h["machine"], "source": "forward/hpc_times.json per_slice (forward commit 9efa281)",
             "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
-            "per_slice_s_4096": per_slice, "potential_s": ts["potential"] / nsl,
-            "transmission_s": ts["transmission"] / nsl, "propagation_s": ts["multislice"] / wave_slices,
-            "deposit_s_per_atom": dep, "deposit_source": "L40S, coarse_pixel_mip_timing/timing_512_1.json potential / atoms", "grid_s_per_slice_4096": grid, "atoms_per_slice": atoms_per_slice,
+            "per_slice_s_4096": per_slice, "potential_s": ps["potential_ms_per_slice"] / 1e3,
+            "transmission_s": ps["transmission_ms_per_slice"] / 1e3,
+            "propagation_s": ps["propagation_ms_per_slice"] / 1e3,
+            "deposit_s_per_atom": dep,
+            "deposit_source": "L40S: coarse_pixel_mip_timing/timing_512_1.json potential / atoms, plus forward's "
+                              "binning per atom",
+            "grid_s_per_slice_4096": grid, "atoms_per_slice": atoms_per_slice,
             "atom_density_A3": atoms / (BENCH_FOOT ** 2 * 8000.0),
             "water_cpu_s_per_atom": (c_water["wall_s"] - sum(c_water["timings_s"].values())) / atoms,
             "peak_GB_25nm_one_lamella": 5.7}       # forward README: 25 nm lamella alone on the L40S
@@ -192,6 +199,22 @@ def main():
     bench = {"pixels": 4096, "slices": 800, "atoms": 2000 * BENCH_FOOT ** 2 * cm["atom_density_A3"]}
     bench["time_s"] = tilt_time(cm, 4096 ** 2, 800, bench["atoms"])
     out["benchmark_200nm"] = bench
+    # check against the separate L40S runs of the same cell at 0.244 and 0.98 A (rung 4: one wave, binning included)
+    tdir = DATA / "talk" / "sample_potential" / "mallard_runs" / "coarse_pixel_mip_timing"
+    chk = {}
+    for npx, f in ((4096, "timing_4096_1.json"), (1024, "timing_1024_1.json")):
+        tj = json.loads((tdir / f).read_text())
+        st = tj["stages_s"]
+        meas = st["scene_bin"] + st["potential"] + st["transmission"] + st["multislice"]
+        chk[str(npx)] = {"measured_s": meas, "measured_no_binning_s": meas - st["scene_bin"],
+                         "model_s": tilt_time(cm, npx ** 2, tj["slices"], tj["atoms"])}
+    chk["ratio_measured"] = chk["4096"]["measured_s"] / chk["1024"]["measured_s"]
+    chk["ratio_measured_no_binning"] = chk["4096"]["measured_no_binning_s"] / chk["1024"]["measured_no_binning_s"]
+    tot = {npx: np.mean([json.loads((tdir / f"timing_{npx}_{r}.json").read_text())["total_s"] for r in (1, 2)])
+           for npx in (4096, 1024)}                     # both repeats, as on the coarse-pixel slide (no binning)
+    chk["ratio_coarse_pixel_slide"] = float(tot[4096] / tot[1024])
+    chk["ratio_model"] = chk["4096"]["model_s"] / chk["1024"]["model_s"]
+    out["cost_model_check_cell_3200_slices"] = chk
     # ice in this model at Rice's slit and about the Krios 100 um aperture (talk/physics_ladder/aperture_loss_vs_angle.py:
     # first-Born loss outside 14 mrad for ice at 0.94 g/cm^3 with the scene's water S(q), combined with Rice's
     # inelastic mean free path L_in = 435 +- 30 nm for a 20 eV slit; Rice et al. 2018, J Struct Biol 204:38, 322 nm)

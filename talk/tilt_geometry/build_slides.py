@@ -356,8 +356,8 @@ def slide_main(s, n):
     sentences(s, [
         f"At 60°, a {L2['t_nm']:.0f} nm lamella is {L2['path60_nm']:.0f} nm thick along the beam and "
         f"{um(side)} µm wider per side than at 0°",
-        f"Rotating the atoms needs a box {um(L2['D60_nm'])} µm deep, "
-        f"{L2['slices_ratio_rotate_vs_lamella_slices']:.1f} times the slices of 41 untilted images",
+        f"Rotated atoms need a box up to {um(L2['D60_nm'])} µm deep; 41 tilts need "
+        f"{L2['slices_ratio_rotate_vs_lamella_slices']:.1f}× the slices of 41 untilted images",
     ], size=20, h=0.9)
     sketch(s, L2)
     table(s, n)
@@ -368,6 +368,7 @@ def slide_main(s, n):
     proj = L2["B_nm"] * (1 / math.cos(th) - 1) / 2
     bench = n["benchmark_200nm"]
     p98, p24 = L2["pix"]["0.98"], L2["pix"]["0.244"]
+    ck = n["cost_model_check_cell_3200_slices"]
     notes(s, [
         f"41 tilts θ = ±60° in 3° steps, W = 800 nm field, t = 200 nm lamella, Δf = 3 µm underfocus; CTF margin "
         f"R = λΔf q (λ wavelength, q band frequency) = "
@@ -376,15 +377,16 @@ def slide_main(s, n):
         f"Lamella X = (W + 2R)/cos θ + t tan θ = {um(L2['X_nm'])} µm across the axis, Y = W + 2R = "
         f"{um(L2['Y_nm'])} µm along it; box depth D = (W + 2R) tan θ + t/cos θ = {um(L2['D60_nm'])} µm; "
         f"{um(side)} µm per side = {um(proj)} + {um(L2['walk60_nm'] / 2)} (t tan θ / 2)",
-        f"Hours scaled from the benchmark pass on one L40S (0.1 × 0.1 µm, {round(bench['atoms'], -7) / 1e6:.0f} M "
-        f"atoms, {bench['time_s']:.0f} s per 200 nm image): {cm['per_slice_s_4096'] * 1e3:.0f} ms per 4096² slice "
-        f"∝ pixels × slices, plus {cm['deposit_s_per_atom'] * 1e9:.0f} ns per atom; lookup-table potentials, "
-        f"2.5 Å slices; expect ±2×",
+        f"Hours scaled from forward's HPC table, one L40S (0.1 × 0.1 µm, {round(bench['atoms'], -7) / 1e6:.0f} M "
+        f"atoms, {bench['time_s']:.0f} s per 200 nm image): {cm['per_slice_s_4096'] * 1e3:.0f} ms per 4096² slice, "
+        f"{cm['deposit_s_per_atom'] * 1e9:.0f} ns of it per atom, the rest ∝ pixels × slices; lookup-table "
+        f"potentials, 2.5 Å slices; expect ±2×",
         f"0.25 Å is 1000 Å / 4096 = 0.244 Å, 1 Å is 0.98 Å; memory {p24['engine_GB']:.0f} and "
         f"{p98['engine_GB']:.0f} GB, scaled from 5.7 GB at 4096² (one L40S has 46 GB); 1 Å passes to 800 nm at "
         f"20 and 7 Å, not 3 Å (band limit 2.9 Å)",
-        f"0.25 over 1 Å is {p24['series_h'] / p98['series_h']:.0f}× here, 5.6× on the coarse-pixel slide: rotated boxes "
-        f"hold fewer atoms per slice; making the atoms takes {L2['water_cpu_h']:.0f} h CPU (200 nm)",
+        f"0.25 over 1 Å: {p24['series_h'] / p98['series_h']:.0f}× here, {ck['ratio_measured']:.1f}× measured for the "
+        f"benchmark cell with binning ({ck['ratio_coarse_pixel_slide']:.1f}× without, coarse-pixel slide): rotated "
+        f"boxes hold fewer atoms per slice; making the atoms takes {L2['water_cpu_h']:.0f} h CPU (200 nm)",
     ])
 
 
@@ -398,7 +400,7 @@ def slide_backup(s, n):
     Li = n["L_ice_14mrad_20eV"]
     sentences(s, [[
         ("Attenuation length ", ""), ("L", "i"),
-        (f" of the zero-loss image: {n['L_A'] / 10:.0f} nm in the benchmark cell (10 mrad aperture, 15 eV slit); "
+        (f" of the zero-loss image: {round(n['L_A'] / 10, -1):.0f} nm in the benchmark cell (10 mrad aperture, 15 eV slit); "
          f"ice in this model at 14 mrad and 20 eV gives {Li['nm']:.0f} nm, "
          f"{100 * (Li['nm'] / Li['measured_nm'] - 1):.0f}% above the measured {Li['measured_nm']:.0f} nm "
          "(Rice et al. 2018)", "")]], size=17, x=0.45, y=1.1, w=12.5, h=0.66)
