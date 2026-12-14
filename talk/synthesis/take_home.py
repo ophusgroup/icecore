@@ -174,6 +174,7 @@ solv_max = max(solv.values())
 assert all(TA["10"][f"a{r}"][b]["flag"] == "<" for r in range(1, 6) for b in ("7A", "3A"))   # proteins line
 assert only_phase and fail_bands == ["3A"]                                                     # pass-line message
 
+MV = G["motion"]["timing"]
 ACC = dict(
     title="Take Home Messages: Accuracy",
     top=f"Pass: error under 10% {SN}; numbers from the example benchmark",
@@ -202,7 +203,7 @@ ACC = dict(
         f"({', '.join(tt('30', 'c3', b) for b in B)} nm); at 100%, all but the phase projections at 3 Å pass to "
         f"800 nm; multislice systematic error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}",
         "- Beam and motion: from the beam and detection slide (tiers) and the motion slide (10 frames for water and "
-        f"tilt, {G['motion']['frames_cost']:.1f}× on one L40S)",
+        f"tilt, {G['motion']['frames_cost']:.1f}× a static tilt on one L40S and 32 CPU threads)",
     ]),
 )
 COST = dict(
@@ -216,7 +217,8 @@ COST = dict(
         dict(icon="runs", lead="Water, once made: ",
              text=f"adds {RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} to a pass over continuum water (one L40S)"),
         dict(icon="motion", lead="Motion: ",
-             text=f"10 frames per tilt cost {G['motion']['frames_cost']:.1f}× a static image (one L40S)"),
+             text=f"atoms made once per tilt, so 10 frames cost {G['motion']['frames_cost']:.1f}× a static tilt "
+                  "(L40S, 32 CPU threads)"),
         dict(header="Savings shown in this talk"),
         dict(icon="noise", lead="Bulk water: ",
              text=f"a random-field surrogate cuts water time per slice {w_atomic / w_sur:.0f}× (L40S, 32 CPU threads)"),
@@ -237,7 +239,9 @@ COST = dict(
         f"- 1 Å pixels with the add-back: GPU time {ct['1024']:.0f} against {ct['4096']:.0f} s, under 10% {SN} at 20 "
         f"and 7 Å to 800 nm ({pct(max(e20))} at worst); f = 0.95 at {aa_fast['theta_max_mrad']:.0f} mrad: "
         f"{aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, multislice 25 to 200 nm (sample potential piece)",
-        f"- Motion: lookup-table potential per frame, {G['motion']['frames_cost_source']}",
+        f"- Motion: atoms made once per tilt ({MV['atoms_s']:.0f} s, 32 CPU threads), potential and multislice per "
+        f"frame ({MV['frame_s']:.0f} s, one L40S): 10 frames {MV['frames_s']:.0f} s against {MV['static_s']:.0f} s "
+        "static (motion session, full 100 nm run on mallard)",
     ]),
 )
 

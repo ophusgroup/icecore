@@ -199,9 +199,9 @@ def grid_slide(s, g):
     # motion: not on the benchmark; its cost is known
     m = G.get("motion", {})
     ym = y_end + 0.08
-    txt = "atomic motion (damage, charging): not run on the benchmark"
+    txt = "beam-induced motion: not run on the benchmark"
     if "frames_cost" in m:
-        txt += f"; 10 frames per tilt take {m['frames_cost']:.1f} times as long (one L40S)"
+        txt += f"; 10 frames per tilt cost {m['frames_cost']:.1f}× a static tilt (L40S, 32 CPU threads)"
     tile(s, XA + 0.1, ym, X0 + 5 * CW - CG - XA - 0.1, 0.28, "not run", [(txt, "")], 13, "Row d")
 
     # what to take from it

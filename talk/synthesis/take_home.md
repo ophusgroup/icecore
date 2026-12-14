@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-14 12:48 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-14 12:50 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
 
 - **Forward Model Choices and Compute Cost**: Digital twin needs sample model and forward model; evaluate errors and costs from both [recommendations piece slide 1; v06 slide 2]
 - **Benchmark: Shot Noise and Pass Line**: Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt [recommendations piece slide 4; v06 slide 3]
@@ -47,7 +47,7 @@ Top line: Example times for a 100 × 100 nm field, GPU not shared
 
 - Water: making atomic water takes 10 of the 13 min per pass (32 CPU threads)
 - Water, once made: adds 8% to a pass over continuum water (one L40S)
-- Motion: 10 frames per tilt cost 2.7× a static image (one L40S)
+- Motion: atoms made once per tilt, so 10 frames cost 2.5× a static tilt (L40S, 32 CPU threads)
 *Savings shown in this talk*
 - Bulk water: a random-field surrogate cuts water time per slice 26× (L40S, 32 CPU threads)
 - Slices: 80 Å slices run 3× faster than 2.5 Å slices (one L40S)
