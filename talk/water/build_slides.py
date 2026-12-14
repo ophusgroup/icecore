@@ -192,7 +192,7 @@ def slide_water(s):
     per = lambda v: v / SLICES
     w_k = WATER_ATOMS_PER_SLICE / 1000
     tiles = [("tile_continuum.png", "Continuum", "no water atoms", f"mask {per(COST['mask_b']):.2f} s per slice"),
-             ("tile_united.png", "United atom", f"{w_k / 3:.0f}k per slice", "potential 1.4× faster"),
+             ("tile_united.png", "United atom", f"{w_k / 3:.0f}k per slice", "potential 1.4× faster"),   # forward/runs/hydrogen_study/summary.json water_1000 speedup_potential 1.40
              ("tile_explicit.png", "Explicit", f"{w_k:.0f}k atoms per slice", f"water {per(COST['stream_c']):.2f} s per slice")]
     x0, size, y0, step = 0.35, 1.2, 1.15, 1.3
     for i, (f, name, l1, l2) in enumerate(tiles):
@@ -239,7 +239,11 @@ def slide_water(s):
         "not run united-atom water in the full benchmark.\n\n"
         "Cost: in our runs a slice costs more to make the water (0.57 s, explicit) or to rasterize the solvent "
         "mask (0.51 s, continuum as we coded it) than to build the potential and run the multislice. These times "
-        "come from the benchmark runs on a laptop GPU that was running other jobs, so they are approximate.\n\n"
+        "come from the benchmark runs on a laptop GPU that was running other jobs, so they are approximate. "
+        "United-atom water builds the potential 1.4× faster. That is the time to spread the atoms and take one FFT "
+        "per species for each slice, for the water of the 100 nm lamella on the Mac GPU (1.33× at 25 nm). The "
+        "transmission and propagation FFTs do not change, so the whole slice gains less. Explicit and united-atom "
+        "water ran back to back in one process on a shared GPU, so the ratio is more reliable than the times.\n\n"
         "Limits: our water is a seeded random network at the density of vitreous ice, 0.94 g/cm³, relaxed for 20 "
         "steps with a short-range network potential. It is not molecular dynamics. Its pair distribution is close "
         "to liquid water, its density fluctuations at 8 to 25 Å are about twice those of liquid water, and the "
