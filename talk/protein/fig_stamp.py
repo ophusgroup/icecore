@@ -51,6 +51,7 @@ def main():
                             band4A=dict(zip(Ks, b4.tolist())), band20A=dict(zip(Ks, b20.tolist())))
     ax.axhline(1 / C.N_AVG, color=S.INK, lw=1.6, ls=(0, (4, 3)))
     ax.text(1.05, 1.5 / C.N_AVG, "average of $10^4$", fontsize=14, color=S.INK, va="bottom")
+    ax.text(1.05, 1.6e-3, "3 µm underfocus", fontsize=13, color=S.INK2, va="center")   # at the molecule centre
     ax.set_xlim(1.0, 40)
     ax.set_ylim(1e-7, 3e-3)
     ax.set_xticks([1, 2, 5, 10, 20])

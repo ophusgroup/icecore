@@ -75,8 +75,10 @@ def main():
     order = [lab.index(S.LABEL[k]) for k in REPS]
     axs[0].legend([h[i] for i in order], [lab[i] for i in order], loc="lower right", fontsize=13,
                   handlelength=1.6, borderaxespad=0.2, labelspacing=0.25)
+    for ax in axs:                                    # defocus: lamella mid-plane (left), molecule centre (right)
+        ax.text(0.012, 12.0, "3 µm underfocus", fontsize=13, color=S.INK2, va="center")
     if any(est_L.values()):
-        axs[0].text(0.012, 6.0, "dashed: estimate", fontsize=13, color=S.INK2, va="center")
+        axs[0].text(0.012, 5.0, "dashed: estimate", fontsize=13, color=S.INK2, va="center")
     fig.subplots_adjust(wspace=0.08)
     S.save(fig, "fig_representation.png")
     info = json.loads(str(B["info"]))
