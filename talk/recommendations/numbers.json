@@ -1228,21 +1228,21 @@
   "t_nm": 200.0,
   "pix": {
    "0.244": {
-    "series_h": 113.65170537160476,
+    "series_h": 100.84322259184285,
     "engine_GB": 415.9991958618164
    },
    "0.49": {
-    "series_h": 31.961070106946273,
+    "series_h": 31.31760473013641,
     "engine_GB": 103.9997989654541
    },
    "0.98": {
-    "series_h": 11.538411290781648,
+    "series_h": 13.936200264709797,
     "engine_GB": 25.999949741363526
    }
   },
   "water_cpu_h": 7.3672435631937825,
   "gpu_GB": 46.0,
-  "machine": "NVIDIA L40S (46 GB), clean GPU, cell1000mip_rowc cost.json seed 1",
+  "machine": "one NVIDIA L40S GPU (46 GB) with 32 CPU threads, nothing else on its GPU",
   "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
   "src": "/Users/cophus/repos/icecore/talk/tilt_geometry/numbers.json (tilt_numbers.py): potential, transmission and propagation on one L40S, atoms already made; making the water on CPU counted apart"
  },
@@ -1573,9 +1573,11 @@
    "src": "forward/icefwd/potential.py"
   },
   "absorptive_contrast_change": {
-   "value": 0.0003,
-   "what": "the absorptive term changes the contrast by under 3e-4 (0.03%) of the shot noise of one tilt; it sets the zero-loss dose",
-   "src": "talk/physics_ladder/build_physics_ladder.py, absorptive multislice slide notes (sci_up(inel_max))"
+   "value": 0.0013051272744879485,
+   "at_200nm": 5.232868275688766e-05,
+   "t_max_nm": 800.0,
+   "what": "leaving the absorptive term out changes the contrast by this much of the shot noise of one tilt (largest band; 25 to 800 nm); the term sets the zero-loss dose",
+   "src": "/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/ladder_summary.json (cell1000mip_rowc); talk/physics_ladder/build_physics_ladder.py inel_max"
   },
   "public_reference_size": {
    "value": {

@@ -14,7 +14,7 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - thickest lamella under the 10% line: weak phase 100 nm (20 Å), 35 nm (3 Å); single scattering 102 to 149 nm; multislice 800 nm in every band
    - multislice at 200 nm: 3 × 10⁻⁵ of shot noise at 3 Å, so averages up to about 3,800 copies
    - absorptive multislice: multislice + absorptive potential for the losses a zero-loss filter removes (about 20 eV); not a full inelastic calculation
-   - absorptive term: sets the zero-loss dose, changes contrast by under 0.03% of the shot noise of one tilt; absorptive 34 s against multislice about 31 s (estimate) per 200 nm image on one L40S
+   - absorptive term: sets the zero-loss dose; leaving it out changes contrast by under 0.2% of the shot noise of one tilt to 800 nm (0.005% at 200 nm, ladder summary); absorptive 34 s against multislice about 31 s (estimate) per 200 nm image on one L40S
    - 3 meV phonon loss: passes the energy filter with the zero-loss electrons, so it is not inelastic here
    - recommendations, physics chart
 3. **Physics is cheap, water is not; keep water atomic for now**
@@ -22,8 +22,8 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - making the atomic water: about 2 min per 200 nm on 32 CPU threads; scene about 20 s
    - 25 to 800 nm pass, all five models: 14 min with the water made in the run (about 8 min of it water), 6 min with cached water
    - continuum water leaves out solvent noise, up to 38% of the shot noise of one tilt (3 Å, 200 nm, water piece)
-   - to test: bulk water as a Gaussian random field, 26× less water cost (5.6 ms per slice on the L40S against 146 ms: 137 ms making water on 32 CPU threads + 9.0 ms potential); border with proteins untested
-   - recommended model, one tilt series (tilt piece): 41 tilts, 800 nm field, 200 nm lamella, one L40S, potential and propagation: 11.5 h at 1 Å pixels (20 and 7 Å bands); 0.25 Å pixels need 416 GB, over the L40S's 46 GB; making the water 7.4 h on 32 CPU threads
+   - to test: bulk water as a random field; it skips making the water (about 2 min per 200 nm on 32 CPU threads) and draws a slice in 5.6 ms against 9.0 ms for the explicit potential (one L40S); its border with proteins is untested
+   - recommended model, one tilt series (tilt piece): 41 tilts, 800 nm field, 200 nm lamella, one L40S, potential and propagation: 13.9 h at 1 Å pixels (20 and 7 Å bands); 0.25 Å pixels need 416 GB, over the L40S's 46 GB; making the water 7.4 h on 32 CPU threads
    - recommendations, water lines and cost box
 4. **Proteins: atoms for averaging, anything for one tilt**
    - 20S at 3 Å (100 nm noise, bonding correction): united-atom H 1.8 × 10⁻⁴, 3 Å map 1.5 × 10⁻³, 1 bead per residue 5.5 × 10⁻³

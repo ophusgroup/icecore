@@ -111,10 +111,7 @@ SOURCED = {
     "attenuation_length_model_14mrad_nm": None,               # filled by ice_L_14mrad() from the ladder's JSON
     "benchmark_slit_eV": dict(value=15, what="energy slit of the benchmark: L_in = 395 nm (forward/icefwd/"
                               "potential.py mean_free_path_A 3950)", src="forward/icefwd/potential.py"),
-    "absorptive_contrast_change": dict(value=3e-4, what="the absorptive term changes the contrast by under 3e-4 "
-                                       "(0.03%) of the shot noise of one tilt; it sets the zero-loss dose",
-                                       src="talk/physics_ladder/build_physics_ladder.py, absorptive multislice "
-                                       "slide notes (sci_up(inel_max))"),
+    "absorptive_contrast_change": None,                       # filled by absorptive_change() from the ladder summary
     "public_reference_size": dict(value={"inputs_MB": 70, "outputs_GB_per_row_seed": 3.5},
                                   what="scene inputs regenerated from code and seed; reference images and exit "
                                   "waves per representation and seed, float32", src="golden tests slide notes"),
@@ -261,6 +258,22 @@ def ice_L_14mrad():
 
 
 SOURCED["attenuation_length_model_14mrad_nm"] = ice_L_14mrad()
+
+
+def absorptive_change():
+    """Multislice against absorptive multislice (leaving the absorptive term out), error / shot noise of one tilt,
+    largest band, from the physics ladder's ladder_summary.json (its inel_max)."""
+    f = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/ladder_summary.json"
+    J = json.loads(f.read_text())
+    t = J["thicknesses_nm"]
+    per_t = [max(J[f"ratio_{b}"]["4"][i] for b in ("20A", "7A", "3A")) for i in range(len(t))]
+    return dict(value=max(per_t), at_200nm=per_t[t.index(200.0)], t_max_nm=t[-1],
+                what="leaving the absorptive term out changes the contrast by this much of the shot noise of one tilt "
+                     f"(largest band; {t[0]:.0f} to {t[-1]:.0f} nm); the term sets the zero-loss dose",
+                src=f"{f} ({J['tag']}); talk/physics_ladder/build_physics_ladder.py inel_max")
+
+
+SOURCED["absorptive_contrast_change"] = absorptive_change()
 
 
 def hpc_times():

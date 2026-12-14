@@ -149,6 +149,12 @@ def textbox(slide, x, y, w, h, anchor=MSO_ANCHOR.TOP):
     return tb
 
 
+def sci_up(x):
+    """Round up to one significant figure, for 'under' statements."""
+    e = math.floor(math.log10(x))
+    return math.ceil(round(x / 10 ** e, 6)) * 10 ** e
+
+
 def has_math(runs):
     return not isinstance(runs, str) and any("m" in st for _, st in runs)
 
@@ -608,7 +614,7 @@ def panel_pass_sketch(s, py0=1.95, py1=3.85):
     """Noise power of an average of N, the pass line 10% / N and a model error that does not average out."""
     x0, x1 = 6.75, 13.05
     err = N["protein_20S"]["map3"]["3A"]                       # example model error: 20S as a 3 A map, 3 A band
-    head(s, x0, x1, "Proposed pass line", "example model error: 20S as a 3 Å density map, 3 Å side chains band")
+    head(s, x0, x1, "Proposed pass line", "example: 20S proteasome as a 3 Å density map, 3 Å side chains band")
     px0, px1 = 7.8, 10.35
     nlo, nhi, elo, ehi = 1.0, 1e4, -6, 0
     X = lambda n: px0 + math.log10(n / nlo) / math.log10(nhi / nlo) * (px1 - px0)       # noqa: E731
@@ -641,20 +647,20 @@ def panel_pass_sketch(s, py0=1.95, py1=3.85):
     label(s, lab_x, Y(err), lab_w, "model error, same in every particle", 11, CARDINAL, bold=True)
     label(s, lab_x, Y(1e-4), lab_w, [("noise power of the average, 1 / ", "")] + m("N"), 11, BLACK, bold=True)
     label(s, lab_x, Y(PASS * 1e-4), lab_w, [("pass line, 10% / ", "")] + m("N"), 11, BLACK, bold=True)
-    lines_box(s, x0, py1 + 0.62, x1 - x0, 0.45,
-              [([("Averaging ", "")] + m("N") + [(" particles divides the noise power by ", "")] + m("N")
-                + [(", so amplitude SNR grows as √", "")] + m("N"), 12, BLACK, False),
+    lines_box(s, x0, py1 + 0.6, x1 - x0, 0.62,
+              [([("Averaging ", "")] + m("N") + [(" particles divides the noise power by ", "")] + m("N"), 12, BLACK, False),
+               ([("so the amplitude signal-to-noise ratio (SNR) grows as √", "")] + m("N"), 12, BLACK, False),
                ("A model error is the same in every particle and does not average out", 12, BLACK, False)])
     return err, nc
 
 
-def justification_table(s, y0=5.0, d=3.0):
+def justification_table(s, y0=5.1, d=3.0):
     """Why 10%: the dose cut and the resolution change that an error of each size is worth."""
-    lw, vw, rh = 4.15, 1.2, 0.3
+    lw, vw, rh = 5.0, 1.05, 0.3
     x0 = (13.33 - lw - len(EPS) * vw) / 2
     rows = [("Error / shot noise of one tilt", [f"{100 * e:.0f}%" for e in EPS]),
-            ("Same as cutting the dose by", [f"{100 * dose_cut(e):.0f}%" for e in EPS]),
-            ([(f"{d:.0f} Å average moves to (", "")] + m("B") + [(f" = {B_FACTOR:.0f} Å²)", "")],
+            ("If treated as noise, same as a dose cut of", [f"{100 * dose_cut(e):.0f}%" for e in EPS]),
+            ([(f"{d:.0f} Å average moves to (", "")] + m("B") + [(f" = {B_FACTOR:.0f} Å², image B-factor)", "")],
              [f"{res_moved(d, e):.2f} Å" for e in EPS])]
     for i, (lab, vals) in enumerate(rows):
         y = y0 + rh / 2 + i * rh
@@ -683,7 +689,7 @@ def slide_sketch(s):
         f"{sr[-1]:.1f}× at 800 nm",
         "• Axis is power: an average of N has 1 / N of the noise power; 10% / N in power = √(0.1 / N) in amplitude, "
         "about 32% / √N; random errors (water around each particle) average down with the noise",
-        f"• Example: 20S as a 3 Å map, 3 Å band, 100 nm noise: {pow10(err)} of the shot noise of one tilt, under "
+        f"• Example: 20S proteasome as a 3 Å map, 3 Å band, 100 nm noise: {pow10(err)} of the shot noise of one tilt, under "
         f"10% / N to N ≈ {round(nc, -1):.0f} (protein piece); united atoms {pow10(N['protein_20S']['ua']['3A'])}, to N ≈ "
         f"{sig(PASS / N['protein_20S']['ua']['3A'], 2)}",
         "• Table: error power ε × shot noise acts as added noise, same as a dose cut of ε / (1 + ε); particles needed "
@@ -797,31 +803,21 @@ def slide_recommendations(s):
     phys = [("weak phase", E["r1"]), ("strong phase", E["r2"]), ("single scattering", E["r3"]), ("multislice", E["r4"])]
     rows = [(a, {b: v[b][I200] for b in BAND_KEYS}) for a, v in phys]
     cost = hpc_rung_times()
-    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45)
+    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45, pitch=0.5)
     samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
     Bl = P.get("build_l40s_ms")                              # protein piece's L40S estimates, one 20S proteasome
     ms = lambda v: f"{v:.1f} ms" if v < 1 else f"{v:.0f} ms"
     cost2 = [ms(Bl[k]) for k in ("ua", "map3", "beads")] if Bl else ["pending"] * 3
-    dot_chart(s, *cols[1], y0, samp, cost2, ["build, one", "L40S (est.)"], 1.6, pitch=0.51, cost_w=0.85)
+    dot_chart(s, *cols[1], y0, samp, cost2, ["build, one", "L40S (est.)"], 1.6, pitch=0.75, cost_w=0.85)
     takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "At 3 Å, averages of 100 need atoms")]
     for (x0, x1), t in takes:
         label(s, x0, yb + 0.28, x1 - x0, t, 14, CARDINAL, bold=True, align=PP_ALIGN.CENTER)
     yc = anchor_cards(s, *cols[2], 1.75)
     cost_box(s, *cols[2], yc + 0.12)
-    dc = S["absorptive_contrast_change"]["value"]
+    A = S["absorptive_contrast_change"]
     solv = N["water"]["continuum_solvent_max"]
-    atomic_ms = Wt["make_ms"] + Wt["explicit_ms"]
-    lines_box(s, cols[0][0], yb + 0.55, cols[1][1] - cols[0][0], 0.32,
-              [([("Absorptive term: ", "b"), (f"sets the zero-loss dose and changes contrast by under {100 * dc:.2f}% "
-                                              "of the shot noise", "")], 14, BLACK, False)],
-              align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP)
-    lines_box(s, cols[0][0], yb + 1.0, cols[1][1] - cols[0][0], 0.6,
-              [([("Atomic water: ", "b"), (f"continuum water leaves out solvent noise, up to {100 * solv:.0f}% of the "
-                                           "shot noise of one tilt", "")], 14, BLACK, False),
-               (f"A random-field surrogate for bulk water is {atomic_ms / Wt['surrogate_ms']:.0f}× cheaper, but its "
-                "border with proteins is untested", 14, BLACK, False)],
-              align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP)
-    take_home(s, "Accept model and physics errors below 10% of the shot noise of one tilt")
+    take_home(s, [("Accept errors below 10% of the shot noise of one tilt, and 10% / ", ""), ("N", "m"),
+                  (" for an average of ", ""), ("N", "m")])
     C = N["tilt_series"]
     tri = lambda r: " / ".join(pow10(E[r][b][I200]) for b in BAND_KEYS)              # noqa: E731
     pas = lambda r: " / ".join(f"{E[r][b + '_pass_nm']:.0f}" for b in BAND_KEYS)    # noqa: E731
@@ -834,18 +830,20 @@ def slide_recommendations(s):
         f"{Hr['rung3_s']:.0f} / {Hr['rung4_s']:.0f} s weak phase to multislice (estimates, about 2×), "
         f"{Hr['rung5_s']:.0f} s absorptive (potential {Hs['potential_s']:.0f} s); making the water about "
         f"{H['water_200nm_s'] / 60:.0f} min on 32 CPU threads; 25 to 800 nm pass {Hf['water_made_s'] / 60:.0f} min, "
-        f"{Hf['cached_water_s'] / 60:.0f} min with cached water; absorptive term: contrast change under {pow10(dc)} of shot noise (ladder notes), "
-        "sets the zero-loss dose; "
+        f"{Hf['cached_water_s'] / 60:.0f} min with cached water; absorptive term sets the zero-loss dose; leaving it out "
+        f"changes contrast by under {100 * sci_up(A['value']):.1f}% of the shot noise of one tilt to {A['t_max_nm']:.0f} nm "
+        f"({100 * A['at_200nm']:.3f}% at 200 nm, ladder summary); "
         "a 3 meV phonon loss passes the energy filter with the zero-loss electrons, so it is not inelastic here",
-        f"• Water: continuum leaves out up to {100 * solv:.0f}% of one tilt's shot noise (3 Å, 200 nm, water piece); "
-        f"Gaussian field draw {Wt['surrogate_ms']:.1f} ms per slice (L40S) against {Wt['make_ms']:.0f} ms making water "
-        f"({Wt['cpu_threads']} CPU threads) + {Wt['explicit_ms']:.1f} ms potential; transmission within 0.1%, solvent "
-        "noise within 2 to 4% to 200 nm; border with proteins untested",
-        f"• 20S at 3 Å ({P['noise_thickness_nm']:.0f} nm noise): united-atom H {pow10(P['ua']['3A'])}, 3 Å map "
-        f"{pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build of one 20S on one L40S (protein piece "
+        f"• Atomic water: continuum water leaves out solvent noise, up to {100 * solv:.0f}% of the shot noise of one "
+        "tilt (3 Å, 200 nm, water piece); a random-field surrogate skips making the water (about "
+        f"{H['water_200nm_s'] / 60:.0f} min per 200 nm on 32 CPU threads) and draws a slice in {Wt['surrogate_ms']:.1f} ms "
+        f"against {Wt['explicit_ms']:.1f} ms for the explicit potential (one L40S); transmission within 0.1%, solvent "
+        "noise within 2 to 4% to 200 nm; its border with proteins is untested",
+        f"• 20S proteasome at 3 Å ({P['noise_thickness_nm']:.0f} nm noise): united-atom H {pow10(P['ua']['3A'])}, 3 Å map "
+        f"{pow10(P['map3']['3A'])}, beads {pow10(P['beads']['3A'])}; build of one on one L40S (protein piece "
         f"estimates from forward's table): all atoms {Bl['all']:.0f} ms, united atoms {Bl['ua']:.0f} ms, map "
         f"{Bl['map3']:.1f} ms, beads {Bl['beads']:.0f} ms; "
-        f"stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 copies, {St['avg10000_20S']} (20S) "
+        f"stamps, worst of {St['n_directions']} directions: {St['avg100']} for 100 copies, {St['avg10000_20S']} (20S proteasome) "
         f"or {St['avg10000_ribo']} (ribosome) for 10,000",
         f"• Tilt series (tilt piece): {C['n_tilts']} tilts to ±{C['theta_max_deg']:.0f}°, {C['field_nm']:.0f} nm field, "
         f"{C['t_nm']:.0f} nm, one L40S, potential and propagation, atoms already made: "
