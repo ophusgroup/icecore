@@ -13,7 +13,7 @@ counting noise of one tilt, 1/(3 e/A^2 <I_zlp>). N_max = noise / error.
   Row (b), rung 5: the water session's split (talk/water/continuum_error.py, `band_4A_sys` with two seeds, else `band_4A_sys1`).
   Row (b), rung 4: rung-5 split combined with the rung 4 vs 5 error of row (c) (estimate).
   Rows (a), (b), rungs 1-3: the total error includes random solvent texture, so total N_max is a lower bound.
-- Cost: physics per image from cost_table.json (rung k / rung 5, 800 nm, atoms in memory);
+- Cost: physics per image from cost_table.json (rung k / rung 5 at the thickest lamella whose times scale linearly, atoms in memory);
   sample per row from the run summaries (wall time of the whole pass, same machine only).
 
 Writes grid_numbers.json next to this script. Each value carries a provenance tag:
@@ -172,11 +172,23 @@ def main():
     cf = RUNS / a.cost / "cost_table.json"
     if cf.exists():
         C = json.loads(cf.read_text())
-        big = max(C["rows"], key=lambda r: r["thickness_nm"])
+        trows = sorted(C["rows"], key=lambda r: r["thickness_nm"])
+        # thickest lamella whose times still scale linearly from the one below (within 15% per rung);
+        # a time far above linear is memory pressure on a shared GPU, not the cost of the physics
+        big, outliers = trows[0], []
+        for lo, hi in zip(trows, trows[1:]):
+            f = hi["thickness_nm"] / lo["thickness_nm"]
+            bad = [r for r in range(1, 6) if hi[f"rung{r}_s"] > 1.15 * f * lo[f"rung{r}_s"]]
+            if bad:
+                outliers.append(dict(thickness_nm=hi["thickness_nm"], rungs=bad,
+                                     over_linear=[hi[f"rung{r}_s"] / (f * lo[f"rung{r}_s"]) for r in bad]))
+                break
+            big = hi
         rel = {r: big[f"rung{r}_s"] / big["rung5_s"] for r in range(1, 6)}
         G["columns"] = {str(r): dict(cost_rel=rel[r], cost_s=big[f"rung{r}_s"]) for r in range(1, 6)}
         G["cost_note"] = dict(tag=a.cost, n=C["n"], pixel=C["pixel"], footprint=C["footprint"], device=C["device"],
-                              thickness_nm=big["thickness_nm"], prov="standin" if "standin" in a.cost else "")
+                              thickness_nm=big["thickness_nm"], outliers=outliers,
+                              prov="standin" if "standin" in a.cost else "")
     sm = {}
     # row (c) runs on each machine, so every row's pass cost has a same-machine reference
     for tag in ("cell1000s_rowc", "cell1000m_rowc"):

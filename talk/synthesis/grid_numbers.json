@@ -1,9 +1,9 @@
 {
- "made": "2026-12-13T20:38",
+ "made": "2026-12-13T20:41",
  "rowc": "cell1000m_rowc",
  "rowb": "cell1000s_rowb",
  "rowa": "cell1000m_rowa",
- "cost_tag": "standin_F256_px0.25_dz2.5",
+ "cost_tag": "cost_mac",
  "dose": 3.0,
  "t_stated_nm": 200.0,
  "thicknesses_nm": [
@@ -285,24 +285,24 @@
  },
  "columns": {
   "1": {
-   "cost_rel": 0.01860619903361798,
-   "cost_s": 0.9006181249860674
+   "cost_rel": 0.037672201988484234,
+   "cost_s": 8.667673750000176
   },
   "2": {
-   "cost_rel": 0.017761527958829074,
-   "cost_s": 0.8597324998117983
+   "cost_rel": 0.03514975617547899,
+   "cost_s": 8.08730583400029
   },
   "3": {
-   "cost_rel": 0.09412400301004177,
-   "cost_s": 4.555996791925281
+   "cost_rel": 0.2435054683730478,
+   "cost_s": 56.02608408299966
   },
   "4": {
-   "cost_rel": 0.5477135940235389,
-   "cost_s": 26.511636750074103
+   "cost_rel": 0.8671817790390612,
+   "cost_s": 199.52241562500058
   },
   "5": {
    "cost_rel": 1.0,
-   "cost_s": 48.40419708285481
+   "cost_s": 230.08142058300018
   }
  },
  "protein_20S": {
@@ -315,13 +315,24 @@
   "build_ua": 0.8433488199191034
  },
  "cost_note": {
-  "tag": "standin_F256_px0.25_dz2.5",
-  "n": 1024,
-  "pixel": 0.25,
-  "footprint": 256.0,
+  "tag": "cost_mac",
+  "n": 4096,
+  "pixel": 0.244140625,
+  "footprint": 1000.0,
   "device": "mps",
-  "thickness_nm": 800.0,
-  "prov": "standin"
+  "thickness_nm": 400.0,
+  "outliers": [
+   {
+    "thickness_nm": 800.0,
+    "rungs": [
+     5
+    ],
+    "over_linear": [
+     1.369270056813868
+    ]
+   }
+  ],
+  "prov": ""
  },
  "row_cost": {
   "c_s": {

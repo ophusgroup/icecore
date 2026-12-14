@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-13 20:39 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, reference run `cell1000m_rowc`). Format: slide title, then the sentence for the first line of its speaker notes. Text in [brackets] after a line is provenance, not part of the sentence.
+Updated 2026-12-13 20:42 by the synthesis session from `talk/synthesis/take_home.py` (numbers: `grid_numbers.json`, reference run `cell1000m_rowc`). Format: slide title, then the sentence for the first line of its speaker notes. Text in [brackets] after a line is provenance, not part of the sentence.
 
 - **Benchmark: Atomic Model of a Cell Lamella**: One atomic model of a slab of cell, 1000 × 1000 Å across, is cut into nested lamellae from 25 to 800 nm that share one mid-plane; the 800 nm lamella holds 790 million atoms, 586 million of them water. [forward README (7.9e8 atoms, row c); water slide notes (586 million water)]
 - **Benchmark: How We Score Each Model**: An error that differs from particle to particle is compared with the noise of one 3 e/Å² tilt; an error that repeats in every copy is read as N_max, the number of particles we can average before it shows. [noise slide notes (N_max definition, approved by Colin 17:50)]

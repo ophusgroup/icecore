@@ -47,6 +47,19 @@ ss4 = C["c3"]["nmax4"]
 cw4 = C["b5"]["nmax4"]
 nmin20 = min(C[k]["nmax20_min"] for k in C if not C[k].get("reference"))
 sc = G["sample_cost"]
+CN = G["cost_note"]
+
+
+def pct(r):
+    v = G["columns"][str(r)]["cost_rel"] if str(r) in G["columns"] else G["columns"][r]["cost_rel"]
+    return f"{round(100 * v):d}%"
+
+
+COST_SRC = ("These are from the 256 Å stand-in scene and will be replaced by the cell1000 cost table."
+            if CN.get("prov") == "standin" else
+            f"These are clean timings of the full cell1000 image, {CN['n']}² pixels, on the Mac GPU, at {CN['thickness_nm']:.0f} nm."
+            + "".join(f" At {o['thickness_nm']:.0f} nm the inelastic multislice took {round(100 * (o['over_linear'][-1] - 1)):d}% longer than linear scaling predicts, most likely memory pressure on the GPU, so we quote {CN['thickness_nm']:.0f} nm."
+                      for o in CN.get("outliers", [])))
 scm = G.get("sample_cost_mac", sc)
 lo_c, hi_c = sorted([scm["water_over_physics"], sc["water_over_physics"]])
 mot = G["motion"]
@@ -150,7 +163,7 @@ Colors: near 20 Å, green means adequate at every thickness with the error under
 
 Near 20 Å every combination we ran stays below the noise of one tilt up to 800 nm. The weak phase projection has the least margin, N_max {C['c1']['nmax20_min']:.1f} at its worst thickness. Near 4 Å it is different. The projections give N_max of {n(C['c1']['nmax4'])} and {n(C['c2']['nmax4'])} at 200 nm, single scattering {n(ss4)}, and multislice {n(ms4)}. The inelastic attenuation itself barely changes the contrast; it costs dose. Continuum water has a systematic contrast bias that limits an average to about {n(cw4)} particles at 200 nm; that bias is flat in spatial frequency, so one scale factor per thickness could correct it. For rows (a) and (b) with the approximate rungs, the error also contains solvent texture that differs from particle to particle, so the number shown is a lower bound on N_max.
 
-Cost is in the margins. Under each column is the cost of that physics for one 800 nm image once the atoms are in memory, relative to the reference: the projections cost about 2% of inelastic multislice, single scattering about 9%, multislice without the inelastic term about half. These are from the 256 Å stand-in scene and will be replaced by the cell1000 cost table. Beside each row is the cost of a whole pass with that sample, relative to atomic water on the same machine. Continuum water as we coded it saves nothing ({G['row_cost']['b'].get('rel_to_c', 1):.2f}), because rasterizing the solvent mask costs as much as making the water. In our row (c) runs, making the atomic water took {lo_c:.1f} to {hi_c:.1f} times as long as building the potentials and running multislice together (Mac and L40S workstation).
+Cost is in the margins. Under each column is the cost of that physics for one {CN['thickness_nm']:.0f} nm image once the atoms are in memory, relative to the reference: the projections cost about {pct(1)} of inelastic multislice, single scattering about {pct(3)}, multislice without the inelastic term about {pct(4)}. {COST_SRC} Beside each row is the cost of a whole pass with that sample, relative to atomic water on the same machine. Continuum water as we coded it saves nothing ({G['row_cost']['b'].get('rel_to_c', 1):.2f}), because rasterizing the solvent mask costs as much as making the water. In our row (c) runs, making the atomic water took {lo_c:.1f} to {hi_c:.1f} times as long as building the potentials and running multislice together (Mac and L40S workstation).
 
 The motion row is not run on the benchmark. The closed-form estimates for a 100 nm lamella and one tilt of 3 e/Å² in 10 frames: damage lowers the signal by {100 * (1 - mot['damage20']):.0f}% near 20 Å and {100 * (1 - mot['damage4']):.0f}% near 4 Å (Grant and Grigorieff critical exposure), water motion lowers the solvent noise power to {mot['water20']:.2f} and {mot['water4']:.2f} of a static water model, and a lamella tilt of {mot['tilt_half4_mrad']:.0f} mrad during the tilt halves the 4 Å signal at the faces. Ten frames per tilt cost {mot['frames_cost']:.1f} times a static image.
 
