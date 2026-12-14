@@ -3,10 +3,11 @@
     /Users/cophus/miniconda3/bin/python3 build_slides.py [vNN]
 
 Keeps slide 12 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Golden Tests for Correctness Validation", title
-only) and draws it as general advice for any cryoET digital twin (after Colin's review of v03): analytic checks,
-code against code, and experimental anchors, each card a check with our result as a short example
-(golden_values.json, aperture_loss.json). Notes are short fragments. Slide 2, the residual water lattice backup,
-is still built but no longer used in the deck. Never edits the source deck.
+only) and draws it as general advice for any cryoET digital twin (Colin's reviews of v03 and v04): two lines at
+the top define the attenuation length L and the inelastic mean free path L_in with a citation; a grid of checks
+(analytic, code against code, experiment) gives each test and what any digital twin should get, with no values
+of our own; one take-home line at the bottom. Notes are short fragments with no empty lines. Slide 2, the
+residual water lattice backup, is still built but no longer used in the deck. Never edits the source deck.
 Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_golden_tests_vNN.pptx
 
 Every card line is measured with the Arial font files and the build stops if one would wrap.
@@ -181,85 +182,95 @@ def sci_text(x):
 
 
 # ---------------------------------------------------------------- content
-def cards_from_values(V):
-    """General checks for any cryoET digital twin, with our results only as short examples."""
-    l1, l2, rec = V["level1"], V["level2"], V["recorded"]
-    mip = l1["mean_inner_potential"]
-    ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
-    ours = lambda x, who="ours": [(f"{who}: within ", "")] + sci(x)            # noqa: E731
+# v05 (Colin's review of v04, FEEDBACK.md rules 11 to 20): general advice for any cryoET digital twin, no "ours"
+# numbers on the slide, L and L_in defined with a citation at the top, one take-home line at the bottom.
+L = ("L", "mi")
+LIN = [("L", "mi"), ("in", "ms")]
+LOUT = [("L", "mi"), ("out", "ms")]
+CITE_L = "Rice et al. 2018"                 # L (their ALS coefficient) and L_in, J. Struct. Biol. 204, 38
+TOP_Y, TOP_SIZE = 0.98, 18
+GRID_Y = 1.86
+TAKE_Y, TAKE_SIZE = 6.36, 20                # same place as the other v05 pieces (scene)
+TOP = [
+    [("Attenuation length ", ""), L, (": zero-loss intensity inside the objective aperture falls as exp(−", ""),
+     ("t", "mi"), ("/", ""), L, (") with thickness ", ""), ("t", "mi")],
+    [("1/", ""), L, (" = 1/", "")] + LIN + [(" + 1/", "")] + LOUT + [(": inelastic mean free path ", "")] + LIN
+    + [(", elastic scattering outside the aperture ", "")] + LOUT + [(f" ({CITE_L})", "")],
+]
+TAKE = "Only measurements find missing physics: compare at the same aperture angle and energy slit"
+
+
+def cards():
+    """Rows of (title, [lines], status): the check, and what any digital twin should get."""
     fq = [("matches tabulated ", ""), ("f", "mi"), ("(", ""), ("q", "mi"), (")", "")]
     analytic = [
-        ("Atomic potential", fq, ours(l1["one_atom"]["f_q_rel_err"]["to_half"]), "pass"),
-        ("Free propagation", "Gaussian beam spreading", ours(l1["propagation"]["max_rel_err"]), "pass"),
-        ("Thin-sample limit", "projection = multislice", ours(l2["weak_phase_limit"]["rung2_vs_rung4"]), "pass"),
-        ("Flux conservation", "exit + absorbed = incident", ours(abs(l2["conservation"]["total_minus_one"])), "pass"),
+        ("Atomic potential", [fq], "test"),
+        ("Random water", ["no trace of its seeding lattice", "check its power spectrum"], "test"),
+        ("Thin-sample limit", ["multislice = projection"], "test"),
+        ("Flux conservation", ["exit + absorbed = incident"], "test"),
     ]
     code = [
-        ("Second simulator", "same potential and exit wave", ours(l2["exit_wave_vs_abtem"]["err"][0], "abTEM"),
-         "pass"),
-        ("Slice thickness", "image stops changing", "ours: 2.5 Å slices", "pass"),
-        ("Pixel size", "resolves high-angle scattering", "ours: 0.244 Å pixels", "pass"),
-        ("Elastic scattering", "outside 10 mrad = first Born", "ours: 1.21 µm in both", "pass"),
+        ("Second simulator", ["same potential gives", "the same exit wave"], "test"),
+        ("Slice thickness", ["image stops changing", "as slices get thinner"], "test"),
+        ("Pixel size", ["image stops changing", "as pixels get smaller"], "test"),
+        ("Elastic scattering", ["loss outside the aperture", "= first Born"], "test"),
     ]
     experiment = [
-        ("Mean inner potential", "liquid water 4.48 ± 0.19 V", f"isolated atoms {mip['V0_isolated_atoms_0997']:.2f} V",
-         "off"),
-        ([("Attenuation length ", ""), ("L", "mi")], "322 ± 6 nm, angle not stated",
-         f"ours: {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm", "consistent"),
-        ("Inelastic mean free path", [("L", "mi"), ("in", "ms"), (" = 395 or 314 nm in use", "")], "model input",
-         "open"),
-        ("Still unmeasured", "mean inner potential of ice", "protein contrast vs thickness", "unmeasured"),
+        ("Attenuation length", [[L, (" = 322 ± 6 nm, 20 eV slit", "")], "aperture angle not stated"], "measured"),
+        ("Inelastic mean free path", [LIN + [(" = 395 ± 11 nm, 15 eV slit", "")],
+                                      LIN + [(" = 435 ± 30 nm, 20 eV slit", "")]], "measured"),
+        ("Mean inner potential", ["liquid water 4.48 ± 0.19 V", "isolated atoms 4.87 V, too high"], "off"),
+        ("Still to measure", ["inner potential of vitreous ice", "inner potential of proteins"], "open"),
     ]
     return analytic, code, experiment
 
 
+def text_line(slide, runs, y, size, x=0.35, w=12.6, bold=False):
+    """One centred line, no bullet; the build stops if it would wrap."""
+    return lines_box(slide, x, y, w, size / 72 * 1.25 + 0.06, [(runs, size, BLACK, bold)], anchor=MSO_ANCHOR.TOP)
+
+
 def slide_golden(s, V):
+    for i, runs in enumerate(TOP):
+        text_line(s, runs, TOP_Y + i * TOP_SIZE / 72 * 1.3, TOP_SIZE)
     x_lab, w_lab, x_card, gap = 0.35, 1.95, 2.42, 0.12
     w_card = (13.0 - x_card - 3 * gap) / 4
-    y0, h, vgap = 1.2, 1.32, 0.15
+    h, vgap = 1.3, 0.13
     labels = [("Analytic", "known answers"), ("Code vs code", "finds numerical error"),
               ("Experiment", "finds missing physics")]
-    for lev, (cards, (name, sub)) in enumerate(zip(cards_from_values(V), labels), 1):
-        y = y0 + (lev - 1) * (h + vgap)
+    for lev, (row, (name, sub)) in enumerate(zip(cards(), labels), 1):
+        y = GRID_Y + (lev - 1) * (h + vgap)
         shape_box(s, x_lab, y, w_lab, h, TINT[lev])
         lines_box(s, x_lab, y, w_lab, h, [(name, 18, BLACK, True), (sub, 13, INK2, False)])
-        for i, (title, ref, result, status) in enumerate(cards):
+        for i, (title, lines, status) in enumerate(row):
             x = x_card + i * (w_card + gap)
-            if status == "pass":
+            body = [(ln, 12.5, INK2, False) for ln in lines]
+            if status == "test":
                 shape_box(s, x, y, w_card, h, CARD, LINE, line_w=1.0)
-                col, res = GREEN, (result, 14, GREEN, True)
-            elif status == "off":
-                shape_box(s, x, y, w_card, h, WHITE, ORANGE, line_w=1.5)
-                col, res = ORANGE, (result, 14, ORANGE, True)
-            elif status == "consistent":      # compared and agrees, but the aperture angle is not stated
+            elif status == "measured":                       # a measured value to compare with
                 shape_box(s, x, y, w_card, h, WHITE, GREY, line_w=1.25)
-                res = (result, 14, INK2, True)
-            elif status == "unmeasured":
+                body = [(ln, 12.5, BLACK, False) for ln in lines]
+            elif status == "off":                            # isolated atoms disagree with the measurement
+                shape_box(s, x, y, w_card, h, WHITE, ORANGE, line_w=1.5)
+                body = [(lines[0], 12.5, BLACK, False), (lines[1], 12.5, ORANGE, False)]
+            else:                                            # no good measurement yet
                 shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
-                res = (result, 12.5, INK2, False)
-            else:
-                shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
-                res = (result, 14, GREY, True)
-            lines_box(s, x, y, w_card, h, [(title, 14, BLACK, True), (ref, 12.5, INK2, False), res])
-    bullets(s, [
-        "A randomly placed solvent must not keep its seeding grid",
-        [("Compare with measured ", ""), ("L", "mi"), (" and ", ""), ("L", "mi"), ("in", "ms"),
-         (" at the same aperture angle and energy slit", "")],
-    ])
-    l1, l2 = V["level1"], V["level2"]
+            lines_box(s, x, y, w_card, h, [(title, 15, BLACK, True)] + body)
+    text_line(s, TAKE, TAKE_Y, TAKE_SIZE)
     ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
-    notes(s, "\n".join([
-        "- Analytic examples: one O atom, 0.125 Å pixels; Gaussian wave, σ0 = 1 Å; one C atom at 5000 Å underfocus; "
-        "relative errors",
-        "- abTEM: 24 × 24 × 20 Å water and protein, 0.05 Å pixels; 2.5 Å slices within 1.5% of 0.625 Å; "
-        "elastic: multislice 1.21–1.23 µm, first Born 1.21 µm, 0.94 g/cm³",
-        "- MIP: Yesibolati et al., PRL 2020, liquid water, holography; isolated atoms 4.87 V at 0.997 g/cm³; "
-        "fix in progress, see MIP slide",
-        f"- L: Rice et al., JSB 2018, Krios, 20 eV slit, 100 µm aperture, angle not stated; ours "
-        f"{ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad, {ms14['with_20eV_slit_nm']:.0f} nm at 14 mrad; "
-        "L_in 395 nm (Rice, 15 eV slit), 435 nm (20 eV slit), 314 nm (Dickerson et al. 2022)",
-        "- Solvent grid: our first water kept 14% of its 3.16 Å seeding grid, then 0.13% in phase through depth; "
-        "fixed by a random offset per grid row",
+    lo = min(ms10["engine_nm"]) / 1000
+    hi = max(ms10["engine_nm"]) / 1000
+    notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
+        "- L and L_in: Rice et al., J Struct Biol 2018; Krios, 100 µm objective aperture, angle not stated; "
+        "L at 20 eV slit; L_in 314 nm also in use (Dickerson et al. 2022, from Yesibolati et al. 2020)",
+        "- Mean inner potential: liquid water, holography, Yesibolati et al., PRL 2020; isolated atoms 4.87 V, 8.7% high; "
+        "vitreous ice only 3.5 ± 1.2 V (Harscher and Lichte 1998); no protein value; see MIP slide",
+        f"- If asked, our model: elastic loss outside 10 mrad {lo:.2f}–{hi:.2f} µm (multislice), "
+        f"first Born {ALS['predicted']['10.0mrad_0.94']['elastic_outside_nm'] / 1000:.2f} µm, ice 0.94 g/cm³; with L_in 435 nm, "
+        f"L = {ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad, {ms14['with_20eV_slit_nm']:.0f} nm at 14 mrad",
+        "- Random water: our first water kept 14% of its 3.16 Å seeding lattice; fixed by a random offset "
+        "per lattice row",
+        "- Second simulator: abTEM, same potential, exit waves within 1 × 10⁻³",
     ]))
 
 
