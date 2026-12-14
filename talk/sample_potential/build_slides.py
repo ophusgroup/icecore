@@ -306,14 +306,20 @@ def slide_potential(s):
     notes(s, NOTES_8)
 
 
-TAKE_HOME_8 = [("f", "mi"), (" = 2/3 is conservative: ", ""), ("f", "mi"),
-               (" = 0.95 halves the pixel count at the same ", "")] + TMAX + [(" (error test running)", "")]
+TAKE_HOME_8 = [("f", "mi"), (" = 0.95 at the same ", "")] + TMAX + [
+    (" halves GPU time and adds under 0.01% of the shot noise of one tilt", "")]
 NOTES_8 = (
     "- θmax = fλ/(2Δx), f = fraction of Nyquist kept: f = 2/3 round with a cosine taper (abTEM, Kirkland's book); "
     "f = 1/2 square (PRISM, Prismatic: S-matrix 4× smaller, Ophus 2017); f = 1, no band limit (MULTEM, Parakeet)\n"
     "- Why 2/3: the transmission step multiplies the wave by exp(iσV); wrapped products land at |k| ≥ (1 − f)/Δx, "
     "outside the kept band for f ≤ 2/3 (Orszag 1971); no published study relaxes f toward 1\n"
-    "- Same θmax with f = 0.95: pixels 1.42× larger, 2× fewer, about 2× faster\n"
+    "- f = 2/3 is conservative. Test on one L40S, cell, rung 4, 25 to 200 nm, against the 0.24 Å f = 2/3 reference "
+    "(cell1000mip_rowc): at θmax = 27 mrad, f = 0.95 with 0.35 Å pixels (2880² against 4096²) takes 15.5 against "
+    "30.5 s of GPU time; error at most 0.008% of the shot noise of one tilt, near the 0.003% of rerunning the "
+    "reference grid; f = 0.79 (3456²) takes 23.6 s, 0.004%\n"
+    "- At θmax = 13 mrad (0.49 Å, f = 2/3 against 0.69 Å, f = 0.95): 8.7 against 6.7 s, since building the "
+    "potential dominates; error at 200 nm 0.46% against 0.49% (20 Å) and 0.66% against 0.74% (3 Å) of the shot "
+    "noise of one tilt, both set by the band limit\n"
     "- At 1 Å pixels θmax is 4.9, 6.6, 9.8 mrad for f = 1/2, 2/3, 1; reaching the 10 mrad aperture needs "
     "Δx ≤ 0.66 Å at f = 2/3\n"
     "- Plot: elastic cross-section beyond θmax over the total, first Born, Kirkland isolated atoms, f = 2/3; "
