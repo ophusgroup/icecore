@@ -107,20 +107,28 @@ def textbox(slide, x, y, w, h, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
 
 
 def add_runs(p, runs, size, color=BLACK):
-    """runs: str, or list of (text, style) with style a string of i (italic), b (bold), s (subscript)."""
+    """runs: str, or list of (text, style) with style a string of i (italic), b (bold), s (subscript),
+    m (Cambria Math, for equations: variables "mi", upright text and subscripts "m" / "ms")."""
     if isinstance(runs, str):
         runs = [(runs, "")]
     for text, st in runs:
         r = p.add_run()
         r.text = text
         f = r.font
-        f.name = "Arial"
+        f.name = "Cambria Math" if "m" in st else "Arial"
         f.size = Pt(size)
         f.color.rgb = color
         f.italic = "i" in st
         f.bold = "b" in st
         if "s" in st:
             r._r.get_or_add_rPr().set("baseline", "-25000")
+
+
+# equation pieces (Cambria Math): theta_max = lambda / 3 Delta x
+DX = [("Δ", "m"), ("x", "mi")]
+LAM = [("λ", "mi")]
+TMAX = [("θ", "mi"), ("max", "ms")]
+QMAX = [("q", "mi"), ("max", "ms")]
 
 
 def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
@@ -194,34 +202,32 @@ def zones_sketch(s, k=1.0, ox=0.6, oy=1.2, size=16):
     label(s, X(5.0), Y(yp - 0.2), 2.0, 0.45, "objective aperture", size, INK2)
     # zones
     y, dy = Y(4.45) + 0.23, 0.32 * size / 16
-    legend_row(s, ox, y, BLUE, 0.5, [("Inside the band limit ", ""), ("λ", "i"), (" / 3", ""), ("Δx", "i"),
-                                      (": multislice wave", "")], size)
-    legend_row(s, ox, y + dy, ORANGE, 0.5, "Band limit to aperture: absorbed, added back blurred", size)
+    legend_row(s, ox, y, BLUE, 0.5, [("Inside the band limit ", "")] + TMAX + [(": kept in the multislice wave", "")],
+               size)
+    legend_row(s, ox, y + dy, ORANGE, 0.5, TMAX + [(" to the aperture: absorbed, added back blurred", "")],
+               size)
     legend_row(s, ox, y + 2 * dy, GREY, 0.3, "Outside the 10 mrad aperture: absorbed and blocked", size)
 
 
 def slide_potential(s):
     """Atomic potentials and pixel size: what the band limit removes, and where it goes."""
-    zones_sketch(s)
-    picture(s, "fig_bandlimit.png")
+    zones_sketch(s, k=0.88, ox=0.5, oy=1.15)
+    picture(s, "fig_bandlimit.png", h=4.2)
     bullets(s, [
-        "Each atom uses its isolated-atom potential (Kirkland), from one lookup table per element",
-        "With the absorptive term, 0.25 Å pixels give the transmission through 800 nm to within 0.2%",
-    ])
+        [("The pixel size ", "")] + DX + [(" sets the band limit ", "")] + TMAX + [(" = ", "m")] + LAM +
+        [(" / 3", "m")] + DX + [(", where ", "")] + LAM + [(" = 0.020 Å is the wavelength at 300 kV", "")],
+        [("Electrons scattered past ", "")] + TMAX + [(" are lost, so thick samples transmit too much", "")],
+        "With an absorptive potential, 0.25 Å pixels give the transmission through 800 nm to 0.2%",
+    ], y=5.42)
     notes(s, (
-        "Each atom contributes its isolated-atom potential from the Kirkland scattering factors, with one lookup "
-        "table per element. We sum these potentials into 2.5 Å slices. The pixel size sets the band limit of the "
-        "multislice, λ/(3Δx), which is 13 mrad for 0.5 Å pixels at 300 kV. Scattering beyond the band limit is "
-        "never generated, so a thick lamella transmits too much: oxygen loses 44% of its elastic cross-section at "
-        "0.5 Å pixels, 16% at 0.25 Å, and 5% at 0.125 Å (first Born, isolated atoms).\n\n"
-        "We remove this scattering with an absorptive (imaginary) potential. In our pixel study (a 64 × 64 Å "
-        "column of water with ubiquitin, compared with 0.05 Å pixels), 0.25 Å pixels with this term give the "
-        "transmission at 800 nm to within 0.2% and the image contrast to within 8.7% rms, at 0.033 s per slice "
-        "instead of 0.95 s for 0.0625 Å pixels (1024 Å field). Without the term, 0.25 Å pixels transmit 21% too much.\n\n"
-        "For pixels coarser than 0.66 Å the band limit falls inside the 10 mrad aperture. We then keep the absorbed "
-        "intensity in a separate incoherent array and add the part that passes the aperture back as a background, "
-        "blurred by the defocus of the depth where it was lost. The coarse-pixel slide tests this add-back at 0.98 and "
-        "1.95 Å pixels."))
+        "- Band limit: 2/3 of the Nyquist frequency 1/(2Δx) to avoid aliasing, so q_max = 1/(3Δx); "
+        "θ_max = 26 mrad at 0.25 Å, 13 mrad at 0.5 Å, equal to the 10 mrad aperture at 0.66 Å\n"
+        "- Plot: elastic cross-section beyond θ_max over the total, first Born, Kirkland isolated atoms; "
+        "O loses 5%, 16%, 44% at 0.125, 0.25, 0.5 Å\n"
+        "- Pixel study: 64 Å column of water with ubiquitin against 0.05 Å pixels; without the absorptive term, "
+        "0.25 Å pixels transmit 21% too much at 800 nm\n"
+        "- Cost per slice, 1024 Å field, engine benchmark (slice_cost_F1024): 0.033 s at 0.25 Å, 0.95 s at 0.0625 Å\n"
+        "- Coarser than 0.66 Å: absorbed electrons inside the aperture are added back (coarse-pixel slide)"))
 
 
 def molecule(s, cx, cy, heavy_rgb, r_heavy, r_h, bond, angles, united):
@@ -239,52 +245,52 @@ def molecule(s, cx, cy, heavy_rgb, r_heavy, r_h, bond, angles, united):
     circle(s, cx, cy, r_heavy, heavy_rgb, None, None)
 
 
+def united_eq(heavy, n, bond):
+    """Orientation-averaged united atom: f_X(q) + n f_H(q) sinc(2 pi q r_XH), in Cambria Math."""
+    return [("f", "mi"), (heavy, "ms"), ("(", "m"), ("q", "mi"), (f") + {n}", "m"), ("f", "mi"), ("H", "ms"),
+            ("(", "m"), ("q", "mi"), (") sinc(2π", "m"), ("q", "mi"), ("r", "mi"), (bond, "ms"), (")", "m")]
+
+
 def slide_hydrogen(s):
-    """Explicit or united-atom hydrogen: sketches of both, and the error of the united atom."""
+    """Explicit or united-atom hydrogen: sketches of both, and the error of the united atom in one tilt."""
     xe, xu = 1.55, 4.55
-    label(s, xe - 1.0, 1.12, 2.0, 0.4, "explicit", 18, INK2, PP_ALIGN.CENTER)
-    label(s, xu - 1.0, 1.12, 2.0, 0.4, "united atom", 18, INK2, PP_ALIGN.CENTER)
-    # water: H-O-H 104.5 degrees, O-H 0.96 A
-    yw, bw = 2.2, 0.62
+    label(s, xe - 1.0, 1.08, 2.0, 0.4, "explicit", 18, INK2, PP_ALIGN.CENTER)
+    label(s, xu - 1.0, 1.08, 2.0, 0.4, "united atom", 18, INK2, PP_ALIGN.CENTER)
+    # water: H-O-H 104.5 degrees
+    yw, bw = 2.05, 0.62
     molecule(s, xe, yw, OXY, 0.3, 0.17, bw, (90 - 52.25, 90 + 52.25), False)
     molecule(s, xu, yw, OXY, 0.3, 0.17, bw, (), True)
     arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.7), emu(yw - 0.14), emu(0.7), emu(0.28))
     fill(arrow, GREY)
     label(s, 0.3, yw - 0.2, 0.9, 0.4, [("H", ""), ("2", "s"), ("O", "")], 18, INK2)
-    label(s, 0.55, 3.02, 5.0, 0.4, [("f", "i"), ("O", "s"), ("(", ""), ("q", "i"), (") + 2 ", ""), ("f", "i"),
-                                   ("H", "s"), ("(", ""), ("q", "i"), (") sinc(2π", ""), ("q", "i"), (" ", ""),
-                                   ("r", "i"), ("OH", "s"), (")", "")], 18, BLACK, PP_ALIGN.CENTER)
-    # methyl group: three H at C-H 1.09 A, in projection along the C-R bond
-    yc, bc = 4.15, 0.7
+    label(s, 0.55, 2.72, 5.0, 0.4, united_eq("O", 2, "OH"), 18, BLACK, PP_ALIGN.CENTER)
+    # methyl group, in projection along the C-R bond
+    yc, bc = 3.97, 0.62
     molecule(s, xe, yc, CARB, 0.3, 0.17, bc, (-90, 30, 150), False)
     molecule(s, xu, yc, CARB, 0.3, 0.17, bc, (), True)
     arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(2.7), emu(yc - 0.14), emu(0.7), emu(0.28))
     fill(arrow, GREY)
     label(s, 0.3, yc - 0.2, 0.9, 0.4, [("CH", ""), ("3", "s")], 18, INK2)
-    label(s, 0.55, 5.05, 5.0, 0.4, [("f", "i"), ("C", "s"), ("(", ""), ("q", "i"), (") + 3 ", ""), ("f", "i"),
-                                   ("H", "s"), ("(", ""), ("q", "i"), (") sinc(2π", ""), ("q", "i"), (" ", ""),
-                                   ("r", "i"), ("CH", "s"), (")", "")], 18, BLACK, PP_ALIGN.CENTER)
-    picture(s, "fig_hydrogen.png")
+    label(s, 0.55, 4.62, 5.0, 0.4, united_eq("C", 3, "CH"), 18, BLACK, PP_ALIGN.CENTER)
+    label(s, 0.55, 5.0, 5.0, 0.32, [("f", "mi"), (": scattering factor,  ", ""), ("q", "mi"),
+                                   (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")],
+          14, INK2, PP_ALIGN.CENTER)
+    picture(s, "fig_hydrogen.png", h=4.2)
     bullets(s, [
-        "Water has 3 times fewer atoms, with an error at 4 Å of 5.6% of its solvent noise power",
-        "Proteins and RNA have 2 times fewer atoms, with a 2.0% error at 4 Å that repeats in every copy",
-    ])
+        "United atoms fold each hydrogen into its heavy atom: 3 times fewer atoms in water, 2 in proteins",
+        "In one tilt the error stays below 2% of the shot noise in every band, up to 100 nm",
+        "Building the potential gets 1.4 to 1.5 times faster; the scattering steps do not change",
+    ], y=5.42)
     notes(s, (
-        "In the united-atom model we never add hydrogens to the slices. A water molecule is one scatterer at its "
-        "oxygen, with the orientation-averaged form factor f_O(q) + 2 f_H(q) sinc(2π q r_OH), where "
-        "sinc(x) = sin(x)/x. The hydrogens bonded to a protein or RNA atom are folded into that atom in the same "
-        "way, so PDB models need hydrogen counts per atom but no hydrogen coordinates.\n\n"
-        "We ran multislice with explicit and united-atom hydrogens on water alone and on the "
-        "proteins and RNA alone, cut from the cell1000 scene (25 and 100 nm, 300 kV, 0.244 Å pixels, 2.5 Å "
-        "slices). The plot gives the error power over the power of each sample alone; for water that is its own "
-        "solvent noise. At 20 Å the error is 0.3% for water and 0.02% for the macromolecules. At 4 Å it is 5.6% for "
-        "water and 2.0% for the macromolecules. The ring correlation between the two exit waves at 4 Å is 0.97 for "
-        "water and 0.996 for the macromolecules. The curves for 25 and 100 nm overlap.\n\n"
-        "The water error changes the solvent noise, which is random. The macromolecule error comes from hydrogens at "
-        "fixed positions, so it is the same in every copy and averaging does not remove it. Whether 2% matters "
-        "depends on the averaging criterion on the noise slide. The atom count drops by a factor of 3 for water and 2 "
-        "for proteins and RNA, but the potential builds only 1.4 times faster for water and 1.5 times faster for "
-        "proteins and RNA (100 nm, on the GPU), because the FFTs do not change."))
+        "- United atom: orientation-averaged f_X(q) + n_H f_H(q) sinc(2π q r_XH); PDB models then need hydrogen "
+        "counts per atom, not hydrogen positions\n"
+        "- Plot: water alone and proteins and RNA alone, cut from cell1000 (25 and 100 nm); multislice at 0.244 Å, "
+        "2.5 Å slices; 3 µm underfocus at the lamella mid-plane, 10 mrad; shot noise of the full lamella, 3 e/Å²\n"
+        "- Largest error: water at 100 nm in the 3 Å band, 1.4% of the shot noise; proteins and RNA 0.26%\n"
+        "- The protein error repeats in every copy, so for an average of N particles the line is 10%/N "
+        "(protein slide)\n"
+        "- Speedup is for building the potential only, Mac GPU, explicit and united atoms run back to back while "
+        "other jobs shared the GPU (hydrogen_study/summary.json)"))
 
 
 def slide_mip(s):
@@ -308,35 +314,27 @@ def slide_mip(s):
 
 
 def slide_coarse(s):
-    """Coarse pixels with the add-back of absorbed electrons, against the counting noise of one tilt."""
+    """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
     zones_sketch(s, k=0.82, ox=0.45, oy=1.15, size=15)
-    picture(s, "fig_coarse_pixel.png", h=4.3)
-    nm = [("N", "i"), ("max", "s")]
+    picture(s, "fig_coarse_pixel.png", h=4.0)
     bullets(s, [
-        [("Near 4 Å, the lowest ", "")] + nm + [(" up to 800 nm is 12 at 0.98 Å pixels and 89 at 0.49 Å", "")],
-        [("Near 20 Å, 1.95 Å pixels give a lowest ", "")] + nm + [(" of 8 with the add-back and 4 without", "")],
-        "Both coarse grids take 41 s for 800 nm, so pixels coarser than 1 Å do not run faster",
+        [("Pixels of size ", "")] + DX + [(" hold frequencies up to ", ""), ("1/(2", "m")] + DX + [(")", "m"),
+         ("; multislice keeps 2/3 of that, ", "")] + QMAX + [(" = 1/(3", "m")] + DX + [(")", "m")],
+        [("For ", "")] + DX + [(" above 0.66 Å, ", "")] + TMAX +
+        [(" is inside the aperture, so the absorbed electrons must be added back", "")],
+        "With the add-back, 1 Å pixels pass in the 20 Å band to 800 nm, 9 times faster than 0.24 Å",
     ], y=5.42)
     notes(s, (
-        "We ran the cell1000 lamellae (atomic water, one water seed) with multislice at 0.49, 0.98 and 1.95 Å "
-        "pixels and compared each with multislice at 0.24 Å pixels, our best elastic model. The images are at "
-        "300 kV with 3 µm underfocus at the lamella mid-plane and a 10 mrad aperture. We compare the error power "
-        "near 20 Å (16 to 25 Å) and near 4 Å (3.2 to 5 Å) with the counting noise of one tilt at 3 e/Å² in the "
-        "zero-loss image, as on the Tradeoffs grid. N_max is that noise divided by the error. The zero-loss noise "
-        "rises quickly past 400 nm, so N_max is lowest near 400 nm.\n\n"
-        "At 0.49 Å the band limit (13 mrad) lies outside the aperture, so the absorptive term alone is correct, and "
-        "N_max stays above 80 in both bands. At 0.98 and 1.95 Å the band limit lies inside the aperture. The "
-        "absorptive term alone then removes electrons that should reach the image: the transmission through 800 nm "
-        "is 29% low at 0.98 Å and 44% low at 1.95 Å. With the add-back it is 7.7% and 8.2% low. Near 20 Å at "
-        "1.95 Å pixels, the add-back raises the lowest N_max from 4 to 8. Near 4 Å, 0.98 Å pixels give N_max of 12 "
-        "at 400 nm and 18 at 800 nm. The 1.95 Å grid cannot represent 4 Å, since its band limit is 5.9 Å. Every "
-        "pixel size stays below the counting noise of one tilt up to 800 nm.\n\n"
-        "Both coarse grids take 41 s on one Apple GPU for all six lamellae up to 800 nm, with the Mac running "
-        "nothing else. Since 4 times fewer pixels gives no gain, we think the per-atom work (8 × 10⁸ atoms) now "
-        "sets the cost. Making the scene on the CPU takes another 100 s, which does not depend on the pixel size. "
-        "We timed the 0.49 Å and 0.24 Å grids while other runs shared the GPU, so we do not quote a speedup "
-        "yet. The removed electrons do not scatter again coherently in this model, and every error is relative "
-        "to our reference, not to experiment."))
+        "- 2/3 of Nyquist so that multiplying by the transmission function does not alias (Kirkland); "
+        "θ_max = λ q_max = 10 mrad at Δx = 0.66 Å\n"
+        "- Add-back: absorbed intensity binned by depth; the part inside the aperture is added as an incoherent "
+        "background, blurred by the defocus at that depth; it does not scatter again\n"
+        "- At 800 nm, 0.98 / 1.95 Å: transmission +96% / +102% without absorption, −29% / −44% absorption only, "
+        "−7.7% / −8.2% with the add-back\n"
+        "- Time, Mac GPU, nothing else running: 41 s at 0.98 and at 1.95 Å (six nested lamellae to 800 nm), 372 s "
+        "for one 800 nm lamella at 0.24 Å; 1.95 Å is no faster, likely because the per-atom work then dominates\n"
+        "- Reference: multislice at 0.24 Å, same water; 3 µm underfocus at the lamella mid-plane, 10 mrad; "
+        "shot noise of one tilt, 3 e/Å², zero-loss; 1.95 Å fails at 400 nm (13% of the shot noise)"))
 
 
 # ---------------------------------------------------------------- build

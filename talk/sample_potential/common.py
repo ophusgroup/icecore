@@ -34,6 +34,13 @@ PURPLE = "#6a4ce2"
 GREY = "#8c8c8c"
 RED = "#a51c1c"
 
+# Resolution bands of the v04 deck (talk/deck/CONVENTIONS.md): each spans 1.25x either side.
+BANDS = {"20 Å": (1 / 25.0, 1 / 16.0), "7 Å": (1 / 8.75, 1 / 5.6), "3 Å": (1 / 3.75, 1 / 2.4)}
+BAND_NAME = {"20 Å": "structures", "7 Å": "helices and β sheets", "3 Å": "residues"}
+DOSE = 3.0          # e/A^2 per tilt
+PASS = 0.1          # proposed pass line: error power below 10% of the shot noise power of one tilt
+SHOT_REF = "cell1000s_rowc"   # mean zero-loss intensity (mean_I5) of the forward reference, as on the grid
+
 
 def apply():
     plt.rcParams.update({
