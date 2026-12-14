@@ -72,7 +72,7 @@ def main_slide(prs, notes_json, num):
     return s
 
 
-SUBS = re.compile(r"(L_in|L_out|I_zl)")
+SUBS = re.compile(r"(L_in|L_out|I_zl|P_solvent|P_crowding)")
 
 
 def rich_notes(s, t):
