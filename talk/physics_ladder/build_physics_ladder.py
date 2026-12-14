@@ -188,7 +188,10 @@ if T_PASS is None:
 elif T_PASS >= TH[-1]:
     LADDER_TAKE = "Some approximation stays under 10% of the shot noise of one tilt at every thickness"
 else:
-    LADDER_TAKE = f"Above {T_PASS:g} nm, only multislice stays under 10% of the shot noise of one tilt"
+    # interpolated crossing of the last approximation to fail (as forward's grid t_max), rounded to 10 nm
+    t_last = max(c for b in BANDS for r in (1, 2, 3)
+                 if (c := crossing(TH, LS[f"ratio_{b}"][str(r)], PASS)) is not None)
+    LADDER_TAKE = f"Above {10 * round(t_last / 10):g} nm, only multislice stays under 10% of the shot noise of one tilt"
 
 
 def ladder_slide(s, panel):
@@ -238,7 +241,9 @@ notes(s7, bullets_note(
 ))
 notes(s7b, bullets_note(
     "Each panel: model image minus multislice image, ±3 rms of the multislice image in that row; white is no error",
-    "Projections go wrong in fine detail from 200 nm (no depth of field); single scattering errors are coarser",
+    "Projections go wrong in fine detail first (3 Å band above "
+    f"{min(crossing(TH, LS['ratio_3A'][str(r)], PASS) for r in (1, 2)):.0f} nm, no depth of field); "
+    f"single scattering fails at coarser detail first (20 Å band above {crossing(TH, LS['ratio_20A']['3'], PASS):.0f} nm)",
     f"Last column: 20 eV slit minus our absorptive model (estimate); the leak adds "
     f"{100 * LK['leak_fraction_of_zl'][-1]:.0f}% intensity at 800 nm but almost the same image",
     "3 µm underfocus at the lamella mid-plane, no shot noise, low-pass about 7 Å for display",
@@ -307,7 +312,7 @@ text(s8, 4.3, 6.5, 8.85, 0.7, take, size=16, bold=True, align="c", name="Take-ho
 notes(s8, bullets_note(
     "Test: 64 Å column of water with ubiquitin at the mid-plane, multislice with the band-limit absorptive term, "
     f"water bonding '{CS['slice_bonding']}'; lamellae {', '.join(f'{t / 10:g}' for t in th_s)} nm "
-    "(whole numbers of 40 Å slices)",
+    f"(each half a whole number of {max(c_slc):g} Å slices)",
     "Plot: largest error over all thicknesses for each setting, per band; reference 0.625 Å slices, 0.05 Å pixels",
     (f"Error reaches 10% of the shot noise of one tilt near {sig2(dz_x):g} Å slices and {sig2(px_x):g} Å pixels "
      "(interpolated)") if dz_x and px_x else "Crossings: see the plot",
