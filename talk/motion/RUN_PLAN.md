@@ -39,7 +39,7 @@ ICE_CWD=$B/repo/talk/motion $B/submit.sh motion_late bash -c "python frames.py -
 Then copy back only the small outputs (the exit waves stay on mallard):
 
 ```bash
-rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard -o BatchMode=yes" --include '*/' --include 'summary.json' --include 'compare.json' --include 'images.npz' --exclude '*' cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/talk/motion/ ~/data/icecore/talk/motion/mallard/
+rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes" --include '*/' --include 'summary.json' --include 'compare.json' --include 'images.npz' --exclude '*' cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/talk/motion/ ~/data/icecore/talk/motion/mallard/
 ```
 
 ## Time and memory
