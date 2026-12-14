@@ -39,7 +39,7 @@ def draw(tag, targets, doses, b=2, lowpass=20.0, panel=1.5, out=None, outline=Tr
     """alone: tag of a rendered target-only run (target in water only); adds a noise-free row
     'alone in ice' for every target that run contains."""
     plt = C.style(14)
-    thick = C.load_meta(tag)["thicknesses"]
+    thick = P.pick(C.load_meta(tag), None)
     ncol = len(thick) + 1
     gap, sep, left, top = 0.05, 0.22, 1.25, 0.42
     alone_targets = set()

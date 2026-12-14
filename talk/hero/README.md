@@ -6,14 +6,14 @@ Slides "Benchmark: Images of Thicker Lamellae", "Benchmark: Targets at the Mid-P
 
 | Script | Does |
 |---|---|
-| `render_images.py` | Zero-loss images (rung 5) from the saved exit waves, with `icefwd.optics` as in `forward/icefwd/ladder.py` |
+| `render_images.py` | Zero-loss images (rung 5) from the saved exit waves, with `icefwd.optics` as in `forward/icefwd/ladder.py`; `--bin 2` saves block means (for runs on mallard) |
 | `target_models.py` | Projected atomic model of each reference target alone (guide outline for the zooms) |
 | `panels.py`, `common.py` | Binning, Poisson noise (fixed seeds), 20 Å display filter, crops, grey scales |
 | `fig_sweep.py` | Full field at six thicknesses: no noise, 3 e/Å² (one tilt), 120 e/Å² (tilt series) |
 | `fig_zoom.py` | Ribosome and 20S proteasome crops, with `--alone` for the target-only run |
 | `make_movie.py` | mp4 of the sweep (ffmpeg, libx264) and the still for the slide |
 | `build_slides.py` | The pptx piece from a copy of the v02 deck; the movie is not embedded |
-| `run_hero.py` | Portable driver for the cell2000 hero run (`--device`, `--scene-root`, `--dry-run`); see `RUN_PLAN.md` |
+| `run_hero.py` | Portable driver for the hero runs (`--device`, `--scene-root`, `--out`, `--dry-run`); tested on CUDA on mallard; see `RUN_PLAN.md` |
 
 ## Where every panel comes from (v01, 2026-12-13)
 
@@ -26,3 +26,7 @@ Slides "Benchmark: Images of Thicker Lamellae", "Benchmark: Targets at the Mid-P
 
 - The vesicle on the mid-plane is sharp at 25 nm and fades out by 200 nm, even without noise. The nuclear envelope crosses every slice, so it gets stronger with thickness.
 - Neither reference target stands out from its neighbors in one projection, even at 25 nm, in this cytoplasm (250 mg/mL). Both are clear in the projected potential at 25 nm. At 3 µm underfocus the transfer is below 0.2 for features larger than 100 Å. 5 µm underfocus looked the same (tested, not kept).
+
+## Runs on mallard
+
+`RUN_PLAN.md` lists the jobs and their `submit.sh` commands. Runs and images stay under `/data/users/cophus/icecore/data/talk/hero/` there; only the binned images come back to `~/data/icecore/talk/hero/<tag>/`, and `make_all.sh <tag>` builds the figures here (mallard has no Arial). A 25 nm CUDA test matches the Mac benchmark to a correlation of 0.99990.

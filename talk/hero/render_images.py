@@ -12,7 +12,9 @@ multislice with atomic water and zero-loss attenuation, i.e. a perfect energy fi
 If the run has no exit waves but has images/r<rung>_t<A>.npy (contrast) and analysis.npz, the intensity is
 rebuilt as <I> (c + 1) with <I> = analysis.npz mean_I<rung>_<t>.
 
-Writes $ICECORE_DATA/talk/hero/<tag>/I_r<rung>_t<A>.npy (float32, n x n, incident = 1) and meta.json.
+Writes $ICECORE_DATA/talk/hero/<tag>/I_r<rung>_t<A>.npy (float32, incident = 1) and meta.json. With --bin b the
+saved images are b x b block means (n/b x n/b); bin 2 of an 8192^2 run is 67 MB per thickness and still serves
+every figure (zooms use 0.49 A pixels, the sweep 1.95 A).
 Cost at 4096^2: one FFT pair per thickness, a few seconds each on a CPU.
 """
 from __future__ import annotations
@@ -55,6 +57,7 @@ def main():
     ap.add_argument("--aperture", type=float, default=10.0, help="objective aperture semi-angle, mrad")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--tag", default=None, help="name of the output folder (default: run folder name)")
+    ap.add_argument("--bin", type=int, default=1, help="save b x b block means of the images")
     ap.add_argument("--forward", default=str(FORWARD), help="path of the forward/ folder (icefwd)")
     args = ap.parse_args()
 
@@ -76,11 +79,11 @@ def main():
     meta = dict(tag=tag, run=str(root), seed=args.seed, rung=args.rung, n=n, extent=extent, dx=dx,
                 thicknesses=th, optics=optics.as_dict(), scene=summ.get("scene"), row=summ.get("row"),
                 scene_fingerprint=summ.get("scene_fingerprint"), scene_root=summ.get("scene_root"),
-                files={}, mean_I={}, source={},
+                files={}, mean_I={}, source={}, stored_bin=args.bin,
                 made=time.strftime("%Y-%m-%d %H:%M"))
     man = summ.get("manifest") or []
-    meta["targets"] = [dict(id=m["id"], name=m["name"], center=m["center"], radius=m["radius"])
-                       for m in man if m.get("role") == "reference"]
+    meta["targets"] = [dict(id=m["id"], name=m["name"], type=m["type"], center=m["center"], radius=m["radius"],
+                            t=m["t"], R=m["R"]) for m in man if m.get("role") == "reference"]
 
     have_waves = ew_path.exists() and zipfile.is_zipfile(ew_path)
     if have_waves:
@@ -105,7 +108,7 @@ def main():
             else:
                 I = np.abs(np.fft.ifft2(np.fft.fft2(psi) * T)) ** 2
             name = f"I_r{args.rung}_t{int(t)}.npy"
-            np.save(out / name, I.astype(np.float32))
+            np.save(out / name, C.bin_image(I, args.bin).astype(np.float32))
             meta["files"][str(int(t))] = name
             meta["mean_I"][str(int(t))] = float(I.mean())
             print(f"t = {t / 10:g} nm  <I> = {I.mean():.4f}  {time.time() - t0:.1f} s", flush=True)
@@ -116,7 +119,7 @@ def main():
             c = np.load(root / "images" / f"r{args.rung}_t{int(t)}.npy")
             mI = float(A[f"mean_I{args.rung}_{int(t)}"])
             name = f"I_r{args.rung}_t{int(t)}.npy"
-            np.save(out / name, ((c + 1.0) * mI).astype(np.float32))
+            np.save(out / name, C.bin_image((c + 1.0) * mI, args.bin).astype(np.float32))
             meta["files"][str(int(t))] = name
             meta["mean_I"][str(int(t))] = mI
             print(f"t = {t / 10:g} nm  <I> = {mI:.4f} (from analysis.npz)", flush=True)

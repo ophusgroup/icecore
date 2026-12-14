@@ -1,62 +1,68 @@
-# Hero run plan (cell2000 thickness sweep), not started
+# Hero run plan (mallard), not started
 
-Written 2026-12-13 for the slide "Benchmark: Images of Thicker Lamellae". Nothing here has run. Timings are scaled from measured runs and are estimates.
+Updated 2026-12-13 18:20 for the slides "Benchmark: Images of Thicker Lamellae" and "Benchmark: Thickness Sweep Movie". Target: `mallard.stanford.edu`, one L40S (46 GB) through `$B/submit.sh`, 32 CPU threads, `B=/data/users/cophus/icecore`. Nothing has been submitted; the hold applies until Colin releases it. Times are estimates scaled from the short measurements below.
 
-## What we measured (cell1000, 4096² of 0.244 Å, Mac under load 75 to 250)
+## Measured
 
-Row (c) seed 1 of the benchmark (`forward/runs/cell1000s_rowc/seed1/summary.json`, log `rowc_seed1.log`): 7.9e8 atoms, 3200 slices of 2.5 Å, six nested lamellae, rungs 4 and 5 plus the rung 1-3 accumulators.
+| What | Where | Result |
+|---|---|---|
+| CUDA test of `run_hero.py`: cell1000, 25 nm lamella, 4096² of 0.244 Å, rung 5 only, water cached | mallard GPU 3, 17:56 | 23 s wall (about 14 s of setup and compilation), 24.7 million atoms. Per slice: potential 27 ms, transmission 6.4 ms; per wave step 4.6 ms. GPU peak 5.4 GB, host RSS 5.5 GB |
+| Same test against the Mac benchmark (`cell1000s_rowc/seed1`, 25 nm) | rendered on mallard with `--bin 2` | contrast correlation 0.99990 (0.99999 after the 20 Å filter), rms difference 1.4% (0.5%), mean intensity equal to 1e-5 |
+| Water generation (orchestrator, 17:45) | mallard, 32 threads | about 9 s per 12.7 nm chunk of cell1000 |
+| Full benchmark run (row c, all rungs, six lamellae) | Mac under load | 45 min, of which about 30 min is water generation |
 
-| Step | Time |
-|---|---|
-| Water generation (numba, CPU), from the log: 50 slab steps of about 42 s | about 1800 s |
-| Potential (deposit and FFTs) | 573 s |
-| Transmission functions (two variants) | 141 s |
-| Multislice, 12 waves, 12,600 wave steps | 129 s |
-| Rung 1-3 accumulators, binning | 47 s |
-| Wall | 2719 s (45 min) |
+For cell2000 we scale by four for atoms per slice and for pixels per slice (8192²), and by 4.4 for the FFT-bound steps. Water scales with the volume (four times cell1000). The scene session estimates about 17 GB of CPU memory per cell2000 water chunk. Nothing at 8192² has run on mallard yet.
 
-Water generation is two thirds of the wall time. MPS reported 68.7 GB of driver-allocated memory (a caching figure; the arrays themselves are about 4 GB), and peak host RSS was 11.9 GB. Per-slice GPU costs at 4096² and 8192² come from `forward/runs/slice_cost_F1024.json` (wave step 6.8 and 52.9 ms, transmission 11.6 and 88 ms).
+## Jobs (in the order to submit)
 
-## Jobs
-
-All jobs use row (c), atomic water seed 1, the frozen scene code of the benchmark (cellscene.py `bdaefc153c88`, water.py `b5f615231a9e`), 2.5 Å slices, 300 kV, and lamellae of 25 to 800 nm about z = 4000 Å. `run_hero.py` keeps only rung 5 (`ms_in`, zero-loss, the reference) and skips the rung 1-3 accumulators. Its output folder has the same layout as `run_ladder.py`, so the slides are a re-render: `./make_all.sh <run folder>`.
-
-| Job | Scene and grid | Device memory | This Mac, loaded / free | CUDA workstation (estimate) | Disk |
+| Job name | What | GPU memory | Time | Outputs on mallard | Copied back |
 |---|---|---|---|---|---|
-| **H1** hero, full resolution | cell2000, 8192² of 0.244 Å, 3.2e9 atoms | 11 GB on CUDA; on MPS likely over 100 GB of driver allocation, a real risk on the 128 GB Mac | about 3 h / about 1.5 to 2 h | 40 to 60 min (GPU 10 to 15 min, water 25 to 40 min on 32 to 64 cores) | exit waves 3.2 GB, images 1.6 GB, water cache 27 GB |
-| **H2** hero, coarse pixels | cell2000, 4096² of 0.488 Å | 3 GB (MPS several times more) | about 2.5 h / about 1.3 h | 30 to 45 min | exit waves 0.8 GB, images 0.4 GB, water cache 27 GB |
-| **M** smooth movie | cell1000, 4096² of 0.244 Å, 31 thicknesses 25 to 800 nm (6 per octave, includes the six benchmark ones) | 6 GB (31 waves of 0.13 GB at the mid-plane) | 20 to 30 min (water read from the existing cache) | 5 to 10 min | exit waves 4.2 GB, images 2.1 GB |
+| `hero_m` | cell1000, 4096², 31 thicknesses 25 to 800 nm (6 per octave, includes the six benchmark ones), rung 5 | about 10 GB | 13 to 15 min: water 9 min (60 uncached chunks), GPU 4 min (3200 slices, 28,510 wave steps) | exit waves 4.2 GB | images, binned by 2: 0.5 GB |
+| `hero_m_render` | `render_images.py --bin 2` on `hero_m` | 1 GB | 1 min | | |
+| `hero_h1` | cell2000, 8192² of 0.244 Å, six thicknesses, rung 5 | about 25 GB of 46 | about 50 min: water 38 min (63 chunks of about 36 s), GPU 10 min (potential 6 min, transmission 1.5 min, 6300 wave steps 2 min) | exit waves 3.2 GB, water cache 27 GB in the snapshot | images, binned by 2: 0.4 GB |
+| `hero_h1_render` | `render_images.py --bin 2` on `hero_h1` | 2 GB | 1 to 2 min | | |
 
-How the estimates scale from cell1000: water ×4 (four times the volume), potential ×4 (atoms and FFT area), transmission ×7.6 and multislice ×7.8 at 8192² (slice_cost ratios), halved for one wave variant. The free-machine water time uses the scene session's figure of 16 s per 127 Å chunk of cell1000. CUDA numbers assume an A100, H100 or 48 GB RTX card, 5 to 10 times the M3 Max FFT throughput (memory bandwidth); we have no CUDA measurement in this project.
+Jobs run one at a time, so each render job starts after its run. Host memory is not a limit (503 GB). Disk on `/data` (3.3 TB free): about 36 GB in all, 27 GB of it the cell2000 water cache. Keep that cache if we may rerun cell2000.
 
-Commands (on the machine that runs it):
+Commands, as they would be passed to `submit.sh` in a bash shell on mallard (after syncing `talk/hero/` to `$B/repo/talk/hero/`):
 
 ```bash
-python talk/hero/run_hero.py --scene cell2000 --scene-root $SNAP2000 --n 8192 --device cuda --tag cell2000_hero        # H1
-python talk/hero/run_hero.py --scene cell2000 --scene-root $SNAP2000 --n 4096 --device cuda --tag cell2000_hero_n4096  # H2
-python talk/hero/run_hero.py --scene cell1000 --scene-root $SNAP1000 --n 4096 --device mps --tag cell1000_movie \
-  --thicknesses 25 28 31.5 35.5 39.5 44.5 50 56 63 70.5 79.5 89 100 112 126 141.5 158.5 178 200 224.5 252 283 317.5 356.5 400 449 504 565.5 635 712.5 800   # M
-python talk/hero/run_hero.py ... --dry-run     # checks the inputs and prints memory and disk estimates
+B=/data/users/cophus/icecore
+export XDG_CACHE_HOME=$B/data/talk/hero/.cache MPLCONFIGDIR=$B/data/talk/hero/.cache/mpl
+export ICE_CWD=$B/repo/talk/hero
+TH="25 28 31.5 35.5 39.5 44.5 50 56 63 70.5 79.5 89 100 112 126 141.5 158.5 178 200 224.5 252 283 317.5 356.5 400 449 504 565.5 635 712.5 800"
+$B/submit.sh hero_m python run_hero.py --scene cell1000 --scene-root $B/data/forward/scene_snapshots/cell1000_0c86c335 \
+    --n 4096 --device cuda --tag cell1000_movie --out $B/data/talk/hero/runs/cell1000_movie --thicknesses $TH
+$B/submit.sh hero_m_render python render_images.py $B/data/talk/hero/runs/cell1000_movie --device cuda --bin 2 --tag cell1000_movie
+$B/submit.sh hero_h1 python run_hero.py --scene cell2000 --scene-root $B/data/forward/scene_snapshots/cell2000_<hash> \
+    --n 8192 --device cuda --tag cell2000_hero --out $B/data/talk/hero/runs/cell2000_hero
+$B/submit.sh hero_h1_render python render_images.py $B/data/talk/hero/runs/cell2000_hero --device cuda --bin 2 --tag cell2000_hero
 ```
 
-Then on any machine with the exit waves: `talk/hero/make_all.sh <run folder>`. Rendering 8192² images takes a few minutes on a CPU.
+These are bash commands on mallard. Then on the Mac:
 
-## Inputs the machine needs
+```bash
+rsync -a -e "ssh -o ControlPath=$HOME/.ssh/cm-mallard -o BatchMode=yes" cophus@mallard.stanford.edu:/data/users/cophus/icecore/data/talk/hero/cell2000_hero/ ~/data/icecore/talk/hero/cell2000_hero/
+SCENE_ROOT=~/data/icecore/scene ./make_all.sh cell2000_hero 50       # figures, movie, pptx (1 to 2 min)
+HOLD=0.3 ./make_all.sh cell1000_movie                                # smooth movie from hero_m
+```
 
-1. The repository (`ophusgroup/icecore`, private) at the commit that has `talk/hero/`, for `forward/icefwd`, `forward/scripts/run_ladder.py` and `talk/hero/`.
-2. A frozen snapshot of cell2000, made on this Mac with `python forward/scripts/snapshot_scene.py cell2000` (the forward session's script). It copies `scenes/cell2000/` (manifest, instances, actin templates: 72 MB), `templates/` (20 MB) and `code/` (cellscene.py, water.py). The code hashes must match the cell1000 snapshot above, so both scenes have the same water. Copy the folder (about 100 MB) to the machine. Job M uses the existing `scene_snapshots/cell1000_0c86c335` (with its 6.8 GB water cache, which saves the 30 min of water).
-3. No water cache exists for cell2000. The run makes it from seed 1 and writes it into the snapshot (27 GB). Keep it if we may rerun cell2000.
-4. Python with torch (CUDA build), numpy, scipy and numba. For the figures and movie: matplotlib, Pillow and ffmpeg, or copy the exit waves back here (3.2 GB for H1).
-5. Free disk: 40 GB for H1, 30 GB for H2, 7 GB for M.
+Figures are made on the Mac, because mallard has no Arial and the deck needs it. The CUDA output is not bit-identical to the Mac (correlation 0.9999), so `hero_m` must reproduce the six benchmark thicknesses of `cell1000s_rowc/seed1` to that level. That check comes free with the run.
+
+## Inputs that must exist on mallard
+
+1. `talk/hero/` synced to `$B/repo/talk/hero/` (done 18:00; resync after any change). `forward/` there is kept current by the forward-ladder session; `run_hero.py` imports `icefwd` and `scripts/run_ladder.py` read-only.
+2. For `hero_m`: the benchmark snapshot `$B/data/forward/scene_snapshots/cell1000_0c86c335` (there). Its water cache holds only the 25 nm chunks so far; the run fills the rest from seed 1.
+3. For `hero_h1`: **a snapshot of cell2000**, made by the forward-ladder session with `scripts/snapshot_scene.py cell2000`, with the same scene code as the benchmark (cellscene.py `bdaefc153c88`, water.py `b5f615231a9e`) so the water matches. It does not exist yet. No water cache exists for cell2000; the run makes it from seed 1.
+4. The environment `$B/env/icefwd` (torch with CUDA, numpy, scipy, numba): enough, nothing to install. ffmpeg is at `/usr/bin/ffmpeg` but not needed there.
 
 ## Would a cheaper run look the same on a slide?
 
-- The slide shows each 200 nm panel across about 1.6 inches and filters it to 20 Å, so it shows nothing finer than about 8 Å per screen pixel. The question is the accuracy of the physics at coarse pixels, not the display.
-- At 0.49 Å pixels the band limit (0.68 1/Å) is still outside the 10 mrad aperture (0.51 1/Å). On the 64 Å stand-in column this pixel gave a transmission error of -5% at 800 nm and image errors near 20 Å of 1.7% to 26% rms from 25 to 800 nm (`forward/README.md`, pixel study). Errors of that size in a random cell texture are not visible in one panel, but they could change how far the vesicle seems to fade.
-- The forward session's `coarse_pixel` run (cell1000 at 2048², the same 0.49 Å pixel, due about 19:00) answers this directly. If its 20 Å band error stays below about 10% at every thickness, H2 is enough for the wide view, and the zooms stay on the existing cell1000 run at 0.244 Å.
-- H2 saves memory and disk more than time, because water generation dominates both jobs on this Mac. H2 fits this Mac safely; H1 should go to a CUDA machine.
-- Job M is the cheapest of the three and gives a smooth movie. The present movie only cuts between the six simulated thicknesses. Job M uses the same water seed and cache as the benchmark, so its six benchmark thicknesses must reproduce `cell1000s_rowc/seed1` to float precision, which checks the run for free.
+- The slide shows each 200 nm panel across about 1.6 inches, filtered to 20 Å. It cannot show anything finer than about 8 Å per screen pixel, so the question is the accuracy of the physics at coarse pixels, not the display.
+- On mallard, water generation (38 min) dominates `hero_h1`, and the GPU part is about 10 min. Coarser pixels for cell2000 (4096² of 0.49 Å) would save about 8 min and add the band-limit error of the pixel study (transmission -5% at 800 nm, 1.7% to 26% near 20 Å on the stand-in column). That is not worth it on mallard, so we recommend full resolution.
+- The zooms stay on the existing cell1000 run (0.244 Å, already on the slides). The cell2000 run gives the wide view and its own mid-plane targets.
+- `hero_m` is the cheapest job and gives a smooth movie. The present movie only cuts between the six simulated thicknesses.
 
 ## Recommendation
 
-Run M on this Mac when the benchmark queue is empty (20 to 30 min). For the wide view, run H1 on a CUDA workstation if one is free; otherwise run H2 here after checking `coarse_pixel`. Both cell2000 jobs need the cell2000 snapshot first.
+When the hold is released, submit `hero_m` and `hero_m_render` first (about 15 min). Then submit `hero_h1` and `hero_h1_render` (about 55 min), as soon as the forward-ladder session has made the cell2000 snapshot. Running water generation with 64 threads (`ICE_THREADS=64`) would cut `hero_h1` by about 15 min, if Colin agrees to take that many of the shared CPU threads.

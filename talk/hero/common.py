@@ -52,8 +52,14 @@ def load_meta(tag: str) -> dict:
     return json.loads((cache_dir(tag) / "meta.json").read_text())
 
 
+def stored_pixel(meta: dict) -> tuple[float, int]:
+    """Pixel of the saved images (A) and their binning relative to the simulation grid."""
+    b = int(meta.get("stored_bin", 1))
+    return meta["dx"] * b, b
+
+
 def load_intensity(tag: str, t: float) -> np.ndarray:
-    """Noise-free intensity image (incident beam = 1) at thickness t in A, native pixels."""
+    """Noise-free intensity image (incident beam = 1) at thickness t in A, as saved (see stored_pixel)."""
     m = load_meta(tag)
     return np.load(cache_dir(tag) / m["files"][str(int(t))])
 

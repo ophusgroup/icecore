@@ -80,7 +80,7 @@ def frame(plt, k, thick, rows, lims, px, extent_A, dose):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("tag", nargs="?", default=DEFAULT_TAG)
-    ap.add_argument("--hold", type=float, default=1.5, help="seconds per thickness")
+    ap.add_argument("--hold", type=float, default=1.5, help="seconds per thickness (0.3 suits a 31-step run)")
     ap.add_argument("--end", type=float, default=2.5, help="extra seconds on the last frame")
     ap.add_argument("--fade", type=float, default=0.0, help="crossfade seconds between thicknesses")
     ap.add_argument("--fps", type=int, default=30)
@@ -92,7 +92,7 @@ def main():
     if shutil.which("ffmpeg") is None:
         sys.exit("ffmpeg not found")
     plt = C.style(20)
-    rows, thick, px = P.full_field(a.tag, (None, a.dose), a.bin, a.lowpass)
+    rows, thick, px = P.full_field(a.tag, (None, a.dose), a.bin, a.lowpass, all_thick=True)
     lims = {d: C.symmetric_limit(rows[d]) for d in rows}
     extent = C.load_meta(a.tag)["extent"]
     out = Path(a.out) if a.out else C.FIGS / ("hero_sweep.mp4" if a.tag == DEFAULT_TAG else f"hero_sweep_{a.tag}.mp4")

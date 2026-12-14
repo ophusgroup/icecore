@@ -2,8 +2,8 @@
 
     python target_models.py TAG [--scene-root DIR] [--pixel 0.5] [--blur 2]
 
-Reads the target list (manifest ids, centres, rotations) from the run summary through
-$ICECORE_DATA/talk/hero/TAG/meta.json, and the target atoms from the scene snapshot that the run used:
+Reads the target list (ids, centres, rotations) from $ICECORE_DATA/talk/hero/TAG/meta.json (or, for older
+renders, from the run summary), and the target atoms from the scene snapshot that the run used:
 <scene_root>/templates/<type>.npz (pos, Z), placed as R @ pos + t (scene/README.md). The projection
 along the beam is the atomic number summed per pixel and blurred by a Gaussian of `blur` A (sigma).
 This is a guide to where the target sits, not an image: it has no optics and no water.
@@ -35,8 +35,11 @@ def main():
     args = ap.parse_args()
     meta = C.load_meta(args.tag)
     root = Path(args.scene_root or meta["scene_root"]).expanduser()
-    summ = json.loads((Path(meta["run"]) / meta["seed"] / "summary.json").read_text())
-    man = {m["id"]: m for m in summ["manifest"]}
+    if all("R" in tg for tg in meta["targets"]):          # render_images.py keeps rotation and centre
+        man = {tg["id"]: tg for tg in meta["targets"]}
+    else:
+        summ = json.loads((Path(meta["run"]) / meta["seed"] / "summary.json").read_text())
+        man = {m["id"]: m for m in summ["manifest"]}
     L = meta["extent"]
     for tg in meta["targets"]:
         m = man[tg["id"]]
