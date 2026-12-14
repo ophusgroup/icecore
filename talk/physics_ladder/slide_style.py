@@ -36,7 +36,7 @@ BAND_NAME = {b: f"{BAND_LABEL[b]} ({BANDS_TXT[b]})" for b in BAND_SHORT}
 BAND_COLOR = {"20A": "#a6a6a6", "7A": "#6b6b6b", "3A": "#191919"}
 BAND_MARKER = {"20A": "o", "7A": "s", "3A": "^"}
 PASS = 0.1                    # proposed pass line: error power below 10% of the shot noise power of one tilt
-ERR_LABEL = "error / shot noise"
+ERR_LABEL = "error / shot noise of one tilt"
 
 
 def band_mean(y, q, lo, hi):
@@ -55,19 +55,21 @@ def band_ratio(A, band, r):
                      for t in A["thicknesses"]])
 
 
-def error_axis(ax, ymin=1e-7, ymax=30, label=True, pass_label=True):
-    """Log error axis with the 10% pass line."""
+def error_axis(ax, ymin=1e-7, ymax=30, label=True, pass_label=True, step=1):
+    """Log error axis with the 10% pass line; ticks every `step` decades (on multiples of step);
+    label True for ERR_LABEL or a string to use instead (a two-line version on short axes)."""
     ax.set_yscale("log")
     ax.set_ylim(ymin, ymax)
     ax.minorticks_off()
     ax.yaxis.grid(False)
     ax.axhline(PASS, color=INK, lw=1.4, ls=(0, (5, 3)), zorder=1)
-    ticks = [10.0 ** k for k in range(int(np.ceil(np.log10(ymin))), int(np.floor(np.log10(ymax))) + 1)]
+    ticks = [10.0 ** k for k in range(int(np.ceil(np.log10(ymin))), int(np.floor(np.log10(ymax))) + 1)
+             if k % step == 0]
     ax.set_yticks(ticks)
     ax.set_yticklabels([("1" if k == 0 else "10" if k == 1 else f"$10^{{{k}}}$") for k in
                         (int(round(np.log10(v))) for v in ticks)])
     if label:
-        ax.set_ylabel(ERR_LABEL)
+        ax.set_ylabel(label if isinstance(label, str) else ERR_LABEL)
 THICK_NM = [25, 50, 100, 200, 400, 800]
 
 

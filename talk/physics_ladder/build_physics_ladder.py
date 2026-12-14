@@ -132,11 +132,20 @@ def slices(s, bx, by, bw, bh, k, tag, color=GRAY2):
     return ys
 
 
+SK_Y, SK_H = 1.45, 0.62   # rung sketch top and height
+Y_NAME = SK_Y + SK_H + 0.04  # name, phase shift, assumption and time follow below it
+TAKE_BOX = (0.25, 6.1, 12.85, 0.45)   # take-home, where the other slides of the deck have it
+
+
+def take_home(s, line):
+    text(s, *TAKE_BOX, [{"text": line, "bullet": True}], size=20, name="Take-home")
+
+
 def rung_sketch(s, i, x0, w):
-    bw, bh = 1.5, 0.88
-    bx, by = x0 + (w - bw) / 2, 1.5
+    bw, bh = 1.5, SK_H
+    bx, by = x0 + (w - bw) / 2, SK_Y
     tag = f"rung{i}"
-    beam(s, bx, bw, 1.25, 1.47, tag)
+    beam(s, bx, bw, SK_Y - 0.21, SK_Y - 0.03, tag)
     lamella(s, bx, by, bw, bh, tag)
     mid = by + bh / 2
     if i in (1, 2):
@@ -204,16 +213,17 @@ def ladder_slide(s, panel):
         x0 = x_start + (i - 1) * w_panel
         rung_sketch(s, i, x0, w_panel)
         name, assume = labels[i]
-        text(s, x0, 2.42, w_panel, 0.28, name, size=15, bold=True, color=RUNG[i], align="c", name=f"rung{i} name")
-        eq_box(s, x0, 2.71, w_panel, 0.28, [FORMULA[i]], size=14, align="c", name=f"rung{i} phase shift")
-        text(s, x0, 2.99, w_panel, 0.26, assume, size=13, align="c", name=f"rung{i} assumption")
-        text(s, x0, 3.23, w_panel, 0.24, f"{wall(LS['wall_s'][str(i)])} per {T_COST} image, {HW}", size=11, color=GRAY,
+        text(s, x0, Y_NAME, w_panel, 0.28, name, size=15, bold=True, color=RUNG[i], align="c", name=f"rung{i} name")
+        eq_box(s, x0, Y_NAME + 0.29, w_panel, 0.28, [FORMULA[i]], size=14, align="c", name=f"rung{i} phase shift")
+        text(s, x0, Y_NAME + 0.57, w_panel, 0.26, assume, size=13, align="c", name=f"rung{i} assumption")
+        text(s, x0, Y_NAME + 0.81, w_panel, 0.24, f"{wall(LS['wall_s'][str(i)])} per {T_COST} image, {HW}", size=11, color=GRAY,
              align="c", name=f"rung{i} cost")
-    pic(s, FIG / panel, (0.25, 3.55, 5.75, 3.5), "Images by rung", halign="l", valign="t")
-    text(s, 5.6, 3.55, 7.5, 0.28, "Error against absorptive multislice, over the shot noise of one 3 e/Å² tilt",
+    y0 = Y_NAME + 1.1
+    pic(s, FIG / panel, (0.25, y0, 4.6, 6.02 - y0), "Images by rung", halign="l", valign="t")
+    text(s, 4.85, y0, 8.25, 0.28, "Error against absorptive multislice, over the shot noise of one 3 e/Å² tilt",
          size=14, align="c", name="Chart shows")
-    pic(s, FIG / "ladder_error.png", (5.55, 3.85, 7.55, 2.85), "Error vs thickness", halign="r")
-    text(s, 5.55, 6.84, 7.6, 0.3, [{"text": LADDER_TAKE, "bullet": True}], size=15, name="Take-home")
+    pic(s, FIG / "ladder_error.png", (4.8, y0 + 0.3, 8.3, 6.02 - y0 - 0.3), "Error vs thickness", halign="c", valign="t")
+    take_home(s, LADDER_TAKE)
 
 
 ladder_slide(s7, "ladder_images.png")
@@ -251,8 +261,8 @@ notes(s7b, bullets_note(
 ))
 
 # ====================================================================== slide 8: convergence
-bx, by, bw, bh = 0.85, 1.95, 2.6, 3.0
-beam(s8, bx, bw, 1.45, 1.85, "conv")
+bx, by, bw, bh = 0.85, 1.75, 2.6, 2.45
+beam(s8, bx, bw, 1.3, 1.68, "conv")
 lamella(s8, bx, by, bw, bh, "conv")
 rect(s8, bx + 0.75, by + bh / 2 - 0.3, 1.1, 0.6, "conv protein", fill="A6A6A6", kind="oval")
 ys = slices(s8, bx, by, bw, bh, 9, "conv")
@@ -266,10 +276,10 @@ for j in range(nt + 1):
 seg(s8, bx + bw * 6 / nt, by + bh + 0.2, bx + bw * 7 / nt, by + bh + 0.2, BLACK, 1.0, "dx arrow", arrows="both")
 eq_box(s8, bx + bw * 6.5 / nt - 0.3, by + bh + 0.26, 0.6, 0.34, [Eq("Δ", I("x"))], size=18, align="c",
        name="dx label")
-text(s8, 0.35, 5.62, 3.6, 0.6, ["64 Å column of water", "with ubiquitin at the mid-plane"], size=14,
+text(s8, 0.35, by + bh + 0.7, 3.6, 0.5, ["64 Å column of water", "with ubiquitin at the mid-plane"], size=14,
      align="c", name="Test column")
-eq_box(s8, 0.35, 6.25, 3.6, 0.6, [[Eq("Δ", I("z"))] + [Tx(": slice thickness")], [Eq("Δ", I("x")), Tx(": pixel size")]],
-       size=16, align="c", name="Symbols")
+eq_box(s8, 0.35, by + bh + 1.25, 3.6, 0.55, [[Eq("Δ", I("z"))] + [Tx(": slice thickness")],
+                                            [Eq("Δ", I("x")), Tx(": pixel size")]], size=15, align="c", name="Symbols")
 
 
 def worst(d):
@@ -295,7 +305,7 @@ text(s8, 4.4, 1.12, 8.7, 0.6, [
     f"Largest error over lamellae from {th_s[0] / 10:g} to {th_s[-1] / 10:g} nm, over the shot noise of one tilt",
     f"Reference: 0.625 Å slices, 0.05 Å pixels.  Top: seconds, water only, one 200 nm image, one {GPU}",
 ], size=14, align="c", name="Chart shows")
-pic(s8, FIG / "convergence.png", (4.3, 1.8, 8.85, 4.5), "Convergence plots", halign="r", valign="t")
+pic(s8, FIG / "convergence.png", (4.3, 1.8, 8.85, 4.2), "Convergence plots", halign="r", valign="t")
 
 
 def near(x):
@@ -306,7 +316,7 @@ if dz_x and px_x:
     take = [f"Error reaches 10% of the shot noise of one tilt near {near(dz_x)} Å slices and {near(px_x)} Å pixels"]
 else:
     take = [f"Slices up to {dz_ok:g} Å and pixels up to {px_ok:g} Å stay under 10% of the shot noise of one tilt"]
-text(s8, 4.45, 6.75, 8.7, 0.34, [{"text": take[0], "bullet": True}], size=16, name="Take-home")
+take_home(s8, take[0])
 notes(s8, bullets_note(
     "Test: 64 Å column of water with ubiquitin at the mid-plane, multislice with the band-limit absorptive term, "
     f"water bonding '{CS['slice_bonding']}'; lamellae {', '.join(f'{t / 10:g}' for t in th_s)} nm "

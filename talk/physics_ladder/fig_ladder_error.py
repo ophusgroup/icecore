@@ -42,9 +42,9 @@ ratio = {b: {r: np.asarray(G["cells"][f"c{r}"][b]["error"]) for r in (1, 2, 3, 4
 tmax = {b: {r: [G["cells"][f"c{r}"][b]["t_max_10pct_nm"], G["cells"][f"c{r}"][b]["flag_10pct"]] for r in (1, 2, 3, 4)}
         for b in S.BAND_KEYS}
 
-fig, axs = plt.subplots(1, 3, figsize=(7.55, 3.1), sharey=True)
+fig, axs = plt.subplots(1, 3, figsize=(8.3, 2.62), sharey=True)
 for ax, band in zip(axs, S.BAND_KEYS):
-    S.error_axis(ax, 1e-10, 10, label=(band == "20A"))
+    S.error_axis(ax, 1e-8, 10, label="error / shot noise\nof one tilt" if band == "20A" else False, step=2)
     for r in (1, 2, 3, 4):
         ax.plot(t, ratio[band][r], "-o", color=S.RUNG_COLOR[r], ms=4 if r < 4 else 3.5, lw=2.0 if r < 4 else 1.6,
                 label=SHORT[r])
@@ -57,12 +57,10 @@ for ax, band in zip(axs, S.BAND_KEYS):
 axs[1].set_xlabel("Lamella thickness (nm)")
 axs[0].text(22, S.PASS * 1.25, "10%", fontsize=11, color=S.INK, va="bottom")
 h, lab = axs[0].get_legend_handles_labels()
-# legends where the lines leave room: the approximations under the 3 Å lines, multislice and the slit under 20 Å
-axs[2].legend(h[:3], lab[:3], loc="lower right", fontsize=10.5, handlelength=1.6, borderaxespad=0.15,
-              labelspacing=0.25)
-axs[0].legend(h[3:5], lab[3:5], loc="lower right", fontsize=10.5, handlelength=1.6, borderaxespad=0.15,
-              labelspacing=0.25)
-fig.subplots_adjust(wspace=0.07, left=0.115, right=0.995, bottom=0.155, top=0.855)
+# one legend in a column right of the panels, clear of every line
+fig.legend(h, lab, loc="center left", bbox_to_anchor=(0.795, 0.5), fontsize=10.5, handlelength=1.6,
+           labelspacing=0.45, frameon=False)
+fig.subplots_adjust(wspace=0.07, left=0.1, right=0.79, bottom=0.18, top=0.8)
 fig.savefig(S.OUT / "ladder_error.png")
 
 # compute cost per rung for the sketch labels
