@@ -51,6 +51,10 @@ Slides "Sample: Protein Representation" and "Learned Surrogates: Coarse Graining
 - Build time (`timing_split.py`, 20S alone, 73 slices of 1024² at 0.25 Å, M3 Max CPU, best of 3, load 5 to 12): all atoms 0.96 s, nearly all of it FFTs (one per element present in a slice); spreading the atoms 9 ms. United atoms 1.0× in this box (same FFTs). The table takes united atoms from the forward h_cost run (`forward/runs/h_cost/h_cost_t1000.json`: 100 nm of the cell, 4096², Mac GPU, multislice 82.3 against 83.3 ms per slice, potential 0.97×, with 2.7× fewer atoms per slice); it replaces the hydrogen-study 0.7× (potential of proteins and RNA only). Beads 3.2× (17 bead types per slice against 5.5 elements). Maps: make from a model 0.056×, 0.099×, 0.52× and build the slices 0.005×, 0.008×, 0.019× (20, 7, 3 Å). Stamps: make 1.0 s once per molecule and direction; one copy 4 ms per stamp (shift and add into a 4096² slice).
 - The slide-recommend piece (`talk/recommendations/numbers.json`, 13 Dec 20:51) matches these 20S values for united atoms, beads and 2 stamps (scene orientation); its `map4` entry, its beads build time (2.9×, now 3.2×), its united-atom 0.68× (now 1.0×) and the hard-coded `stamps_needed_4A` (2 and 6) and N_max values predate v04 and the orientation sweep (now 12 and 24 at 3 Å).
 
+## Layout (v04 review, 14 Dec)
+
+Colin's rules 11 to 20 (`talk/deck/FEEDBACK.md`): each slide has plain sentences at the top (slide 1: what the errors are measured against; slide 2: the stamp definition and its cost per copy), the table, sketch and plots in the middle, and only the two take-home lines at the bottom, each written out against "10% (or 10% / N) of the shot noise of one tilt". The grey band in both figures is labelled "fails for one tilt". `build_slides.py` asserts every take-home claim against `numbers.json`. Speaker notes have five lines and no empty lines.
+
 ## Not done
 
 - No water around the target. The representation errors (slide 1) use the scene orientation only; the stamps use 200 directions.

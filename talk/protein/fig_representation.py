@@ -72,6 +72,8 @@ def main():
         axs[1].axhline(C.PASS / N, color=S.INK, lw=1.4, ls=(0, (2, 2)), zorder=1)
     for yv, txt in ((C.PASS, "one tilt: 10%"), (C.PASS / 1e2, "average of 100"), (C.PASS / 1e4, "average of 10,000")):
         axs[1].text(len(X) - 0.6, yv, txt, fontsize=13, ha="left", va="center", color=S.INK)
+    axs[1].text((len(X) - 1) / 2, np.sqrt(C.PASS * 3.0), "fails for one tilt", fontsize=13, ha="center",
+                va="center", color=S.INK)                                  # label the grey band (rule 15)
     S.save(fig, "fig_representation.png")
     print("row (a) used" if have_rowa else "row (a) not there: coarse-grained on the left is an estimate (dashed)")
     for k in REPS:

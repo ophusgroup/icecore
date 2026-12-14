@@ -43,7 +43,8 @@ BODY_LINE = RGBColor(0x9A, 0xA5, 0xB1)
 SLICE = RGBColor(0x9A, 0xA5, 0xB1)
 
 FIG_Y, FIG_H = 1.1, 4.45
-TEXT_Y = 5.72
+TEXT_Y = 5.85          # take-home lines: the only text at the bottom (FEEDBACK rule 11)
+LEDE_Y = 1.0           # plain sentences under the title (what is shown, definitions, cost)
 
 
 # ---------------------------------------------------------------- helpers (as talk/sample_potential)
@@ -146,6 +147,15 @@ def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6):
     return tb
 
 
+def lede(slide, lines, size=16, x=0.35, y=LEDE_Y, w=12.6):
+    """Plain sentences at the top of the slide, one paragraph each, no bullets."""
+    tb = textbox(slide, x, y, w, 0.34 * len(lines) + 0.05)
+    for i, runs in enumerate(lines):
+        p = tb.text_frame.paragraphs[0] if i == 0 else tb.text_frame.add_paragraph()
+        add_runs(p, runs, size)
+    return tb
+
+
 def picture(slide, name, y=FIG_Y, h=FIG_H, right=13.05):
     pic = slide.shapes.add_picture(str(FIGS / name), emu(0), emu(y), height=emu(h))
     pic.left = Emu(int(right * 914400) - pic.width)
@@ -196,7 +206,8 @@ def slide_representation(s):
                      f"{sig1(r['build_map' + d])}×", "EM map"])
     rows += [["United atom", f"{fmt(r['ua'])} atoms", "", f"{r['build_ua']:.1f}×", "atomic model"],
              ["All atoms + H", f"{fmt(r['all'])} atoms", "", "1", "model + H"]]
-    y0, dy = 1.15, 0.43
+    lede(s, ["Errors of each protein model against all atoms with explicit H; everything else the same"])
+    y0, dy = 1.5, 0.41
     for (x, w, al), h in zip(cols, head):
         label(s, x, y0, w, 0.34, h, 14, INK2, al)
     line(s, 0.4, y0 + 0.4, 6.45, y0 + 0.4, RULE, 1.0)
@@ -206,26 +217,27 @@ def slide_representation(s):
             label(s, x, y, w, 0.34, txt, 14, BLACK, al)
     yb = y0 + 0.47 + len(rows) * dy
     line(s, 0.4, yb - 0.03, 6.45, yb - 0.03, RULE, 1.0)
-    label(s, 0.35, yb + 0.02, 6.2, 0.3, "Time against all atoms: make the map from a model, build the potential", 12,
-          INK2)
+    label(s, 0.35, yb + 0.02, 6.2, 0.3, "Time against all atoms: make the map from a model, build the potential", 14,
+          BLACK)
     defs = ["Coarse-grained: one bead per residue, at its centre of mass",
             "Map at d: atomic potential blurred to half amplitude at 1/d",
             "United atom: each H merged into the heavy atom it is bonded to"]
     for i, t in enumerate(defs):
-        label(s, 0.35, yb + 0.34 + i * 0.28, 6.2, 0.3, t, 14, BLACK)
-    picture(s, "fig_representation.png", h=4.35)
+        label(s, 0.35, yb + 0.4 + i * 0.28, 6.2, 0.3, t, 14, BLACK)
+    picture(s, "fig_representation.png", y=1.42, h=4.3)
+    assert r["box3A_ua"] > 1e-5 and abs(r["build_ua"] - 1) < 0.05, "take-home: explicit H costs the same"
     bullets(s, [
-        "One tilt, 100 nm: coarse-grained passes at 20 Å, not at 7 or 3 Å; a 20 Å map fails at 20 Å",
-        "Averages at 3 Å: united atoms pass for 100 particles, but 10,000 need all atoms",
+        "One tilt, 100 nm: coarse-grained proteins under 10% of the shot noise of one tilt only at 20 Å",
+        "Averages of 10,000 at 3 Å: united atoms exceed 10% / N of the shot noise of one tilt; use explicit H",
     ])
     notes(s, N["notes_rep"])
 
 
 # ---------------------------------------------------------------- slide 2
-def molecule_column(s, cx, title, stamps, n_slices=0):
+def molecule_column(s, cx, title, stamps, n_slices=0, dy=0.45):
     """One column of the sketch: beam arrow, molecule outline, slices or stamps. Beam is vertical."""
-    w, top, bot = 1.25, 2.05, 4.55
-    arrow_down(s, cx, 1.35, 1.9)
+    w, top, bot = 1.25, 2.05 + dy, 4.3 + dy
+    arrow_down(s, cx, 1.35 + dy, 1.9 + dy)
     body = rect(s, cx - w / 2, top, cx + w / 2, bot, MSO_SHAPE.ROUNDED_RECTANGLE)
     body.adjustments[0] = 0.32
     if stamps == 0:
@@ -242,28 +254,31 @@ def molecule_column(s, cx, title, stamps, n_slices=0):
             fill(bar, DARKBLUE)
             if k > 0:
                 line(s, cx - w / 2 - 0.2, top + k * h, cx + w / 2 + 0.2, top + k * h, SLICE, 1.0, dash=True)
-    label(s, cx - 0.95, 4.7, 1.9, 0.4, title, 17, BLACK, PP_ALIGN.CENTER)
+    label(s, cx - 0.95, bot + 0.15, 1.9, 0.4, title, 17, BLACK, PP_ALIGN.CENTER)
 
 
 def slide_stamp(s):
     st = N["stamp"]
+    lede(s, ["Stamp: projected potential of a molecule, or of a slab of it, made once per beam direction and applied "
+             "as one phase grating",
+             f"Cost per copy: {st['copy1_ms']:.0f} ms per stamp, against {st['atoms_deposit_ms']:.0f} ms to place the "
+             f"atoms of a 20S; making a stamp takes {st['make_s']:.0f} s per direction"])
     molecule_column(s, 1.15, "Multislice", 0, n_slices=12)
     molecule_column(s, 3.1, "1 stamp", 1)
     molecule_column(s, 5.05, "2 stamps", 2)
-    label(s, 0.05, 5.08, 2.2, 0.35, f"20S: {st['slices_20S']} slices", 14, INK2, PP_ALIGN.CENTER)
-    label(s, 2.15, 5.08, 1.9, 0.35, "one phase grating", 14, INK2, PP_ALIGN.CENTER)
-    label(s, 4.1, 5.08, 1.9, 0.35, "each at its depth", 14, INK2, PP_ALIGN.CENTER)
-    picture(s, "fig_stamp.png", h=4.15)
+    ys = 4.75 + 0.52
+    label(s, 0.05, ys, 2.2, 0.35, f"20S: {st['slices_20S']} slices", 14, INK2, PP_ALIGN.CENTER)
+    label(s, 2.15, ys, 1.9, 0.35, "one phase grating", 14, INK2, PP_ALIGN.CENTER)
+    label(s, 4.1, ys, 1.9, 0.35, "each at its depth", 14, INK2, PP_ALIGN.CENTER)
+    picture(s, "fig_stamp.png", y=1.72, h=4.05)
     k100 = max(st["Kmax_3A_N100_20S"], st["Kmax_3A_N100_ribo"])
     k20, kr = st["Kmax_3A_N10000_20S"], st["Kmax_3A_N10000_ribo"]
     assert k100 == 2 and k20 < 900 and kr < 900 and st["n_orient_20S"] == st["n_orient_ribo"], "stamp bullet"
+    assert st["copy_ms"]["8"] > st["atoms_deposit_ms"] and min(k20, kr) >= 8, "take-home: more than atoms"
     bullets(s, [
-        "Stamp: the projected potential of a molecule, or a slab of it, applied as one phase grating",
-        f"3 Å, worst of {st['n_orient_20S']} beam directions: {k100} stamps for 100 particles, {k20} (20S) or "
-        f"{kr} (ribosome) for 10,000",
-        f"Per copy, {st['copy1_ms']:.0f} ms per stamp against {st['atoms_deposit_ms']:.0f} ms for its atoms; making "
-        f"one takes {st['make_s']:.0f} s per direction",
-    ], y=5.45)
+        f"At 3 Å, {k100} stamps per molecule stay under 10% / N of the shot noise of one tilt for N = 100 particles",
+        f"N = 10,000 particles need {k20} to {kr} stamps, which cost more than placing the atoms",
+    ])
     notes(s, N["notes_stamp"])
 
 

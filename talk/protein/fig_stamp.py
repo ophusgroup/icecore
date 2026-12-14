@@ -104,6 +104,8 @@ def main():
         ax.fill_between(Ko, a.min(0), a.max(0), color=c, alpha=0.25, lw=0, zorder=2)
         ax.loglog(Ko, np.median(a, 0), "-o", color=c, ms=6, lw=2.4, zorder=3,
                   label=f"{NAMES[key]}, {th.min():g} to {th.max():g} nm thick")
+    ax.text(float(np.sqrt(0.85 * 38)), np.sqrt(C.PASS * 3.0), "fails for one tilt", fontsize=13, ha="center",
+            va="center", color=S.INK)                                      # label the grey band (rule 15)
     ax.set_xlim(0.85, 38)
     ax.set_ylim(3e-7, 3.0)
     ax.set_xticks([1, 2, 4, 8, 16, 32])
