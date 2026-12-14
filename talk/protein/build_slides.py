@@ -181,7 +181,7 @@ def slide_representation(s):
         ["Residue beads", f"{fmt(r['beads'])} beads", f"{r['build_beads']:.1f}×", "residue positions"],
         ["Map at 20 Å", f"{fmt(r['vox20'])} voxels", "not timed", "EM map"],
         ["Map at 4 Å", f"{fmt(r['vox4'])} voxels", "not timed", "EM map"],
-        ["United atom", f"{fmt(r['ua'])} atoms", f"{r['build_ua']:.2f}×", "atomic model"],
+        ["United atom", f"{fmt(r['ua'])} atoms", f"{r['build_ua_field']:.1f}×", "atomic model"],
         ["All atoms + H", f"{fmt(r['all'])} atoms", "1", "model + H"],
     ]
     y0, dy = 1.35, 0.56
@@ -194,9 +194,9 @@ def slide_representation(s):
             label(s, x, y, w, 0.36, txt, 15, BLACK, al)
     yb = y0 + 0.55 + len(rows) * dy
     line(s, 0.4, yb - 0.08, 6.55, yb - 0.08, RULE, 1.0)
-    label(s, 0.35, yb, 5.9, 0.3, f"Build time of the 20S potential alone, vs all atoms ({r['t_all']:.1f} s)",
-          12, INK2)
-    label(s, 0.35, yb + 0.26, 5.9, 0.3, "Map voxels: bounding box at half the resolution (estimate)", 12, INK2)
+    label(s, 0.35, yb, 5.6, 0.3, "Build time, united atoms: whole lamella (hydrogen study)", 12, INK2)
+    label(s, 0.35, yb + 0.26, 5.6, 0.3, "Build time, beads: 20S alone, 256 Å box, one CPU", 12, INK2)
+    label(s, 0.35, yb + 0.52, 5.6, 0.3, "Map voxels: bounding box at half the resolution (estimate)", 12, INK2)
     picture(s, "fig_representation.png")
     bullets(s, [
         "Near 20 Å, beads or a 20 Å map stay below the noise of one tilt in a 100 nm lamella",

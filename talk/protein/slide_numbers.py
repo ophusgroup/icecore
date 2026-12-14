@@ -52,6 +52,11 @@ def main():
                  fft_share_all=R["all"]["ffts"] / R["all"]["full"], deposits_ua=R["ua"]["deposits"],
                  species_all=R["all"]["channels_per_slice"], species_beads=R["beads"]["channels_per_slice"],
                  timing_source="timing_split.py, best of 2, CPU")
+    # united atoms in the table: the deck's number, from the forward hydrogen study (proteins and RNA of the
+    # whole cell1000 lamella, potential build on the Mac GPU, explicit and united atoms back to back)
+    hs = json.loads((C.DATA / "forward" / "runs" / "hydrogen_study" / "summary.json").read_text())
+    sp = [hs[f"macromolecules_{t}"]["speedup_potential"] for t in (250, 1000)]
+    r.update(speedup_ua_field=sp, build_ua_field=1.0 / float(np.mean(sp)), build_ua_box=r["build_ua"])
     r["sig20_target"] = band(E["sig_img"], E["q"], "20A") / float(E["P_count"])
     r["sig4_target"] = band(E["sig_img"], E["q"], "4A") / float(E["P_count"])
     # ---------------------------------------------------------------- whole lamella, 100 nm
@@ -139,15 +144,15 @@ def notes_rep(r):
         f"error shows; the right axis gives it. In the 4 Å band (3.2 to 5 Å), N_max is about {about(r['nmax4_beads'])} "
         f"for beads, {about(r['nmax4_map4'])} for a 4 Å map and {about(r['nmax4_ua'])} for united atoms. A 4 Å "
         "average of more than a few thousand particles needs the full atomic model, hydrogens included.\n\n"
-        f"The table gives the cost and the input of each option for the 20S ({r['mass_kDa']:.0f} kDa). The build "
-        f"time is the potential of the 20S alone, {r['slices']} slices of 1024² pixels on a laptop CPU; all atoms "
-        f"take {r['t_all']:.1f} s. In a box with one molecule, the Fourier transforms take "
-        f"{100 * r['fft_share_all']:.0f}% of this time, one per species in each slice. United atoms have the same "
-        f"species, and their bonded hydrogens are still deposits at the heavy atoms, so they save only "
-        f"{100 * (1 - r['build_ua']):.0f}% here. Beads have {r['all'] / r['beads']:.0f} times fewer scatterers "
-        f"than atoms, but on average {r['species_beads']:.0f} bead types per slice instead of {r['species_all']:.0f} elements, "
-        f"so they take {r['build_beads']:.1f} times longer. The hydrogen slide timed proteins and RNA across the "
-        f"whole field instead. A map at 20 Å has about {r['vox20']:,.0f} voxels, while a map at 4 Å has about "
+        f"The table gives the cost and the input of each option for the 20S ({r['mass_kDa']:.0f} kDa). Build times "
+        "are relative to all atoms with hydrogens. United atoms build the potential of the proteins and RNA in the "
+        f"whole lamella about {1 / r['build_ua_field']:.1f} times faster, from our "
+        "hydrogen study at 25 and 100 nm. We timed beads only for the 20S alone, in a 256 Å box on one CPU. There "
+        f"the Fourier transforms take {100 * r['fft_share_all']:.0f}% of the time, one per element or bead type in "
+        f"each slice. Beads have {r['all'] / r['beads']:.0f} times fewer scatterers than atoms, but on average "
+        f"{r['species_beads']:.0f} bead types per slice instead of {r['species_all']:.0f} elements, so they take "
+        f"{r['build_beads']:.1f} times longer. In the same box united atoms save only "
+        f"{100 * (1 - r['build_ua_box']):.0f}%, because the transforms do not change. A map at 20 Å has about {r['vox20']:,.0f} voxels, while a map at 4 Å has about "
         f"{r['vox4']:,.0f}, more than five times the number of atoms. A map from cryoEM also needs an absolute "
         "scale in volts, which the map itself does not give.\n\n"
         "Limits: the 20S sits alone in vacuum, in its scene orientation, on 0.25 Å pixels with 2.5 Å slices. "
