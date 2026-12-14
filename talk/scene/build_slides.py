@@ -36,14 +36,15 @@ TAKE_Y = 6.36                      # one take-home line at the bottom (FEEDBACK.
 TOP = "100 × 100 nm field, 800 nm thick, PDB atoms with hydrogens, protein 250 mg/mL, water 0.94 g/cm³"   # cytoplasm; nucleus in notes
 # Compute cost, clean: forward runs/cell1000m_rowc/cost.json, seed 1, Linux workstation, 32 CPU threads, nothing else
 # on its L40S GPU. Wall 795 s, of which 188 s binning and GPU stages, so 608 s (10 min) making the 7.9e8 atoms of the
-# full 800 nm (solutes streamed, water generated in the run).  The 1829 s Mac time was on a shared M3 Max: notes only.
+# full 800 nm (solutes streamed, water generated in the run).  v07: HPC times only, no laptop numbers on the slide or
+# in the notes (Colin); the scene layout time on the workstation is an estimate.
 TAKE = "Atomic model of an 800 nm lamella with water: 800 M atoms, made in 10 min on 32 CPU threads"
 
 NOTES = "\n".join([                  # FEEDBACK.md rules 1 and 16: fragments, no empty lines
     "Example only, not a proposed standard sample",
     "PDB: ribosome 6QZP, proteasomes 5GJR / 5LE5, tubulin 3JAR, actin 8A2T, nucleosomes 1KX5 / 1ZBB; POPC membranes; nucleus 100 mg/mL protein + 120 mg/mL chromatin",
     "Water from a seed in 13 nm chunks, never tiled (tiling gives lattice spots in thick samples)",
-    "Making the 800 nm atoms with water: 10 min on a Linux workstation, 32 CPU threads; 30 min on a MacBook Pro M3 Max shared with other jobs; scene layout 74 s on that Mac",
+    "Making the 800 nm atoms with water: 10 min on a workstation, 32 CPU threads (scene layout about 20 s, estimate)",
     "Procedural layout, not from a tomogram; no FIB damage layer, beam damage or charging",
 ])
 
