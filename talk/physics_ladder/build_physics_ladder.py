@@ -240,7 +240,7 @@ for i in range(1, 6):
     eq_box(s, x0, y + 0.4, w_panel, 0.36, [FORMULA[i]], size=18, align="c", name=f"rung{i} phase shift")
     text(s, x0, y + 0.84, w_panel, 0.3, line1, size=15, align="c", name=f"rung{i} assumption")
     text(s, x0, y + 1.2, w_panel, 0.28, rung_time(i), size=13, color=GRAY, align="c", name=f"rung{i} time")
-text(s, 0.25, SBY + SBH + 1.66, 12.75, 0.28, "One L40S GPU, atoms already placed.   ≈: estimate, good to about 2×",
+text(s, 0.25, SBY + SBH + 1.66, 12.75, 0.28, "One NVIDIA L40S GPU, atoms already placed.   ≈: estimate, good to about 2×",
      size=13, color=GRAY, align="c", name="Times")
 take_home(s, "Each method adds one effect: full phase, depth of field, multiple scattering, energy loss")
 notes(s, bullets_note(
@@ -257,6 +257,9 @@ notes(s, bullets_note(
     f"transmission and propagation {HPC_ST['transmission_s'] + HPC_ST['propagation_s']:.0f} s, "
     f"{HPC_PS['all_in_ms']:.0f} ms per slice. The others (≈) are scaled from it by the time ratios of an earlier "
     "test run on another GPU, good to about 2×",
+    f"Strong phase (≈ {hpc(2)}) and weak phase (≈ {hpc(1)}) do the same work: the same projected potential and "
+    "the same FFTs, differing only in one element-wise step (exp(iσV) against 1 + iσV); the difference is timing "
+    "noise",
 ))
 
 # ---------------------------------------------------------------- slide 7b: error of each method
@@ -270,6 +273,20 @@ pic(s, FIG / "ladder_error.png", (6.45, 1.42, 6.7, 4.6), "Error vs thickness", h
 take_home(s, LADDER_TAKE)
 
 inel_max = max(max(LS[f"ratio_{b}"]["4"]) for b in BANDS)   # multislice against absorptive multislice
+inel_band = max(BANDS, key=lambda b: max(LS[f"ratio_{b}"]["4"]))
+inel_t = TH[LS[f"ratio_{inel_band}"]["4"].index(max(LS[f"ratio_{inel_band}"]["4"]))]
+inel_400 = max(LS[f"ratio_{b}"]["4"][TH.index(400.0)] for b in BANDS)
+
+
+def pct_up(x):
+    """x as a percentage, rounded up to one significant figure, for 'under' statements."""
+    v = 100 * x
+    e = math.floor(math.log10(v))
+    return f"{math.ceil(round(v / 10 ** e, 6)) * 10 ** e:.{max(0, -e)}f}"
+
+
+INEL_TXT = (f"under {pct_up(inel_max)}% of the shot noise of one tilt (worst case {inel_max:.1e}, "
+            f"{BAND_LABEL[inel_band]} at {inel_t:.0f} nm; {inel_400:.1e} at 400 nm)")
 leak_max = max(max(LK[f"ratio_{b}"]) for b in BANDS)
 I4, I5 = LS["mean_I4"][-1], LS["mean_I5"][-1]
 notes(s, bullets_note(
@@ -282,7 +299,7 @@ notes(s, bullets_note(
     f"{min(TMAX['3A'][r][0] for r in (1, 2)):.0f} nm, no depth of field); single scattering fails first at 20 Å "
     f"(above {TMAX['20A'][3][0]:.0f} nm)",
     f"Multislice (black): the zero-loss beam is {100 * I5:.1f}% at 800 nm against {100 * I4:.0f}% without energy "
-    f"losses, and the contrast changes by less than {sci_up(inel_max)} of the shot noise",
+    f"losses, and the contrast changes by {INEL_TXT}",
     f"Purple (estimate): a 20 eV slit also passes 7.5 to 10 eV losses, once per {LK['lambda_leak_nm'] / 1000:.1f} µm "
     "= 1/(1/395 − 1/435 nm), Rice et al. 2018 at 15 and 20 eV; Cc 2.7 mm and 5 mrad angular cutoff assumed; error "
     f"below {sci_up(leak_max)} of the shot noise; it adds {100 * LK['leak_fraction_of_zl'][-1]:.0f}% intensity at "
@@ -385,9 +402,9 @@ notes(s8, bullets_note(
     "similar C, N, O mix, so the 20 Å and 7 Å limits should carry over; RNA and membranes carry "
     "phosphorus and dense regions scatter more, so the 3 Å slice limit may be lower there",
     (f"Pixels: error reaches 10% near {sig2(px_x):g} Å pixels; " if px_x else "Pixels: ")
-    + f"1 Å runs {c_pix[0.25] / c_pix[1.0]:.1f}× faster than 0.25 Å here (one wave through water). Slide 10's "
-    "5.6× is also one L40S, for the full cell over all six lamellae (25 to 800 nm) with proteins, two waves per "
-    "lamella and the add-back; both are right for what they count",
+    + f"1 Å runs {c_pix[0.25] / c_pix[1.0]:.1f}× faster than 0.25 Å here (one wave through water). The 5.6× "
+    "on 'Physics: Coarse Pixels, Absorbed Electrons' is also one L40S, for the full cell over all six lamellae "
+    "(25 to 800 nm) with proteins, two waves per lamella and the add-back; they time different workloads",
     "Grey bands: the benchmark setting, 2.5 Å slices and 0.244 Å pixels",
     "Pixel panel: forward pixel study with isolated-atom water (before the bonding correction); 2.5 Å slices",
 ))
@@ -419,7 +436,7 @@ def backup(s, eqs, defs, text_paras, fig, shows, take, cite=None, note=None, eq_
     text(s, 6.9, 1.25, 6.2, 2.15, text_paras, size=16, name="Text")
     text(s, 0.4, 3.45, 12.5, 0.3, shows, size=15, align="c", name="Chart shows")
     pic(s, FIG / fig, (0.4, 3.78, 12.5, 2.72), "Chart")
-    text(s, 0.4, 6.52, 12.5, 0.34, [{"text": take, "bullet": True}], size=18, name="Take-home")
+    text(s, 0.25, 6.52, 12.85, 0.34, [{"text": take, "bullet": True}], size=18, name="Take-home")
     if cite:
         text(s, 7.4, 7.12, 5.5, 0.25, cite, size=12, align="r", name="Citation")
     if note:
@@ -458,7 +475,7 @@ backup(b1, [
     note=bullets_note(
         "Weak phase: first-order term of exp(iσVₚ) only, so one contrast transfer function (CTF) and a linear image",
         "Left: rms of σVₚ inside the 10 mrad aperture, from the projected potentials of the run",
-        "Right: 20 Å shape (16–25 Å), 7 Å helices, sheets (5.6–8.75 Å), 3 Å side chains (2.4–3.75 Å), as on slide 3; "
+        "Right: 20 Å shape (16–25 Å), 7 Å helices, sheets (5.6–8.75 Å), 3 Å side chains (2.4–3.75 Å); "
         "against absorptive multislice the 3 Å band fails much earlier (grid), from the missing depth of field",
         "Same size as single scattering against multislice: both leave out the terms beyond first order",
         RUN + (" (STAND-IN)" if STANDIN else ""),
@@ -594,8 +611,9 @@ text(s, 3.75, 3.2, 6.0, 0.26, cost_line(5), size=13, name="Cost")
 text(s, 3.6, 3.56, 9.5, 0.3, "Left: beam left in the zero-loss image.  Right: a 20 eV slit against the absorptive model (estimate)",
      size=14, align="c", name="Chart shows")
 pic(s, FIG / "backup_inelastic.png", (3.6, 3.86, 9.5, 2.62), "Chart")
-text(s, 0.4, 6.52, 12.5, 0.34, [{"text": f"Energy losses cost dose ({100 * inl['I5'][-1] / inl['I4'][-1]:.0f}% of "
-                                         "the elastic beam left at 800 nm), not accuracy", "bullet": True}],
+text(s, 0.25, 6.52, 12.85, 0.34, [{"text": f"At 800 nm absorption leaves {100 * inl['I5'][-1] / inl['I4'][-1]:.0f}% "
+                                         "of the elastic beam; contrast changes under "
+                                         f"{pct_up(inel_max)}% of the shot noise of one tilt", "bullet": True}],
      size=18, name="Take-home")
 notes(s, bullets_note(
     "Absorptive multislice: μₙ removes the losses the filter rejects; a full inelastic calculation would "
@@ -608,7 +626,7 @@ notes(s, bullets_note(
     "(calculation, LITERATURE.md); a 15 to 20 eV slit removes about 97% of plasmon losses (Himes & Grigorieff "
     "2021, IUCrJ)",
     f"Dose: zero-loss beam {100 * inl['I5'][-1]:.1f}% at 800 nm against {100 * inl['I4'][-1]:.0f}% elastic only, "
-    f"{inl['noise_penalty_800nm']:.1f}× the shot noise power; contrast change below {sci_up(inel_max)} of shot noise",
+    f"{inl['noise_penalty_800nm']:.1f}× the shot noise power; contrast change {INEL_TXT}",
     f"20 eV slit against the absorptive model (estimate): 7.5 to 10 eV losses once per {LK['lambda_leak_nm'] / 1000:.1f} µm = 1/(1/395 − 1/435 nm); "
     f"Cc 2.7 mm, Lorentzian angles cut at 5 mrad, both assumed; error below {sci_up(leak_max)} of shot noise; "
     "the leak rate is a difference of two measurements, so its error scales as its square",
