@@ -1,5 +1,5 @@
 {
- "made": "2026-12-14 11:52",
+ "made": "2026-12-14 11:54",
  "lines": [
   [
    "Forward Model Choices and Compute Cost",
@@ -137,7 +137,7 @@
    "pct": "10",
    "title": "Tradeoffs: Pass Line at 10% of Shot Noise",
    "take": "At 10%, only multislice with atomic water passes to 800 nm; the rest fail by 155 nm",
-   "notes": "- Cell: thickness up to which the error stays under 10% of the shot noise of one tilt (3 e/Å²)\n- Against absorptive multislice, atomic proteins and water; whole 1000 × 1000 Å field\n- Green: passes at 200 nm; amber: passes only thinner; red: fails even at 25 nm\n- Times: columns, one 200 nm image, 4096², M3 Max GPU alone; rows, one pass 25 to 800 nm with all five models, one L40S alone, water already made (making it takes 10 of 13 min per pass)\n- Source: forward runs/cell1000mip_rowc/grid.json; runs/cost_mac/cost_table.json"
+   "notes": "- Cell: thickness up to which the error stays under 10% of the shot noise of one tilt (3 e/Å²)\n- Against absorptive multislice, atomic proteins and water; whole 100 × 100 nm field\n- Green: passes at 200 nm; amber: passes only thinner; red: fails even at 25 nm\n- Times: columns, one 200 nm image, 4096², M3 Max GPU alone; rows, one pass 25 to 800 nm with all five models, one L40S alone, water already made (making it takes 10 of 13 min per pass)\n- Source: forward runs/cell1000mip_rowc/grid.json; runs/cost_mac/cost_table.json"
   },
   {
    "pct": "30",
@@ -183,7 +183,7 @@
    {
     "icon": "passline",
     "lead": "Pass line: ",
-    "text": "10% multislice, 30% single scattering, 100% all but projections at 3 Å"
+    "text": "at 10% only multislice; at 30% single scattering too; at 100% all but 3 Å projections"
    },
    {
     "icon": "optics",
@@ -196,11 +196,11 @@
     "text": "water motion and lamella tilt need 10 frames per tilt"
    }
   ],
-  "notes": "- Pass: error under 10% of the shot noise of one tilt (3 e/Å²), against absorptive multislice with atomic proteins and water; example 1000 × 1000 Å cell lamella, 25 to 800 nm\n- Absorptive term: removes the electrons a zero-loss filter rejects, so it sets the zero-loss dose; adds 10% to multislice (M3 Max GPU); plain multislice also stays under 10% of the shot noise of one tilt\n- Thickest under 10%: projections and single scattering 35 to 155 nm; continuum water 83 nm at 20 Å; coarse-grained proteins 51 nm at 20 Å; continuum water misses up to 38% at 200 nm, 3 Å\n- Pass lines: at 30%, single scattering with atomic water passes at 200 nm (210, 320, 348 nm); at 100%, all but the phase projections at 3 Å pass to 800 nm; multislice systematic error at 3 Å, 200 nm: 0.0006%, so N up to 17,000\n- Beam and motion: from the beam and detection slide (tiers) and the motion slide (10 frames for water and tilt, 2.7× on one L40S)"
+  "notes": "- Pass: error under 10% of the shot noise of one tilt (3 e/Å²), against absorptive multislice with atomic proteins and water; example 100 × 100 nm cell lamella, 25 to 800 nm\n- Absorptive term: removes the electrons a zero-loss filter rejects, so it sets the zero-loss dose; adds 10% to multislice (M3 Max GPU); plain multislice also stays under 10% of the shot noise of one tilt\n- Thickest under 10%: projections and single scattering 35 to 155 nm; continuum water 83 nm at 20 Å; coarse-grained proteins 51 nm at 20 Å; continuum water misses up to 38% at 200 nm, 3 Å\n- Pass lines: at 30%, single scattering with atomic water passes at 200 nm (210, 320, 348 nm); at 100%, all but the phase projections at 3 Å pass to 800 nm; multislice systematic error at 3 Å, 200 nm: 0.0006%, so N up to 17,000\n- Beam and motion: from the beam and detection slide (tiers) and the motion slide (10 frames for water and tilt, 2.7× on one L40S)"
  },
  "cost": {
   "title": "Take Home Messages: Computational Cost",
-  "top": "Example times for a 1000 × 1000 Å field, GPU not shared",
+  "top": "Example times for a 100 × 100 nm field, GPU not shared",
   "size": 20,
   "y0": 1.55,
   "pitch": 0.53,
@@ -255,6 +255,6 @@
     "text": "f = 0.95 instead of 2/3 at the same θmax halves GPU time (one L40S)"
    }
   ],
-  "notes": "- Images: one 200 nm image, 4096², M3 Max GPU alone: 4.5 s, 4.1 s, 28 s, 99 s, 109 s (weak phase to absorptive multislice)\n- Passes, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water 350 s, continuum water 324 s, coarse-grained proteins 630 s (261 s turning beads into the potential); water made from scratch: 10 of 13 min (cell1000m_rowc seed 1, forward README)\n- Savings measured one at a time, not combined: surrogate 5.6 against 146 ms per slice (137 ms of it making water on 32 CPU threads), error under 3% of the shot noise of one tilt (water piece); 80 Å slices 4.5 against 14 s per 200 nm image, water only, 1024 Å field (physics ladder piece)\n- 1 Å pixels with the add-back: GPU time 22 against 123 s, under 10% of the shot noise of one tilt at 20 and 7 Å to 800 nm (7.6% at worst); f = 0.95 at 27 mrad: 15.5 against 30.5 s, multislice 25 to 200 nm (sample potential piece)\n- Motion: lookup-table potential per frame, talk/motion/cost_model.json (mallard, one L40S, 32 threads)"
+  "notes": "- Images: one 200 nm image, 4096², M3 Max GPU alone: 4.5 s, 4.1 s, 28 s, 99 s, 109 s (weak phase to absorptive multislice)\n- Passes, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water 350 s, continuum water 324 s, coarse-grained proteins 630 s (261 s turning beads into the potential); water made from scratch: 10 of 13 min (cell1000m_rowc seed 1, forward README)\n- Savings measured one at a time, not combined: surrogate 5.6 against 146 ms per slice (137 ms of it making water on 32 CPU threads), error under 3% of the shot noise of one tilt (water piece); 80 Å slices 4.5 against 14 s per 200 nm image, water only, 102 × 102 nm field (physics ladder piece)\n- 1 Å pixels with the add-back: GPU time 22 against 123 s, under 10% of the shot noise of one tilt at 20 and 7 Å to 800 nm (7.6% at worst); f = 0.95 at 27 mrad: 15.5 against 30.5 s, multislice 25 to 200 nm (sample potential piece)\n- Motion: lookup-table potential per frame, talk/motion/cost_model.json (mallard, one L40S, 32 threads)"
  }
 }

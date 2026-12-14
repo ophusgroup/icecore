@@ -186,13 +186,13 @@ ACC = dict(
         dict(icon="beads", lead="Proteins: ", text="use atomic models; coarse-grained proteins fail at 7 and 3 Å"),
         dict(icon="average", lead="Averaging N particles: ", text="keep the systematic error under 10%/N"),
         dict(icon="passline", lead="Pass line: ",
-             text="10% multislice, 30% single scattering, 100% all but projections at 3 Å"),
+             text="at 10% only multislice; at 30% single scattering too; at 100% all but 3 Å projections"),
         dict(icon="optics", lead="Beam: ", text="CTF, magnification and tilt geometry matter in every band"),
         dict(icon="motion", lead="Motion: ", text="water motion and lamella tilt need 10 frames per tilt"),
     ],
     notes="\n".join([
         f"- Pass: error under 10% {SN} (3 e/Å²), against absorptive multislice with atomic proteins and water; "
-        "example 1000 × 1000 Å cell lamella, 25 to 800 nm",
+        "example 100 × 100 nm cell lamella, 25 to 800 nm",
         f"- Absorptive term: removes the electrons a zero-loss filter rejects, so it sets the zero-loss dose; adds "
         f"{r_abs:.0%} to multislice (M3 Max GPU); plain multislice also stays under 10% {SN}",
         f"- Thickest under 10%: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; continuum "
@@ -207,7 +207,7 @@ ACC = dict(
 )
 COST = dict(
     title="Take Home Messages: Computational Cost",
-    top="Example times for a 1000 × 1000 Å field, GPU not shared",
+    top="Example times for a 100 × 100 nm field, GPU not shared",
     size=20, y0=1.55, pitch=0.53, sz=0.45,
     msgs=[
         dict(icon="bars", lead="Physics: ",
@@ -239,7 +239,7 @@ COST = dict(
         f"from scratch: {make_min:.0f} of {pass_min:.0f} min (cell1000m_rowc seed 1, forward README)",
         f"- Savings measured one at a time, not combined: surrogate {w_sur * 1e3:.1f} against {w_atomic * 1e3:.0f} ms "
         f"per slice ({w_make * 1e3:.0f} ms of it making water on 32 CPU threads), error under 3% {SN} (water piece); "
-        f"80 Å slices {sl80:.1f} against {sl25:.0f} s per 200 nm image, water only, 1024 Å field (physics ladder piece)",
+        f"80 Å slices {sl80:.1f} against {sl25:.0f} s per 200 nm image, water only, 102 × 102 nm field (physics ladder piece)",
         f"- 1 Å pixels with the add-back: GPU time {ct['1024']:.0f} against {ct['4096']:.0f} s, under 10% {SN} at 20 "
         f"and 7 Å to 800 nm ({pct(max(e20))} at worst); f = 0.95 at {aa_fast['theta_max_mrad']:.0f} mrad: "
         f"{aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, multislice 25 to 200 nm (sample potential piece)",
@@ -249,7 +249,7 @@ COST = dict(
 
 NOTES_GRID = "\n".join([
     f"- Cell: thickness up to which the error stays under 10% {SN} (3 e/Å²)",
-    "- Against absorptive multislice, atomic proteins and water; whole 1000 × 1000 Å field",
+    "- Against absorptive multislice, atomic proteins and water; whole 100 × 100 nm field",
     f"- Green: passes at {T:.0f} nm; amber: passes only thinner; red: fails even at 25 nm",
     f"- Times: columns, one {T:.0f} nm image, 4096², M3 Max GPU alone; rows, one pass 25 to 800 nm with all five "
     f"models, one L40S alone, water already made (making it takes {make_min:.0f} of {pass_min:.0f} min per pass)",
