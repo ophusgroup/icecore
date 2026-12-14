@@ -62,6 +62,13 @@ TIMING = json.loads(TIMING_FILE.read_text()) if TIMING_FILE.exists() else None
 HCOST = json.loads((DATA / "forward" / "runs" / "h_cost" / "h_cost_t1000.json").read_text())
 HC = {r["mode"]: sum(v for k, v in r["per_slice_s"].items() if k != "streaming") for r in HCOST["rows"]}
 UA_SAVING = 1 - HC["united atom"] / HC["explicit"]                    # 0.012
+# The same choice on one L40S (estimate): potential build per slice from the forward hydrogen study with the MIP fix
+# (runs/hydrogen_study_mip, 100 nm = 400 slices, water and proteins built separately) plus the multislice step from
+# time_water.json. United atom speeds up the water potential 2.4x; the protein potential hardly changes.
+HS = json.loads((DATA / "forward" / "runs" / "hydrogen_study_mip" / "summary.json").read_text())
+HS_SLICES = 1000 / 2.5
+L40S = {m: (HS["water_1000"]["potential_s"][m] + HS["macromolecules_1000"]["potential_s"][m]) / HS_SLICES
+        for m in ("ex", "ua")}
 # Thermal vibration. Benchmark atoms are static (forward README; water displaced once by 0.05 A per axis in
 # scene/water.py, part of the frozen arrangement). Ice O at 50 to 100 K: u_rms = 0.12 A per axis, mostly zero-point
 # motion (Herrero & Ramirez 2011, PRB 84:224112; talk/deck/LITERATURE.md). Contrast lost to vibration at 3 A:
@@ -221,7 +228,11 @@ def top_text(slide, lines, size=16, y=1.0, x=0.35, w=12.6):
 
 def slide_water(s):
     w_k = WATER_ATOMS_PER_SLICE / 1000
-    cost_u = f"at most {100 * UA_SAVING:.0f}% less GPU time"
+    t_step = TIMING["per_slice_s"]["step"] if TIMING else 0.0
+    ua_l40s = 1 - (L40S["ua"] + t_step) / (L40S["ex"] + t_step)        # about 0.14
+    cost_u = [f"{100 * UA_SAVING:.0f}% less GPU time (Mac)", f"{100 * ua_l40s:.0f}% less (L40S, estimate)"]
+    ua_err = json.loads((DATA / "talk" / "water" / "ua_water_check.json").read_text())
+    ua_max = max(v[f"err_over_shot_{b}"] for v in ua_err.values() for b in ("20A", "7A", "3A"))
     # making explicit water for one benchmark slice: water molecules per slice / clean making rate (estimate)
     make_s = (WATER_ATOMS_PER_SLICE / 3) / TIMING["make_molecules_per_s"] if TIMING else None
     cost_e = f"{make_s:.1f} s per slice to make (CPU)" if make_s else ""
@@ -234,9 +245,9 @@ def slide_water(s):
         f"at {PHONON_COST or '–'} the compute time",
     ])
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
-             ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms", cost_u]),
+             ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms"] + cost_u),
              ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
-    x0, size, y0, step = 0.35, 1.08, 2.12, 1.17
+    x0, size, y0, step = 0.35, 1.06, 2.1, 1.24
     for i, (f, name, ls) in enumerate(tiles):
         y = y0 + i * step
         s.shapes.add_picture(str(FIGS / f), emu(x0), emu(y), width=emu(size), height=emu(size))
@@ -246,8 +257,8 @@ def slide_water(s):
     pic = picture(s, "fig_continuum.png", h=fh, y=fy)
     label(s, pic.left / 914400, fy + fh + 0.02, 8.0, 0.3,
           "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells; 3 µm underfocus", 13, INK2)
-    bullets(s, [f"Use atomic water with explicit H: continuum water misses up to {100 * CE['solvent_max']:.0f}% of the "
-                "shot noise of one tilt"], y=TAKE_Y)
+    bullets(s, [f"Use atomic water: continuum water misses up to {100 * CE['solvent_max']:.0f}% of the shot noise "
+                "of one tilt"], y=TAKE_Y)
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
     h_at = {t: (min(CE["H"][t].values()), max(CE["H"][t].values())) for t in ("1000", "8000")}
     frag = [
@@ -260,10 +271,11 @@ def slide_water(s):
         f"({h_at['1000'][0]:.2f}–{h_at['1000'][1]:.2f} at 100 nm, {h_at['8000'][0]:.2f}–{h_at['8000'][1]:.2f} at "
         f"800 nm); 10%/N passes to N ≈ {sig2(CE['n_pass_7A']['1000'])} (7 Å) at 100 nm, "
         f"{sig2(CE['n_pass_7A']['8000'])} at 800 nm",
-        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; error from forward hydrogen study before "
-        "the MIP fix (25, "
-        f"100 nm); h_cost {HC['explicit'] * 1e3:.1f} vs {HC['united atom'] * 1e3:.1f} ms per slice, whole multislice, "
-        "100 nm, Mac M3 Max"
+        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; error at most "
+        f"{100 * ua_max:.1f}% of shot noise (hydrogen_study_mip, 25 and 100 nm); Mac M3 Max whole multislice "
+        f"{HC['explicit'] * 1e3:.1f} vs {HC['united atom'] * 1e3:.1f} ms per slice (h_cost); L40S potential "
+        f"{L40S['ex'] * 1e3:.1f} vs {L40S['ua'] * 1e3:.1f} ms per slice (hydrogen_study_mip) + step "
+        f"{t_step * 1e3:.1f} ms (time_water)"
         + (f"; making explicit water {TIMING['make_molecules_per_s'] / 1e6:.2f} M molecules/s on "
            f"{TIMING['cpu_threads']} CPU threads (time_water.py, mallard), so {make_s:.2f} s per slice, estimate"
            if make_s else ""),

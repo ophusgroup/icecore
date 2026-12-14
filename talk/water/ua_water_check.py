@@ -3,7 +3,7 @@ forward session's hydrogen study).
 
     python ua_water_check.py [--runs ~/data/icecore/forward/runs] [--out ~/data/icecore/talk/water]
 
-Reads runs/hydrogen_study/water_t{250,1000}.npz (exit waves `ex`, explicit H, and `ua`, united atom;
+Reads runs/<study>/water_t{250,1000}.npz (default hydrogen_study_mip) (exit waves `ex`, explicit H, and `ua`, united atom;
 the water of cell1000 alone, seed 1, multislice with the band-limit term, no inelastic term) and
 runs/<rowc>/analysis.npz (shot noise of one tilt at 3 e/A^2 for the full scene, same thickness).
 For each: transmission inside the 10 mrad aperture, coherent fraction |<psi>|^2, and the image
@@ -33,7 +33,8 @@ def main():
     ap.add_argument("--runs", default=str(Path("~/data/icecore/forward/runs").expanduser()))
     ap.add_argument("--out", default=str(Path("~/data/icecore/talk/water").expanduser()))
     ap.add_argument("--workers", type=int, default=6)
-    ap.add_argument("--rowc", default="cell1000m_rowc", help="run tag giving the shot noise of one tilt")
+    ap.add_argument("--rowc", default="cell1000mip_rowc", help="run tag giving the shot noise of one tilt")
+    ap.add_argument("--study", default="hydrogen_study_mip", help="forward hydrogen study run (MIP corrected)")
     a = ap.parse_args()
     runs = Path(a.runs)
     an = np.load(runs / a.rowc / "analysis.npz")          # shot noise of one tilt, 3 e/A^2, benchmark row (c)
@@ -42,7 +43,7 @@ def main():
     lam = ph.wavelength(optics.energy_ev)
     res = {}
     for T in (250, 1000):
-        d = np.load(runs / "hydrogen_study" / f"water_t{T}.npz")
+        d = np.load(runs / a.study / f"water_t{T}.npz")
         info = json.loads(str(d["info"]))
         n, dx = d["ex"].shape[0], info["dx"]
         q1 = np.fft.fftfreq(n, d=dx)
