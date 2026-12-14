@@ -522,13 +522,14 @@ def slide_scoring(s):
     take_home(s, [("Proposed pass line: error under 10% of the shot noise of one tilt, and 10% / ", ""), ("N", "m"),
                   (" for an average of ", ""), ("N", "m")])
     sr = N["shot_rel_vacuum"]
+    L14 = N["sourced"]["attenuation_length_model_14mrad_nm"]["value"]
     notes(s, "\n".join([
         "• Error: power spectrum of model contrast minus reference contrast, ring average, mean over the band",
         "• Reference: absorptive multislice, atomic proteins and water; not experiment; L40S time per image from the "
         "forward HPC table",
         f"• L: 1 / L = 1 / L_in + 1 / L_out, L_in inelastic mean free path (395 nm, 15 eV slit; 435 nm, 20 eV; Rice "
-        f"2018), L_out elastic scattering outside the aperture; this model at Rice's 14 mrad and 20 eV: 346 nm, 7% "
-        f"above the measured 322 nm; benchmark {L_NM:.0f} nm at 10 mrad, 15 eV; {sr[I200]:.1f}× at 200 nm, "
+        f"2018), L_out elastic scattering outside the aperture; this model at Rice's 14 mrad and 20 eV: {L14:.0f} nm, "
+        f"{100 * (L14 / 322 - 1):.0f}% above the measured 322 nm; benchmark {L_NM:.0f} nm at 10 mrad, 15 eV; {sr[I200]:.1f}× at 200 nm, "
         f"{sr[-1]:.1f}× at 800 nm",
         "• Bands: 20 Å = 16 to 25 Å, shape, detection; 7 Å = 5.6 to 8.75 Å, helices as rods (from 8 to 9 Å), sheets "
         "as plates; 3 Å = 2.4 to 3.75 Å, side chains, residue register; between 7 and 3 Å: 4.5 Å, strands separate, "
@@ -668,7 +669,7 @@ def slide_sketch(s):
     notes(s, "\n".join([
         f"• Shot noise power of one tilt 1 / (D⟨I⟩), white; each image divided by its mean ⟨I⟩ = exp(−t / L); "
         f"L = {L_NM:.0f} nm fitted to the benchmark cell (10 mrad, 15 eV slit); Rice 2018: 322 nm at 20 eV, 14 mrad, "
-        f"where this model gives {S['attenuation_length_model_14mrad_nm']['value']} nm; {sr[I200]:.1f}× at 200 nm, "
+        f"where this model gives {S['attenuation_length_model_14mrad_nm']['value']:.0f} nm (8% above); {sr[I200]:.1f}× at 200 nm, "
         f"{sr[-1]:.1f}× at 800 nm",
         "• Axis is power: an average of N has 1 / N of the noise power; 10% / N in power = √(0.1 / N) in amplitude, "
         "about 32% / √N; random errors (water around each particle) average down with the noise",

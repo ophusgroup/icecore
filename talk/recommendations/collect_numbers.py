@@ -108,9 +108,9 @@ SOURCED = {
                          what="measured mean inner potentials: liquid water (Yesibolati et al. 2020), vitreous ice "
                          "(Harscher and Lichte 1998, holography with latex spheres), none for protein",
                          src="talk/mip/literature.md; talk/mip/build_slide.py"),
-    "attenuation_length_model_14mrad_nm": dict(value=346, what="L of ice in this model at 14 mrad (100 um aperture) "
-                                               "with the 20 eV L_in 435 nm: calculated L_out 1.70 um gives 346 nm, "
-                                               "7% above Rice's 322 nm", src="talk/physics_ladder/"
+    "attenuation_length_model_14mrad_nm": dict(value=346.4, what="L of ice in this model at 14 mrad (100 um aperture) "
+                                               "with the 20 eV L_in 435 nm: calculated L_out 1.70 um gives 346.4 nm "
+                                               "(1 / (1/435 + 1/1700)), 8% above Rice's 322 nm (346.4 / 322 = 1.076)", src="talk/physics_ladder/"
                                                "build_physics_ladder.py notes; talk/deck/LITERATURE.md"),
     "benchmark_slit_eV": dict(value=15, what="energy slit of the benchmark: L_in = 395 nm (forward/icefwd/"
                               "potential.py mean_free_path_A 3950)", src="forward/icefwd/potential.py"),

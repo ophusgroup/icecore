@@ -43,7 +43,7 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - recommendations, measurement cards
 
 If asked:
-- Why shot noise grows: ⟨I⟩ = exp(−t / L); L = decay length of the zero-loss image inside the objective aperture, 1/L = 1/L_in + 1/L_out (L_in inelastic mean free path, L_out elastic scattering outside the aperture); benchmark cell 280 nm at 10 mrad, 15 eV slit; Rice et al. (J Struct Biol 204:38, 2018) measured 322 nm with a 20 eV slit and 14 mrad, where this model gives 346 nm, 7% above: compare at the same slit and aperture; 2.0× vacuum at 200 nm, 17.5× at 800 nm (sketch and scoring slides)
+- Why shot noise grows: ⟨I⟩ = exp(−t / L); L = decay length of the zero-loss image inside the objective aperture, 1/L = 1/L_in + 1/L_out (L_in inelastic mean free path, L_out elastic scattering outside the aperture); benchmark cell 280 nm at 10 mrad, 15 eV slit; Rice et al. (J Struct Biol 204:38, 2018) measured 322 nm with a 20 eV slit and 14 mrad, where this model gives 346 nm, 8% above (346.4 / 322 = 1.076): compare at the same slit and aperture; 2.0× vacuum at 200 nm, 17.5× at 800 nm (sketch and scoring slides)
 - Water motion: 1.8 Å rms per 3 e/Å² tilt, 11 Å over a series (motion piece, closed form)
 - Magnification calibration with gold: Dickerson et al. 2024, Ultramicroscopy 256:113883
 - Bands: 20 Å shape, detection; 7 Å helices as rods (from 8 to 9 Å), sheets as plates; 3 Å side chains, residue register; between 7 and 3 Å: 4.5 Å, strands separate, backbone traced (Pintilie & Chiu 2021, Acta Cryst D; Casañal et al. 2019, Curr Opin Struct Biol)
