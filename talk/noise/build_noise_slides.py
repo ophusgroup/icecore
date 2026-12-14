@@ -111,12 +111,11 @@ def finding(num):
 def backup_slide(prs, notes_json):
     s = find(prs, BACKUP)
     pic(s, OUT_DIR / "poisson_dose.png", (0.35, 1.05, 4.6, 5.85), "Poisson images", halign="l", valign="t")
-    text(s, 5.15, 0.98, 7.8, 1.4, [
+    text(s, 5.15, 0.98, 7.8, 0.85, [
         P("Crossover dose: shot noise of one tilt = solvent + crowding noise.", space=0),
-        P("U shape: thin lamellae have little sample noise; thick ones lose most zero-loss electrons."),
-        P("Shot noise of one tilt is free: one noiseless image gives any dose."),
+        P("U shape: little sample noise if thin, few zero-loss electrons if thick."),
     ], name="Definitions")
-    pic(s, OUT_DIR / "crossover_dose.png", (5.15, 2.45, 7.8, 3.8), "Crossover dose", valign="t")
+    pic(s, OUT_DIR / "crossover_dose.png", (5.15, 1.95, 7.8, 4.3), "Crossover dose", valign="t")
     text(s, 5.15, 6.33, 7.8, 0.45, [B("Above the crossover dose, the sample noise sets the floor", size=20)],
          name="Take home")
     rich_notes(s, notes_json["backup_notes"])
