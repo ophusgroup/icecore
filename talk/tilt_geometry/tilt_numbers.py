@@ -20,9 +20,12 @@ rung 5 images (talk/beam_detection geometry.json, 10 mrad aperture).
 Defocus gradient. Error of one defocus per tilt across the field, from the defocus errors measured on the
 cell1000 exit waves by the beam session (effects_t*.json), averaged over the field as in its geometry.py.
 
-Cost. Scaled from the clean L40S timings of the benchmark (forward/runs/cell1000m_rowc/cost.json, NVIDIA L40S,
-46 GB, nothing else on its GPU): time per 2.5 A slice of one image = potential + transmission + one wave of
-propagation, at 4096^2 pixels and 2.47e5 atoms per slice. We split it into atom work (the B-spline deposit,
+Cost. Scaled from the clean L40S timings of the benchmark with the bonding correction, the deck's reference
+(forward/runs/cell1000mip_rowc/cost.json, NVIDIA L40S, 46 GB, nothing else on its GPU): time per 2.5 A slice of
+one absorptive multislice image = potential (lookup-table projected potentials of every element in the slice) +
+transmission + one wave of propagation, at 4096^2 pixels and 2.47e5 atoms per slice, atoms already made. The
+nested pass also builds the rung 1 to 3 spectra and the rung 4 transmission, so this is an upper bound. Making the
+water on the CPU comes from cell1000m_rowc, the run that made it (the mip run read a water cache). We split it into atom work (the B-spline deposit,
 23 ns per atom, measured on the Mac as rung 1 of runs/cost_mac, an upper bound for the L40S) and grid work
 (the rest, proportional to the number of pixels). Pixel counts include the 2/3 band limit of the benchmark.
 """
@@ -132,7 +135,8 @@ def gradient(t):
 
 # ---------------------------------------------------------------- cost model (L40S, cost.json)
 def cost_model():
-    c = json.loads((RUNS / "cell1000m_rowc" / "cost.json").read_text())[0]
+    c = json.loads((RUNS / "cell1000mip_rowc" / "cost.json").read_text())[0]
+    c_water = json.loads((RUNS / "cell1000m_rowc" / "cost.json").read_text())[0]      # made the water
     ts = c["timings_s"]
     atoms = float(c["atoms"])
     nsl = 3200
@@ -144,12 +148,13 @@ def cost_model():
     dep = (r800["rung1_s"] - r25["rung1_s"]) / (r800["atoms"] - r25["atoms"])   # s per atom, Mac rung 1
     atoms_per_slice = atoms / nsl
     grid = per_slice - dep * atoms_per_slice
-    return {"machine": "NVIDIA L40S (46 GB), clean GPU, cost.json seed 1",
+    return {"machine": "NVIDIA L40S (46 GB), clean GPU, cell1000mip_rowc cost.json seed 1",
+            "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
             "per_slice_s_4096": per_slice, "potential_s": ts["potential"] / nsl,
             "transmission_s": ts["transmission"] / nsl, "propagation_s": ts["multislice"] / wave_slices,
             "deposit_s_per_atom": dep, "grid_s_per_slice_4096": grid, "atoms_per_slice": atoms_per_slice,
             "atom_density_A3": atoms / (BENCH_FOOT ** 2 * 8000.0),
-            "water_cpu_s_per_atom": (c["wall_s"] - sum(ts.values())) / atoms,
+            "water_cpu_s_per_atom": (c_water["wall_s"] - sum(c_water["timings_s"].values())) / atoms,
             "peak_GB_25nm_one_lamella": 5.7}       # forward README: 25 nm lamella alone on the L40S
 
 
@@ -184,6 +189,16 @@ def main():
     bench = {"pixels": 4096, "slices": 800, "atoms": 2000 * BENCH_FOOT ** 2 * cm["atom_density_A3"]}
     bench["time_s"] = tilt_time(cm, 4096 ** 2, 800, bench["atoms"])
     out["benchmark_200nm"] = bench
+    # the other benchmark times in the deck, for the notes: the same model alone on the Mac (cost_mac, rung 5),
+    # and the slice-convergence slide's L40S time (talk/physics_ladder/slice_cost_dz.py: water alone, O and H,
+    # multislice with the band-limit term but no zero-loss absorption, one slice timed in a loop, 1024 A at 0.25 A)
+    mac = json.loads((RUNS / "cost_mac" / "cost_table.json").read_text())
+    out["mac_rung5_200nm_s"] = [r for r in mac["rows"] if r["thickness_nm"] == 200.0][0]["rung5_s"]
+    sc = json.loads((DATA / "talk" / "physics_ladder" / "slice_cost_dz_F1024.json").read_text())
+    r25 = [r for r in sc if r["kind"] == "dz" and r["dz"] == 2.5][0]
+    out["water_only_slice_cost"] = {"ms_per_slice": r25["ms_per_slice"], "s_200nm": r25["s_800nm"] / 4,
+                                    "potential_ms": r25["potential"], "transmission_ms": r25["transmission"],
+                                    "wave_step_ms": r25["wave_step"], "gpu": r25["gpu"]}
     out["lamellae"] = {}
     for t in THICK:
         R, dfmax = margin(t)

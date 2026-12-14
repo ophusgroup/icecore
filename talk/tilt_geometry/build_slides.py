@@ -315,7 +315,7 @@ def sketch(s, r, theta=60.0, scale=1.45, cx=3.25, yt=2.55):
     label(s, 0.3, yw + 0.44, 5.0, 0.32, f"Drawn to scale: {r['t_nm']:.0f} nm lamella, 800 nm field", 14, INK2)
 
 
-def equations(s, n, x0=5.6, y0=2.02, dy=0.42):
+def equations(s, n, x0=5.6, y0=2.02, dy=0.39):
     r = n["lamellae"]["200"]
     rows = [
         (mx("*X* = (*W* + 2*R*) / cos *θ* + *t* tan *θ*"), "lamella across the tilt axis"),
@@ -332,14 +332,17 @@ def equations(s, n, x0=5.6, y0=2.02, dy=0.42):
            (" spatial frequency", "")], 15, INK2)
 
 
-def table(s, n, x0=5.6, y0=4.2, rh=0.29):
+def table(s, n, x0=5.6, y0=4.32, rh=0.28):
     L2, L4 = n["lamellae"]["200"], n["lamellae"]["400"]
     bench = n["benchmark_200nm"]
     cw = [3.8, 1.8, 1.8]
     xs = [x0, x0 + cw[0], x0 + cw[0] + cw[1]]
     bn = lambda v: f"{v / 1e9:.0f} billion"
+    # every time on the slide: forward model, potential, slices, GPU (pixels are in each row)
+    label(s, x0, y0 - 0.33, 7.65, 0.3, "Absorptive multislice, lookup-table projected potentials, 2.5 Å slices, "
+          "one L40S GPU", 14)
     rows = [
-        (["800 nm field, ±60°, one L40S GPU", "200 nm", "400 nm"], "b"),
+        (["800 nm field, ±60°", "200 nm", "400 nm"], "b"),
         ([[("Lamella, ", ""), ("X", "mi"), (" × ", ""), ("Y", "mi")],
           f"{um(L2['X_nm'])} × {um(L2['Y_nm'])} µm", f"{um(L4['X_nm'])} × {um(L4['Y_nm'])} µm"], ""),
         (["Atoms", bn(L2["atoms_sample"]), bn(L4["atoms_sample"])], ""),
@@ -347,7 +350,7 @@ def table(s, n, x0=5.6, y0=4.2, rh=0.29):
           f"{L2['pix']['0.244']['engine_GB']:.0f} / {L2['pix']['0.98']['engine_GB']:.0f} GB",
           f"{L4['pix']['0.244']['engine_GB']:.0f} / {L4['pix']['0.98']['engine_GB']:.0f} GB"], ""),
         (["41 tilts, 0.244 Å pixels", hours(L2["pix"]["0.244"]["series_h"]), hours(L4["pix"]["0.244"]["series_h"])], ""),
-        (["41 tilts, 0.98 Å pixels", hours(L2["pix"]["0.98"]["series_h"]), hours(L4["pix"]["0.98"]["series_h"])], ""),
+        (["41 tilts, 0.98 Å pixels (20, 7 Å)", hours(L2["pix"]["0.98"]["series_h"]), hours(L4["pix"]["0.98"]["series_h"])], ""),
     ]
     for i, (cells, st) in enumerate(rows):
         y = y0 + i * rh
@@ -360,7 +363,7 @@ def table(s, n, x0=5.6, y0=4.2, rh=0.29):
     line(s, x0, y, x0 + sum(cw), y, RULE, 1.0)
     label(s, xs[0], y + 0.02, cw[0], rh, "Benchmark: 0.1 × 0.1 µm, 200 nm", 16)
     label(s, xs[1], y + 0.02, cw[1] + cw[2], rh,
-          f"{round(bench['atoms'], -7) / 1e6:.0f} million atoms, {bench['time_s']:.0f} s per image", 16, BLACK, PP_ALIGN.RIGHT)
+          f"{round(bench['atoms'], -7) / 1e6:.0f} M atoms, {bench['time_s']:.0f} s at 0.244 Å", 16, BLACK, PP_ALIGN.RIGHT)
 
 
 def slide_main(s, n):
@@ -376,21 +379,30 @@ def slide_main(s, n):
     sketch(s, L2)
     equations(s, n)
     table(s, n)
-    bullets(s, [f"An 800 nm field at ±60° needs {L2['atoms_sample'] / 1e9:.0f} billion atoms and "
-                f"{L2['pix']['0.98']['series_h']:.0f} h per series on one GPU at 0.98 Å pixels"], y=6.36)
+    bullets(s, [f"An 800 nm field at ±60°: {L2['atoms_sample'] / 1e9:.0f} billion atoms, "
+                f"{L2['pix']['0.98']['series_h']:.0f} h of absorptive multislice on one L40S, 0.98 Å pixels"],
+            y=6.42, w=12.85)
     cm = n["cost_model"]
     th = math.radians(60)
     proj = L2["B_nm"] * (1 / math.cos(th) - 1) / 2
     sq = {t: ((1200 - n['lamellae'][t]['walk60_nm']) * 0.5 - 2 * n['lamellae'][t]['R_nm']) for t in ("200", "400")}
+    mac = n["mac_rung5_200nm_s"]
+    wc = n["water_only_slice_cost"]
     notes(s, [
         f"800 nm field, ±60° in 3° steps, 3 µm underfocus at mid-plane; R = λΔf q = "
         f"{n['R_3um_nm']['20A']:.0f}, {n['R_3um_nm']['7A']:.0f}, {n['R_3um_nm']['3A']:.0f} nm at 3 µm (20, 7, 3 Å), "
         f"{L2['R_nm']:.0f} nm at the far edge ({L2['dfmax_um']:.1f} µm)",
-        f"{um(side)} µm per side = {um(proj)} from (W + 2R)(1/cos θ − 1)/2 + {um(L2['walk60_nm'] / 2)} from t tan θ / 2",
-        f"Square 1.2 µm lamella at ±60°: {sq['200']:.0f} nm field (200 nm thick), {sq['400']:.0f} nm (400 nm)",
-        f"L40S, cost.json: {cm['per_slice_s_4096'] * 1e3:.0f} ms per 4096² slice; time ∝ pixels × slices, plus "
-        f"{cm['deposit_s_per_atom'] * 1e9:.0f} ns per atom; memory scaled from 5.7 GB at 4096²",
-        f"Making the atoms: {L2['water_cpu_h']:.0f} h CPU (200 nm); 0.98 Å pixels checked at 20 Å only",
+        f"{um(side)} µm per side = {um(proj)} from (W + 2R)(1/cos θ − 1)/2 + {um(L2['walk60_nm'] / 2)} from t tan θ / 2; "
+        f"a square 1.2 µm lamella holds a {sq['200']:.0f} nm field at ±60° (200 nm thick)",
+        f"Times scaled from the bonding-corrected benchmark pass on the L40S: {cm['per_slice_s_4096'] * 1e3:.0f} ms per "
+        f"4096² slice (potential {cm['potential_s'] * 1e3:.0f}, transmission {cm['transmission_s'] * 1e3:.0f}, "
+        f"propagation {cm['propagation_s'] * 1e3:.0f}), ∝ pixels × slices, plus {cm['deposit_s_per_atom'] * 1e9:.0f} ns "
+        f"per atom; atoms already made; memory from 5.7 GB at 4096²",
+        f"Same model alone on the M3 Max: {mac:.0f} s per 200 nm image ({mac / n['benchmark_200nm']['time_s']:.1f}× "
+        f"the L40S); the slice-convergence slide's {wc['s_200nm']:.0f} s is water alone (2 elements), no zero-loss "
+        f"absorption",
+        f"Making the atoms: {L2['water_cpu_h']:.0f} h CPU (200 nm); 0.98 Å pixels pass to 800 nm at 20 and 7 Å, "
+        f"not 3 Å (band limit 2.9 Å; coarse-pixel slide)",
     ])
 
 
