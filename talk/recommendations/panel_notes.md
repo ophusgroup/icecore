@@ -1,14 +1,14 @@
 # Panel: How Much Physics is Enough for Version One (Tue Dec 15, after the talk)
 
-For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt, in the 20, 7 or 3 Å band. Reference: absorptive multislice, atomic proteins and water (not experiment). Grid `cell1000m_rowc`.
+For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt, in the 20, 7 or 3 Å band. Reference: absorptive multislice, atomic proteins and water (not experiment). Grid `cell1000mip_rowc` (bonding correction).
 
 1. **Pass line: 10% of shot noise (proposal)**
    - error at 10% of shot noise power = same cost as 10% less dose
    - average of N copies: 10% / N (100 copies: 10⁻³)
    - scoring slide
 2. **Thick lamellae need multislice, at every resolution**
-   - thickest lamella under the 10% line: weak phase 85 nm (20 Å), 34 nm (3 Å); single scattering 87 to 131 nm; multislice 800 nm in every band
-   - multislice at 200 nm: 3 × 10⁻⁵ of shot noise at 3 Å, so averages up to about 3,500 copies
+   - thickest lamella under the 10% line: weak phase 100 nm (20 Å), 35 nm (3 Å); single scattering 102 to 149 nm; multislice 800 nm in every band
+   - multislice at 200 nm: 3 × 10⁻⁵ of shot noise at 3 Å, so averages up to about 3,800 copies
    - absorptive multislice: multislice + absorptive potential for the losses a zero-loss filter removes (about 20 eV); not a full inelastic calculation
    - 3 meV phonon loss: passes the filter, same contrast as the zero-loss peak; careful what we call inelastic
    - recommendations, physics chart
@@ -33,7 +33,7 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - recommendations, measurement cards
 
 If asked:
-- Why shot noise grows: ⟨I⟩ = exp(−t / L); L = attenuation length of the zero-loss image inside the aperture, 1/L = 1/L_in + 1/L_out; 279 nm in the benchmark cell (10 mrad), 322 nm measured with a 20 eV slit and 14 mrad (Rice et al., J Struct Biol 204:38, 2018), about 315 nm expected at 10 mrad; 2.0× vacuum at 200 nm, 17.6× at 800 nm (scoring slide)
+- Why shot noise grows: ⟨I⟩ = exp(−t / L); L = attenuation length of the zero-loss image inside the aperture, 1/L = 1/L_in + 1/L_out; 280 nm in the benchmark cell (10 mrad), 322 nm measured with a 20 eV slit and 14 mrad (Rice et al., J Struct Biol 204:38, 2018), about 315 nm expected at 10 mrad; 2.0× vacuum at 200 nm, 17.5× at 800 nm (scoring slide)
 - Water motion: 1.8 Å rms per 3 e/Å² tilt, 11 Å over a series (motion piece, closed form)
 - Magnification calibration with gold: Dickerson et al. 2024, Ultramicroscopy 256:113883
 - Bands: 20 Å shape, detection; 7 Å helices as rods (from 8 to 9 Å), sheets as plates; 3 Å side chains, residue register; between 7 and 3 Å: 4.5 Å, strands separate, backbone traced (Pintilie & Chiu 2021, Acta Cryst D; Casañal et al. 2019, Curr Opin Struct Biol)

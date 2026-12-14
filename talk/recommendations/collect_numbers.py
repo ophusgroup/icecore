@@ -199,14 +199,18 @@ def protein_bands():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--grid", default=None, help="run tag holding grid.json and analysis.npz (default: "
-                    "cell1000m_rowc if it has grid.json, else the provisional cell1000s_rowc)")
+                    "cell1000mip_rowc, the rerun with the bonding correction, ICEFWD_BONDING=all; else the "
+                    "isolated-atom cell1000m_rowc; else the provisional cell1000s_rowc)")
     ap.add_argument("--cost", default=None, help="run tag holding cost.json (default: cell1000m_rowc, the clean "
                     "L40S pass, else cell1000s_rowc, a Mac pass that shared the GPU)")
     a = ap.parse_args()
     if a.cost is None:
         a.cost = next(t for t in ("cell1000m_rowc", "cell1000s_rowc") if (RUNS / t / "cost.json").exists())
     if a.grid is None:
-        a.grid = next(t for t in ("cell1000m_rowc", "cell1000s_rowc") if (RUNS / t / "grid.json").exists())
+        a.grid = next(t for t in ("cell1000mip_rowc", "cell1000m_rowc", "cell1000s_rowc")
+                      if (RUNS / t / "grid.json").exists())
+    # The time split stays on cell1000m_rowc: the bonding-correction rerun did not make its water in the run
+    # (wall 350 s against 795 s), so its cost.json is not a full benchmark pass.
 
     cost = json.loads((RUNS / a.cost / "cost.json").read_text())[0]
     T = cost["timings_s"]

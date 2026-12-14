@@ -627,7 +627,7 @@ def slide_recommendations(s):
     mip = S["mip"]["value"]
     notes(s, "\n".join([
         f"• Physics, 200 nm, error / shot noise at 20 / 7 / 3 Å: weak phase {tri('r1')}; strong phase {tri('r2')}; "
-        f"single scattering {tri('r3')}; multislice {tri('r4')} (grid.json, cell1000m_rowc)",
+        f"single scattering {tri('r3')}; multislice {tri('r4')} (grid.json, {N['provenance']['grid_tag']})",
         f"• Thickest lamella under the 10% line (20 / 7 / 3 Å): weak phase {pas('r1')} nm; strong phase {pas('r2')} nm; "
         f"single scattering {pas('r3')} nm; multislice 800 nm in every band",
         f"• Cost: 200 nm image alone on the M3 Max GPU, {M200['rung1_s']:.1f} s weak phase to {M200['rung4_s']:.0f} s "

@@ -18,7 +18,7 @@ Piece: `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_recommendations_v01.pptx`. `pa
 ./render.sh v01                                       # previews and check_text.py
 ```
 
-`collect_numbers.py` reads `cell1000m_rowc/grid.json` (error / shot noise per band, 20 / 7 / 3 Å, from the forward session; checked against the seed-1 spectra in analysis.npz), `analysis.npz` (error spectra at 200 nm, zero-loss intensity), `cost.json` (clean L40S pass), `cost_mac/cost_table.json` (time per image), and the protein piece's 20S spectra in `~/data/icecore/talk/protein/` (band means recomputed with the forward band limits). Symbols are Cambria Math italic, ASCII letters (Unicode math italic letters hang Quick Look).
+`collect_numbers.py` reads `cell1000mip_rowc/grid.json` (bonding correction, ICEFWD_BONDING=all, forward 2844b1d; error / shot noise per band, 20 / 7 / 3 Å; checked against the seed-1 spectra in analysis.npz) and its `analysis.npz` (error spectra at 200 nm, zero-loss intensity), `cell1000m_rowc/cost.json` (the clean L40S pass; the bonding rerun did not make its water in the run, 350 s against 795 s, so its cost.json is not a full pass), `cost_mac/cost_table.json` (time per image), and the protein piece's 20S spectra in `~/data/icecore/talk/protein/` (band means recomputed with the forward band limits). Symbols are Cambria Math italic, ASCII letters (Unicode math italic letters hang Quick Look).
 
 ## Title options for the opening slide
 
@@ -27,12 +27,12 @@ Piece: `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_recommendations_v01.pptx`. `pa
 
 ## Evidence (all in numbers.json; error / shot noise of one 3 e/Å² tilt)
 
-- Physics, 200 nm (20 / 7 / 3 Å): weak phase 0.39 / 0.50 / 1.2; strong phase 0.17 / 0.42 / 1.1; single scattering 0.37 / 0.22 / 0.19; multislice 9e-5 / 3e-5 / 3e-5. Thickest lamella under the 10% line: weak phase 85 / 82 / 34 nm, strong phase 141 / 95 / 35 nm, single scattering 87 / 113 / 131 nm, multislice 800 nm.
+- Physics, 200 nm (20 / 7 / 3 Å, bonding correction): weak phase 0.31 / 0.43 / 1.1; strong phase 0.15 / 0.37 / 1.0; single scattering 0.29 / 0.17 / 0.16; multislice 8e-5 / 3e-5 / 3e-5. Thickest lamella under the 10% line: weak phase 100 / 91 / 35 nm, strong phase 155 / 101 / 36 nm, single scattering 102 / 134 / 149 nm, multislice 800 nm (isolated atoms gave 85 / 82 / 34, 141 / 95 / 35, 87 / 113 / 131). L = 280 nm (279 nm with isolated atoms).
 - 20S (100 nm noise), 3 Å: united-atom H 2e-4, 3 Å map 1.6e-3, beads 6e-3 (protein piece's stored band values; it replaced the 4 Å map with 3, 7 and 20 Å maps on 14 Dec). Build time against all atoms: united atoms 1.0x (forward h_cost run, 82.3 against 83.3 ms per slice; replaces the hydrogen-study 0.7x), beads 3.2x (was 2.9x).
 - Stamps (protein 0fe407f), 3 Å, worst of 200 beam directions: 2 per molecule for an average of 100 (the ribosome; the 20S needs 1), 12 (20S) or 24 (ribosome) for 10,000. Per copy 4.2 ms per stamp against 9.4 ms to place the atoms, so 12 stamps cost about 50 ms. Read from the protein piece's numbers.json; the hard-coded 4 Å counts (2 and 6), the 4 Å 20S errors and the beads 2.3x are gone.
 - Time: 13 min per L40S pass, 76% making the water; 200 nm image on the M3 Max 4.5 s (weak phase) to 99 s (multislice).
 
 ## For the orchestrator
 
-- Under the 10% line the take-home "One tomogram, 20 Å: even the weak phase projection holds to 800 nm" is no longer true: it passes to about 85 nm. `grid.json` now measures t_max_nm at the 10% line (forward 2b59d56) and agrees with numbers.json to the nm. The forward reruns with the mean inner potential correction (ICEFWD_BONDING=all) are expected to move the 20 Å limits of rungs 1 and 3 from about 85 to about 100 nm; rerun all three steps when they land.
+- Under the 10% line the take-home "One tomogram, 20 Å: even the weak phase projection holds to 800 nm" is not true: with the bonding correction (cell1000mip_rowc) it passes to 100 nm (85 nm with isolated atoms). `grid.json` measures t_max_nm at the 10% line and agrees with numbers.json to the nm.
 - "Making the water takes 2 to 3x as long as all the physics": the clean pass gives 3.2x.
