@@ -397,8 +397,8 @@ def slide_mip(s):
 
 
 LOSS_025 = {50: 1.2, 200: 5.2, 800: 22}     # % removed by the absorptive term at 0.244 A (cell1000mip_rowc, seed 1)
-TAKE_HOME_9 = "With the add-back, 1 Å pixels pass in the 20 and 7 Å bands all the way to 800 nm"
-SPEEDUP_9 = None                            # clean L40S ratio from coarse_pixel_mip_timing, when it lands
+TAKE_HOME_9 = "With the add-back, 1 Å pixels pass in the 20 and 7 Å bands to 800 nm"
+SPEEDUP_9 = 5.6                             # GPU time, 0.244 A / 0.98 A with add-back (coarse_pixel_mip_timing, L40S)
 
 
 def slide_coarse(s):
@@ -416,7 +416,7 @@ def slide_coarse(s):
     legend_row(s, 0.45, y + dy, ORANGE_L, None, TMAX + [(" to 10 mrad: absorbed, added back blurred", "")], 14)
     legend_row(s, 0.45, y + 2 * dy, GREY_L, None, "Outside the aperture: absorbed and blocked", 14)
     picture(s, "fig_coarse_pixel.png", y=2.0, h=4.1)
-    take_home(s, [TAKE_HOME_9 + (f", {SPEEDUP_9} faster than 0.25 Å pixels" if SPEEDUP_9 else "")])
+    take_home(s, [TAKE_HOME_9 + (f", {SPEEDUP_9:g}× faster than 0.25 Å" if SPEEDUP_9 else "")])
     notes(s, NOTES_9)
 
 
@@ -430,6 +430,9 @@ NOTES_9 = (
     "10.2% and 8.5% absorption only; 1.95 Å fails, 11.4% with the add-back\n"
     "- Transmission at 800 nm, 0.98 / 1.95 Å: +95% / +100% without absorption, −29% / −45% absorption only, "
     "−8.2% / −9.2% with the add-back\n"
+    "- GPU time for the 25-800 nm stack, one L40S, each pixel size alone (nvidia-smi: no other process): 123 s at "
+    "0.24 Å, 37 s at 0.49 Å, 22 s at 0.98 Å with the add-back, 20 s at 1.95 Å; repeats within 0.2%; coarse grids are "
+    "potential-bound (19 of 22 s), and reading the scene on the CPU then takes longer than the GPU\n"
     "- Reference: multislice at 0.24 Å, same water (bonding-corrected, L40S); 3 µm underfocus at the lamella "
     "mid-plane, 10 mrad; shot noise of one tilt, 3 e/Å², zero-loss")
 
