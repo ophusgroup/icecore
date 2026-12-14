@@ -242,6 +242,25 @@ def water_numbers():
     return out
 
 
+def hpc_times():
+    """Forward's L40S time table (forward/hpc_times.json): one 200 nm image of the benchmark cell, atoms made."""
+    f = HERE.parents[1] / "forward/hpc_times.json"
+    if not f.exists():
+        return {}
+    J = json.loads(f.read_text())
+    R = J["rungs"]
+    keys = ["1 weak phase", "2 strong phase", "3 single scattering", "4 multislice", "5 absorptive multislice"]
+    out = {"200": {f"rung{i + 1}_s": R[k]["l40s_s"] for i, k in enumerate(keys)},
+           "label": {f"rung{i + 1}": R[k]["label"] for i, k in enumerate(keys)},
+           "stages_200nm_rung5": J["stages_200nm_rung5"], "ms_per_slice_rung5": J["per_slice"]["all_in_ms"],
+           "water_200nm_s": J["water"]["l40s_s_200nm"], "scene_s": J["scene"]["s"],
+           "full_pass": J["full_pass"], "explicit_h_more_pct": J["explicit_h_vs_united_atom"]["l40s_more_pct"],
+           "mac_over_l40s": J["mac_over_l40s_rung5"], "machine": J["machine"], "image": J["image"],
+           "src": f"{f} (forward commit 9efa281): rungs 1 to 4 are estimates (Mac time / 3.2, good to about 2x); "
+                  "rung 5 derived from L40S stage times"}
+    return out
+
+
 def tilt_series_cost():
     """Cost of the recommended model for one tilt series, from the tilt piece (talk/tilt_geometry/numbers.json)."""
     tn = HERE.parent / "tilt_geometry/numbers.json"
@@ -324,7 +343,7 @@ def main():
     out = dict(
         bands={k: list(v) for k, v in BANDS.items()}, pass_line=PASS, err_over_shot=bands, spectrum_200=spec,
         attenuation_length_nm=L_nm, shot_rel_vacuum=shot_rel, protein_20S=protein_bands(),
-        water=water_numbers(), tilt_series=tilt_series_cost(),
+        water=water_numbers(), tilt_series=tilt_series_cost(), hpc=hpc_times(),
         provenance=dict(grid_tag=a.grid, cost_tag=a.cost, grid_file=str(RUNS / a.grid / "grid.json"),
                         grid_mtime=os.path.getmtime(RUNS / a.grid / "grid.json"),
                         note=("provisional grid: rows b and c from the Mac, no costs" if a.grid == "cell1000s_rowc"

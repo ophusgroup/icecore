@@ -306,12 +306,13 @@ HPC = N.get("hpc") or {}
 
 def hpc_reference_cost():
     r = HPC.get("200", {}).get("rung5_s")
-    return f"Reference cost: {r:.0f} s per 200 nm image on one L40S" if r else "Reference cost on one L40S: pending"
+    return (f"Reference cost: {r:.0f} s per 200 nm image on one L40S, atoms made" if r
+            else "Reference cost on one L40S: pending")
 
 
 def hpc_rung_times():
     r = HPC.get("200", {})
-    return [(f"{r[k]:.1f} s" if r[k] < 10 else f"{r[k]:.0f} s") if r.get(k) else "pending"
+    return [(f"{r[k]:.1f} s" if r[k] < 5 else f"{r[k]:.0f} s") if r.get(k) else "pending"
             for k in ("rung1_s", "rung2_s", "rung3_s", "rung4_s")]
 
 
@@ -651,6 +652,7 @@ def justification_table(s, y0=5.0, d=3.0):
         for k, v in enumerate(vals):
             label(s, x0 + lw + k * vw, y, vw, v, 14, BLACK, bold=i == 0 or k == 0, align=PP_ALIGN.CENTER)
     seg(s, x0, y0 + rh, x0 + lw + len(EPS) * vw, y0 + rh, LINE, 1.0)
+    label(s, x0 + lw + len(EPS) * vw + 0.1, y0 + 2.5 * rh, 2.3, "Rosenthal & Henderson 2003", 11, INK2)
     shape_box(s, x0 + lw + 0.08, y0 + 0.02, vw - 0.16, len(rows) * rh - 0.04, None, BLACK, line_w=1.25,
               kind=MSO_SHAPE.RECTANGLE)
 
@@ -673,11 +675,11 @@ def slide_sketch(s):
         f"• Example: 20S as a 3 Å map, 3 Å band, 100 nm noise: {pow10(err)} of the shot noise of one tilt, under "
         f"10% / N to N ≈ {round(nc, -1):.0f} (protein piece); united atoms {pow10(N['protein_20S']['ua']['3A'])}, to N ≈ "
         f"{sig(PASS / N['protein_20S']['ua']['3A'], 2)}",
-        "• Table: error power ε × shot noise acts as added noise, same as a dose cut of ε / (1 + ε); SNR ∝ "
-        "exp(−B s² / 2) (Rosenthal & Henderson 2003, J Mol Biol), so losing 1 + ε moves s² by 2 ln(1 + ε) / B; "
-        f"B = {B_FACTOR:.0f} Å² assumed; also the same as needing 1 + ε times the particles",
-        "• Caveat: treats a systematic error like added noise; a systematic error can bias the average, which extra "
-        "dose does not fix; 10% is a proposal",
+        "• Table: error power ε × shot noise acts as added noise, same as a dose cut of ε / (1 + ε); particles needed "
+        "N ∝ exp(B / 2d²) (Rosenthal & Henderson 2003, J Mol Biol 333:721, doi 10.1016/j.jmb.2003.07.013), so losing "
+        f"1 + ε moves 1 / d² by 2 ln(1 + ε) / B; B = {B_FACTOR:.0f} Å² assumed; losing dose = losing that fraction of particles",
+        "• Caveat: treats the model error as extra noise; a systematic error does not average down, which is why the "
+        "pass line for an average of N is 10% / N; 10% is a proposal",
     ]))
 
 
@@ -688,7 +690,7 @@ def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi
     ax0, ax1 = x0 + lab_w + 0.1, x1 - cost_w - 0.05
     X = lambda v: ax0 + (math.log10(v) - lo) / (hi - lo) * (ax1 - ax0)      # noqa: E731
     yb = y0 + pitch * (len(rows) - 1) + 0.2
-    lines_box(s, x1 - cost_w - 0.12, y0 - 0.56, cost_w + 0.34, 0.4, [(t, 11, INK2, False) for t in cost_head],
+    lines_box(s, x1 - cost_w - 0.2, y0 - 0.56, cost_w + 0.45, 0.4, [(t, 11, INK2, False) for t in cost_head],
               anchor=MSO_ANCHOR.BOTTOM)
     for v, txt, dash in ((PASS, "10%", MSO_LINE.DASH), (PASS / 100, "10% / 100", MSO_LINE.ROUND_DOT)):
         seg(s, X(v), y0 - 0.18, X(v), yb, BLACK, 1.25, dash=dash)
@@ -768,7 +770,8 @@ def cost_box(s, x0, x1, y0):
 def slide_recommendations(s):
     P = N["protein_20S"]
     Bt = P["build_vs_all_atoms"]
-    T = N["time_split"]
+    H = N["hpc"]
+    Hr, Hs, Hf = H["200"], H["stages_200nm_rung5"], H["full_pass"]
     St = P["stamps_3A"]
     Wt = N["water"]["time"]
     S = N["sourced"]
@@ -781,7 +784,7 @@ def slide_recommendations(s):
     phys = [("weak phase", E["r1"]), ("strong phase", E["r2"]), ("single scattering", E["r3"]), ("multislice", E["r4"])]
     rows = [(a, {b: v[b][I200] for b in BAND_KEYS}) for a, v in phys]
     cost = hpc_rung_times()
-    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S,", "per image"], 1.45)
+    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45)
     samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
     cost2 = ["pending"] * 3                                  # HPC build times: the protein piece's slide 14 is Mac
     dot_chart(s, *cols[1], y0, samp, cost2, ["build time,", "one L40S"], 1.6, pitch=0.51, cost_w=0.85)
@@ -812,8 +815,11 @@ def slide_recommendations(s):
         f"• Physics, 200 nm, error / shot noise at 20 / 7 / 3 Å: weak phase {tri('r1')}; strong phase {tri('r2')}; "
         f"single scattering {tri('r3')}; multislice {tri('r4')} ({N['provenance']['grid_tag']}); thickest under 10%: "
         f"weak phase {pas('r1')} nm, strong phase {pas('r2')} nm, single scattering {pas('r3')} nm, multislice 800 nm",
-        "• Times per 200 nm image on one L40S: from the forward HPC table (pending); full benchmark pass "
-        f"{T['wall_s'] / 60:.0f} min on one L40S, {100 * T['frac']['scene_and_water']:.0f}% making the water; absorptive term: contrast change under {pow10(dc)} of shot noise (ladder notes), "
+        f"• One L40S, 200 nm image, atoms made (forward HPC table): {Hr['rung1_s']:.1f} / {Hr['rung2_s']:.1f} / "
+        f"{Hr['rung3_s']:.0f} / {Hr['rung4_s']:.0f} s weak phase to multislice (estimates, about 2×), "
+        f"{Hr['rung5_s']:.0f} s absorptive (potential {Hs['potential_s']:.0f} s); making the water about "
+        f"{H['water_200nm_s'] / 60:.0f} min on 32 CPU threads; 25 to 800 nm pass {Hf['water_made_s'] / 60:.0f} min, "
+        f"{Hf['cached_water_s'] / 60:.0f} min with cached water; absorptive term: contrast change under {pow10(dc)} of shot noise (ladder notes), "
         "sets the zero-loss dose; "
         "a 3 meV phonon loss passes the energy filter with the zero-loss electrons, so it is not inelastic here",
         f"• Water: continuum leaves out up to {100 * solv:.0f}% of one tilt's shot noise (3 Å, 200 nm, water piece); "

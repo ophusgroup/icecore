@@ -1221,15 +1221,15 @@
   "t_nm": 200.0,
   "pix": {
    "0.244": {
-    "series_h": 113.68262318720697,
+    "series_h": 113.65170537160476,
     "engine_GB": 415.9991958618164
    },
    "0.49": {
-    "series_h": 31.958794693371836,
+    "series_h": 31.961070106946273,
     "engine_GB": 103.9997989654541
    },
    "0.98": {
-    "series_h": 11.527837569913059,
+    "series_h": 11.538411290781648,
     "engine_GB": 25.999949741363526
    }
   },
@@ -1238,6 +1238,43 @@
   "machine": "NVIDIA L40S (46 GB), clean GPU, cell1000mip_rowc cost.json seed 1",
   "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
   "src": "/Users/cophus/repos/icecore/talk/tilt_geometry/numbers.json (tilt_numbers.py): potential, transmission and propagation on one L40S, atoms already made; making the water on CPU counted apart"
+ },
+ "hpc": {
+  "200": {
+   "rung1_s": 1.405176598824072,
+   "rung2_s": 1.2916787639114813,
+   "rung3_s": 8.858368504667887,
+   "rung4_s": 31.1486902039369,
+   "rung5_s": 34.2194294145711
+  },
+  "label": {
+   "rung1": "estimate",
+   "rung2": "estimate",
+   "rung3": "estimate",
+   "rung4": "estimate",
+   "rung5": "derived"
+  },
+  "stages_200nm_rung5": {
+   "binning_atoms_s": 3.2358357479666062,
+   "potential_s": 23.176083005499095,
+   "transmission_s": 4.613926738733426,
+   "propagation_s": 3.1935839223719777,
+   "label": "derived"
+  },
+  "ms_per_slice_rung5": 42.77428676821388,
+  "water_200nm_s": 119.6619201033609,
+  "scene_s": 20.0,
+  "full_pass": {
+   "cached_water_s": 346.04810178279877,
+   "water_made_s": 824.6957821962424,
+   "water_made_measured_isolated_s": 811.8450763225555,
+   "note": "row (c), 25 to 800 nm nested, all five rungs, 12 waves, one water arrangement; untimed overhead with a cache (reading the water and scene, start-up, saving) 145 s"
+  },
+  "explicit_h_more_pct": 16.724738675958186,
+  "mac_over_l40s": 3.190956244042575,
+  "machine": "one NVIDIA L40S GPU (46 GB) with 32 CPU threads, nothing else on its GPU",
+  "image": "one 200 nm image of the benchmark cell, 4096^2 pixels of 0.244 A, 2.5 A slices, atoms already made, bonding correction on",
+  "src": "/Users/cophus/repos/icecore/forward/hpc_times.json (forward commit 9efa281): rungs 1 to 4 are estimates (Mac time / 3.2, good to about 2x); rung 5 derived from L40S stage times"
  },
  "provenance": {
   "grid_tag": "cell1000mip_rowc",
