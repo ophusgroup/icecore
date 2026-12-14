@@ -275,7 +275,7 @@ def slide_water(s):
     bullets(s, [f"Use atomic water: continuum water leaves out solvent noise, up to {100 * CE['solvent_max']:.0f}% of "
                 "the shot noise of one tilt",
                 f"Static atoms miss vibration: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; "
-                f"a B-factor of {b_dw['heavy']:.0f} to {b_dw['H']:.0f} Å² should fix it"], y=TAKE_Y - 0.43)
+                "Debye-Waller should fix it (untested)"], y=TAKE_Y - 0.43)
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
     hi = CE["contrast_too_high"]
     frag = [
@@ -293,7 +293,8 @@ def slide_water(s):
         f"Vibration: {PHONON['u']:g} Å rms O, {PHONON['u_h']:g} Å H at 100 K (Herrero & Ramírez 2011); static atoms "
         f"off by {100 * bias200['3A']:.2f}% at 3 Å, 200 nm, so they pass 10% / N to N ≈ {n_bias:.0f}; frozen phonons "
         f"beat static atoms past {n_lo:.0f} (200 nm) to {n_hi:.0f} (100 nm) configurations, {c_lo:.0f} to "
-        f"{c_hi:.0f}× the L40S time; B = 8π²u² = {b_dw['heavy']:.1f} Å² O, {b_dw['H']:.1f} Å² H, not tested",
+        f"{c_hi:.0f}× the L40S time; Debye-Waller factor B = 8π²u² = {b_dw['heavy']:.1f} Å² O, {b_dw['H']:.1f} Å² H "
+        "(atomic vibration, not the image B-factor), not tested",
     ]
     notes(s, "\n".join("• " + f for f in frag))
 
