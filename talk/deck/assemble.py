@@ -34,7 +34,7 @@ SRC = {
     "hero": piece("hero_v01"),
     "noise": piece("noise_v01") if piece("noise_v01").exists() else Path.home() / "data/icecore/talk/noise/draft.pptx",
     "tilt": piece("tilt_geometry_v01"),
-    "mip": piece("mip_v02"),
+    "mip": piece("mip_v03"),
     "bench": TALK / "benchmark/benchmark_slides.pptx",
     "ladder": piece("physics_ladder_v01"),
     "potential": piece("sample_potential_v02"),
@@ -54,6 +54,7 @@ SRC = {
 MAIN = [
     (("v02", 1), ""),
     (("recommend", 1, "Opening"), ""),
+    (("recommend", 4, "Benchmark: Shot Noise and Pass Line"), ""),
     (("recommend", 3, "Benchmark: Scoring Each Model"), ""),
     (("scene", 1, "Example Benchmark: Atomic Model of a Cell Lamella"), ""),
     (("hero", 1, "Benchmark: Images of Thicker Lamellae"), ""),
@@ -73,12 +74,13 @@ MAIN = [
     (("beam", 1, "Beam and Detection: Effects by Priority"), ""),
     (("motion", 1, "Sample: Beam Induced Motion and Charging"), ""),
     (("golden", 1, "Golden Tests for Correctness Validation"), ""),
-    (("water", 2, "Learned Surrogates: Water Ice Scattering"), "CUT"),
-    (("protein", 2, "Learned Surrogates: Coarse Graining Proteins"), "CUT"),
-    (("synthesis", 1, "Tradeoffs: Accuracy and Computational Cost"), ""),
-    (("synthesis", 2, "Tradeoffs: Pass Line at the Full Shot Noise"), ""),
-    (("synthesis", 3, "Take Home Messages: Accuracy"), ""),
-    (("synthesis", 4, "Take Home Messages: Computational Cost"), ""),
+    (("water", 2, "Surrogates: Bulk Water as a Random Field"), "CUT"),
+    (("protein", 2, "Surrogates: Precomputed Protein Stamps"), "CUT"),
+    (("synthesis", 1, "Tradeoffs: Pass Line at 10% of Shot Noise"), ""),
+    (("synthesis", 2, "Tradeoffs: Pass Line at 30% of Shot Noise"), ""),
+    (("synthesis", 3, "Tradeoffs: Pass Line at 100% of Shot Noise"), ""),
+    (("synthesis", 4, "Take Home Messages: Accuracy"), ""),
+    (("synthesis", 5, "Take Home Messages: Computational Cost"), ""),
     (("recommend", 2, "Recommendations for the Roadmap"), ""),
     (("acks", 1, "Acknowledgements"), ""),
 ]
@@ -89,7 +91,7 @@ BACKUP = [
     (("ladder", 4, "Physics: Weak Phase Approximation"), ""),
     (("ladder", 5, "Physics: Strong Phase Approximation"), ""),
     (("ladder", 6, "Physics: the Multislice Method"), ""),
-    (("ladder", 7, "Physics: Inelastic Multislice Simulations"), ""),
+    (("ladder", 7, "Physics: Absorptive Multislice"), ""),
     (("beam", 2, "Beam Effects: Coherent Wave Aberrations"), ""),
     (("beam", 3, "Beam Effects: Incoherence and CTF Variation"), ""),
     (("tilt", 2, "Sample: Scan and Tilt Geometry", ("beam", 4)), ""),
@@ -191,6 +193,13 @@ def main():
         kind = entry[0]
         if kind == "v02":
             s = v02[entry[1] - 1]
+            if entry[1] == 1:  # title slide: v02 has "Model  to" with a double space
+                for shp in s.shapes:
+                    if shp.has_text_frame:
+                        for para in shp.text_frame.paragraphs:
+                            for r in para.runs:
+                                if "  " in r.text:
+                                    r.text = r.text.replace("  ", " ")
             order.append(s.slide_id)
             report.append(("v02", entry[1], s.shapes.title.text_frame.text if s.shapes.title else "", flag))
             return
