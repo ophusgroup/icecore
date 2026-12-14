@@ -72,11 +72,15 @@ MAIN = [
     (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons"), ""),
     # Sample model
     (("potential", 5, "Sample: Atomic Potentials, Lookup Table or Integration"), ""),
-    (("potential", 6, "Sample: Bonding and Charged Residues"), ""),
     (("mip", 1, "Sample: Mean Inner Potential of Ice", ("potential", 3)), ""),
+    (("potential", 6, "Sample: Bonding and Charged Residues"), ""),
     (("potential", 2, "Sample: Explicit or United-Atom Hydrogen"), ""),
     (("water", 1, "Sample: Water Representation"), ""),
     (("protein", 1, "Sample: Protein Representation"), ""),
+    # The answer to the opening grid
+    (("synthesis", 1, "Tradeoffs: Pass Line at 10% of Shot Noise"), ""),
+    (("synthesis", 2, "Tradeoffs: Pass Line at 30% of Shot Noise"), ""),
+    (("synthesis", 3, "Tradeoffs: Pass Line at 100% of Shot Noise"), ""),
     # Beam, motion and scale-up
     (("beam", 1, "Beam and Detection: Effects by Priority"), ""),
     (("hero", 5, "Beam Effects: Objective Aperture"), ""),
@@ -85,9 +89,6 @@ MAIN = [
     (("water", 2, "Surrogates: Bulk Water as a Random Field"), ""),
     (("protein", 2, "Surrogates: Precomputed Protein Stamps"), ""),
     # Synthesis
-    (("synthesis", 1, "Tradeoffs: Pass Line at 10% of Shot Noise"), ""),
-    (("synthesis", 2, "Tradeoffs: Pass Line at 30% of Shot Noise"), ""),
-    (("synthesis", 3, "Tradeoffs: Pass Line at 100% of Shot Noise"), ""),
     (("synthesis", 4, "Take Home Messages: Accuracy"), ""),
     (("synthesis", 5, "Take Home Messages: Computational Cost"), ""),
     (("golden", 1, "Golden Tests for Correctness Validation"), ""),
