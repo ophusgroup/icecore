@@ -35,8 +35,7 @@ BULLETS = [
 ]
 
 NOTES = [
-    "Ice values scaled to 0.94 g/cm³, mean inner potential proportional to density",
-    "Liquid water 4.48 ± 0.19 V, 25 °C, off-axis holography in nanochannels of known depth; isolated atoms 4.87 V "
+    "Ice values scaled to 0.94 g/cm³ (proportional to density). Liquid water 4.48 ± 0.19 V, 25 °C, off-axis holography in nanochannels of known depth; isolated atoms 4.87 V "
     "(Yesibolati et al., PRL 124, 065502, 2020)",
     "Vitreous ice 3.5 ± 1.2 V, relative to embedded polystyrene spheres (Harscher and Lichte, Proc. ICEM-14, vol. 1, "
     "p. 553, 1998)",
@@ -48,6 +47,9 @@ NOTES = [
     "114409, 2026); no protein measurement exists, so 0.92 ± 0.04 is an assumption",
     "Protein 7.94 V isolated atoms (1.35 g/cm³); correcting ice alone makes contrast 11% high",
     "Model: f(q) × [1 − 0.079 exp(−(q / 0.42 Å⁻¹)²)] on water and organic atoms, ions unchanged; high q unchanged",
+    "Benchmark cell, 25 to 100 nm: 20 Å signal power 0.85 of isolated atoms (water only 1.05, the cell is not all "
+    "protein); image change 0.5% of one tilt's shot noise, but systematic, so it matters past about 20 averaged "
+    "particles",
     "Measurement at 300 kV: 100 nm of ice gives 2.75 rad (4.22 V) or 3.00 rad (4.59 V); needs thickness to ±2 nm, "
     "vacuum reference, low dose, no charging",
 ]
