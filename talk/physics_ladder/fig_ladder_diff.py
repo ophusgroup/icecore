@@ -39,5 +39,5 @@ for i, t in enumerate(THICK):
             d = lowpass(centred(np.load(root / "images" / f"r{r}_t{t}.npy"))) - ref
         axs[i][j].imshow(crop(d).T / vmax, cmap=CMAP, vmin=-1, vmax=1, origin="lower", interpolation="lanczos")
         print(t, r, f"rms diff / rms image {crop(d).std() / crop(ref).std():.3f}")
-colorbar(fig, cax, CMAP, "minus multislice, in σ of its image\n(20 eV slit: minus our model, estimate)")
+colorbar(fig, cax, CMAP, "minus multislice, in rms of its image\n(20 eV slit: minus our model, estimate)")
 fig.savefig(S.OUT / "ladder_diff.png")

@@ -1,19 +1,20 @@
-"""How many images each approximate rung can be averaged over before its error shows, vs thickness.
+"""Error of each approximate rung against multislice, over the shot noise of one tilt, vs thickness.
 
-    ~/data/icecore/env/scene/bin/python fig_ladder_error.py [TAG]
+    ~/data/icecore/env/scene/bin/python fig_ladder_error.py [TAG] [COST_TAG]
 
-Reads $ICECORE_DATA/forward/runs/TAG/analysis.npz (forward/scripts/analyze_ladder.py) and
-cost_table.json (forward/scripts/cost_benchmark.py). The error power of a rung is the power of
-its contrast image minus the multislice contrast image, averaged over a resolution band. We plot
-N_max = P_noise / P_err, with P_noise the counting noise of one tilt, 1/(D <I_zlp>) at D = 3 e/Å²
-(the noise slide's definition, approved by Colin 2026-12-13). N_max is the number of independent
-images or particles that can be averaged before the model error shows: a tomogram near 20 Å needs
-N_max >= 1, a subtomogram average near 4 Å needs N_max >= the number of particles. Counting noise
-only is the conservative choice; solvent and crowding raise N_max. The full-field error is an
-upper bound on the error of the target alone.
+Reads $ICECORE_DATA/forward/runs/TAG/analysis.npz (forward/scripts/analyze_ladder.py). The error
+power of a rung is the power of its contrast image minus the multislice contrast image, averaged
+over a resolution band (20 Å: 16-25 Å, 7 Å: 5.6-8.75 Å, 3 Å: 2.4-3.75 Å; talk/deck/CONVENTIONS.md),
+computed here from the stored radial spectra. It is divided by the shot noise power of one tilt,
+1/(D <I_zlp>) at D = 3 e/Å². The dashed line is the proposed pass line, 10% of the shot noise power
+(an error there costs as much as 10% less dose); for an average of N particles it moves to 10%/N.
+The full-field error is an upper bound on the error of the target alone.
 
-The purple dashed curve is a different comparison: a 20 eV energy slit against our inelastic
+The purple dotted curve is a different comparison: a 20 eV energy slit against our inelastic
 model (inelastic_leak.py, an estimate). Run inelastic_leak.py first.
+
+Wall times per rung come from TAG/cost_table.json, or from COST_TAG (default cost_mac, the clean
+4096² timings of the forward session) when TAG has none.
 """
 import json
 import sys
@@ -24,45 +25,51 @@ import numpy as np
 import slide_style as S
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else "standin_F256_px0.25_dz2.5"
-S.apply(14)
+COST_TAG = sys.argv[2] if len(sys.argv) > 2 else "cost_mac"
+S.apply(13)
 A = np.load(S.RUNS / TAG / "analysis.npz")
 t = np.asarray(A["thicknesses"]) / 10
 LEAK = json.loads((S.OUT / "inelastic_leak.json").read_text())
 assert LEAK["tag"] == TAG, "run inelastic_leak.py with the same tag first"
-fig, axs = plt.subplots(1, 2, figsize=(6.7, 3.25), sharey=True)
-for ax, band in zip(axs, ("20A", "4A")):
-    shot = A[f"band_{band}_shot"]
-    ax.axhline(1.0, color=S.INK, lw=1.4, ls="--")
+SHORT = {1: "weak phase", 2: "strong phase", 3: "single scattering"}
+ratio = {b: {r: S.band_ratio(A, b, r) for r in (1, 2, 3, 5)} for b in S.BAND_KEYS}
+
+fig, axs = plt.subplots(1, 3, figsize=(7.55, 3.0), sharey=True)
+for ax, band in zip(axs, S.BAND_KEYS):
+    S.error_axis(ax, 1e-7, 10, label=(band == "20A"))
     for r in (1, 2, 3):
-        ax.plot(t, shot / A[f"band_{band}_err_r{r}"], "-o", color=S.RUNG_COLOR[r], ms=4.5)
-    ax.plot(LEAK["thickness_nm"], 1 / np.asarray(LEAK[f"ratio_{band}"]), "--o", color=S.RUNG_COLOR[5], ms=4,
-            lw=1.8, mfc="white")
+        ax.plot(t, ratio[band][r], "-o", color=S.RUNG_COLOR[r], ms=4, lw=2.0, label=SHORT[r])
+    ax.plot(LEAK["thickness_nm"], LEAK[f"ratio_{band}"], ":o", color=S.RUNG_COLOR[5], ms=4, lw=2.0, mfc="white",
+            label="20 eV slit (estimate)")
     S.thickness_axis(ax)
-    ax.set_yscale("log")
-    ax.set_ylim(0.3, 3e5)
-    ax.minorticks_off()
-    ax.set_title(S.BAND_NAME[band], pad=4)
-    ax.set_xlabel("Lamella thickness (nm)")
-axs[0].set_ylabel(r"$N_{\mathrm{max}}$ = noise / error")
-axs[0].set_yticks([1, 10, 1e2, 1e3, 1e4, 1e5])
-axs[0].set_yticklabels(["1", "10", r"$10^2$", r"$10^3$", r"$10^4$", r"$10^5$"])
-axs[0].text(22, 0.8, "one tilt, 3 e/Å²", fontsize=11, color=S.INK, va="top")
-axs[0].text(980, 2.2e3, "20 eV slit leak,\nestimate", fontsize=11, color=S.RUNG_COLOR[5], ha="right", va="bottom",
+    ax.set_xticks([25, 100, 400])
+    ax.set_xticklabels(["25", "100", "400"])
+    ax.set_title(f"{S.BAND_SHORT[band]} band ({S.BANDS_TXT[band]})", fontsize=13, pad=4)
+axs[1].set_xlabel("Lamella thickness (nm)")
+axs[0].text(22, S.PASS * 1.25, "10%", fontsize=11, color=S.INK, va="bottom")
+h, lab = axs[0].get_legend_handles_labels()
+axs[0].legend(h[:3], lab[:3], loc="lower right", fontsize=10.5, handlelength=1.6, borderaxespad=0.15,
+              labelspacing=0.25)
+axs[1].text(900, 2.5e-5, "20 eV slit,\nestimate", fontsize=10.5, color=S.RUNG_COLOR[5], ha="right", va="top",
             linespacing=1.0)
-fig.subplots_adjust(wspace=0.08, left=0.12, right=0.99, bottom=0.17, top=0.9)
+fig.subplots_adjust(wspace=0.07, left=0.115, right=0.995, bottom=0.16, top=0.91)
 fig.savefig(S.OUT / "ladder_error.png")
 
 # compute cost per rung for the sketch labels
-cost = json.loads((S.RUNS / TAG / "cost_table.json").read_text())
+cpath = S.RUNS / TAG / "cost_table.json"
+if not cpath.exists():
+    cpath = S.RUNS / COST_TAG / "cost_table.json"
+cost = json.loads(cpath.read_text())
+n_img = np.load(S.RUNS / TAG / "images" / "r4_t250.npy", mmap_mode="r").shape[0]
+assert cost["n"] == n_img, f"cost table {cpath} is for {cost['n']}² pixels, the run has {n_img}²"
 row = max(cost["rows"], key=lambda r: r["thickness_nm"])
-summary = {"tag": TAG, "n": cost["n"], "pixel": cost["pixel"], "footprint": cost["footprint"],
-           "device": cost["device"], "thickness_nm": row["thickness_nm"],
-           "wall_s": {r: row[f"rung{r}_s"] for r in range(1, 6)}}
-for band in ("20A", "4A"):
-    shot = A[f"band_{band}_shot"]
-    summary[f"ratio_{band}"] = {r: (A[f"band_{band}_err_r{r}"] / shot).tolist() for r in (1, 2, 3, 5)}
+summary = {"tag": TAG, "cost_tag": cost["tag"], "n": cost["n"], "pixel": cost["pixel"],
+           "footprint": cost["footprint"], "device": cost["device"], "thickness_nm": row["thickness_nm"],
+           "thicknesses_nm": t.tolist(), "pass": S.PASS,
+           "wall_s": {r: row[f"rung{r}_s"] for r in range(1, 6)},
+           "mean_I4": [float(A[f"mean_I4_{int(x)}"]) for x in A["thicknesses"]],
+           "mean_I5": [float(A[f"mean_I5_{int(x)}"]) for x in A["thicknesses"]]}
+for band in S.BAND_KEYS:
+    summary[f"ratio_{band}"] = {r: ratio[band][r].tolist() for r in (1, 2, 3, 5)}
 (S.OUT / "ladder_summary.json").write_text(json.dumps(summary, indent=1))
-print(json.dumps(summary["wall_s"]), summary["n"], summary["device"])
-for band in ("20A", "4A"):
-    for r in (1, 2, 3, 5):
-        print(band, r, np.round(summary[f"ratio_{band}"][r], 4))
+print(json.dumps(summary["wall_s"]), summary["n"], summary["device"], cost["tag"])

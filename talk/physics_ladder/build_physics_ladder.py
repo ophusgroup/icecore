@@ -4,17 +4,22 @@
 
 Starts from a copy of the talk deck (v02) so the theme and layouts match, keeps only the
 physics slides (main slides 7 and 8 and the backup slides 19 to 22, titles unchanged),
-and adds native vector sketches, the figures in Talks/2026_CZI_cryoET/physics_ladder/
-(fig_*.py in this folder) and speaker notes. The main deck is never modified.
+and adds native vector sketches, native equations (pptx_math.py), the figures in
+Talks/2026_CZI_cryoET/physics_ladder/ (fig_*.py in this folder) and speaker notes.
+The main deck is never modified. Names, bands and the error axis follow talk/deck/CONVENTIONS.md;
+the writing rules follow talk/deck/FEEDBACK.md (short note fragments, every chart says what it
+shows and what to take from it, every symbol defined).
 """
 import copy
 import json
+import math
 from pathlib import Path
 
 from pptx import Presentation
 
 import pptx_helpers as H
-from pptx_helpers import B, E, M, pic, rect, seg, text, poly, notes, fill_grad
+from pptx_helpers import B, pic, rect, seg, text, poly, notes
+from pptx_math import I, Sub, Sup, Eq, Tx, eq_box, WARN
 
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
 FIG = TALK / "physics_ladder"
@@ -23,11 +28,17 @@ OUT = TALK / "20261215_CZI_cryoET_physics_ladder_v01.pptx"
 KEEP = [7, 8, 19, 20, 21, 22]
 RUNG = {1: "257DE0", 2: "F47230", 3: "00B894", 4: "191919", 5: "6A4CE2"}
 GRAY, GRAY2, BLACK = "595959", "8C8C8C", "000000"
+BANDS = ("20A", "7A", "3A")
+BAND_TXT = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
 
 LS = json.loads((FIG / "ladder_summary.json").read_text())
 CS = json.loads((FIG / "convergence_summary.json").read_text())
 BS = json.loads((FIG / "backup_summary.json").read_text())
+LK = json.loads((FIG / "inelastic_leak.json").read_text())
+AP = json.loads((FIG / "aperture_loss_vs_angle.json").read_text())
+PASS = LS["pass"]
 STANDIN = LS["tag"].startswith("standin")
+assert LK["tag"] == LS["tag"], "inelastic_leak.json and ladder_summary.json come from different runs"
 
 prs = Presentation(str(SRC))
 ids = prs.slides._sldIdLst
@@ -59,14 +70,47 @@ def duplicate_after(src):
 s7b = duplicate_after(s7)
 
 
-def secs(v):
-    return f"{v:.1f} s" if v < 10 else f"{v:.0f} s"
+# ====================================================================== number formats
+def wall(v):
+    if v < 10:
+        return f"{v:.1f} s"
+    if v < 60:
+        return f"{v:.0f} s"
+    return f"{v / 60:.1f} min"
 
 
-def provenance():
-    if STANDIN:
-        return f"Stand-in scene, {LS['footprint']:g} Å field, {LS['n']}² pixels of {LS['pixel']:g} Å, 2.5 Å slices"
-    return f"cell1000 scene, {LS['footprint']:g} Å field, {LS['n']}² pixels of {LS['pixel']:g} Å, 2.5 Å slices"
+SUP = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+
+
+def sci_up(x):
+    """Round up to one significant figure, as m × 10ⁿ, for 'below' statements."""
+    e = math.floor(math.log10(x))
+    m = math.ceil(round(x / 10 ** e, 6))
+    if m == 10:
+        m, e = 1, e + 1
+    return f"{m} × 10{str(e).translate(SUP)}" if m != 1 else f"10{str(e).translate(SUP)}"
+
+
+def sig2(x):
+    return float(f"{x:.2g}")
+
+
+def crossing(ts, vs, level):
+    """Thickness where a rising curve first crosses level, by log-log interpolation."""
+    for (t0, v0), (t1, v1) in zip(zip(ts, vs), zip(ts[1:], vs[1:])):
+        if v0 < level <= v1:
+            f = math.log(level / v0) / math.log(v1 / v0)
+            return t0 * (t1 / t0) ** f
+    return None
+
+
+def bullets_note(*lines):
+    return "\n".join("• " + ln for ln in lines)
+
+
+TH = LS["thicknesses_nm"]
+RUN = ("256 Å stand-in scene" if STANDIN else "cell1000 benchmark, row (c)") + \
+    f", {LS['footprint']:g} Å field, {LS['n']}² pixels of {LS['pixel']:.3g} Å, 2.5 Å slices"
 
 
 # ====================================================================== slide 7: the ladder
@@ -99,9 +143,8 @@ def rung_sketch(s, i, x0, w):
             seg(s, bx + xf * bw, by + 0.08, bx + xf * bw, mid - 0.1, GRAY2, 1.0, f"{tag} squash top", arrows="tailEnd")
             seg(s, bx + xf * bw, by + bh - 0.08, bx + xf * bw, mid + 0.1, GRAY2, 1.0, f"{tag} squash bottom", arrows="tailEnd")
         seg(s, bx + 0.02, mid, bx + bw - 0.02, mid, RUNG[i], 3.0, f"{tag} plane")
-        eq = M("1 + ", ("i", "i"), ("σV", "i"), size=15, align="c") if i == 1 else \
-            M("exp(", ("iσV", "i"), ")", size=15, align="c")
-        text(s, bx + 0.2, mid - 0.37, bw - 0.4, 0.3, eq, align="c", name=f"{tag} transmission")
+        eq = Eq("1+", I("iσV")) if i == 1 else Eq("exp(", I("iσV"), ")")
+        eq_box(s, bx + 0.2, mid - 0.37, bw - 0.4, 0.3, [eq], size=15, align="c", name=f"{tag} transmission")
     elif i == 3:
         ys = slices(s, bx, by, bw, bh, 4, tag, color=RUNG[3])
         for j, y in enumerate(ys):
@@ -114,7 +157,7 @@ def rung_sketch(s, i, x0, w):
             for j, a in enumerate((0.5, 0.36, 0.24, 0.14, 0.07)):
                 rect(s, bx + 0.1, by + j * bh / 5, bw - 0.2, bh / 5, f"{tag} zero-loss band {j}", fill=RUNG[5], alpha=a)
             seg(s, bx + 0.95, ys[1], bx + bw + 0.22, by + bh - 0.05, RUNG[5], 1.5, f"{tag} loss ray", dash="sysDash")
-            text(s, bx + bw + 0.08, by + bh - 0.42, 0.4, 0.3, M(("ΔE", "i"), size=14), name=f"{tag} loss label")
+            eq_box(s, bx + bw + 0.08, by + bh - 0.42, 0.45, 0.3, [Eq("Δ", I("E"))], size=14, name=f"{tag} loss label")
         # a path that scatters at more than one slice
         x_a, x_b, x_c = bx + 0.42, bx + 0.72, bx + 0.5
         poly(s, [(x_a, by), (x_a, ys[1]), (x_b, ys[3]), (x_c, by + bh)], f"{tag} plural path", closed=False,
@@ -128,275 +171,305 @@ labels = {
     4: ("Multislice", "all elastic paths, the reference"),
     5: ("Inelastic multislice", "plus zero-loss attenuation"),
 }
-def ladder_slide(s7, panel):
+# thickest lamella at which any approximate rung still passes in any band
+passing = [t for k, t in enumerate(TH) if any(LS[f"ratio_{b}"][str(r)][k] <= PASS for b in BANDS for r in (1, 2, 3))]
+T_PASS = max(passing) if passing else None
+if T_PASS is None:
+    LADDER_TAKE = "No approximation passes the 10% line, even at 25 nm"
+elif T_PASS >= TH[-1]:
+    LADDER_TAKE = "Some approximation passes the 10% line at every thickness"
+else:
+    LADDER_TAKE = f"Above {T_PASS:g} nm, only multislice passes the 10% line"
+
+
+def ladder_slide(s, panel):
     x_start, w_panel = 0.3, 2.55
     for i in range(1, 6):
         x0 = x_start + (i - 1) * w_panel
-        rung_sketch(s7, i, x0, w_panel)
+        rung_sketch(s, i, x0, w_panel)
         name, assume = labels[i]
-        text(s7, x0, 2.72, w_panel, 0.28, name, size=15, bold=True, color=RUNG[i], align="c", name=f"rung{i} name")
-        text(s7, x0, 3.0, w_panel, 0.26, assume, size=13, align="c", name=f"rung{i} assumption")
-        text(s7, x0, 3.25, w_panel, 0.24, f"{secs(LS['wall_s'][str(i)])} for 800 nm", size=12, color=GRAY,
+        text(s, x0, 2.72, w_panel, 0.28, name, size=15, bold=True, color=RUNG[i], align="c", name=f"rung{i} name")
+        text(s, x0, 3.0, w_panel, 0.26, assume, size=13, align="c", name=f"rung{i} assumption")
+        text(s, x0, 3.25, w_panel, 0.24, f"{wall(LS['wall_s'][str(i)])} for 800 nm", size=12, color=GRAY,
              align="c", name=f"rung{i} cost")
-    pic(s7, FIG / panel, (0.25, 3.55, 5.75, 3.5), "Images by rung", halign="l", valign="t")
-    pic(s7, FIG / "ladder_error.png", (5.55, 3.6, 7.55, 3.42), "Error vs thickness", halign="r")
-    text(s7, 5.6, 7.04, 7.5, 0.26, "Error is relative to multislice, our best model, not to experiment",
-         size=14, color=BLACK, align="c", name="Error note")
-    text(s7, 5.6, 7.29, 7.5, 0.2, provenance(), size=10, color=GRAY, align="c", name="Provenance")
+    pic(s, FIG / panel, (0.25, 3.55, 5.75, 3.5), "Images by rung", halign="l", valign="t")
+    pic(s, FIG / "ladder_error.png", (5.55, 3.55, 7.55, 2.9), "Error vs thickness", halign="r")
+    text(s, 5.6, 6.5, 7.5, 0.28, "Error against multislice, over the shot noise of one 3 e/Å² tilt",
+         size=14, align="c", name="Chart shows")
+    text(s, 5.6, 6.79, 7.5, 0.3, LADDER_TAKE, size=16, bold=True, align="c", name="Take-home")
+    eq_box(s, 5.6, 7.12, 7.5, 0.26, [[Eq(I("σ")), Tx(": interaction constant,   "), Eq(I("V")),
+                                     Tx(": projected potential,   "), Eq("Δ", I("E")), Tx(": energy loss")]],
+           size=13, align="c", name="Symbols")
 
 
-LK = json.loads((FIG / "inelastic_leak.json").read_text())
-
-
-def num(x):
-    """N_max for speech: two significant figures, with thousands separators."""
-    import math
-    k = math.floor(math.log10(x)) - 1
-    v = round(x, -k)
-    return f"{v:,.0f}" if v >= 10 else f"{v:.1f}"
-
-
-def floor1(x):
-    """Round down to one significant figure, for "above" statements."""
-    import math
-    p = 10 ** math.floor(math.log10(x))
-    return f"{math.floor(x / p) * p:,.0f}"
-
-
-def nmax(ratios):
-    return [1 / r for r in ratios]
-
-
-def crossing(ts, vs, level):
-    """Thickness where a rising curve crosses level, by log-log interpolation."""
-    import math
-    for (t0, v0), (t1, v1) in zip(zip(ts, vs), zip(ts[1:], vs[1:])):
-        if v0 < level <= v1:
-            f = math.log(level / v0) / math.log(v1 / v0)
-            return t0 * (t1 / t0) ** f
-    return None
-
-
-import math
-inel_max = max(max(LS[f"ratio_{b}"]["5"]) for b in ("20A", "4A"))
-LN = nmax(LK["ratio_4A"])
-leak_note = (
-    "The purple dashed curve is a different comparison, and an estimate. Our inelastic model removes every electron "
-    "that lost more than 7.5 eV, which is what a 15 eV slit does; the 395 nm mean free path was measured that way. "
-    "A 20 eV slit also passes losses from 7.5 to 10 eV. Rice et al. measured 435 nm with the 20 eV slit, so these "
-    f"losses happen once every {LK['lambda_leak_nm'] / 1000:.1f} µm. At 800 nm they add "
-    f"{100 * LK['leak_fraction_of_zl'][-1]:.0f}% to the zero-loss image, slightly defocused and blurred by the "
-    f"inelastic scattering angle. Near 4 Å this gives N_max of {num(LN[0])} at 25 nm, {num(LN[2])} at 100 nm and "
-    f"{num(LN[-1])} at 800 nm. A tomogram never sees it, but a large average from a thick lamella would.\n\n")
 ladder_slide(s7, "ladder_images.png")
 ladder_slide(s7b, "ladder_diff.png")
-r4 = LS["ratio_4A"]
-min20 = min(nmax(LS['ratio_20A']['1'] + LS['ratio_20A']['2'] + LS['ratio_20A']['3']))
-i200 = [round(t) for t in LK['thickness_nm']].index(200)          # ladder thicknesses, same tag as LS
-notes(s7, (
-    "Each rung adds one piece of physics. The weak and strong phase projections put the whole lamella in one plane "
-    "with one CTF. Single scattering keeps each slab at its own depth, so it has the right depth of field but no "
-    "multiple scattering. Multislice keeps every elastic path and is our reference. The inelastic rung adds the "
-    "zero-loss attenuation of an energy filter that removes every loss above 7.5 eV.\n\n"
-    "The plot shows N_max for each rung: the counting noise of one 3 e/Å² tilt divided by the power of its error "
-    "against multislice, in a band near 20 Å and a band near 4 Å. N_max is how many images or particles we can "
-    "average before the model error shows. This error is relative to our best model, not to experiment. A tomogram "
-    "near 20 Å needs N_max of at least 1, the dashed line. A subtomogram average near 4 Å needs N_max at least as "
-    "large as the number of particles. We use counting noise only, which is conservative: solvent and crowding add "
-    "noise and raise N_max.\n\n"
-    f"Near 20 Å every approximate rung keeps N_max above {min20:.1f} up to 800 nm, "
-    + ("so for a single tomogram even the weak phase projection does the job here. " if min20 >= 1 else
-       "so in the thickest lamellae even a single tomogram sees the error of the approximate rungs. ")
-    + "The three approximate "
-    "rungs are close to each other, so this error comes from multiple scattering rather than depth of field.\n\n"
-    f"Near 4 Å the projections fall to N_max of {nmax(r4['1'])[i200]:.1f} and {nmax(r4['2'])[i200]:.1f} at 200 nm, "
-    "because they have no depth of field. Single "
-    f"scattering stays at {num(min(nmax(r4['3'])))} or more. For subtomogram averaging none of the approximate rungs "
-    f"goes far: single scattering allows about {num(nmax(r4['3'])[0])} particles at 25 nm and fewer in thicker "
-    "lamellae. This is the error of the whole field, so N_max for one particle can only be higher.\n\n"
-    + leak_note +
-    f"The inelastic attenuation itself barely changes the contrast image, N_max above {floor1(1 / inel_max)}. "
-    "It costs dose, not contrast.\n\n"
-    + ("NUMBERS ARE FROM THE 256 Å STAND-IN SCENE, NOT THE cell1000 BENCHMARK. " if STANDIN else "")
-    + "The images are at 3 µm underfocus, with defocus measured at the lamella mid-plane, Cs 2.7 mm and a 10 mrad "
-    "aperture. They have no counting noise and are low-pass filtered at about 7 Å for display. "
-    + f"Wall times: one 800 nm image, {LS['n']}² pixels, Apple M3 Max GPU."))
 
-notes(s7b, (
-    "Same plot, but now the images show where the error is. Each panel is the image of one model minus the "
-    "multislice image, on the scale of the multislice image in that row: white is no error, and full red or blue "
-    "is an error as large as the image contrast.\n\n"
-    "At 25 nm every model is close. At 200 nm the projections are wrong in the fine detail, because they have no "
-    "depth of field, while the single scattering error is coarser. At 800 nm all three are wrong by as "
-    "much as the image itself.\n\n"
-    "The last column is the image through a 20 eV slit minus our inelastic model, an estimate. It is almost white: "
-    f"at 800 nm the leaked electrons add {100 * LK['leak_fraction_of_zl'][-1]:.0f}% to the image, but their image is "
-    "close to the zero-loss one.\n\n"
-    + ("Stand-in scene numbers. " if STANDIN else "")
-    + "Images at 3 µm underfocus, with defocus measured at the lamella mid-plane, no counting noise, low-pass "
-    "filtered at about 7 Å for display."))
+inel_max = max(max(LS[f"ratio_{b}"]["5"]) for b in BANDS)
+leak_max = max(max(LK[f"ratio_{b}"]) for b in BANDS)
+I4, I5 = LS["mean_I4"][-1], LS["mean_I5"][-1]
+notes(s7, bullets_note(
+    f"Run: {RUN}; 3 µm underfocus at the lamella mid-plane, Cs 2.7 mm, 10 mrad aperture"
+    + (" (STAND-IN, not the benchmark)" if STANDIN else ""),
+    "Error: power of (model − multislice) contrast in the band, over shot noise power of one 3 e/Å² tilt "
+    "(zero-loss image); pass line 10%, for an average of N particles 10%/N; full field, so one particle can only do better",
+    f"Times: one 800 nm image, {LS['n']}², Apple M3 Max GPU, clean run (forward {LS['cost_tag']})",
+    "Inelastic: L_in = 395 nm, Rice et al. 2018 (Krios, 300 kV, 15 eV slit, thickness from tomograms); "
+    "per-atom loss ∝ Z^0.5 and 10 Å delocalization are our assumptions, not fitted",
+    f"Inelastic dose cost: zero-loss beam {100 * I5:.1f}% at 800 nm against {100 * I4:.0f}% without inelastic "
+    f"scattering (our run); contrast change below {sci_up(inel_max)} of shot noise",
+    f"Purple (estimate): a 20 eV slit passes 7.5 to 10 eV losses, once per {LK['lambda_leak_nm'] / 1000:.1f} µm "
+    "= 1/(1/395 − 1/435 nm), Rice 2018 slits; Cc 2.7 mm and 5 mrad angular cutoff assumed; "
+    f"error below {sci_up(leak_max)} of shot noise",
+))
+notes(s7b, bullets_note(
+    "Each panel: model image minus multislice image, ±3 rms of the multislice image in that row; white is no error",
+    "Projections go wrong in fine detail from 200 nm (no depth of field); single scattering errors are coarser",
+    f"Last column: 20 eV slit minus our inelastic model (estimate); the leak adds "
+    f"{100 * LK['leak_fraction_of_zl'][-1]:.0f}% intensity at 800 nm but almost the same image",
+    "3 µm underfocus at the lamella mid-plane, no shot noise, low-pass about 7 Å for display",
+))
 
 # ====================================================================== slide 8: convergence
 bx, by, bw, bh = 0.85, 1.95, 2.6, 3.0
 beam(s8, bx, bw, 1.45, 1.85, "conv")
 lamella(s8, bx, by, bw, bh, "conv")
-blob = rect(s8, bx + 0.75, by + bh / 2 - 0.3, 1.1, 0.6, "conv protein", fill="A6A6A6", kind="oval")
+rect(s8, bx + 0.75, by + bh / 2 - 0.3, 1.1, 0.6, "conv protein", fill="A6A6A6", kind="oval")
 ys = slices(s8, bx, by, bw, bh, 9, "conv")
-# slice thickness dimension
 xd = bx + bw + 0.18
 seg(s8, xd, ys[0], xd, ys[1], BLACK, 1.0, "dz arrow", arrows="both")
-text(s8, xd + 0.08, (ys[0] + ys[1]) / 2 - 0.17, 0.5, 0.34, M(("Δz", "i"), size=18), name="dz label")
-# pixel ticks under the lamella
+eq_box(s8, xd + 0.08, (ys[0] + ys[1]) / 2 - 0.17, 0.5, 0.34, [Eq("Δ", I("z"))], size=18, name="dz label")
 nt = 13
 for j in range(nt + 1):
     x = bx + bw * j / nt
     seg(s8, x, by + bh, x, by + bh + 0.1, GRAY, 0.75, f"pixel tick {j}")
 seg(s8, bx + bw * 6 / nt, by + bh + 0.2, bx + bw * 7 / nt, by + bh + 0.2, BLACK, 1.0, "dx arrow", arrows="both")
-text(s8, bx + bw * 6.5 / nt - 0.3, by + bh + 0.26, 0.6, 0.34, M(("Δx", "i"), size=18, align="c"), align="c",
-     name="dx label")
+eq_box(s8, bx + bw * 6.5 / nt - 0.3, by + bh + 0.26, 0.6, 0.34, [Eq("Δ", I("x"))], size=18, align="c",
+       name="dx label")
 text(s8, 0.35, 5.62, 3.6, 0.6, ["64 Å column of water", "with ubiquitin at the mid-plane"], size=14,
-     color=GRAY, align="c", name="Test column")
-pic(s8, FIG / "convergence.png", (4.3, 1.25, 8.85, 4.3), "Convergence plots", halign="r")
-
-
-def cross(table, key, band, level):
-    """First thickness (nm) at which the error reaches level, or None."""
-    th = [x / 10 for x in CS["thickness_A"]]
-    for t, v in zip(th, table[key][band]):
-        if v >= level:
-            return t
-    return None
-
-
-N_slice = 1 / max(max(v) for v in CS["slice"]["2.5"].values())
-N_pix = 1 / max(max(v) for v in CS["pixel"]["0.25"].values())
-N_pix25 = 1 / max(v[0] for v in CS["pixel"]["0.25"].values())
-N_pix8 = 1 / max(max(v) for v in CS["pixel"]["0.125"].values())
-NMAX = [{"text": "N"}, {"text": "max", "sub": True}]
-text(s8, 4.6, 5.75, 8.4, 1.3, [
+     align="c", name="Test column")
+eq_box(s8, 0.35, 6.25, 3.6, 0.6, [[Eq("Δ", I("z"))] + [Tx(": slice thickness")], [Eq("Δ", I("x")), Tx(": pixel size")]],
+       size=16, align="c", name="Symbols")
+pic(s8, FIG / "convergence.png", (4.3, 1.15, 8.85, 3.8), "Convergence plots", halign="r")
+e_slice = max(max(v) for v in CS["slice"]["2.5"].values())
+e_pix = max(max(v) for v in CS["pixel"]["0.25"].values())
+e_pix8 = max(max(v) for v in CS["pixel"]["0.125"].values())
+cost = {float(k): v for k, v in CS["ms_per_slice_F1024"].items()}
+text(s8, 4.6, 5.0, 8.4, 0.28, "Largest error from 25 to 800 nm, over the shot noise of one tilt", size=14,
+     align="c", name="Chart shows")
+text(s8, 4.6, 5.33, 8.4, 1.4, [
     B("Reference: 0.625 Å slices and 0.05 Å pixels"),
-    B("2.5 Å slices: ", *NMAX, f" above {floor1(N_slice)} up to 800 nm"),
-    B("0.25 Å pixels: ", *NMAX, f" above {floor1(N_pix)} up to 800 nm"),
+    B(f"2.5 Å slices: error / shot noise below {sci_up(e_slice)}"),
+    B(f"0.25 Å pixels: error / shot noise below {sci_up(e_pix)}"),
 ], size=18, name="Convergence bullets")
-notes(s8, (
-    "We test the numerical settings of the multislice reference on a 64 Å column of water with ubiquitin. "
-    "The reference uses 0.625 Å slices and 0.05 Å pixels. N_max is defined as on the previous slide: the counting "
-    "noise of one 3 e/Å² tilt divided by the power of the contrast difference in a band near 20 Å or near 4 Å.\n\n"
-    f"With 2.5 Å slices N_max stays above {floor1(N_slice)} at every thickness, so the slices are not a concern. "
-    f"With 0.25 Å pixels N_max is above {floor1(N_pix25)} at 25 nm and above {floor1(N_pix)} at 800 nm: fine for "
-    "a tomogram, and for averages of a few hundred particles even in thick lamellae. Pixels of 0.125 Å keep N_max "
-    f"above {floor1(N_pix8)} up to 800 nm and cost six times more per slice. In these tests the pixel error stays a "
-    "hundred times or more below the error of the best approximate rung, so it does not change the ladder. The "
-    "band-limit absorptive term is what lets us use 0.25 Å pixels at all: it turns electrons scattered beyond the "
-    "grid's band limit into an absorption, so the transmission stays right.\n\n"
-    "The cost of a slice grows quickly as pixels shrink: 0.033 s per slice at 0.25 Å and 0.95 s at 0.0625 Å for a "
-    "1024 Å field, measured on an Apple M3 Max GPU. Halving the slice thickness doubles the number of slices. "
-    "The benchmark uses 0.244 Å pixels (4096² over 1000 Å) and 2.5 Å slices."))
+text(s8, 4.6, 6.86, 8.4, 0.34, "2.5 Å slices and 0.25 Å pixels pass the 10% line by a wide margin", size=18,
+     bold=True, align="c", name="Take-home")
+notes(s8, bullets_note(
+    "Test: 64 Å column, water with ubiquitin at the mid-plane, multislice with the band-limit absorptive term",
+    "Plot: largest error over 25 to 800 nm for each setting; reference 0.625 Å slices, 0.05 Å pixels",
+    f"0.125 Å pixels: below {sci_up(e_pix8)}, at {cost[0.125] / cost[0.25]:.0f}× the cost per slice of 0.25 Å",
+    f"Cost per slice, 1024 Å field, Apple M3 Max GPU: {cost[0.25] / 1000:.3f} s at 0.25 Å, "
+    f"{cost[0.0625] / 1000:.2f} s at 0.0625 Å",
+    "Benchmark uses 0.244 Å pixels (4096² over 1000 Å) and 2.5 Å slices",
+))
+
 
 # ====================================================================== backups
-def backup(s, eqs, bullets, fig, cite=None, note=None, fig_w=8.6):
-    text(s, 0.55, 1.3, 6.2, 1.9, eqs, name="Equations", line_spacing=1.3)
+def backup(s, eqs, defs, bullets, fig, shows, take, cite=None, note=None, eq_size=22):
+    eq_box(s, 0.55, 1.3, 6.2, 1.0, eqs, size=eq_size, name="Equations", spacing=1.15)
+    eq_box(s, 0.55, 2.35, 6.2, 1.1, defs, size=14, name="Symbols", spacing=1.1)
     text(s, 6.9, 1.3, 6.2, 1.9, bullets, size=18, name="Bullets")
-    pic(s, FIG / fig, (0.4, 3.35, 12.5, 3.65), "Failure mode figure")
+    pic(s, FIG / fig, (0.4, 3.5, 12.5, 2.85), "Chart")
+    text(s, 0.4, 6.4, 12.5, 0.3, shows, size=15, align="c", name="Chart shows")
+    text(s, 0.4, 6.72, 12.5, 0.34, take, size=18, bold=True, align="c", name="Take-home")
     if cite:
-        text(s, 1.67, 7.12, 10.0, 0.3, cite, size=14, align="c", name="Citation")
+        text(s, 7.4, 7.12, 5.5, 0.25, cite, size=12, align="r", name="Citation")
     if note:
         notes(s, note)
 
 
+def d(*segs):
+    return list(segs)
+
+
+SEP = ",   "
+R_Q = [Eq(I("r")), Tx(": position" + SEP), Eq(I("q")), Tx(": spatial frequency")]
+
+# ---------------------------------------------------------------- weak phase
 wp = BS["weak_phase"]["rms_phase_rad"]
+wnl = BS["weak_phase"]["r1_vs_r2_over_shot"]
+w_cross = crossing(TH, [max(wnl[b][k] for b in BANDS) for k in range(len(TH))], PASS)
 backup(b1, [
-    M(("ψ", "i"), "(", ("r", "i"), ") ≈ 1 + ", ("iσV", "i"), ("p", "sub"), "(", ("r", "i"), ")"),
-    M(("I", "i"), "(", ("q", "i"), ") = ", ("δ", "i"), "(", ("q", "i"), ") + 2", ("σV", "i"), ("p", "sub"), "(", ("q", "i"),
-      ") ", ("A", "i"), "(", ("q", "i"), ") sin ", ("χ", "i"), "(", ("q", "i"), ")"),
+    Eq(I("ψ"), "(", I("r"), ")≈1+", I("iσ"), Sub(I("V"), "p"), "(", I("r"), ")"),
+    Eq(I("I"), "(", I("q"), ")=", I("δ"), "(", I("q"), ")+2", I("σ"), Sub(I("V"), "p"), "(", I("q"), ")", I("A"),
+       "(", I("q"), ")sin ", I("χ"), "(", I("q"), ")"),
 ], [
-    B("Linear in the projected potential"),
-    B("One plane and one CTF for the lamella"),
-    B(f"rms phase: {wp[3]:.2f} rad at 200 nm, {wp[5]:.2f} at 800 nm"),
-], "backup_weak_phase.png", note=(
-    "The weak phase approximation keeps only the first-order term of the transmission function, so the image is "
-    "linear in the projected potential and one CTF applies to the whole lamella. Left: the rms phase of the projected "
-    "potential inside the 10 mrad aperture grows about as the square root of thickness, "
-    f"from {wp[0]:.2f} rad at 25 nm to {wp[5]:.2f} rad at 800 nm, so the phase is not weak in thick lamellae. Right: "
-    "N_max for the difference between the weak and strong phase images. "
-    + ("Stand-in scene numbers." if STANDIN else "")))
+    d(Eq(I("ψ")), Tx(": exit wave" + SEP), Eq(I("σ")), Tx(": interaction constant" + SEP), Eq(Sub(I("V"), "p")),
+      Tx(": projected potential")),
+    d(Eq(I("I")), Tx(": image" + SEP), Eq(I("δ")), Tx(": unscattered beam" + SEP), Eq(I("A")), Tx(": aperture" + SEP),
+      Eq(I("χ")), Tx(": lens aberrations")),
+    R_Q,
+], [
+    B("Image linear in the projected potential"),
+    B("One plane and one CTF for the whole lamella"),
+    B(f"rms phase: {wp[3]:.2f} rad at 200 nm, {wp[5]:.1f} rad at 800 nm"),
+], "backup_weak_phase.png",
+    "Left: phase of the lamella inside the aperture.  Right: weak phase image minus strong phase image",
+    (f"Weak phase fails the 10% line above about {float(f'{w_cross:.1g}'):g} nm" if w_cross else
+     "Weak phase passes the 10% line at every thickness"),
+    note=bullets_note(
+        "Weak phase: first-order term of exp(iσV_p) only, so one CTF and a linear image",
+        "Left: rms of σV_p inside the 10 mrad aperture, from the projected potentials of the run",
+        "Right: error / shot noise of one 3 e/Å² tilt, in the bands of the scoring slide "
+        "(20 Å 16–25 Å, 7 Å 5.6–8.75 Å, 3 Å 2.4–3.75 Å)",
+        "Same size as single scattering against multislice: both leave out the terms beyond first order",
+        RUN + (" (STAND-IN)" if STANDIN else ""),
+    ))
 
+# ---------------------------------------------------------------- strong phase
 fz = BS["strong_phase"]["first_zero_nm"]
-backup(b2, [
-    M(("ψ", "i"), "(", ("r", "i"), ") = exp[", ("iσV", "i"), ("p", "sub"), "(", ("r", "i"), ") − ", ("μ", "i"),
-      ("p", "sub"), "(", ("r", "i"), ")/2]"),
-    M(("I", "i"), "(", ("r", "i"), ") = |", ("F", "i"), ("−1", "sup"), "[", ("ψ", "i"), "(", ("q", "i"), ") ",
-      ("A", "i"), "(", ("q", "i"), ") ", ("e", "i"), ("−iχ(q)", "isup"), "]|", ("2", "sup")),
-], [
-    B("Full phase grating with absorption"),
-    B("All scattering in one plane at one defocus"),
-    B(f"Depth averaging zeroes 4 Å at {fz['4A']:.0f} nm"),
-], "backup_strong_phase.png", fig_w=7.0, note=(
-    "The strong phase approximation keeps the full phase grating of the projected potential, with the absorptive "
-    "term, but it still puts all scattering in one plane. Scatterers spread evenly through a lamella of thickness t "
-    "see defocus values spread over t, which multiplies the CTF by sinc(λq²t/2). The projection leaves this "
-    f"envelope out. Its first zero at 4 Å is at {fz['4A']:.0f} nm and at 20 Å it is at {fz['20A'] / 1000:.1f} µm. "
-    "The single scattering rung puts each slab at its own defocus and fixes this."))
+LAMBDA = 0.019687  # Å, 300 kV
 
+
+def envelope(d_A, t_nm):
+    x = LAMBDA * t_nm * 10 / (2 * d_A ** 2)
+    return math.sin(math.pi * x) / (math.pi * x)
+
+
+backup(b2, [
+    Eq(I("ψ"), "(", I("r"), ")=exp[", I("iσ"), Sub(I("V"), "p"), "(", I("r"), ")−", Sub(I("μ"), "p"), "(", I("r"),
+       ")/2]"),
+    Eq(I("I"), "(", I("r"), ")=|", Sup("ℱ", "−1"), "[", I("Ψ"), "(", I("q"), ")", I("A"), "(", I("q"), ")",
+       Sup(I("e"), ["−", I("iχ"), "(", I("q"), ")"]), "]", Sup("|", "2")),
+], [
+    d(Eq(I("σ")), Tx(": interaction constant" + SEP), Eq(Sub(I("V"), "p")), Tx(": projected potential" + SEP),
+      Eq(Sub(I("μ"), "p")), Tx(": absorption")),
+    d(Eq(I("Ψ")), Tx(": Fourier transform of "), Eq(I("ψ")), Tx(SEP), Eq(Sup("ℱ", "−1")), Tx(": inverse transform" + SEP),
+      Eq(I("A")), Tx(": aperture")),
+    d(Eq(I("χ")), Tx(": lens aberrations" + SEP), Eq(I("r")), Tx(": position" + SEP), Eq(I("q")),
+      Tx(": spatial frequency")),
+], [
+    B("Full phase of the projected potential"),
+    B("All scattering in one plane, at one defocus"),
+    B(f"No depth of field: 3 Å contrast gone at {fz['3A']:.0f} nm"),
+], "backup_strong_phase.png",
+    "Contrast transfer of scatterers spread through the lamella; a projection has no such loss",
+    f"At 3 Å, a 50 nm lamella keeps only {100 * envelope(3, 50):.0f}% of the contrast a projection gives",
+    note=bullets_note(
+        "Strong phase: full phase grating with absorption, all in one plane, one CTF",
+        "Envelope: CTF averaged over defocus spread evenly through thickness t, sinc(λq²t/2)",
+        f"First zeros: 3 Å at {fz['3A']:.0f} nm, 7 Å at {sig2(fz['7A']):g} nm, 20 Å at {fz['20A'] / 1000:.1f} µm",
+        "Single scattering puts each slab at its own defocus and fixes this",
+    ))
+
+# ---------------------------------------------------------------- multislice
 ms = BS["multislice"]
-AP = json.loads((FIG / "aperture_loss_vs_angle.json").read_text())   # aperture_loss_vs_angle.py
+L_all = ms["mfp_elastic_nm"]
+p2_800 = 1 - math.exp(-800 / L_all) * (1 + 800 / L_all)
+dz = ["Δ", I("z")]
 backup(b3, [
-    M(("ψ", "i"), ("n", "sub"), ("+1", "subr"), "(", ("r", "i"), ") = ", ("p", "i"), ("Δz", "sub"), "(", ("r", "i"),
-      ") ⊗ [", ("t", "i"), ("n", "sub"), "(", ("r", "i"), ") ", ("ψ", "i"), ("n", "sub"), "(", ("r", "i"), ")]"),
-    M(("t", "i"), ("n", "sub"), " = exp[", ("iσV", "i"), ("n", "sub"), "(", ("r", "i"), ")],   ", ("p", "i"),
-      ("Δz", "sub"), "(", ("q", "i"), ") = exp(−", ("iπλq", "i"), ("2", "sup"), ("Δz", "i"), ")"),
+    Eq(Sub(I("ψ"), [I("n"), "+1"]), "(", I("r"), ")=", Sub(I("p"), dz), "(", I("r"), ")⊗[", Sub(I("t"), I("n")),
+       "(", I("r"), ")", Sub(I("ψ"), I("n")), "(", I("r"), ")]"),
+    [Eq(Sub(I("t"), I("n")), "(", I("r"), ")=exp[", I("iσ"), Sub(I("V"), I("n")), "(", I("r"), ")]"), Tx("      "),
+     Eq(Sub(I("P"), dz), "(", I("q"), ")=exp(−", I("i"), "π", I("λ"), Sup(I("q"), "2"), "Δ", I("z"), ")")],
+], [
+    d(Eq(Sub(I("ψ"), I("n"))), Tx(": wave at slice "), Eq(I("n")), Tx(SEP), Eq(Sub(I("t"), I("n"))),
+      Tx(": its transmission" + SEP), Eq(Sub(I("V"), I("n"))), Tx(": its potential")),
+    d(Eq(Sub(I("p"), dz)), Tx(": propagator over a slice "), Eq(*dz), Tx(SEP), Eq(Sub(I("P"), dz)),
+      Tx(": its Fourier transform")),
+    d(Eq("⊗"), Tx(": convolution" + SEP), Eq(I("σ")), Tx(": interaction constant" + SEP), Eq(I("λ")),
+      Tx(": wavelength")),
+    R_Q,
 ], [
     B("All elastic paths, forward scattering only"),
-    B(f"Calculated elastic mean free path: {10 * round(ms['mfp_elastic_nm'] / 10):.0f} nm"),
+    B(f"Elastic mean free path: {10 * round(L_all / 10):.0f} nm (our calculation)"),
     B(f"At 400 nm, {100 * ms['p2plus_inside_400nm']:.0f}% scatter twice inside 10 mrad"),
-], "backup_multislice.png", note=(
-    "Multislice alternates transmission through thin slices with Fresnel propagation between them, so it keeps every "
-    "elastic path, including electrons that scatter more than once. It assumes forward scattering and no energy loss.\n\n"
-    f"We calculated the elastic mean free path of ice at 300 kV from first-Born cross-sections of the scene's water, "
-    f"including interference between neighboring molecules: {ms['mfp_elastic_nm']:.0f} nm at {ms['density_g_cm3']} g/cm³, the density of our model "
-    f"({ms['mfp_beyond_10mrad_nm']:.0f} nm for scattering outside 10 mrad, {ms['mfp_inside_10mrad_nm']:.0f} nm inside). "
-    f"Independent atoms give {ms['mfp_elastic_independent_nm']:.0f} nm. These are our calculations, not measurements; we found no published measurement "
-    "of the total elastic mean free path of vitreous ice at 300 kV. At 400 nm, "
-    f"{100 * ms['p2plus_all_400nm']:.0f}% of electrons scatter elastically more than once, "
-    f"but only {100 * ms['p2plus_inside_400nm']:.0f}% do so inside the 10 mrad aperture.\n\n"
-    "How does this compare with experiment? Rice et al. measured an attenuation length of 322 nm on a Krios with a 20 eV "
-    "slit and a 100 µm objective aperture. Their inelastic mean free path with the same slit, 435 nm, combined with "
-    f"our loss outside the aperture gives 322 nm if the aperture is near {AP['theta_mrad_for_322_with_L_in_435']:.0f} "
-    f"mrad, or {AP['theta_mrad_for_322_with_L_in_465']:.1f} to {AP['theta_mrad_for_322_with_L_in_405']:.1f} mrad "
-    "within their uncertainty. This is consistent, but not confirmed: Rice does not state the aperture angle, and "
-    f"their number without a filter, from another microscope, would need about "
-    f"{AP['theta_mrad_for_unfiltered_3329']:.0f} mrad."))
+], "backup_multislice.png",
+    f"Electrons scattered once and more than once, from our {L_all:.0f} nm elastic mean free path",
+    f"At 800 nm, {100 * p2_800:.0f}% of electrons scatter more than once: only multislice follows them",
+    note=bullets_note(
+        f"Mean free paths, our first-Born calculation with interference, {ms['density_g_cm3']} g/cm³: "
+        f"{L_all:.0f} nm total, {ms['mfp_beyond_10mrad_nm']:.0f} nm outside 10 mrad, "
+        f"{ms['mfp_inside_10mrad_nm']:.0f} nm inside; independent atoms {ms['mfp_elastic_independent_nm']:.0f} nm",
+        "No published measurement of the total elastic mean free path of vitreous ice at 300 kV",
+        "Rice et al. 2018: attenuation length 322 nm (Krios, 20 eV slit, 100 µm aperture); with their L_in 435 nm "
+        f"we get 322 nm for an aperture near {AP['theta_mrad_for_322_with_L_in_435']:.0f} mrad "
+        f"({AP['theta_mrad_for_322_with_L_in_465']:.1f} to {AP['theta_mrad_for_322_with_L_in_405']:.1f} within error)",
+        f"Not confirmed: Rice gives no angle; their unfiltered value (another microscope) needs about "
+        f"{AP['theta_mrad_for_unfiltered_3329']:.0f} mrad",
+        "Curves: Poisson statistics of the mean free paths",
+    ))
 
+# ---------------------------------------------------------------- inelastic, with a sketch of the column
 inl = BS["inelastic"]
-backup(b4, [
-    M(("t", "i"), ("n", "sub"), "(", ("r", "i"), ") = exp[", ("iσV", "i"), ("n", "sub"), "(", ("r", "i"), ") − ",
-      ("μ", "i"), ("n", "sub"), "(", ("r", "i"), ") ", ("Δz", "i"), "/2]"),
-    M(("L", "i"), ("in", "subr"), " = 395 nm in vitreous ice at 300 kV", size=20),
-], [
-    B("Removes losses above 7.5 eV, as a 15 eV slit does"),
-    B(f"Counting noise of one tilt: {inl['noise_penalty_800nm']:.1f}× higher at 800 nm"),
-    B("A 20 eV slit also passes 7.5 to 10 eV losses"),
-], "backup_inelastic.png",
-    cite="WJ Rice et al., J. Struct. Biol. 204, 38 (2018)",
-    note=(
-    "The inelastic rung adds a zero-loss attenuation to every slice. The cross-section of each atom scales as Z^0.5 and "
-    "is set so that pure ice gives an inelastic mean free path of 395 nm, the value Rice et al. measured at 300 kV with "
-    "a 15 eV slit. The loss is delocalized over about 10 Å, which is an "
-    "assumption. The filter removes every electron that lost more than 7.5 eV.\n\n"
-    f"Because the attenuation is nearly uniform, the contrast image barely changes: N_max above {floor1(1 / inel_max)}. "
-    f"What changes is the dose: at 800 nm only {100 * inl['I5'][-1]:.1f}% of the beam reaches the zero-loss image inside the "
-    f"aperture, against {100 * inl['I4'][-1]:.0f}% without inelastic scattering, so the power of the counting noise "
-    f"of one tilt is {inl['noise_penalty_800nm']:.1f} times higher.\n\n"
-    "The right plot is an estimate of where the model fails. A 20 eV slit passes losses from 7.5 to 10 eV, which our "
-    f"model removes. From the two slits of Rice et al. these happen once every {LK['lambda_leak_nm'] / 1000:.1f} µm. "
-    "We add their image to the zero-loss image: the same exit wave, with the chromatic defocus of the loss "
-    "(Cc = 2.7 mm, about 0.1 µm) and blurred by the inelastic scattering angle (a Lorentzian with a 5 mrad cutoff, "
-    "averaged over the depth of the event). Near 4 Å N_max falls from "
-    f"{num(LN[0])} at 25 nm to {num(LN[-1])} at 800 nm: far above 1, so a tomogram does not see it, but a large "
-    "average from a thick lamella would. The cutoff and the sign of the defocus change it by less than 25%; "
-    "the leak rate comes from the difference of two measured mean free paths, and the error scales as its square. "
-    f"Without an energy filter this model does not apply: at 800 nm, {100 * (1 - inl['I5'][-1] / inl['I4'][-1]):.0f}% of "
-    "the electrons inside the aperture have lost energy."))
+s = b4
+cx = 1.5
+for xb in (cx - 0.55, cx, cx + 0.55):
+    seg(s, xb, 1.35, xb, 1.75, GRAY, 1.25, "inel beam", arrows="tailEnd")
+rect(s, cx - 0.9, 1.8, 1.8, 1.1, "inel lamella", fill=H.ICE, line=H.ICE_LINE, lw=0.75)
+text(s, cx + 0.55, 2.95, 1.2, 0.25, "high angle", size=11, color=GRAY, name="inel high-angle label")
+text(s, cx - 0.85, 2.62, 1.0, 0.25, "lamella", size=12, color=GRAY, name="inel lamella label")
+# unscattered and elastic zero-loss electrons: straight to the detector
+seg(s, cx, 1.8, cx, 6.02, BLACK, 1.6, "inel zero-loss ray")
+# high-angle elastic: stopped by the objective aperture
+poly(s, [(cx + 0.35, 1.8), (cx + 0.35, 2.2), (cx + 0.95, 3.45)], "inel high-angle ray", closed=False, line=GRAY2, lw=1.6)
+# inelastic: loses energy in the lamella, passes the aperture, is bent by the filter and stopped by the slit
+poly(s, [(cx - 0.3, 1.8), (cx - 0.3, 2.35), (cx - 0.24, 3.45), (cx - 0.2, 4.0), (cx - 0.16, 4.55), (cx + 0.5, 5.12)],
+     "inel loss ray", closed=False, line=RUNG[5], lw=1.6, dash="sysDash")
+eq_box(s, cx - 0.82, 2.15, 0.45, 0.3, [Eq("Δ", I("E"))], size=15, color=RUNG[5], name="inel loss label")
+# objective aperture
+for x0, x1 in ((cx - 1.15, cx - 0.5), (cx + 0.5, cx + 1.15)):
+    rect(s, x0, 3.45, x1 - x0, 0.09, "inel aperture blade", fill="404040")
+text(s, cx + 1.2, 3.28, 1.0, 0.45, ["objective", "aperture"], size=12, name="inel aperture label")
+# energy filter
+rect(s, cx - 0.55, 4.0, 1.1, 0.55, "inel filter", fill="E6E0F8", line="6A4CE2", lw=1.0)
+text(s, cx - 0.55, 4.13, 1.1, 0.3, "energy filter", size=11, align="c", name="inel filter label")
+# slit
+for x0, x1 in ((cx - 1.15, cx - 0.2), (cx + 0.2, cx + 1.15)):
+    rect(s, x0, 5.12, x1 - x0, 0.09, "inel slit blade", fill="404040")
+text(s, cx + 1.2, 5.0, 1.0, 0.3, "slit", size=12, name="inel slit label")
+eq_box(s, cx + 0.45, 4.62, 1.5, 0.3, [[Eq("Δ", I("E")), Tx(" > 7.5 eV", color=RUNG[5])]], size=12, color=RUNG[5],
+       name="inel slit cut label")
+# detector
+rect(s, cx - 0.75, 6.02, 1.5, 0.1, "inel detector", fill="191919")
+text(s, cx - 1.0, 6.17, 2.0, 0.3, "zero-loss image", size=12, align="c", name="inel detector label")
+
+eq_box(s, 3.75, 1.3, 4.75, 0.95, [
+    Eq(Sub(I("t"), I("n")), "(", I("r"), ")=exp[", I("iσ"), Sub(I("V"), I("n")), "(", I("r"), ")−",
+       Sub(I("μ"), I("n")), "(", I("r"), ")Δ", I("z"), "/2]"),
+    [Eq(Sub(I("L"), "in"), "=395 nm"), Tx("   in vitreous ice at 300 kV", size=15)],
+], size=20, name="Equations", spacing=1.15)
+eq_box(s, 3.75, 2.3, 4.75, 1.0, [
+    d(Eq(Sub(I("μ"), I("n"))), Tx(": inelastic absorption in slice "), Eq(I("n"))),
+    d(Eq(Sub(I("L"), "in")), Tx(": inelastic mean free path" + SEP), Eq(*dz), Tx(": slice")),
+    d(Eq(I("σ")), Tx(": interaction constant" + SEP), Eq(Sub(I("V"), I("n"))), Tx(": potential")),
+], size=13, name="Symbols", spacing=1.1)
+text(s, 8.6, 1.3, 4.55, 1.9, [
+    B("The slit removes losses above 7.5 eV", size=16),
+    B(f"800 nm: shot noise {inl['noise_penalty_800nm']:.1f}× higher", size=16),
+    B("A 20 eV slit lets 7.5 to 10 eV in", size=16),
+], size=16, name="Bullets")
+pic(s, FIG / "backup_inelastic.png", (3.6, 3.35, 9.5, 2.95), "Chart")
+text(s, 3.6, 6.38, 9.5, 0.3, "Left: beam inside the aperture.  Right: a 20 eV slit against our model (estimate)",
+     size=14, align="c", name="Chart shows")
+text(s, 3.6, 6.7, 9.5, 0.34, "Inelastic scattering costs dose, not accuracy", size=18, bold=True, align="c",
+     name="Take-home")
+text(s, 7.4, 7.12, 5.5, 0.25, "WJ Rice et al., J. Struct. Biol. 204, 38 (2018)", size=12, align="r",
+     name="Citation")
+notes(s, bullets_note(
+    "L_in = 395 ± 11 nm: Rice et al. 2018, Krios, 300 kV, 15 eV slit, log ratio against tomogram thickness; "
+    "435 nm with a 20 eV slit",
+    "Our model: per-atom loss ∝ Z^0.5, set so pure ice gives 395 nm; delocalized over 10 Å; both assumptions",
+    f"Dose: zero-loss beam {100 * inl['I5'][-1]:.1f}% at 800 nm against {100 * inl['I4'][-1]:.0f}% elastic only "
+    f"(our run), so {inl['noise_penalty_800nm']:.1f}× the shot noise power; contrast change below "
+    f"{sci_up(inel_max)} of shot noise",
+    f"20 eV slit estimate: 7.5 to 10 eV losses once per {LK['lambda_leak_nm'] / 1000:.1f} µm = 1/(1/395 − 1/435 nm); "
+    f"Cc 2.7 mm and Lorentzian angles cut at 5 mrad, both assumed; error below {sci_up(leak_max)} of shot noise",
+    "Sensitivity: cutoff and defocus sign under 25%; the leak rate is a difference of two measurements, "
+    "and the error scales as its square",
+))
 
 prs.save(str(OUT))
 print("wrote", OUT)
+for w in WARN:
+    print("WARNING", w)

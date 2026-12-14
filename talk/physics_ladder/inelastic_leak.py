@@ -41,7 +41,7 @@ TAG = sys.argv[1] if len(sys.argv) > 1 else "standin_F256_px0.25_dz2.5"
 root = S.RUNS / TAG
 DATA = Path(os.environ.get("ICECORE_DATA", Path.home() / "data/icecore")) / "talk/physics_ladder"
 A = np.load(root / "analysis.npz")
-SEED = "seed0"  # analyze_ladder.py saves the images of seed 0
+SEED = sorted(d.name for d in root.glob("seed*") if (d / "exit_waves.npz").exists())[0]  # the seed analyze_ladder.py images
 summ = json.loads((root / SEED / "summary.json").read_text())
 W = np.load(root / SEED / "exit_waves.npz")
 n, L = summ["n"], summ["extent"]
@@ -80,14 +80,14 @@ def image(Psi, defocus):
 
 def band_ratio(ca, cb, band, k):
     d = np.abs(np.fft.fft2(ca - cb)) ** 2 * area ** 2 / L ** 2
-    lo, hi = {"20A": (1 / 25, 1 / 16), "4A": (1 / 5, 1 / 3.2)}[band]
+    lo, hi = S.BANDS[band]
     m = (Q >= lo) & (Q < hi)
-    return float(d[m].mean() / A[f"band_{band}_shot"][k])
+    return float(d[m].mean() / A[f"shot_{int(TH[k])}"])
 
 
 out = {"tag": TAG, "lambda_leak_nm": LAM_LEAK / 10, "Cc_mm": CC / 1e7, "theta_c_mrad": THETA_C * 1e3,
        "losses_eV": LOSSES, "thickness_nm": [t / 10 for t in TH], "leak_fraction_of_zl": [],
-       "ratio_20A": [], "ratio_4A": [], "check_vs_saved_r5": []}
+       "seed": SEED, **{f"ratio_{b}": [] for b in S.BAND_KEYS}, "check_vs_saved_r5": []}
 save = {}
 for k, t in enumerate(TH):
     psi = W[f"ms_in_{k}"].astype(np.complex128)
@@ -109,12 +109,12 @@ for k, t in enumerate(TH):
     saved = np.load(root / "images" / f"r5_t{int(t)}.npy")
     out["check_vs_saved_r5"].append(float(np.abs(c_zl - saved).max() / np.abs(saved).max()))
     out["leak_fraction_of_zl"].append(float(I_leak.mean() / I_zl.mean()))
-    for b in ("20A", "4A"):
+    for b in S.BAND_KEYS:
         out[f"ratio_{b}"].append(band_ratio(c_sl, c_zl, b, k))
     save[f"c_slit_{int(t)}"] = c_sl.astype(np.float32)
     save[f"c_zl_{int(t)}"] = c_zl.astype(np.float32)
     print(f"t {t / 10:5.0f} nm  leak/zl {out['leak_fraction_of_zl'][-1]:.3f}  "
-          f"20A {out['ratio_20A'][-1]:.2e}  4A {out['ratio_4A'][-1]:.2e}  check {out['check_vs_saved_r5'][-1]:.1e}")
+          f"20A {out['ratio_20A'][-1]:.2e}  7A {out['ratio_7A'][-1]:.2e}  3A {out['ratio_3A'][-1]:.2e}  check {out['check_vs_saved_r5'][-1]:.1e}")
 DATA.mkdir(parents=True, exist_ok=True)
 np.savez(DATA / f"leak_{TAG}.npz", **save)
 (S.OUT / "inelastic_leak.json").write_text(json.dumps(out, indent=1))

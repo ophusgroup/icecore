@@ -5,8 +5,8 @@
 # Needs $ICECORE_DATA/forward/runs/TAG/{analysis.npz,cost_table.json,images/,seed1/}.
 set -e
 cd "${0:A:h}"
-TAG=${1:-standin_F256_px0.25_dz2.5}
-CROP=${2:-200}
+TAG=${1:-cell1000m_rowc}
+CROP=${2:-300}
 PY=~/data/icecore/env/scene/bin/python
 $PY inelastic_leak.py $TAG
 $PY fig_ladder_error.py $TAG

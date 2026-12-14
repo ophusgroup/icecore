@@ -1,4 +1,4 @@
-"""Convergence of the multislice reference in slice thickness and pixel size, in units of the counting noise of one tilt.
+"""Convergence of the multislice reference in slice thickness and pixel size, over the shot noise of one tilt.
 
     ~/data/icecore/env/scene/bin/python fig_convergence_slide.py
 
@@ -11,9 +11,10 @@ absorptive term, 300 kV):
   cost:            $ICECORE_DATA/forward/runs/slice_cost_F1024.json (seconds per slice, 1024 Å field)
 Images are formed from the exit-wave coefficients with a 10 mrad aperture and 3 µm underfocus
 (icefwd.optics.Optics), as in forward/scripts/fig_pixel_study.py. The error is the power of the
-contrast difference averaged over a band, divided by the counting-noise power of one tilt, 1/(D <I_zlp>) at
-D = 3 e/Å², where <I_zlp> is the intensity inside the aperture times exp(-t / 395 nm), the
-zero-loss attenuation used for the ladder.
+contrast difference averaged over a band (20, 7 and 3 Å, talk/deck/CONVENTIONS.md), divided by the shot
+noise power of one tilt, 1/(D <I_zlp>) at D = 3 e/Å², where <I_zlp> is the intensity inside the aperture
+times exp(-t / 395 nm), the zero-loss attenuation used for the ladder. The plot shows, for each setting
+and band, the largest error over lamellae from 25 to 800 nm, against the 10% pass line.
 """
 import json
 import re
@@ -31,8 +32,7 @@ from icefwd.optics import Optics  # noqa: E402
 DATA = Path.home() / "data/icecore"
 L, N_IMG, DOSE, LAMBDA_IN = 64.0, 160, 3.0, 3950.0
 TH = [250, 500, 1000, 2000, 4000, 8000]
-SHOW = {250: S.RUNG_COLOR[1], 8000: S.INK}
-BANDS = {"20A": (1 / 25.0, 1 / 16.0), "4A": (1 / 5.0, 1 / 3.2)}
+BANDS = S.BANDS
 opt = Optics()
 
 
@@ -95,27 +95,18 @@ cost = {c["pixel"]: c["potential"] + c["transmission"] + c["wave_step"]
      "ms_per_slice_F1024": {str(k): v for k, v in cost.items()}, "thickness_A": TH}, indent=1))
 
 S.apply(14)
-fig, axs = plt.subplots(1, 2, figsize=(8.3, 3.9), sharey=True)
-ls = {"20A": "-", "4A": "--"}
+fig, axs = plt.subplots(1, 2, figsize=(8.3, 3.7), sharey=True)
 for ax, data, xlabel, chosen in ((axs[0], slc, "Slice thickness (Å)", 2.5), (axs[1], pix, "Pixel size (Å)", 0.25)):
     xs = sorted(data)
-    ax.axvline(chosen, color="#c9c9c9", lw=9, zorder=0, solid_capstyle="butt")
-    ax.axhline(1.0, color=S.INK, lw=1.4, ls="--", zorder=1)
-    for b in BANDS:
-        for t, col in SHOW.items():
-            i = TH.index(t)
-            ax.plot(xs, [1 / data[x][b][i] for x in xs], ls[b], marker="o", color=col, ms=4.5)  # N_max
+    ax.axvline(chosen, color="#d9d9d9", lw=10, zorder=0, solid_capstyle="butt")
+    S.error_axis(ax, 1e-8, 1, label=(ax is axs[0]))
+    for b in S.BAND_KEYS:
+        ax.plot(xs, [max(data[x][b]) for x in xs], "-", marker=S.BAND_MARKER[b], color=S.BAND_COLOR[b], ms=5.5,
+                label=f"{S.BAND_SHORT[b]} band")
     ax.set_xscale("log")
-    ax.set_yscale("log")
     ax.minorticks_off()
     ax.set_xlabel(xlabel)
-axs[0].set_ylabel(r"$N_{\mathrm{max}}$ = noise / error")
-axs[0].set_ylim(0.3, 2e9)
-axs[0].set_yticks([1, 1e2, 1e4, 1e6, 1e8])
-axs[0].set_yticklabels(["1", r"$10^2$", r"$10^4$", r"$10^6$", r"$10^8$"])
-for ax in axs:
-    ax.yaxis.grid(False)
-axs[0].text(1.0, 1.4, "one tilt, 3 e/Å²", fontsize=11, color=S.INK, va="bottom")
+axs[0].text(1.0, S.PASS * 1.3, "10%", fontsize=12, color=S.INK, va="bottom")
 dz = sorted(slc)
 axs[0].set_xticks(dz)
 axs[0].set_xticklabels([f"{d:g}" for d in dz])
@@ -126,18 +117,17 @@ axs[1].set_xticklabels(["1/16", "1/8", "1/4", "1/2", "1"])
 axs[1].set_xlim(0.05, 1.25)
 # cost along the top of each panel
 for x in dz:
-    axs[0].text(x, 1.02, f"{int(8000 / x)}", ha="center", va="bottom", fontsize=11, color=S.INK2,
+    axs[0].text(x, 1.02, f"{int(8000 / x)}", ha="center", va="bottom", fontsize=12, color=S.INK2,
                 transform=axs[0].get_xaxis_transform())
-axs[0].text(0.5, 1.13, "slices for 800 nm", transform=axs[0].transAxes, ha="center", fontsize=11, color=S.INK2)
+axs[0].text(0.5, 1.12, "slices for 800 nm", transform=axs[0].transAxes, ha="center", fontsize=12, color=S.INK2)
 for x in sorted(cost):
-    axs[1].text(x, 1.02, f"{cost[x] / 1000:.2g}", ha="center", va="bottom", fontsize=11, color=S.INK2,
+    axs[1].text(x, 1.02, f"{cost[x] / 1000:.2g}", ha="center", va="bottom", fontsize=12, color=S.INK2,
                 transform=axs[1].get_xaxis_transform())
-axs[1].text(0.5, 1.13, "seconds per slice, 1024 Å field", transform=axs[1].transAxes, ha="center", fontsize=11, color=S.INK2)
-h = [plt.Line2D([], [], color=SHOW[250], lw=2.2, label="25 nm"), plt.Line2D([], [], color=SHOW[8000], lw=2.2, label="800 nm"),
-     plt.Line2D([], [], color=S.INK2, lw=2.2, ls="-", label="near 20 Å"), plt.Line2D([], [], color=S.INK2, lw=2.2, ls="--", label="near 4 Å")]
-axs[0].legend(handles=h, loc="center", bbox_to_anchor=(0.5, 0.3), fontsize=11, ncol=2, handlelength=1.6, columnspacing=1.0)
-fig.subplots_adjust(wspace=0.08, left=0.1, right=0.99, bottom=0.15, top=0.86)
+axs[1].text(0.5, 1.12, "seconds per slice, 1024 Å field", transform=axs[1].transAxes, ha="center", fontsize=12,
+            color=S.INK2)
+axs[1].legend(loc="lower right", fontsize=12, handlelength=1.6, borderaxespad=0.2, labelspacing=0.3)
+fig.subplots_adjust(wspace=0.08, left=0.1, right=0.99, bottom=0.15, top=0.85)
 fig.savefig(S.OUT / "convergence.png")
 for name, data in (("slice", slc), ("pixel", pix)):
     for x in sorted(data):
-        print(name, x, {b: np.round(np.array(data[x][b])[[0, 5]], 6).tolist() for b in BANDS})
+        print(name, x, {b: f"{max(data[x][b]):.1e}" for b in BANDS})

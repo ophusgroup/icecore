@@ -6,6 +6,7 @@ Rung colors match forward/icefwd/style.py so the slides agree with the benchmark
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -21,7 +22,50 @@ RUNG_COLOR = {1: "#257de0", 2: "#f47230", 3: "#00b894", 4: "#191919", 5: "#6a4ce
 RUNG_NAME = {1: "Weak phase projection", 2: "Strong phase projection", 3: "Single scattering",
              4: "Multislice", 5: "Inelastic multislice"}
 BLUE_RAMP = ["#b6d5f8", "#6aaaf0", "#257de0"]
-BAND_NAME = {"20A": "Near 20 Å (16–25 Å)", "4A": "Near 4 Å (3.2–5 Å)"}
+# Resolution bands, pass line and error axis shared by the whole talk (talk/deck/CONVENTIONS.md,
+# forward/icefwd/metrics.py): 20 Å structures, 7 Å helices and beta sheets, 3 Å residues.
+BAND_KEYS = ("20A", "7A", "3A")
+BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
+BAND_NAME = {"20A": "20 Å band (16–25 Å)", "7A": "7 Å band (5.6–8.75 Å)", "3A": "3 Å band (2.4–3.75 Å)"}
+BAND_SHORT = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
+BANDS_TXT = {"20A": "16–25 Å", "7A": "5.6–8.75 Å", "3A": "2.4–3.75 Å"}
+# bands drawn as lines on one axis: greys from light to dark, so they never clash with rung colors
+BAND_COLOR = {"20A": "#a6a6a6", "7A": "#6b6b6b", "3A": "#191919"}
+BAND_MARKER = {"20A": "o", "7A": "s", "3A": "^"}
+BAND_WHAT = {"20A": "structures", "7A": "helices, β sheets", "3A": "residues"}
+PASS = 0.1                    # proposed pass line: error power below 10% of the shot noise power of one tilt
+ERR_LABEL = "error / shot noise"
+
+
+def band_mean(y, q, lo, hi):
+    m = (q >= lo) & (q < hi)
+    return float(np.mean(y[m]))
+
+
+def band_ratio(A, band, r):
+    """Error power of rung r against multislice over the shot noise power of one tilt, per thickness.
+
+    Computed from the radial spectra in analysis.npz, so any band inside the stored q range works."""
+    q = np.asarray(A["q"])
+    lo, hi = BANDS[band]
+    assert hi <= q.max(), f"band {band} beyond the stored spectra"
+    return np.array([band_mean(np.asarray(A[f"psd_err_r{r}_{int(t)}"]), q, lo, hi) / float(A[f"shot_{int(t)}"])
+                     for t in A["thicknesses"]])
+
+
+def error_axis(ax, ymin=1e-7, ymax=30, label=True, pass_label=True):
+    """Log error axis with the 10% pass line."""
+    ax.set_yscale("log")
+    ax.set_ylim(ymin, ymax)
+    ax.minorticks_off()
+    ax.yaxis.grid(False)
+    ax.axhline(PASS, color=INK, lw=1.4, ls=(0, (5, 3)), zorder=1)
+    ticks = [10.0 ** k for k in range(int(np.ceil(np.log10(ymin))), int(np.floor(np.log10(ymax))) + 1)]
+    ax.set_yticks(ticks)
+    ax.set_yticklabels([("1" if k == 0 else "10" if k == 1 else f"$10^{{{k}}}$") for k in
+                        (int(round(np.log10(v))) for v in ticks)])
+    if label:
+        ax.set_ylabel(ERR_LABEL)
 THICK_NM = [25, 50, 100, 200, 400, 800]
 
 
