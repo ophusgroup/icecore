@@ -88,7 +88,7 @@ def notes(slide, text):
 
 def slide_sweep(s):
     b = [
-        "Multislice with atomic water and a zero-loss filter, 300 kV, 3 µm underfocus at the mid-plane",
+        "Inelastic multislice with atomic water, 300 kV, 3 µm underfocus at the lamella mid-plane",
         "The vesicle on the mid-plane fades out by 200 nm, even without noise",
     ]
     y = figure(s, "fig_sweep.png", len(b), shape_name="Sweep figure")
@@ -96,12 +96,12 @@ def slide_sweep(s):
     notes(s, (
         "Here is what the benchmark images look like. We take one 100 nm field of the atomic model and image it "
         "through nested lamellae from 25 to 800 nm, which all share the same mid-plane. The forward model is our "
-        "reference: multislice with atomic water at 300 kV, 0.24 Å pixels and 2.5 Å slices, plus the zero-loss "
-        "attenuation of a perfect energy filter, a 10 mrad objective aperture, and 3 µm underfocus. We measure "
+        "reference, inelastic multislice: multislice with atomic water at 300 kV, 0.244 Å pixels and 2.5 Å "
+        "slices, plus the zero-loss attenuation of a perfect energy filter, a 10 mrad objective aperture, and 3 µm underfocus. We measure "
         "the defocus from the mid-plane of each lamella, so the mid-plane is at the same focus in every panel. "
         "The top row has no noise, and the bottom row is one tilt at 3 e/Å², which is what the microscope records "
         "in one image. A whole tilt series is typically 100 to 150 e/Å², often about 120, but we judge the errors "
-        "of the forward models against the noise of one tilt, so that is the dose we show. We draw the Poisson "
+        "of the forward models against the counting noise of one tilt, so that is the dose we show. We draw the Poisson "
         "noise from the noise-free image on 2 Å pixels and filter every panel to 20 Å. Each row uses one grey "
         "scale.\n\n"
         "The vesicle on the mid-plane is sharp at 25 nm, faint at 100 nm, and gone by 200 nm, even without noise. "
@@ -132,7 +132,7 @@ def slide_zoom(s, alone=False):
         "the outline of a 25 nm particle barely shows, and the neighbors give contrast of the same size at 20 to "
         "50 Å. A 5 µm underfocus looked the same.\n\n"
         "This is why the benchmark scores every forward model by its error power in resolution bands against the "
-        "noise, and not by how the images look. The ribosome spans 30 nm along the beam, so the 25 nm lamella "
+        "counting noise of one tilt, and not by how the images look. The ribosome spans 30 nm along the beam, so the 25 nm lamella "
         "cuts about 2.5 nm from each side of it."))
 
 
