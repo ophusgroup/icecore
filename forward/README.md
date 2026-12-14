@@ -20,6 +20,8 @@ Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward
 | `standin_F256_px0.25_dz2.5` | Small test scene, 1024² of 0.25 Å | Test of the pipeline only | Do not use on slides |
 | `_stale` | Old scene layout | | Do not use |
 
+A second snapshot, `scene_snapshots/cell2000_0ff6cc6a` (2000 × 2000 Å, the same scene build of 15:44, the same scene code and templates as `cell1000_0c86c335`), exists on the Linux workstation for large-field images. It has no water caches yet.
+
 A run folder holds:
 
 - `seed<k>/summary.json`: grid, thicknesses (Å), atom count, timings, and the hashes of the scene code and water settings.
