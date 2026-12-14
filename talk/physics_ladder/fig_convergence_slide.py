@@ -10,7 +10,7 @@ absorptive term, 300 kV):
                    tag mip: corrected water, slices 0.625 to 40 Å, lamellae 24 to 800 nm),
                    reference 0.625 Å slices, 0.25 Å pixels
   cost:            $ICECORE_DATA/talk/physics_ladder/slice_cost_dz_F1024.json (slice_cost_dz.py, L40S):
-                   seconds for one 800 nm lamella, 1024 Å field, for each slice (at 0.25 Å pixels) and each
+                   seconds for one 200 nm image (as the grid quotes), 1024 Å field, for each slice (at 0.25 Å pixels) and each
                    pixel (at 2.5 Å slices); without it, the older Mac per-slice table
                    $ICECORE_DATA/forward/runs/slice_cost_F1024.json
 Images are formed from the exit-wave coefficients with a 10 mrad aperture and 3 µm underfocus
@@ -103,17 +103,17 @@ slc = errors(slc_runs, 0.625)
 cost_file = DATA / "talk/physics_ladder/slice_cost_dz_F1024.json"
 if cost_file.exists():
     rows = json.loads(cost_file.read_text())
-    cost_slice = {r["dz"]: r["s_800nm"] for r in rows if r["kind"] == "dz"}
-    cost_pix = {r["pixel"]: r["s_800nm"] for r in rows if r["kind"] == "pixel"}
+    cost_slice = {r["dz"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "dz"}      # 200 nm image
+    cost_pix = {r["pixel"]: r["s_800nm"] / 4 for r in rows if r["kind"] == "pixel"}
     cost_dev = rows[0]["gpu"] or rows[0]["device"]
 else:   # older Mac table: ms per 2.5 Å slice, 0.25 Å... pixels; 3200 slices for 800 nm
     rows = json.loads((DATA / "forward/runs/slice_cost_F1024.json").read_text())
-    cost_pix = {r["pixel"]: (r["potential"] + r["transmission"] + r["wave_step"]) * 3.2 for r in rows}
+    cost_pix = {r["pixel"]: (r["potential"] + r["transmission"] + r["wave_step"]) * 0.8 for r in rows}
     cost_slice, cost_dev = {}, "Apple M3 Max (older table)"
 (S.OUT / "convergence_summary.json").write_text(json.dumps(
     {"pixel": {str(k): v for k, v in pix.items()}, "slice": {str(k): v for k, v in slc.items()},
-     "s_800nm_F1024_slice": {str(k): v for k, v in cost_slice.items()},
-     "s_800nm_F1024_pixel": {str(k): v for k, v in cost_pix.items()}, "cost_device": cost_dev,
+     "s_200nm_F1024_slice": {str(k): v for k, v in cost_slice.items()},
+     "s_200nm_F1024_pixel": {str(k): v for k, v in cost_pix.items()}, "cost_device": cost_dev,
      "slice_tag": SLICE_TAG, "slice_bonding": slc_meta.get("bonding", "none"),
      "thickness_A_slice": thicknesses(slc_runs[0.625]), "thickness_A_pixel": thicknesses(pix_runs[0.05])},
     indent=1))
@@ -144,19 +144,19 @@ px_t = [0.0625, 0.125, 0.25, 0.5, 1.0]
 axs[1].set_xticks(px_t)
 axs[1].set_xticklabels(["1/16", "1/8", "1/4", "1/2", "1"])
 axs[1].set_xlim(0.05, 1.25)
-# cost along the top of each panel: seconds for one 800 nm lamella, 1024 Å field
+# cost along the top of each panel: seconds for one 200 nm image, 1024 Å field
 for ax, cost, xs in ((axs[0], cost_slice, dz), (axs[1], cost_pix, px_t)):
     for x in xs:
         if x in cost:
             ax.text(x, 1.02, secs(cost[x]), ha="center", va="bottom", fontsize=12, color=S.INK2,
                     transform=ax.get_xaxis_transform())
-    ax.text(0.5, 1.12, "seconds for 800 nm, 1024 Å field", transform=ax.transAxes, ha="center", fontsize=12,
+    ax.text(0.5, 1.12, "seconds per 200 nm image, 1024 Å field", transform=ax.transAxes, ha="center", fontsize=12,
             color=S.INK2)
 if not cost_slice:
     for x in dz:
-        axs[0].text(x, 1.02, f"{int(8000 / x)}", ha="center", va="bottom", fontsize=12, color=S.INK2,
+        axs[0].text(x, 1.02, f"{int(2000 / x)}", ha="center", va="bottom", fontsize=12, color=S.INK2,
                     transform=axs[0].get_xaxis_transform())
-    axs[0].texts[-len(dz) - 1].set_text("slices for 800 nm")
+    axs[0].texts[-len(dz) - 1].set_text("slices per 200 nm image")
 axs[1].legend(loc="lower right", fontsize=12, handlelength=1.6, borderaxespad=0.2, labelspacing=0.3)
 fig.subplots_adjust(wspace=0.08, left=0.1, right=0.99, bottom=0.15, top=0.85)
 fig.savefig(S.OUT / "convergence.png")

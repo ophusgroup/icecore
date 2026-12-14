@@ -26,6 +26,9 @@ import slide_style as S
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else "standin_F256_px0.25_dz2.5"
 COST_TAG = sys.argv[2] if len(sys.argv) > 2 else "cost_mac"
+# the 800 nm Mac times are memory-bound and do not repeat (forward README), so the slides quote one
+# 200 nm image, as the grid does
+COST_NM = float(sys.argv[3]) if len(sys.argv) > 3 else 200.0
 S.apply(13)
 A = np.load(S.RUNS / TAG / "analysis.npz")
 t = np.asarray(A["thicknesses"]) / 10
@@ -62,7 +65,7 @@ if not cpath.exists():
 cost = json.loads(cpath.read_text())
 n_img = np.load(S.RUNS / TAG / "images" / "r4_t250.npy", mmap_mode="r").shape[0]
 assert cost["n"] == n_img, f"cost table {cpath} is for {cost['n']}² pixels, the run has {n_img}²"
-row = max(cost["rows"], key=lambda r: r["thickness_nm"])
+row = next(r for r in cost["rows"] if r["thickness_nm"] == COST_NM)
 summary = {"tag": TAG, "cost_tag": cost["tag"], "n": cost["n"], "pixel": cost["pixel"],
            "footprint": cost["footprint"], "device": cost["device"], "thickness_nm": row["thickness_nm"],
            "thicknesses_nm": t.tolist(), "pass": S.PASS,

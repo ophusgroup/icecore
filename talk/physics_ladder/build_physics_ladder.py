@@ -74,7 +74,7 @@ s7b = duplicate_after(s7)
 def wall(v):
     if v < 10:
         return f"{v:.1f} s"
-    if v < 60:
+    if v < 120:
         return f"{v:.0f} s"
     return f"{v / 60:.1f} min"
 
@@ -109,6 +109,7 @@ def bullets_note(*lines):
 
 
 TH = LS["thicknesses_nm"]
+T_COST = f"{LS['thickness_nm']:g} nm"   # the image the quoted times are for
 SEP = ",   "
 RUN = ("256 Å stand-in scene" if STANDIN else "cell1000 benchmark, row (c)") + \
     f", {LS['footprint']:g} Å field, {LS['n']}² pixels of {LS['pixel']:.3g} Å, 2.5 Å slices"
@@ -204,7 +205,7 @@ def ladder_slide(s, panel):
         text(s, x0, 2.42, w_panel, 0.28, name, size=15, bold=True, color=RUNG[i], align="c", name=f"rung{i} name")
         eq_box(s, x0, 2.71, w_panel, 0.28, [FORMULA[i]], size=14, align="c", name=f"rung{i} phase shift")
         text(s, x0, 2.99, w_panel, 0.26, assume, size=13, align="c", name=f"rung{i} assumption")
-        text(s, x0, 3.23, w_panel, 0.24, f"{wall(LS['wall_s'][str(i)])} for 800 nm", size=12, color=GRAY,
+        text(s, x0, 3.23, w_panel, 0.24, f"{wall(LS['wall_s'][str(i)])} per {T_COST} image", size=12, color=GRAY,
              align="c", name=f"rung{i} cost")
     pic(s, FIG / panel, (0.25, 3.55, 5.75, 3.5), "Images by rung", halign="l", valign="t")
     text(s, 5.6, 3.55, 7.5, 0.28, "Error against multislice, over the shot noise of one 3 e/Å² tilt",
@@ -224,7 +225,8 @@ notes(s7, bullets_note(
     + (" (STAND-IN, not the benchmark)" if STANDIN else ""),
     "Error: power of (model − multislice) contrast in the band, over shot noise power of one 3 e/Å² tilt "
     "(zero-loss image); pass line 10%, for an average of N particles 10%/N; full field, so one particle can only do better",
-    f"Times: one 800 nm image, {LS['n']}², Apple M3 Max GPU, clean run (forward {LS['cost_tag']})",
+    f"Times: one {T_COST} image, {LS['n']}², Apple M3 Max GPU, clean run (forward {LS['cost_tag']}); "
+    "800 nm Mac times are memory-bound, L40S times to follow",
     "Absorptive multislice (rung 5): multislice plus μ_n for losses the filter removes; L_in = 395 nm, "
     "Rice et al. 2018 (Krios, 300 kV, 15 eV slit, thickness from tomograms); per-atom loss ∝ Z^0.5 and 10 Å "
     "delocalization are our assumptions, not fitted",
@@ -269,8 +271,8 @@ def worst(d):
 
 
 e_slc, e_pix = worst(CS["slice"]), worst(CS["pixel"])
-c_slc = {float(k): v for k, v in CS["s_800nm_F1024_slice"].items()}
-c_pix = {float(k): v for k, v in CS["s_800nm_F1024_pixel"].items()}
+c_slc = {float(k): v for k, v in CS["s_200nm_F1024_slice"].items()}
+c_pix = {float(k): v for k, v in CS["s_200nm_F1024_pixel"].items()}
 dz_ok = max([d for d, e in e_slc.items() if e <= PASS], default=None)
 px_ok = max([x for x, e in e_pix.items() if e <= PASS], default=None)
 dz_x = crossing(sorted(e_slc), [e_slc[d] for d in sorted(e_slc)], PASS)
@@ -285,7 +287,7 @@ def secs(v):
 
 text(s8, 4.4, 1.12, 8.7, 0.6, [
     f"Largest error over lamellae from {th_s[0] / 10:g} to {th_s[-1] / 10:g} nm, over the shot noise of one tilt",
-    "Reference: 0.625 Å slices and 0.05 Å pixels.  Along the top: time for one 800 nm lamella",
+    "Reference: 0.625 Å slices and 0.05 Å pixels.  Along the top: time per 200 nm image",
 ], size=14, align="c", name="Chart shows")
 pic(s8, FIG / "convergence.png", (4.3, 1.8, 8.85, 4.5), "Convergence plots", halign="r", valign="t")
 
@@ -299,7 +301,7 @@ if dz_x and px_x:
 else:
     take = [f"Slices up to {dz_ok:g} Å and pixels up to {px_ok:g} Å stay under 10% of the shot noise of one tilt"]
 if c_slc and dz_ok and dz_ok != 2.5:
-    take.append({"runs": [{"text": f"800 nm at 0.25 Å pixels, 1024 Å field: {secs(c_slc[2.5])} with 2.5 Å slices, "
+    take.append({"runs": [{"text": f"200 nm image at 0.25 Å pixels, 1024 Å field: {secs(c_slc[2.5])} with 2.5 Å slices, "
                                    f"{secs(c_slc[dz_ok])} with {dz_ok:g} Å slices ({GPU})"}], "size": 15, "bold": False})
 text(s8, 4.3, 6.5, 8.85, 0.7, take, size=16, bold=True, align="c", name="Take-home")
 notes(s8, bullets_note(
@@ -309,7 +311,7 @@ notes(s8, bullets_note(
     "Plot: largest error over all thicknesses for each setting, per band; reference 0.625 Å slices, 0.05 Å pixels",
     (f"Error reaches 10% of the shot noise of one tilt near {sig2(dz_x):g} Å slices and {sig2(px_x):g} Å pixels "
      "(interpolated)") if dz_x and px_x else "Crossings: see the plot",
-    f"Times: {GPU}, one 800 nm lamella, 1024 Å field; thicker slices hold more atoms, so the potential "
+    f"Times: {GPU}, one 200 nm image, 1024 Å field, water only; thicker slices hold more atoms, so the potential "
     "costs the same and only transmission and propagation get cheaper",
     "Pixel panel: forward pixel study with isolated-atom water (before the MIP fix); benchmark 0.244 Å pixels, "
     "2.5 Å slices",
@@ -333,7 +335,7 @@ def paras(*ts, size=16):
 
 
 def cost_line(r):
-    return f"Cost for 800 nm: {wall(LS['wall_s'][str(r)])}, against {wall(LS['wall_s']['4'])} for multislice"
+    return f"Cost per {T_COST} image: {wall(LS['wall_s'][str(r)])}, against {wall(LS['wall_s']['4'])} for multislice"
 
 
 def backup(s, eqs, defs, text_paras, fig, shows, take, cite=None, note=None, eq_size=22):
@@ -443,7 +445,7 @@ backup(b3, [
     "Every elastic path, slice by slice, forward scattering only.",
     f"Elastic mean free path in ice: {10 * round(L_all / 10):.0f} nm (first-Born, 0.94 g/cm³).",
     f"At 400 nm, {100 * ms['p2plus_inside_400nm']:.0f}% of electrons scatter twice inside 10 mrad.",
-    f"Cost for 800 nm: {wall(LS['wall_s']['4'])} ({LS['n']}² pixels, 2.5 Å slices)",
+    f"Cost per {T_COST} image: {wall(LS['wall_s']['4'])} ({LS['n']}² pixels, 2.5 Å slices)",
 ), "backup_multislice.png",
     f"Fraction of electrons scattered once and more than once, for a {L_all:.0f} nm elastic mean free path",
     f"At 800 nm, {100 * p2_800:.0f}% of electrons scatter more than once: only multislice follows them",
@@ -509,7 +511,7 @@ text(s, 8.3, 1.25, 4.95, 2.2, paras(
     "outside 10\u00a0mrad, where the aperture removes it. Inelastic here means plasmon losses near "
     "20\u00a0eV, about 97% removed by a 15\u00a0to\u00a020\u00a0eV slit.",
     size=14), size=14, name="Text")
-text(s, 3.75, 3.2, 4.5, 0.26, f"Cost for 800 nm: {wall(LS['wall_s']['5'])} (multislice {wall(LS['wall_s']['4'])})",
+text(s, 3.75, 3.2, 4.5, 0.26, f"Cost per {T_COST} image: {wall(LS['wall_s']['5'])} (multislice {wall(LS['wall_s']['4'])})",
      size=14, name="Cost")
 text(s, 3.6, 3.56, 9.5, 0.3, "Left: beam left in the zero-loss image.  Right: a 20 eV slit against our model (estimate)",
      size=14, align="c", name="Chart shows")
