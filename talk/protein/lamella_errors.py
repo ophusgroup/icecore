@@ -7,7 +7,8 @@ No simulation is rerun. Reads
                                                         proteins and RNA alone (no water, no lipids), 25 and 100 nm
   forward/runs/<rowa>/images, <rowb>/images            rung 5 contrast images, beads and atomic solutes,
                                                         both in continuum water (if row a has finished)
-  forward/runs/cell1000s_rowc/analysis.npz (else rowb)  mean zero-loss intensity <I_zlp>(t) for the counting noise
+  forward/runs/cell1000m_rowc/analysis.npz             mean zero-loss intensity <I_zlp>(t) for the counting noise
+                                                        (the deck reference; else cell1000s_rowc, else rowb)
 Images use the benchmark optics (3 um underfocus at the mid-plane, Cs 2.7 mm, 10 mrad).
 Map rows are an estimate: an ideal map at resolution d changes the potential by (T_d(q) - 1) V(q), so in the
 weak-phase limit its image error power is (1 - T_d)^2 times the image signal power of the all-atom model.
@@ -52,7 +53,7 @@ def psd_t(a, dx, idx, nb, device):
 
 
 def mean_zlp():
-    for tag in ("cell1000s_rowc", "cell1000s_rowb"):
+    for tag in ("cell1000m_rowc", "cell1000s_rowc", "cell1000s_rowb"):
         f = RUNS / tag / "analysis.npz"
         if f.exists():
             d = np.load(f)
