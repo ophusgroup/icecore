@@ -207,8 +207,10 @@ def cards():
     ]
     experiment = [
         ("Zero-loss fraction", [[("exp(−", ""), T, (" / ", ""), L, ("), thickness ", ""), T],
-                                [L, (" = 322 ± 6 nm", "")]], "measured"),
-        ("Ice mean inner potential", ["4.22 ± 0.18 V"], "measured"),
+                                [L, (" = 322 ± 6 nm (Rice 2018)", "")],
+                                "20 eV slit, 100 µm aperture"], "measured"),
+        ("Water mean inner potential", ["liquid 4.48 ± 0.19 V (2020)",       # the model's 4.22 V for ice is this
+                                        "vitreous ice 3.5 ± 1.2 V (1998)"], "measured"),  # scaled; notes only
         ("Protein mean inner potential", ["not yet measured"], "open"),
     ]
     return analytic, code, experiment
@@ -233,12 +235,13 @@ def slide_golden(s, V):
         lines_box(s, x_lab, y, w_lab, h, [(name, 18, BLACK, True), (sub, 14, INK2, False)])
         for i, (title, lines, status) in enumerate(row):
             x = x_card + i * (w_card + gap)
-            body = [(ln, 15, INK2, False) for ln in lines]
+            size = 15 if len(lines) <= 2 else 14             # three body lines only on the zero-loss card
+            body = [(ln, size, INK2, False) for ln in lines]
             if status == "test":
                 shape_box(s, x, y, w_card, h, CARD, LINE, line_w=1.0)
             elif status == "measured":                       # a measured value to compare with
                 shape_box(s, x, y, w_card, h, WHITE, GREY, line_w=1.25)
-                body = [(ln, 15, BLACK, False) for ln in lines]
+                body = [(ln, size, BLACK, False) for ln in lines]
             else:                                            # no measurement yet
                 shape_box(s, x, y, w_card, h, WHITE, GREY, dash=True, line_w=1.25)
             lines_box(s, x, y, w_card, h, [(title, 16, BLACK, True)] + body)
@@ -253,11 +256,12 @@ def slide_golden(s, V):
 
     notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
         "- Zero-loss fraction inside the objective aperture: L = 322 ± 6 nm, Rice et al., J Struct Biol 204:38 (2018), "
-        "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); our benchmark uses 15 eV and 10 mrad; L_in "
-        "(inelastic mean free path) is a model input, not a test: 395 nm at 15 eV, 435 nm at 20 eV",
-        "- Ice mean inner potential: liquid water 4.48 ± 0.19 V (Yesibolati et al., PRL 2020) scaled to 0.94 g/cm³; "
-        "isolated atoms 8.7% high; vitreous ice measured once, 3.5 ± 1.2 V (Harscher and Lichte 1998); no value for "
-        "any protein, virus, lipid or nucleic acid; see MIP slide",
+        "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); the 280 nm on the scoring slides is our benchmark "
+        "cell at 15 eV and 10 mrad; L_in (inelastic mean free path) is a model input, not a test: 395 nm at 15 eV, "
+        "435 nm at 20 eV",
+        "- Water mean inner potential: liquid 4.48 ± 0.19 V, holography in a liquid cell (Yesibolati et al., PRL 2020); "
+        "vitreous ice 3.5 ± 1.2 V (Harscher and Lichte 1998), the only ice value; the model's 4.22 V for ice is the "
+        "liquid value scaled to 0.94 g/cm³ (MIP slide); isolated atoms 8.7% high; no protein value",
         "- Pass line as on the scoring slides: a numerical error is the same in every copy, so it must stay under "
         "10% / N of the shot noise of one tilt; also check the thin-sample limit (multislice = projection) and the "
         "loss outside the aperture against first Born",
