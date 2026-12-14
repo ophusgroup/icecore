@@ -55,6 +55,20 @@ def sync(device) -> None:
         torch.cuda.synchronize(device)
 
 
+def empty_cache(device) -> None:
+    """Return cached GPU memory to the driver."""
+    if str(device).startswith("mps"):
+        torch.mps.empty_cache()
+    elif str(device).startswith("cuda"):
+        torch.cuda.empty_cache()
+
+
+def reset_peak_memory(device) -> None:
+    """Start a new peak for device_memory on CUDA (MPS reports what the driver holds now)."""
+    if str(device).startswith("cuda"):
+        torch.cuda.reset_peak_memory_stats(device)
+
+
 def device_memory(device) -> float:
     """Memory the GPU driver holds for this process, in bytes (0 on the CPU)."""
     if str(device).startswith("mps"):

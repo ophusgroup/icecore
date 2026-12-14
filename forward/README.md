@@ -144,7 +144,7 @@ python scripts/slice_convergence.py && python scripts/fig_convergence.py
 
 ## Running on another machine
 
-**Device.** `icefwd` uses `$ICEFWD_DEVICE` if it is set (for example `cuda:1`), and otherwise the first of CUDA, the Apple GPU (MPS) and the CPU that is available (`icefwd.potential.default_device`). Until 13 December the code knew only MPS and the CPU: a CUDA machine would have run on its CPU, GPU timings were synchronized only on MPS, and `coarse_pixel.py` asked for MPS by name. These are fixed, but we have not yet run `icefwd` on a CUDA GPU.
+**Device.** `icefwd` uses `$ICEFWD_DEVICE` if it is set (for example `cuda:1`), and otherwise the first of CUDA, the Apple GPU (MPS) and the CPU that is available (`icefwd.potential.default_device`). Until 13 December the code knew only MPS and the CPU: a CUDA machine would have run on its CPU, GPU timings were synchronized only on MPS, and `coarse_pixel.py` asked for MPS by name. These are fixed, and `icefwd` now runs on a Linux workstation with an NVIDIA L40S GPU (46 GB); see the numbers below.
 
 **Precision.** Every GPU array is float32 or complex64, on any device, since MPS has no float64. A CUDA run uses the same precision and the same algorithm, so it should differ from an MPS run only by FFT round-off, about 1e-6 relative to the incident wave. `scripts/smoke_device.py` measures this: on this Mac the MPS and CPU exit waves differ by 3e-6. The golden tests run on the CPU against abTEM in float64 and pass at tolerances of 1e-3 to 3e-2, far above this round-off.
 
@@ -153,10 +153,10 @@ python scripts/slice_convergence.py && python scripts/fig_convergence.py
 - This repository (`forward/`, and `scene/` only to rebuild a snapshot).
 - Python 3.12 with torch (a CUDA build), numpy, scipy, numba and matplotlib, plus pytest, abTEM and ase for the golden tests and the pixel study. We used torch 2.12, numpy 2.5, scipy 1.18, numba 0.67, matplotlib 3.11, abTEM 1.1 and ase 3.29. The Kirkland table comes from `tempest` if it is installed and from abTEM otherwise; the golden tests check that both agree.
 - `$ICECORE_DATA` (default `~/data/icecore`) holding `scene/templates/` (20 MB; the tests and the smoke test read `ubiquitin.npz` from it) and the scene snapshot `forward/scene_snapshots/cell1000_0c86c335/` without its water caches (60 MB: instances, manifest, templates and a copy of the scene code).
-- Water for each seed. Each run writes a cache inside the snapshot (`scenes/cell1000/water_seed<k>_<hash>/`, 6.8 GB per seed for cell1000) or reads it if present. The water is generated from the seed in chunks, so a new machine can make it again: inside our row (c) run, generating and carving the water for one seed took most of the 1830 s of scene streaming. The water kernels are compiled with numba's `fastmath` and run in parallel, so another CPU may give slightly different water positions. We have not checked this. Copy the cache when two machines must use the same water, or compare a few chunks first.
+- Water for each seed. Each run writes a cache inside the snapshot (`scenes/cell1000/water_seed<k>_<hash>/`, 6.8 GB per seed for cell1000) or reads it if present. The water is generated from the seed in chunks, so a new machine can make it again: inside our row (c) run, generating and carving the water for one seed took most of the 1830 s of scene streaming. The water kernels are compiled with numba's `fastmath` and run in parallel, so another CPU gives slightly different water. We checked this on the Linux workstation: the exit wave of the 25 nm lamella of row (c), seed 1, made there from its own water, has a correlation of 0.99992 with the one made on this Mac, and the difference is 1.3% of the fluctuating part of the wave (rms 2.8e-3 against 0.21). That is the same sample for every purpose of this benchmark, but not bit for bit. Run all the rungs of one comparison on the same machine, or copy the water cache.
 - `NUMBA_CACHE_DIR` set to a writable folder, since the scene code compiles numba kernels on first use.
 
-**Smoke test** (under a minute):
+**Smoke test** (under a minute). On the Linux workstation both pass: `smoke_device.py` gives 2.4e-6 between CUDA and the CPU, and the golden tests pass in 13 s with abTEM 1.0.12 from PyPI.
 
 ```bash
 cd forward
@@ -175,7 +175,17 @@ python scripts/smoke_device.py        # the same small multislice on the GPU and
 
 Per 2.5 Å slice at 4096², row (c) spends about 0.57 s streaming the scene (mostly making the water), 0.18 s building the potential and 0.02 s per exit wave on transmission and propagation. A single lamella of thickness t costs about t/800 nm of a full pass. The scene code runs on the CPU (numba), so a workstation with more CPU cores will make the water faster; the rest runs on the GPU.
 
-GPU memory: a short probe of row (c) at 4096² held 2.8 GB of arrays at the end of each slab for the 25 nm lamella alone and 3.4 GB for 25 and 50 nm together. The full six-thickness pass keeps 12 exit waves (1.6 GB) and the spectra of rungs 1 to 3 (2 GB), and building each slice adds the deposit grids of each element and their FFTs, about 1 to 3 GB. We expect a 24 GB card to hold row (c). We have not measured row (b), whose continuum-water raster is larger. The `peak_device_GB` in `summary.json` means different things on the two machines: on MPS it is the memory the driver holds, cache included (69 GB for row (c), 99 GB for row (b)), and on CUDA it is the true peak of allocated arrays (`torch.cuda.max_memory_allocated`).
+**Time on a Linux workstation with an L40S GPU** (46 GB, 32 of its CPU threads, other users on its other GPUs). The 25 nm lamella of row (c), seed 1, at 4096²: 55 s wall, of which about 25 s is numba compiling the scene code on first use and about 18 s is making the water (about 9 s for each 12.7 nm of water). For its 100 slices: potential 2.8 s, transmission 1.3 s, multislice 0.9 s for two waves. Peak GPU memory was 5.7 GB.
+
+| Per 2.5 Å slice at 4096² | This Mac (row (c), full pass) | L40S (25 nm) | Ratio |
+|---|---|---|---|
+| Potential | 0.18 s | 0.028 s | 6× |
+| Transmission | 0.044 s | 0.013 s | 3× |
+| Multislice, per exit wave | 0.010 s | 0.0046 s | 2× |
+
+From these, a full pass of row (c) (six thicknesses, 3200 slices) should take about 15 minutes on the L40S when it makes its own water, about 10 of them for the water, and about 5 minutes with a copied water cache, against 45 minutes on this Mac. That is an estimate: we have not run a full pass there. The Mac numbers come from a busy machine, so the ratios favour the L40S by an unknown amount.
+
+GPU memory: a short probe of row (c) at 4096² held 2.8 GB of arrays at the end of each slab for the 25 nm lamella alone and 3.4 GB for 25 and 50 nm together. The full six-thickness pass keeps 12 exit waves (1.6 GB) and the spectra of rungs 1 to 3 (2 GB), and building each slice adds the deposit grids of each element and their FFTs, about 1 to 3 GB. We expect a 24 GB card to hold row (c); on CUDA the 25 nm lamella alone peaked at 5.7 GB. We have not measured row (b), whose continuum-water raster is larger. The `peak_device_GB` in `summary.json` means different things on the two machines: on MPS it is the memory the driver holds, cache included (69 GB for row (c), 99 GB for row (b)), and on CUDA it is the true peak of allocated arrays (`torch.cuda.max_memory_allocated`).
 
 ## Golden tests (`tests/test_golden.py`)
 

@@ -26,7 +26,7 @@ from icefwd import physics as ph
 from icefwd.ladder import LadderConfig, run_lamellae
 from icefwd.optics import Optics
 from icefwd.paths import RUNS
-from icefwd.potential import Grid, InelasticModel, SliceBuilder, device_memory, sync
+from icefwd.potential import Grid, InelasticModel, SliceBuilder, device_memory, empty_cache, reset_peak_memory, sync
 from icefwd.standin import ArrayScene
 
 warnings.filterwarnings("ignore", message="An output with one or more elements was resized")
@@ -46,8 +46,8 @@ def mem_gb(dev):
 
 
 def timed(dev, fn):
-    if str(dev).startswith("mps"):
-        torch.mps.empty_cache()
+    empty_cache(dev)
+    reset_peak_memory(dev)
     sync(dev)
     t0 = time.perf_counter()
     out = fn()

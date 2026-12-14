@@ -12,7 +12,7 @@ import torch
 
 from icefwd import physics as ph
 from icefwd.paths import RUNS
-from icefwd.potential import Grid, SliceBuilder, sync
+from icefwd.potential import Grid, SliceBuilder, device_memory, empty_cache, sync
 
 warnings.filterwarnings("ignore", message="An output with one or more elements was resized")
 
@@ -48,9 +48,9 @@ for dx in args.pixels:
             t["transmission"] += (t2 - t1) / args.reps
             t["wave_step"] += (t3 - t2) / args.reps
     row = dict(pixel=dx, n=n, atoms_per_slice=len(Z), **{k: v * 1e3 for k, v in t.items()},
-               atoms_per_s=len(Z) / t["potential"], device_GB=torch.mps.driver_allocated_memory() / 1e9)
+               atoms_per_s=len(Z) / t["potential"], device_GB=device_memory(g.device) / 1e9)
     rows.append(row)
     print(json.dumps({k: (round(v, 2) if isinstance(v, float) else v) for k, v in row.items()}), flush=True)
     del sb, prop, psi, spec, tr
-    torch.mps.empty_cache()
+    empty_cache(g.device)
 (RUNS / f"slice_cost_F{int(F)}.json").write_text(json.dumps(rows, indent=1))
