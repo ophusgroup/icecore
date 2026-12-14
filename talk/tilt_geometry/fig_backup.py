@@ -25,7 +25,7 @@ OUT = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/tilt_geo
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#b0b0b0"
 BAND_COLOR = {"20A": "#b6d5f8", "7A": "#6aaaf0", "3A": "#257de0"}      # blue ramp of physics_ladder and motion
 BAND_EDGE = {"20A": "#8fbdf2", "7A": "#6aaaf0", "3A": "#257de0"}
-BAND_LABEL = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
+BAND_LABEL = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}     # as on slide 3
 PASS = 0.1
 
 plt.rcParams.update({
@@ -82,15 +82,14 @@ def defocus(n):
     for b in ("20A", "7A", "3A"):
         y = np.array(g["per_tilt"][b])
         m = th >= 1
-        ax.plot(th[m], y[m], color=BAND_COLOR[b], lw=3.0, zorder=3)
+        ax.plot(th[m], y[m], color=BAND_COLOR[b], lw=3.0, zorder=3, label=BAND_LABEL[b])
         i = np.argmax(y > PASS)
         cross[b] = float(np.interp(np.log(PASS), np.log(y[i - 1:i + 1]), th[i - 1:i + 1]))
     ax.axhline(PASS, color=INK2, lw=1.6, ls="--", zorder=2)
     ax.text(59.5, PASS * 0.78, "10% of shot noise", color=INK2, fontsize=14, ha="right", va="top")
-    # direct labels on the curves
-    ax.text(47, 0.19, BAND_LABEL["20A"], color="#5a9ee8", fontsize=16, ha="left", va="center")
-    ax.text(18, 0.2, BAND_LABEL["7A"], color=BAND_COLOR["7A"], fontsize=16, ha="left", va="center")
-    ax.text(9, 1.75, BAND_LABEL["3A"], color=BAND_COLOR["3A"], fontsize=16, ha="left", va="center")
+    # band names in a legend, in the empty corner below the curves
+    h, lab = ax.get_legend_handles_labels()
+    ax.legend(h[::-1], lab[::-1], loc="lower right", fontsize=14, handlelength=1.6, borderaxespad=0.3)
     ax.set_yscale("log")
     ax.set_ylim(1e-3, 3)
     ax.set_yticks([1e-3, 1e-2, 0.1, 1])

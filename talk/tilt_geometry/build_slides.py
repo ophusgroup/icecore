@@ -216,7 +216,20 @@ def arc(slide, x0, y0, r, a0, a1, rgb, w=1.0, n=24):
 
 
 def notes(slide, items):
-    slide.notes_slide.notes_text_frame.text = "\n".join("- " + s for s in items)
+    """One paragraph per fragment, no empty lines; L_in gets a real subscript."""
+    tf = slide.notes_slide.notes_text_frame
+    tf.text = ""
+    for i, item in enumerate(items):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        parts = ("- " + item).split("L_in")
+        for k, part in enumerate(parts):
+            if part:
+                p.add_run().text = part
+            if k < len(parts) - 1:
+                p.add_run().text = "L"
+                r = p.add_run()
+                r.text = "in"
+                r._r.get_or_add_rPr().set("baseline", "-25000")
 
 
 def sci(v, digits=2):
@@ -230,11 +243,11 @@ def um(nm, nd=2):
 
 
 def hours(h):
-    return f"{h:.0f} h"
+    return f"{h:.1f} h" if h < 20 else f"{h:.0f} h"
 
 
 # ---------------------------------------------------------------- slide 1: minimum volume and cost
-def sketch(s, r, theta=60.0, scale=1.45, cx=3.25, yt=2.55):
+def sketch(s, r, theta=60.0, scale=1.42, cx=3.25, yt=2.72):
     """To-scale side view: beam vertical, lamella of thickness t tilted by theta (right end lower), the column of
     beam paths that reach the field (W + 2R wide), and the part of the lamella inside it."""
     th = math.radians(theta)
@@ -252,8 +265,8 @@ def sketch(s, r, theta=60.0, scale=1.45, cx=3.25, yt=2.55):
     # beam column and arrows (kept right of the top end of the X dimension line)
     rect(s, xl, yt, xr, yb, BEAM, None, BEAM_LINE, line_w=1.0)
     for xa in (cx - 0.15, cx + 0.15, cx + 0.45):
-        line(s, xa, 2.02, xa, yt - 0.06, BLUE, 2.0, tail="triangle")
-    label(s, cx + 0.6, 2.0, 1.9, 0.36, "300 kV beam", 16, INK2)
+        line(s, xa, yt - 0.5, xa, yt - 0.06, BLUE, 2.0, tail="triangle")
+    label(s, cx + 0.6, yt - 0.52, 1.9, 0.36, "300 kV beam", 16, INK2)
     # lamella, and the part inside the column (the atoms simulated at this tilt)
     corners = [P(-a, b), P(a, b), P(a, -b), P(-a, -b)]
     polygon(s, corners, SLAB, SLAB_LINE, 1.25)
@@ -315,7 +328,7 @@ def sketch(s, r, theta=60.0, scale=1.45, cx=3.25, yt=2.55):
     label(s, 0.3, yw + 0.44, 5.0, 0.32, f"Drawn to scale: {r['t_nm']:.0f} nm lamella, 800 nm field", 14, INK2)
 
 
-def equations(s, n, x0=5.6, y0=2.02, dy=0.39):
+def equations(s, n, x0=5.6, y0=2.2, dy=0.36):
     r = n["lamellae"]["200"]
     rows = [
         (mx("*X* = (*W* + 2*R*) / cos *θ* + *t* tan *θ*"), "lamella across the tilt axis"),
@@ -324,33 +337,37 @@ def equations(s, n, x0=5.6, y0=2.02, dy=0.39):
         (mx("*R* = *λ* Δ*f q*"), f"CTF margin, {r['R_nm']:.0f} nm at 3 Å"),
     ]
     for i, (eq, desc) in enumerate(rows):
-        label(s, x0, y0 + i * dy, 3.9, 0.38, eq, 20)
-        label(s, x0 + 3.95, y0 + i * dy, 3.45, 0.38, desc, 16, INK2)
+        label(s, x0, y0 + i * dy, 3.9, 0.36, eq, 19)
+        label(s, x0 + 3.95, y0 + i * dy, 3.45, 0.36, desc, 16, INK2)
     label(s, x0, y0 + 4 * dy, 7.4, 0.34,
           [("W", "mi"), (" field, ", ""), ("t", "mi"), (" thickness, ", ""), ("θ", "mi"), (" tilt, ", ""),
            ("λ", "mi"), (" wavelength, Δ", ""), ("f", "mi"), (" defocus, ", ""), ("q", "mi"),
            (" spatial frequency", "")], 15, INK2)
 
 
-def table(s, n, x0=5.6, y0=4.32, rh=0.28):
+def table(s, n, x0=5.55, y0=4.62, rh=0.28):
     L2, L4 = n["lamellae"]["200"], n["lamellae"]["400"]
     bench = n["benchmark_200nm"]
-    cw = [3.8, 1.8, 1.8]
+    cw = [4.2, 1.7, 1.7]
     xs = [x0, x0 + cw[0], x0 + cw[0] + cw[1]]
     bn = lambda v: f"{v / 1e9:.0f} billion"
     # every time on the slide: forward model, potential, slices, GPU (pixels are in each row)
-    label(s, x0, y0 - 0.33, 7.65, 0.3, "Absorptive multislice, lookup-table projected potentials, 2.5 Å slices, "
-          "one L40S GPU", 14)
+    cap = textbox(s, x0, y0 - 0.56, 7.65, 0.52)
+    for i, txt in enumerate(["Absorptive multislice, lookup-table projected potentials, 2.5 Å slices",
+                             f"L40S GPU hours, atoms already made; {L2['pix']['0.244']['engine_GB']:.0f} GB needs "
+                             f"{math.ceil(L2['pix']['0.244']['engine_GB'] / 46):.0f} L40S (46 GB) or tiles"]):
+        para = cap.text_frame.paragraphs[0] if i == 0 else cap.text_frame.add_paragraph()
+        add_runs(para, txt, 14)
+        exact(para, 14)
     rows = [
-        (["800 nm field, ±60°", "200 nm", "400 nm"], "b"),
+        (["800 nm field, ±60°, 41 tilts", "200 nm", "400 nm"], "b"),
         ([[("Lamella, ", ""), ("X", "mi"), (" × ", ""), ("Y", "mi")],
           f"{um(L2['X_nm'])} × {um(L2['Y_nm'])} µm", f"{um(L4['X_nm'])} × {um(L4['Y_nm'])} µm"], ""),
         (["Atoms", bn(L2["atoms_sample"]), bn(L4["atoms_sample"])], ""),
-        (["GPU memory, 0.244 / 0.98 Å pixels",
-          f"{L2['pix']['0.244']['engine_GB']:.0f} / {L2['pix']['0.98']['engine_GB']:.0f} GB",
-          f"{L4['pix']['0.244']['engine_GB']:.0f} / {L4['pix']['0.98']['engine_GB']:.0f} GB"], ""),
-        (["41 tilts, 0.244 Å pixels", hours(L2["pix"]["0.244"]["series_h"]), hours(L4["pix"]["0.244"]["series_h"])], ""),
-        (["41 tilts, 0.98 Å pixels (20, 7 Å)", hours(L2["pix"]["0.98"]["series_h"]), hours(L4["pix"]["0.98"]["series_h"])], ""),
+        ([f"0.244 Å pixels, {L2['pix']['0.244']['engine_GB']:.0f} GB, all bands",
+          hours(L2["pix"]["0.244"]["series_h"]), hours(L4["pix"]["0.244"]["series_h"])], ""),
+        ([f"0.98 Å pixels, {L2['pix']['0.98']['engine_GB']:.0f} GB, 20 and 7 Å bands",
+          hours(L2["pix"]["0.98"]["series_h"]), hours(L4["pix"]["0.98"]["series_h"])], ""),
     ]
     for i, (cells, st) in enumerate(rows):
         y = y0 + i * rh
@@ -371,17 +388,18 @@ def slide_main(s, n):
     L2 = n["lamellae"]["200"]
     side = (L2["X_nm"] - L2["Y_nm"]) / 2
     sentences(s, [
-        [("At 60° tilt the projected sample thickness is 2", ""), ("t", "i"),
-         (f"; width required increases by {um(side)} µm on each side", "")],
+        [(f"For an 800 nm field and a {L2['t_nm']:.0f} nm lamella at 60° tilt, the projected sample thickness is 2", ""),
+         ("t", "i"), (f" = {L2['path60_nm']:.0f} nm", "")],
+        f"The lamella must be {um(side)} µm wider on each side: {um(L2['X_nm'])} µm across the tilt axis, "
+        f"{um(L2['Y_nm'])} µm along it",
         f"Rotated atoms need a box {um(L2['D60_nm'])} µm deep along the beam, "
-        f"{L2['slices_ratio_rotate_vs_lamella_slices']:.1f} times the slices of an untilted series",
-    ])
+        f"{L2['slices_ratio_rotate_vs_lamella_slices']:.1f} times the slices of 41 untilted images",
+    ], size=18, h=1.02)
     sketch(s, L2)
     equations(s, n)
     table(s, n)
-    bullets(s, [f"An 800 nm field at ±60°: {L2['atoms_sample'] / 1e9:.0f} billion atoms, "
-                f"{L2['pix']['0.98']['series_h']:.0f} h of absorptive multislice on one L40S, 0.98 Å pixels"],
-            y=6.42, w=12.85)
+    bullets(s, [f"800 nm field at ±60°: {hours(L2['pix']['0.98']['series_h'])} of absorptive multislice on one L40S, "
+                "0.98 Å pixels, 20 and 7 Å bands"], y=6.45, w=12.85)
     cm = n["cost_model"]
     th = math.radians(60)
     proj = L2["B_nm"] * (1 / math.cos(th) - 1) / 2
@@ -397,7 +415,8 @@ def slide_main(s, n):
         f"Times scaled from the bonding-corrected benchmark pass on the L40S: {cm['per_slice_s_4096'] * 1e3:.0f} ms per "
         f"4096² slice (potential {cm['potential_s'] * 1e3:.0f}, transmission {cm['transmission_s'] * 1e3:.0f}, "
         f"propagation {cm['propagation_s'] * 1e3:.0f}), ∝ pixels × slices, plus {cm['deposit_s_per_atom'] * 1e9:.0f} ns "
-        f"per atom; atoms already made; memory from 5.7 GB at 4096²",
+        f"per atom; atoms already made; memory scaled from the 5.7 GB peak at 4096² (one 0.244 Å wave alone is "
+        f"{L2['pix']['0.244']['wave_GB']:.1f} GB)",
         f"Same model alone on the M3 Max: {mac:.0f} s per 200 nm image ({mac / n['benchmark_200nm']['time_s']:.1f}× "
         f"the L40S); the slice-convergence slide's {wc['s_200nm']:.0f} s is water alone (2 elements), no zero-loss "
         f"absorption",
@@ -413,25 +432,30 @@ def slide_backup(s, n):
     g = n["gradient_200nm_800nm_field"]
     lo, hi = n["defocus_range_60_um"]
     pa = g["pass_angle_deg"]
+    Li = n["L_ice_14mrad_20eV"]
     sentences(s, [[
-        ("At 60° the zero-loss fraction halves for 200 nm, so the shot noise power of one tilt doubles. "
-         "Attenuation length ", ""), ("L", "i"),
-        (f": {n['L_A'] / 10:.0f} nm fit to the images, {n['L_rice_A'] / 10:.0f} nm measured (Rice et al. 2018).", "")]],
-        size=16, x=0.45, y=1.1, w=6.2, h=0.85)
-    sentences(s, [
-        f"Defocus spans {lo:.1f} to {hi:.1f} µm across an 800 nm field at 60°. One CTF per tilt stays under 10% of "
-        f"the shot noise of one tilt only below {pa['20A']:.0f}° at 20 Å and {pa['7A']:.0f}° at 7 Å."],
-        size=16, x=7.0, y=1.1, w=6.0, h=0.85)
-    picture(s, "fig_zero_loss.png", 0.45, 2.05, h=3.75)
-    picture(s, "fig_defocus.png", 7.1, 2.05, h=3.75)
+        ("Attenuation length ", ""), ("L", "i"),
+        (f" of the zero-loss image: {n['L_A'] / 10:.0f} nm in the benchmark cell (10 mrad aperture, 15 eV slit); "
+         f"ice in this model at 14 mrad and 20 eV gives {Li['nm']:.0f} nm, "
+         f"{100 * (round(Li['nm']) / Li['measured_nm'] - 1):.0f}% above the measured {Li['measured_nm']:.0f} nm "
+         "(Rice et al. 2018)", "")]], size=17, x=0.45, y=1.1, w=12.5, h=0.66)
+    sentences(s, ["At 60° the zero-loss fraction halves for 200 nm, so the shot noise power of one tilt doubles"],
+              size=16, x=0.45, y=1.85, w=6.2, h=0.62)
+    sentences(s, [f"Defocus spans {lo:.1f} to {hi:.1f} µm across the field at 60°; one CTF per tilt stays under 10% "
+                  f"of the shot noise of one tilt only below {pa['20A']:.0f}° (20 Å shape) and {pa['7A']:.0f}° "
+                  "(7 Å helices, sheets)"],
+              size=16, x=7.0, y=1.85, w=6.0, h=0.88)
+    picture(s, "fig_zero_loss.png", 0.75, 2.78, h=3.2)
+    picture(s, "fig_defocus.png", 7.25, 2.78, h=3.2)
     bullets(s, ["Rotate the atoms: a tilted beam in the small-angle propagator has 8 times too little defocus at 60°"],
-            y=6.05)
+            y=6.1)
     lp = n["longer_path_60"]["200"]
     st = g["strip60_nm"]
     notes(s, [
-        f"Zero-loss: simulated images through a 10 mrad aperture; with Rice's {n['L_rice_A'] / 10:.0f} nm, "
-        f"{L2['zero_loss_0_rice']:.2f} → {L2['zero_loss_60_rice']:.2f} (200 nm); shot noise power "
-        f"× {L2['shot_noise_power_60_over_0']:.1f} (200 nm), × {L4['shot_noise_power_60_over_0']:.1f} (400 nm)",
+        f"L fit to the benchmark images (10 mrad, L_in 395 nm for a 15 eV slit); {Li['nm']:.0f} nm is "
+        f"{Li['range_nm'][0]:.0f} to {Li['range_nm'][1]:.0f} nm with Rice's L_in = 435 ± 30 nm (golden tests, "
+        f"aperture_loss.py); shot noise power × {L2['shot_noise_power_60_over_0']:.1f} (200 nm), "
+        f"× {L4['shot_noise_power_60_over_0']:.1f} (400 nm) at 60°",
         f"Longer path left out at 60°, 200 nm: {lp['20A']:.2f}, {lp['7A']:.2f}, {lp['3A']:.2f} of the shot noise "
         f"(20, 7, 3 Å)",
         f"Defocus curve: defocus errors of the exit waves, averaged over the field; one CTF per strip passes at 60° "

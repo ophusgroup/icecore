@@ -44,6 +44,15 @@
   "atoms": 197518044.5,
   "time_s": 35.620486929136824
  },
+ "L_ice_14mrad_20eV": {
+  "nm": 346.42975155941923,
+  "range_nm": [
+   327.1316443995133,
+   365.1933936246047
+  ],
+  "measured_nm": 322,
+  "source": "talk/golden_tests/aperture_loss.py; Rice et al. 2018 Tables 1 and 2"
+ },
  "mac_rung5_200nm_s": 109.19270195799982,
  "water_only_slice_cost": {
   "ms_per_slice": 17.42121297866106,
@@ -813,5 +822,30 @@
    "7A": 0.15226947101405797,
    "3A": 0.14074289890453962
   }
+ },
+ "headline": {
+  "what": "41 tilts, +-60 deg, 800 nm field, 200 nm lamella",
+  "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
+  "gpu": "NVIDIA L40S, 46 GB; times are GPU hours, scaled from the cell1000mip_rowc pass (expect +-2x)",
+  "lamella_um": [
+   2.0497715025616245,
+   0.8516806705239247
+  ],
+  "atoms": 34481727782.49252,
+  "pixel_0.98A": {
+   "series_h": 11.527837569913059,
+   "memory_GB": 25.999949741363526,
+   "bands": "20 and 7 A (not 3 A)",
+   "fits_one_L40S": true
+  },
+  "pixel_0.244A": {
+   "series_h": 113.68262318720697,
+   "memory_GB": 415.9991958618164,
+   "bands": "all three",
+   "fits_one_L40S": false,
+   "L40S_needed": 10,
+   "else": "tiles of the field"
+  },
+  "benchmark_image_s": 35.620486929136824
  }
 }

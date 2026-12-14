@@ -189,6 +189,14 @@ def main():
     bench = {"pixels": 4096, "slices": 800, "atoms": 2000 * BENCH_FOOT ** 2 * cm["atom_density_A3"]}
     bench["time_s"] = tilt_time(cm, 4096 ** 2, 800, bench["atoms"])
     out["benchmark_200nm"] = bench
+    # ice in this model at Rice's aperture and slit (talk/golden_tests/aperture_loss.py: multislice loss outside
+    # 14.1 mrad, the 100 um aperture on a Krios, combined with Rice's L_in = 435 nm for a 20 eV slit)
+    ap = json.loads((Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/golden_tests/aperture_loss.json")
+                    .read_text())
+    m14 = ap["multislice"]["14.1mrad"]
+    out["L_ice_14mrad_20eV"] = {"nm": m14["with_20eV_slit_nm"], "range_nm": m14["with_20eV_slit_range_nm"],
+                                "measured_nm": ap["measured"]["krios_20eV_slit_100um_nm"],
+                                "source": "talk/golden_tests/aperture_loss.py; Rice et al. 2018 Tables 1 and 2"}
     # the other benchmark times in the deck, for the notes: the same model alone on the Mac (cost_mac, rung 5),
     # and the slice-convergence slide's L40S time (talk/physics_ladder/slice_cost_dz.py: water alone, O and H,
     # multislice with the band-limit term but no zero-loss absorption, one slice timed in a loop, 1024 A at 0.25 A)
@@ -245,6 +253,20 @@ def main():
     for t, r in g["path60"].items():
         path[f"{float(t) / 10:.0f}"] = {b: r[b] for b in BANDS}
     out["longer_path_60"] = path       # error / shot noise of a twin that keeps the untilted path, at 60 deg
+    # what the main slide quotes, for other slides (recommendations): one 41-tilt series of an 800 nm field
+    L2 = out["lamellae"]["200"]
+    out["headline"] = {
+        "what": "41 tilts, +-60 deg, 800 nm field, 200 nm lamella",
+        "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
+        "gpu": "NVIDIA L40S, 46 GB; times are GPU hours, scaled from the cell1000mip_rowc pass (expect +-2x)",
+        "lamella_um": [L2["X_nm"] / 1000, L2["Y_nm"] / 1000], "atoms": L2["atoms_sample"],
+        "pixel_0.98A": {"series_h": L2["pix"]["0.98"]["series_h"], "memory_GB": L2["pix"]["0.98"]["engine_GB"],
+                        "bands": "20 and 7 A (not 3 A)", "fits_one_L40S": True},
+        "pixel_0.244A": {"series_h": L2["pix"]["0.244"]["series_h"], "memory_GB": L2["pix"]["0.244"]["engine_GB"],
+                         "bands": "all three", "fits_one_L40S": False,
+                         "L40S_needed": math.ceil(L2["pix"]["0.244"]["engine_GB"] / 46), "else": "tiles of the field"},
+        "benchmark_image_s": out["benchmark_200nm"]["time_s"],
+    }
     (HERE / "numbers.json").write_text(json.dumps(out, indent=1))
     # ---- summary
     print(f"lambda {LAM:.5f} A, L = {L / 10:.0f} nm (Rice {L_RICE / 10:.0f}), mean path over series {out['mean_path_factor']:.3f}")
