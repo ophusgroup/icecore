@@ -1,10 +1,10 @@
 {
  "main_notes": [
-  "cell1000, 100 nm, 4096² pixels of 0.244 Å, absorptive multislice; one tilt of 3 e/Å² in 10 frames, each aligned by one shift; defocus at the lamella mid-plane",
-  "Damage: atoms jump so the mean amplitude follows Grant and Grigorieff 2015; error 0.01 to 0.03, the diffuse part the envelope leaves out; charging below 0.001",
-  "Water: mean square 1.1 Å² per e/Å² in 3D, 0.37 per axis (McMullan 2015; about 1 in Naydenova 2020); error 0.04, 0.10, 0.22 at 20, 7, 3 Å; about 12 Å rms in 3D after 41 tilts",
-  "Tilt: alignment removes the drift, not the shift that grows with depth (±5 Å at the faces for 10 mrad); sizes guessed from domes in holes (Naydenova 2020), none measured on lamellae",
-  "Cost, one L40S, lookup-table potentials, absorptive multislice, 4096² pixels of 0.244 Å, 2.5 Å slices: 10 frames 5.0 min, static 1.8 min, both with the 90 s scene build; envelope, lens and shift not timed; first tilt only"
+  "cell1000, 100 nm, 4096² pixels of 0.244 Å, 2.5 Å slices, absorptive multislice, 3 µm underfocus at the mid-plane; 3 e/Å² per tilt in 10 frames, each aligned by one shift; damage bar against static × damage envelope (Grant and Grigorieff 2015)",
+  "Damage 0.01 to 0.03 (diffuse part the envelope leaves out); charging below 0.001; water 0.04, 0.10, 0.22 at 20, 7, 3 Å, from 1.1 Å² per e/Å² in 3D, 0.37 per axis (McMullan 2015)",
+  "Lamella tilt during one image: alignment removes the drift, not the shift that grows with depth (±5 Å at the faces for 10 mrad); sizes guessed from domes in holes (Naydenova 2020), none measured on lamellae",
+  "Per frame, timed on one L40S: move atoms 3.7 s (CPU), potential 9.9 s, transmission 2.5 s, multislice 1.6 s; atoms made 90 s per tilt (estimate, 32 CPU threads); read from a cache 16 s (timed), then 10 frames = 5.7×",
+  "≈1×: damage envelope, lens phase, image shift are one multiply or FFT each, about 10 ms (one slice step) against 108 s; not timed; first tilt only"
  ],
  "charging_notes": [
   "Uniformly charged patch: 2D Poisson, c = σs / 4ε0; s net charge per area; σ = 0.000653 rad/(V Å) at 300 kV",
@@ -14,33 +14,33 @@
   "Left out: ice dielectric response, image charges (both lower the phase); no charge measured on lamellae; Pt coat cut lamella motion about 100× (Wang 2023, Sci Rep); lens cost not timed"
  ],
  "fraction_notes": [
-  "Per frame, 100 nm, 4096² pixels, 2.5 Å slices, one L40S, lookup table: potential 12 s, transmission and multislice 4 s, moving atoms 4 s (32 CPU threads); scene and water 90 s (32 CPU threads), once per tilt",
-  "Real-space table 7 to 17×, direct integration 150 to 300× the lookup table per slice (one 2.5 Å water slice, 0.25 Å pixels, M3 Max GPU); scaled onto the L40S lookup time, not run",
-  "Same accuracy: band error power 0.4% lookup table, 0.9% real-space methods (one O atom)",
-  "41 tilts on one L40S, lookup table: 1.3 h static, 3.4 h with 10 frames, 12.6 h if the scene is read again per frame; tilts counted as untilted",
-  "Thermal: ps period, ms frames, same spread every frame; smooth lamella motion could shift slices instead of a rebuild (not tested); 10 frames per tilt: Tuijtel et al. 2024"
+  "100 nm of cell1000, 4096² pixels of 0.244 Å, 2.5 Å slices, lookup-table potentials, absorptive multislice; one L40S, CPU threads of the same workstation",
+  "Per frame, timed over 61 frames: move and sort atoms 3.7 s (CPU), potential 9.9 s, transmission 2.5 s, multislice 1.6 s",
+  "Make atoms 90 s per tilt: estimate, water at the timed 9 s per 127 Å chunk on 32 CPU threads; read from a cache 16 s (timed), then 10 frames = 5.7×",
+  "41 tilts: 1.2 h static, 3.0 h with 10 frames; tilts counted as untilted",
+  "Thermal: ps period, ms frames, same spread every frame (Debye-Waller factor); 10 frames per tilt: Tuijtel et al. 2024"
  ],
  "legend": [
-  "Tilt: 2 or 10 mrad per tilt, with 10 Å drift (estimate)",
-  "Protein atoms: random steps fitted to damage",
+  "Lamella tilt: 2 or 10 mrad, plus 10 Å drift (estimate)",
+  "Protein atoms: random steps matching damage",
   "Water: random steps, 1.1 Å² per e/Å² (mean square, 3D)",
-  "Charging: lens of f = 60 mm"
+  "Charging: lens of focal length 60 mm"
  ],
- "drift_line": "Drift alone: one image shift per frame, ≈1× (estimate)",
+ "drift_line": "Damage, drift, charging: one multiply each, ≈1× (estimate)",
  "main_top": [
-  "Bars: error of a static image (with damage envelope) against 10 aligned frames of moving atoms",
-  "Cost: one tilt over a static image (scene, potentials, multislice; one L40S GPU); 2.7× timed, ≈1× estimated"
+  "Bars: error of a static image against 10 frames of moving atoms",
+  "Atoms made once per tilt (90 s), potential and multislice per frame (18 s): 10 frames = 2.5× a static image"
  ],
- "main_take": "Water and tilt need 10 frames (2.7× the cost of a static image); damage and charging do not",
+ "main_take": "Water and lamella tilt need 10 frames (2.5× a static image); damage and charging do not",
  "charging_top": [
-  "Ice in a hole acts as a lens of f ≈ 60 mm (Russo and Henderson 2018)",
+  "Ice in a hole acts as a lens of focal length 60 mm (Russo and Henderson 2018)",
   "A feature 50 nm from the lens center appears shifted by 0.025 Å at 3 µm underfocus"
  ],
  "charging_cost": "Cost: one phase multiply, ≈1× a static image (estimate)",
  "charging_take": "A 1 Å shift needs 40× the measured charge, so charging can be left out",
  "fraction_top": [
-  "Each frame needs a new potential only because atoms move: beam-induced motion, damage",
-  "Thermal vibration is the same in every frame: one Debye-Waller factor and diffuse background"
+  "Atoms move during a tilt (beam-induced motion, damage), so each frame needs its own potential",
+  "Thermal vibration is the same in every frame, so it needs no new potential"
  ],
- "fraction_take": "With a lookup table, 10 frames cost 2.7 static images; with direct integration, 60 to 120× more"
+ "fraction_take": "Atoms are made once per tilt, so 10 frames cost 2.5× a static image"
 }

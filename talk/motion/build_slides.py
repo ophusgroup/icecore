@@ -90,7 +90,7 @@ def slide_motion(s):
     lamella_sketch(s, x1=4.92, y0=2.35, y1=4.1)
     kinds = [("dash", ORANGE), ("arrow", DARK), ("arrow", BLUE), ("plus", RED)]
     legend(s, 0.55, 4.25, [(k, c, t) for (k, c), t in zip(kinds, MAG["legend"])])
-    label(s, 0.55, 5.74, 5.8, 0.34, MAG["drift_line"], 16)
+    label(s, 0.55, 5.74, 6.3, 0.34, MAG["drift_line"], 16)
     if (FIGS / "fig_motion_error.png").exists():          # made from the mallard runs
         picture(s, FIGS / "fig_motion_error.png", y=FIG_Y, h=4.25)
     bullets(s, [MAG["main_take"]], y=TAKE_Y)
@@ -117,31 +117,36 @@ def slide_charging(s):
     notes(s, MAG["charging_notes"])
 
 
-def frame_loop(s, xs=0.5, y=1.95, step=0.68, bw=1.95, bh=0.46):
-    """Schematic of the frame loop: one pass through the scene, one wave per frame."""
-    boxes = [("Scene slab, streamed once", GREY), ("Move atoms for frame k", ORANGE),
-             ("Slice potentials", BLUE), ("Multislice wave k", BLUE)]
-    xc = xs + (bw + 1.0) / 2
+def frame_loop(s, xs=0.5, y=1.95, step=0.68, bw=2.65, bh=0.46):
+    """Schematic of the frame loop with the time of each step (one L40S, fig_cost.py): atoms made once per tilt,
+    then moved, turned into a potential and passed by multislice once per frame."""
+    T = json.loads((HERE / "cost_model.json").read_text())
+    fr, atoms = T["per_frame_s"], T["atoms_once_per_tilt_s"]["made_estimate"]
+    boxes = [(f"Make atoms, once per tilt: {atoms:.0f} s", GREY),
+             (f"Move atoms for frame k: {fr['move_atoms_cpu']:.0f} s", BLUE),
+             (f"Potential for frame k: {fr['potential']:.0f} s", BLUE),
+             (f"Multislice wave k: {fr['transmission'] + fr['multislice']:.0f} s", BLUE)]
+    w = bw + 1.0
+    xc = xs + w / 2
     gap = step - bh
     for i, (txt, col) in enumerate(boxes):
         yy = y + i * step
-        rect(s, xs, yy, xs + bw + 1.0, yy + bh, col, 0.18, col, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
-        label(s, xs, yy, bw + 1.0, bh, txt, 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
+        rect(s, xs, yy, xs + w, yy + bh, col, 0.18, col, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
+        label(s, xs, yy, w, bh, txt, 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
         if i:
             arrow(s, xc, yy - gap + 0.02, xc, yy - 0.02, DARK, 1.5)
     # loop back from wave k to "move atoms" for the next frame
     yk = y + 3 * step + bh / 2
     ym = y + step + bh / 2
-    line(s, xs + bw + 1.0, yk, xs + bw + 1.35, yk, DARK, 1.5)
-    line(s, xs + bw + 1.35, yk, xs + bw + 1.35, ym, DARK, 1.5)
-    arrow(s, xs + bw + 1.35, ym, xs + bw + 1.02, ym, DARK, 1.5)
-    label(s, xs + bw + 1.42, 0.5 * (ym + yk) - 0.2, 1.3, 0.4, "next frame", 16, INK2)
-    # after the last slab: images and sums
+    line(s, xs + w, yk, xs + w + 0.35, yk, DARK, 1.5)
+    line(s, xs + w + 0.35, yk, xs + w + 0.35, ym, DARK, 1.5)
+    arrow(s, xs + w + 0.35, ym, xs + w + 0.02, ym, DARK, 1.5)
+    label(s, xs + w + 0.42, 0.5 * (ym + yk) - 0.2, 1.3, 0.4, "next frame", 16, INK2)
+    # after the last frame: the sum
     y2 = y + 4 * step + 0.1
     arrow(s, xc, y2 - gap - 0.08, xc, y2 - 0.02, DARK, 1.5)
-    rect(s, xs, y2, xs + bw + 1.0, y2 + bh, GREY, 0.12, GREY, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
-    label(s, xs, y2, bw + 1.0, bh, "Sum frames, aligned or not", 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
-    label(s, xs, y2 + bh + 0.08, 5.6, 0.4, "Compare: static image × damage envelope", 16, INK2)
+    rect(s, xs, y2, xs + w, y2 + bh, GREY, 0.12, GREY, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
+    label(s, xs, y2, w, bh, "Sum the 10 frames", 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
 
 
 def slide_fractionation(s):

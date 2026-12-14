@@ -1,55 +1,28 @@
 {
- "machine": "mallard, one L40S, 32 threads",
- "per_state_s": {
-  "potential": 12.324479234715303,
-  "transmission": 2.5906844747563205,
-  "multislice": 1.5862809928754964,
-  "move_and_sort": 4.276857355130286,
-  "total": 20.778302057477408
- },
- "scene_stream_s": 90.0,
+ "machine": "one L40S GPU, CPU threads of the same workstation",
+ "source": "/Users/cophus/data/icecore/talk/motion/mallard/cell1000_t1000_first/summary.json",
  "frames": 10,
- "one_tilt_minutes": {
-  "Static, lookup table": 1.8463050342912901,
-  "10 frames, lookup table": 4.963050342912902,
-  "10 frames, real-space table": 25.94765338853897,
-  "10 frames, direct integration": 438.6451125434595
+ "per_frame_s": {
+  "move_atoms_cpu": 3.7257706709664133,
+  "potential": 9.938917293778209,
+  "transmission": 2.475870055344994,
+  "multislice": 1.5745790496957106,
+  "total": 17.715137069785328
  },
- "one_tilt_range_minutes": {
-  "10 frames, lookup table": [
-   4.963050342912902,
-   4.963050342912902
-  ],
-  "10 frames, real-space table": [
-   18.109161526609228,
-   37.828328302153714
-  ],
-  "10 frames, direct integration": [
-   311.02095133834285,
-   619.1329322062254
-  ]
+ "atoms_once_per_tilt_s": {
+  "made_estimate": 90.0,
+  "read_from_cache_timed": 16.229134454391897
  },
- "ratio_frames_to_static": 2.688098797725471,
+ "one_tilt_s": {
+  "static": 107.71513706978533,
+  "10 frames": 267.1513706978533,
+  "10 frames, atoms remade each frame": 1077.1513706978533
+ },
+ "ratio_frames_to_static": 2.48016553629574,
+ "ratio_frames_to_static_cached_atoms": 5.696999713619057,
  "series_hours": {
-  "41 tilts static, lookup table": 1.2616417734323815,
-  "41 tilts of 10 frames, lookup table": 3.391417734323816,
-  "41 tilts of 10 frames, scene read again per frame": 12.616417734323816
+  "41 tilts static": 1.2267557277392218,
+  "41 tilts of 10 frames": 3.042557277392218
  },
- "potential_ratios": {
-  "lookup table": [
-   1.0,
-   1.0,
-   1.0
-  ],
-  "real-space table": [
-   11.216059914247962,
-   7.4,
-   17.0
-  ],
-  "direct integration": [
-   212.13203435596427,
-   150.0,
-   300.0
-  ]
- }
+ "per_slice_step_ms": 10.126122762601762
 }

@@ -9,8 +9,8 @@ envelope of Grant and Grigorieff where damage is on); the atom-level model is th
 computed from moved atoms, each frame shifted back by one rigid shift. Images at 3 um underfocus at the
 lamella mid-plane. Dashed line: the proposed pass line, 10% of the shot noise power of one tilt.
 Under the term names, the cost of including each term, as the time for one tilt over one static image:
-10 frames of moving atoms with a lookup table (cost_model.json, from fig_cost.py: scene build, potentials and
-absorptive multislice timed on one L40S GPU, 4096^2 pixels of 0.244 A, 2.5 A slices) for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
+10 frames of moving atoms (cost_model.json, from fig_cost.py: atoms made once per tilt, 90 s estimate; moving atoms,
+potential and absorptive multislice 18 s per frame, timed on one L40S GPU) for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
 With --late, hollow markers give a later tilt. Not used on the slide: the late run restarted the walk at the
 start of its tilt, so its atoms carry one tilt of damage while its envelope carries the earlier dose too.
 Terms missing from compare.json are left out (the log-derived stand-in has damage, water and charging only).
@@ -62,7 +62,7 @@ def main():
     terms = [t for t in TERMS if t[1] in first["models"]]
 
     cost_f = C.HERE / "cost_model.json"
-    ratio = json.loads(cost_f.read_text())["ratio_frames_to_static"] if cost_f.exists() else 2.7
+    ratio = json.loads(cost_f.read_text())["ratio_frames_to_static"] if cost_f.exists() else 2.5
     C.apply()
     fig, ax = plt.subplots(figsize=(7.6, 4.4))
     w = 0.26
