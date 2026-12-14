@@ -63,7 +63,7 @@ def main():
     a1.set_ylim(0.6, 1.8)
     a1.set_xlabel("Spatial frequency (1/Å)")
     a1.set_ylabel(f"Solvent noise, surrogate / explicit")
-    a1.text(0.49, 0.66, f"{t / 10:g} nm of water", ha="right", fontsize=15, color=C.INK2)
+    a1.text(0.49, 0.64, f"{t / 10:g} nm of water\nimages at 3 µm underfocus", ha="right", va="bottom", fontsize=15, color=C.INK2)
     a1.legend(loc="upper right", fontsize=14, bbox_to_anchor=(1.0, 1.0))
     a1.set_ylim(0.6, 2.05)
     # transmission against thickness

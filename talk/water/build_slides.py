@@ -199,7 +199,7 @@ def slide_water(s):
         y = y0 + i * step
         s.shapes.add_picture(str(FIGS / f), emu(x0), emu(y), width=emu(size), height=emu(size))
         lines_box(s, x0 + size + 0.1, y + 0.12, 2.75, [(name, 18, BLACK), (l1, 15, INK2), (l2, 15, INK2)])
-    label(s, x0 - 0.05, y0 + 3 * step - 0.08, 4.2, 0.3, "Enolase in 120 Å of water, 4 Å resolution", 13, INK2)
+    label(s, x0 - 0.05, y0 + 3 * step - 0.08, 4.2, 0.3, "Projected potential at 4 Å, enolase in water", 13, INK2)
     pic = picture(s, "fig_continuum.png", h=4.02, y=1.1)
     label(s, pic.left / 914400, 1.1 + 4.04, 8.6, 0.3,
           "Water: seeded random network at 0.94 g/cm³, not MD, no hydration shells", 13, INK2)
@@ -214,13 +214,17 @@ def slide_water(s):
         "Continuum water is a uniform density wherever the scene allows a water molecule, with the "
         "orientation-averaged potential of one molecule. United-atom water puts one scatterer per molecule at the "
         "oxygen. Explicit water has every oxygen and hydrogen. The tiles show the projected potential of an enolase "
-        "dimer in 120 Å of each, filtered to 4 Å, on one grey scale.\n\n"
+        "dimer in 120 Å of each, filtered to 4 Å, on one grey scale. They are projected potentials, not images, "
+        "so they have no defocus.\n\n"
         "The plots compare benchmark row b (atomic proteins in continuum water) with row c (atomic proteins in "
         "atomic water), both energy-filtered multislice at 300 kV. On the left is the solute contrast in atomic "
         "water divided by the solute contrast in continuum water. It is flat in spatial frequency and falls with "
         "thickness, to 0.96 at 100 nm and 0.67 at 800 nm. Atomic water scatters electrons out of the unscattered "
         "wave, into a diffuse background inside the aperture and out of the aperture. Continuum water does "
         "neither, so it transmits 44% too much at 800 nm and its solute contrast is too high.\n\n"
+        "All images behind both plots are at 300 kV with 3 µm underfocus. Defocus is measured from the mid-plane "
+        "of the lamella: the exit wave is propagated back by half the thickness before the lens is applied. Cs is "
+        "2.7 mm and the objective aperture 10 mrad. "
         "On the right, each error is divided by the counting noise of one tilt at 3 e/Å², as on the noise slide. "
         "There are two kinds of error. The solvent texture that continuum water leaves out is random: it is "
         "different in every copy of a particle, so it averages down with the noise and never stops an average. It "
@@ -300,7 +304,9 @@ def slide_surrogate(s):
         "box (0.25 Å pixels, 2.5 Å slices) we measured the mean potential of a slice, the power spectrum of each "
         "slice and the correlation between neighbouring slices. The surrogate draws each slice as a Gaussian random "
         "field with this spectrum and correlation, plus the mean absorptive potential. We then ran multislice "
-        "through 25 to 200 nm of the surrogate and of explicit water made with new seeds.\n\n"
+        "through 25 to 200 nm of the surrogate and of explicit water made with new seeds. The images use the "
+        "benchmark optics: 300 kV, 3 µm underfocus measured from the mid-plane of the water slab, 2.7 mm Cs and a "
+        "10 mrad aperture. The noise ratio on the left does not depend on dose.\n\n"
         "The real slice potential is far from Gaussian, since it is made of atoms (kurtosis 22), but after many "
         "slices only its second-order statistics matter. With independent slices the solvent noise is 25% to 30% too "
         "high at 4 Å and 30% to 50% too high at 20 Å, because neighbouring 2.5 Å slices of water are anticorrelated "

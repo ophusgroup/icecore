@@ -87,6 +87,7 @@ def main():
     a2.minorticks_off()
     a2.set_xlabel("Lamella thickness (nm)")
     a2.set_ylabel("Error / noise of one tilt")
+    a2.set_title("All images: 3 µm underfocus, 3 e/Å² per tilt", fontsize=15, color=C.INK2, loc="right", pad=14)
     # systematic error: N_max on the right axis (same positions, N = 1 / y)
     r = a2.secondary_yaxis("right", functions=(lambda y: 1 / np.maximum(y, 1e-30), lambda n: 1 / np.maximum(n, 1e-30)))
     r.set_yticks([1e4, 1e3, 1e2, 10, 1])
