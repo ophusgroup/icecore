@@ -120,7 +120,7 @@ def grid_slide(s):
     rc = G.get("row_cost", {})
     for r in ROWS:
         _, y, _, h = cell_xy(r, 1)
-        seed_mark = MARK["seed1"] if r in ("b", "c") and len(G["rowc_seeds"]) < 2 else ""
+        seed_mark = ""
         lines = [[(ROW_NAME[r][0], "")], [(ROW_NAME[r][1], ""), (seed_mark, "u")]]
         label(s, 0.25, y + 0.08, 2.5, 0.62, lines, 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.TOP, name=f"Row {r}")
         if r == "d" and "motion" in G:
@@ -153,7 +153,7 @@ def grid_slide(s):
                 continue
             tile(s, x, y, w, th, status20(cl), fmt_t(cl), 20, f"{nm} 20A")
             n4 = cl["nmax4"]
-            mark = MARK["estimate"] if "estimate" in cl["prov"] else ""
+            mark = (MARK["seed1"] if "seed1" in cl["prov"] else "") + (MARK["estimate"] if "estimate" in cl["prov"] else "")
             runs = [(("≥" if cl.get("nmax4_bound") else "") + fmt_n(n4), "b"), (mark, "u")]
             tile(s, x, y + th + TILE_GAP, w, th, status4(n4), runs, 20, f"{nm} 4A")
 
@@ -188,7 +188,7 @@ def grid_slide(s):
         label(s, lx + 0.22, ly, 1.0, 0.28, word, 12, INK2, name=f"Legend {st} text")
         lx += 0.22 + 0.11 + 0.0833 * len(word) + 0.1
     marks = []
-    if len(G["rowc_seeds"]) < 2:
+    if any("seed1" in c.get("prov", []) for c in G["cells"].values()):
         marks.append(("‡", "u"))
         marks.append((" one water seed   ", ""))
     if cprov:

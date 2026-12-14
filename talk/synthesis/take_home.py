@@ -36,7 +36,9 @@ def tmax4(key):
     return t[-1] if nm[-1] >= 1 else t[0]
 
 
-PROV_ROWC = f"[provisional: {G['rowc']}, water seed 1 only]" if seed1 else ""
+PROV_ROWC = f"[provisional: {G['rowc']}, water seed 1 only]" if seed1 else f"[{G['rowc']}, two water seeds]"
+PROV_W = ("[continuum-water contrast split from water seed 1 only; the water session reruns it with seed 2]"
+          if "seed1" in C["b5"]["prov"] else "")
 PROV_STANDIN = "[slide still shows the 256 Å stand-in scene; number is cell1000]"
 ms4 = C["c4"]["nmax4"]
 proj4 = min(C["c1"]["nmax4"], C["c2"]["nmax4"])
@@ -45,6 +47,8 @@ ss4 = C["c3"]["nmax4"]
 cw4 = C["b5"]["nmax4"]
 nmin20 = min(C[k]["nmax20_min"] for k in C if not C[k].get("reference"))
 sc = G["sample_cost"]
+scm = G.get("sample_cost_mac", sc)
+lo_c, hi_c = sorted([scm["water_over_physics"], sc["water_over_physics"]])
 mot = G["motion"]
 P = G["protein_20S"]
 cpg = G["coarse_pixel"]["grids"]
@@ -85,7 +89,7 @@ LINES = [
     ("Sample: Water Representation",
      f"Continuum water is adequate for one tomogram at every thickness, but its contrast bias limits a 4 Å average "
      f"to about {n(cw4)} particles at 200 nm.",
-     f"water piece and talk/water continuum_error.npz; {PROV_ROWC}"),
+     f"water piece and talk/water continuum_error.npz; {PROV_ROWC} {PROV_W}"),
     ("Sample: Protein Representation",
      f"Residue beads are adequate for one tomogram, but near 4 Å the 20S needs every atom: N_max is about "
      f"{n(P['nmax4_beads'])} for beads and {n(P['nmax4_ua'])} for united atoms.",
@@ -132,7 +136,7 @@ SLIDE = [
          runs=[["N", ""], ["max", "s"], [f" {n(ms4)} for multislice, {n(proj4)} for projection", ""]]),
     dict(icon="water", lead="Continuum water: ", runs=[[f"its contrast bias limits averages to {n(cw4)} particles", ""]]),
     dict(icon="cost", lead="Cost: ",
-         runs=[[f"making the atomic water takes {sc['water_over_physics']:.0f}× as long as all the physics", ""]]),
+         runs=[[f"making the atomic water takes {lo_c:.0f} to {hi_c:.0f}× as long as all the physics", ""]]),
     dict(icon="motion", lead="Motion: ", runs=[["water moves 1.8 Å in each tilt, which matters at 4 Å only", ""]]),
 ]
 FOOT = [["cell1000, 300 kV, 3 µm underfocus, 3 e/Å² per tilt; N", ""], ["max", "s"],
@@ -146,20 +150,20 @@ Colors: near 20 Å, green means adequate at every thickness with the error under
 
 Near 20 Å every combination we ran stays below the noise of one tilt up to 800 nm. The weak phase projection has the least margin, N_max {C['c1']['nmax20_min']:.1f} at its worst thickness. Near 4 Å it is different. The projections give N_max of {n(C['c1']['nmax4'])} and {n(C['c2']['nmax4'])} at 200 nm, single scattering {n(ss4)}, and multislice {n(ms4)}. The inelastic attenuation itself barely changes the contrast; it costs dose. Continuum water has a systematic contrast bias that limits an average to about {n(cw4)} particles at 200 nm; that bias is flat in spatial frequency, so one scale factor per thickness could correct it. For rows (a) and (b) with the approximate rungs, the error also contains solvent texture that differs from particle to particle, so the number shown is a lower bound on N_max.
 
-Cost is in the margins. Under each column is the cost of that physics for one 800 nm image once the atoms are in memory, relative to the reference: the projections cost about 2% of inelastic multislice, single scattering about 9%, multislice without the inelastic term about half. These are from the 256 Å stand-in scene and will be replaced by the cell1000 cost table. Beside each row is the cost of a whole pass with that sample, relative to atomic water on the same machine. Continuum water as we coded it saves nothing ({G['row_cost']['b'].get('rel_to_c', 1):.2f}), because rasterizing the solvent mask costs as much as making the water. In our row (c) run, making the atomic water took {sc['water_over_physics']:.1f} times as long as building the potentials and running multislice together.
+Cost is in the margins. Under each column is the cost of that physics for one 800 nm image once the atoms are in memory, relative to the reference: the projections cost about 2% of inelastic multislice, single scattering about 9%, multislice without the inelastic term about half. These are from the 256 Å stand-in scene and will be replaced by the cell1000 cost table. Beside each row is the cost of a whole pass with that sample, relative to atomic water on the same machine. Continuum water as we coded it saves nothing ({G['row_cost']['b'].get('rel_to_c', 1):.2f}), because rasterizing the solvent mask costs as much as making the water. In our row (c) runs, making the atomic water took {lo_c:.1f} to {hi_c:.1f} times as long as building the potentials and running multislice together (Mac and L40S workstation).
 
 The motion row is not run on the benchmark. The closed-form estimates for a 100 nm lamella and one tilt of 3 e/Å² in 10 frames: damage lowers the signal by {100 * (1 - mot['damage20']):.0f}% near 20 Å and {100 * (1 - mot['damage4']):.0f}% near 4 Å (Grant and Grigorieff critical exposure), water motion lowers the solvent noise power to {mot['water20']:.2f} and {mot['water4']:.2f} of a static water model, and a lamella tilt of {mot['tilt_half4_mrad']:.0f} mrad during the tilt halves the 4 Å signal at the faces. Ten frames per tilt cost {mot['frames_cost']:.1f} times a static image.
 
 The reference is converged to about the same level: on a 64 Å column, 0.25 Å pixels keep N_max above 600 up to 800 nm and 2.5 Å slices above 30,000, so N_max values far above that measure agreement with the reference, not accuracy.
 
-Provenance: rows (b) and (c) are from {G['rowc']}{', one water seed; the two-seed rerun replaces them' if seed1 else ''}. Row (a) {'is running' if G['rows'].get('a', {}).get('status') == 'pending' else 'is from ' + G['rows']['a']['tag']}. Daggers on the slide mark the stand-in cost numbers, the double dagger one water seed, the star an estimate."""
+Provenance: the reference and row (c) are from {G['rowc']}{', one water seed' if seed1 else ', two water seeds'}; row (b) is {G['rowb']}. The continuum-water contrast split (the 360) {'still uses water seed 1 only' if PROV_W else 'uses both water seeds'}. Row (a) {'is running' if G['rows'].get('a', {}).get('status') == 'pending' else 'is from ' + G['rows']['a']['tag']}. Daggers on the slide mark the stand-in cost numbers, the double dagger a number from one water seed, the star an estimate."""
 
 NOTES_TH = "\n\n".join([
     "Five things to take home, each from one of the earlier slides.",
     f"First, for a single tomogram near 20 Å, the cheapest physics is good enough: even the weak phase projection keeps its error below the noise of one 3 e/Å² tilt up to 800 nm, and so does continuum water. The smallest N_max anywhere in the grid near 20 Å is {nmin20:.1f}.",
     f"Second, subtomogram averaging near 4 Å needs multislice with atomic water. In a 200 nm lamella the projections give N_max of {n(proj4)} and single scattering {n(ss4)}, against {n(ms4)} for multislice. The projections fail because they have no depth of field.",
     f"Third, continuum water is fine for a tomogram but biases the contrast, because it scatters nothing out of the unscattered wave. That bias limits a 4 Å average to about {n(cw4)} particles at 200 nm. It is flat in spatial frequency, so it could be corrected with one number per thickness.",
-    f"Fourth, the cost is in the sample, not the physics. In our row (c) run, making the atomic water took {sc['water_over_potential']:.1f} times as long as building the potentials and {sc['water_over_physics']:.1f} times as long as potentials and multislice together; multislice itself was {100 * sc['multislice_share']:.0f}% of the run. This is why the water surrogate matters.",
+    f"Fourth, the cost is in the sample, not the physics. In our row (c) run on the L40S workstation, making the atomic water took {sc['water_over_potential']:.1f} times as long as building the potentials and {sc['water_over_physics']:.1f} times as long as potentials and multislice together; multislice itself was {100 * sc['multislice_share']:.0f}% of the run. On the busy Mac the same ratio was {scm['water_over_physics']:.1f}. This is why the water surrogate matters.",
     f"Fifth, motion. Water moves about 1.8 Å rms in each tilt of 3 e/Å², so a static water model has the wrong solvent noise near 4 Å, {mot['water4']:.2f} of the static value in one tilt, but near 20 Å it changes by {100 * (1 - mot['water20']):.0f}%. These are closed-form estimates; the frame-by-frame run is ready but not done.",
     "All errors are relative to our best model, not to experiment, at 300 kV with 3 µm underfocus measured at the mid-plane of the lamella.",
 ])

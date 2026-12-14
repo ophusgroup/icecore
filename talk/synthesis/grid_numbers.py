@@ -147,6 +147,8 @@ def main():
                 c4 = errs["c"][4]["4A"][k200]
                 cell.update(nmax4=float(shot[k200] / (sys4 + c4)), nmax4_kind="estimate: rung-5 split plus rung 4 vs 5",
                             nmax4_source="talk/water continuum_error.npz + row c rung 4")
+                if not w_seed2 and "seed1" not in prov:
+                    prov.append("seed1")
                 prov.append("estimate")
             else:
                 cell.update(nmax4=n4[k200], nmax4_kind="lower bound: total error includes random solvent texture",
@@ -174,6 +176,16 @@ def main():
         G["cost_note"] = dict(tag=a.cost, n=C["n"], pixel=C["pixel"], footprint=C["footprint"], device=C["device"],
                               thickness_nm=big["thickness_nm"], prov="standin" if "standin" in a.cost else "")
     sm = {}
+    # row (c) runs on each machine, so every row's pass cost has a same-machine reference
+    for tag in ("cell1000s_rowc", "cell1000m_rowc"):
+        s = summary(tag)
+        if s is not None and tag != a.rowc:
+            tmg = s["timings_s"]
+            sm["c_" + tag.replace("cell1000", "")[:1]] = dict(
+                tag=tag, wall_s=s["wall_s"], streaming_s=s["wall_s"] - sum(tmg.values()),
+                potential_s=tmg.get("potential", 0) + tmg.get("scene_bin", 0), continuum_s=0.0,
+                multislice_s=tmg.get("transmission", 0) + tmg.get("multislice", 0), atoms=float(s["atoms"]),
+                slices=int(round(max(s["thicknesses"]) / s["slice_A"])))
     for row, tag in rows.items():
         s = summary(tag)
         if s is None:
@@ -189,12 +201,19 @@ def main():
     # relative pass cost, only between runs made on the same machine (tag letter s = this Mac, m = L40S)
     def machine(tag):
         return tag.replace("cell1000", "")[:1]
-    for row in sm:
-        same = [r for r in ("c",) if r in sm and machine(sm[r]["tag"]) == machine(sm[row]["tag"])]
+    crefs = [k for k in sm if k == "c" or k.startswith("c_")]
+    for row in [r for r in sm if r in ("a", "b", "c")]:
+        same = [k for k in crefs if machine(sm[k]["tag"]) == machine(sm[row]["tag"])]
         if same:
-            sm[row]["rel_to_c"] = sm[row]["wall_s"] / sm["c"]["wall_s"]
+            sm[row]["rel_to_c"] = sm[row]["wall_s"] / sm[same[0]]["wall_s"]
+            sm[row]["rel_ref"] = sm[same[0]]["tag"]
     # row c on the Mac is the timing reference for the take-home on sample cost
     c = sm.get("c")
+    if "c_s" in sm:
+        cs = sm["c_s"]
+        G["sample_cost_mac"] = dict(water_over_physics=cs["streaming_s"] / (cs["potential_s"] + cs["multislice_s"]),
+                                    water_over_potential=cs["streaming_s"] / cs["potential_s"],
+                                    multislice_share=cs["multislice_s"] / cs["wall_s"], tag=cs["tag"])
     if c:
         G["sample_cost"] = dict(water_over_potential=c["streaming_s"] / c["potential_s"],
                                 water_over_physics=c["streaming_s"] / (c["potential_s"] + c["multislice_s"]),
