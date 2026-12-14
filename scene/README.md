@@ -2,25 +2,31 @@
 
 This folder builds a seeded atomic model of an 800 nm thick slab of a cell and streams it slab by slab to a forward simulation. The scene contains a nuclear envelope, chromatin, cytoplasm with ribosomes, a microtubule, actin filaments, vesicles, soluble proteins, and explicit vitreous water. It was built quickly to make figures for a talk. The composition and density are realistic, but the arrangement is procedural and the limitations listed at the end are real.
 
+![Overview of cell1000](figs/cell1000_slide.png)
+
+*`cell1000`, 100 x 100 x 800 nm, beam from left to right. Top: atomic model of a 30 nm section, coloured by component (water not drawn). Middle: projected mass of the same section. Bottom: 21 slices along the beam, each projected and viewed at an angle; slice 11 holds the mid-plane.*
+
 ## Quick start
 
 ```bash
-PY=~/data/icecore/env/scene/bin/python      # numpy, scipy, numba, matplotlib, biotite, hydride
+uv venv ~/data/icecore/env/scene --python 3.12                     # once
+uv pip install --python ~/data/icecore/env/scene numpy scipy numba matplotlib biotite hydride
+PY=~/data/icecore/env/scene/bin/python
 cd ~/repos/icecore/scene
-$PY build_scene.py cell1000 1000            # build a 1000 x 1000 x 8000 A scene (about 20 s)
+$PY build_scene.py cell1000 1000            # build a 1000 x 1000 x 8000 A scene (about 1 min)
 $PY quicklook.py cell1000                   # projected mass of each lamella and side views, solutes only
-$PY quicklook.py cell1000 --water           # the same with water (about 20 min, fills the water cache)
+$PY quicklook.py cell1000 --water           # the same with water (about 25 min, fills the water cache)
 $PY slide_figure.py cell1000                # 2:1 overview figure for a slide (model, projected mass, slices)
 $PY validate_water.py                       # water structure checks
 ```
 
-Built scenes are `cell1000` (1000 A footprint, the benchmark) and `cell2000` (2000 A footprint, for large images). `build_scene.py NAME LX [SEED]` builds any footprint. Below about 900 A the compartments become too narrow for the large objects and the build drops what does not fit.
+The input data are not in the repository. Building a scene needs `$ICECORE_DATA/scene/templates/` (20 MB); copy it from a machine that has it, or rebuild it from the PDB and lipid files with `$PY templates.py ~/data/icecore/scene` (see "Using a scene on another machine" below). Built scenes are `cell1000` (1000 A footprint, the benchmark) and `cell2000` (2000 A footprint, for large images). `build_scene.py NAME LX [SEED]` builds any footprint. Below about 900 A the compartments become too narrow for the large objects and the build drops what does not fit.
 
 ## Using a scene from Python
 
 ```python
-import sys
-sys.path.insert(0, "/Users/cophus/repos/icecore/scene")
+import os, sys
+sys.path.insert(0, os.path.expanduser("~/repos/icecore/scene"))
 from cellscene import Scene
 
 sc = Scene.load("cell1000", water_cache=True)
@@ -184,5 +190,6 @@ The memory numbers are computed from the array sizes and are not measured. The w
 | `calibrate_carve.py` | Calibration of the water carving distances |
 | `analysis.py` | g(r), S(q), and coordination helpers |
 | `tests/` | Development scripts |
+| `figs/` | `<name>_slide.png` (overview above), `<name>_lamellae.png` (projected mass of the six lamellae), `<name>_side_xz.png` (side views), and the water checks |
 
 Data are kept outside the repository in `$ICECORE_DATA/scene/` (default `~/data/icecore/scene/`): `pdb/` and `lipid/` (downloaded structures), `templates/`, `ref/` (reference water networks), and `scenes/`.
