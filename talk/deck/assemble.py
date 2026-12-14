@@ -1,0 +1,226 @@
+"""Assemble the talk deck from the slide pieces built by the topic sessions.
+
+    python3 assemble.py            # writes 20261215_CZI_cryoET_DigitalTwin_v03.pptx next to v02
+
+Starts from v02 (title slide, acknowledgements, masters and layouts), copies each piece's slides in
+the order of ORDER below, adds title-only placeholders for slides that do not exist yet, and drops
+v02's empty title-only slides that a piece replaces. Pieces and v02 are only read, never written.
+Slides are copied shape by shape; pictures are re-added as new image parts, and speaker notes are
+copied as text. The pieces hold only pictures and native shapes, so nothing else needs copying.
+"""
+from __future__ import annotations
+
+import copy
+import io
+import os
+import sys
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+from pptx.oxml.ns import qn
+
+TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
+BASE = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
+OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v03.pptx"
+
+
+def piece(name: str) -> Path:
+    return TALK / f"20261215_CZI_cryoET_{name}.pptx"
+
+
+SRC = {
+    "scene": piece("scene_v01"),
+    "hero": piece("hero_v01"),
+    "noise": Path.home() / "data/icecore/talk/noise/draft.pptx",
+    "bench": TALK / "benchmark/benchmark_slides.pptx",
+    "ladder": piece("physics_ladder_v01"),
+    "potential": piece("sample_potential_v01"),
+    "water": piece("water_v01"),
+    "protein": piece("protein_v01"),
+    "beam": piece("beam_detection_v01"),
+    "motion": piece("motion_v02"),
+    "golden": piece("golden_tests_v01"),
+    "synthesis": piece("synthesis_v01"),
+    "recommend": piece("recommendations_v01"),
+}
+
+# Each entry: ("v02", slide number in v02), (source key, slide number in that piece, fallback title),
+# or ("new", title). A piece slide that does not exist yet becomes a title-only placeholder.
+# CUT marks main-line slides I suggest moving to backup if the talk runs long.
+MAIN = [
+    (("v02", 1), ""),
+    (("recommend", 1, "Opening: The Question and the Yardstick"), ""),
+    (("scene", 1, "Benchmark: Atomic Model of a Cell Lamella"), ""),
+    (("hero", 1, "Benchmark: Images of Thicker Lamellae"), ""),
+    (("hero", 2, "Benchmark: Targets at the Mid-Plane"), "CUT"),
+    (("potential", 1, "Sample: Atomic Potentials and Pixel Size"), ""),
+    (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons", ("bench", 3)), ""),
+    (("potential", 2, "Sample: Explicit or United-Atom Hydrogen"), ""),
+    (("water", 1, "Sample: Water Representation"), ""),
+    (("protein", 1, "Sample: Protein Representation"), ""),
+    (("ladder", 1, "Physics: From Projection to Multislice"), ""),
+    (("ladder", 2, "Physics: From Projection to Multislice"), "CUT"),
+    (("ladder", 3, "Physics: Slice and Pixel Size Convergence"), "CUT"),
+    (("noise", 1, "Noise: Poisson, Solvent, and Crowding"), ""),
+    (("beam", 1, "Beam and Detection: Effects by Priority"), ""),
+    (("motion", 1, "Sample: Beam Induced Motion and Charging"), ""),
+    (("golden", 1, "Golden Tests for Correctness Validation"), ""),
+    (("water", 2, "Learned Surrogates: Water Ice Scattering"), "CUT"),
+    (("protein", 2, "Learned Surrogates: Coarse Graining Proteins"), "CUT"),
+    (("synthesis", 1, "Tradeoffs: Accuracy and Computational Cost", ("bench", 4)), ""),
+    (("synthesis", 2, "Take Home Messages"), ""),
+    (("recommend", 2, "Recommendations for the Roadmap"), ""),
+    (("v02", 17), ""),
+]
+BACKUP = [
+    (("v02", 18), ""),
+    (("bench", 1, "Benchmark: How We Score Each Model"), ""),
+    (("hero", 3, "Benchmark: Thickness Sweep Movie"), ""),
+    (("noise", 2, "Detection: Finite Dose Poisson Statistics"), ""),
+    (("ladder", 4, "Physics: Weak Phase Approximation"), ""),
+    (("ladder", 5, "Physics: Strong Phase Approximation"), ""),
+    (("ladder", 6, "Physics: the Multislice Method"), ""),
+    (("ladder", 7, "Physics: Inelastic Multislice Simulations"), ""),
+    (("potential", 3, "Sample: Mean Inner Potential of Ice"), ""),
+    (("beam", 2, "Beam Effects: Coherent Wave Aberrations"), ""),
+    (("beam", 3, "Beam Effects: Incoherence and CTF Variation"), ""),
+    (("beam", 4, "Sample: Scan and Tilt Geometry"), ""),
+    (("beam", 5, "Detection: Detector Response Function"), ""),
+    (("motion", 2, "Sample: Charging"), ""),
+    (("motion", 3, "Detection: Dose Fractionation"), ""),
+    (("golden", 2, "Golden Tests: Residual Lattice in the Water"), ""),
+    (("bench", 3, "Physics: Coarse Pixels, Absorbed Electrons"), "SKIP_IF_USED"),
+    (("bench", 4, "Tradeoffs: First Draft of the Grid"), "SKIP_IF_USED"),
+    (("v02", 15), ""),
+]
+
+R_ATTRS = [qn("r:embed"), qn("r:link"), qn("r:id"), qn("r:pict")]
+
+
+def layout_by_name(prs, name):
+    for lay in prs.slide_layouts:
+        if lay.name == name:
+            return lay
+    return prs.slide_layouts.get_by_name("Title and Content")
+
+
+def clear_shapes(slide):
+    for shp in list(slide.shapes):
+        shp._element.getparent().remove(shp._element)
+
+
+def set_notes(slide, text):
+    if not text:
+        return
+    slide.notes_slide.notes_text_frame.text = text
+
+
+def copy_slide(src, dst_prs):
+    new = dst_prs.slides.add_slide(layout_by_name(dst_prs, src.slide_layout.name))
+    clear_shapes(new)
+    rmap = {}
+    for rid, rel in src.part.rels.items():
+        if rel.reltype in (RT.SLIDE_LAYOUT, RT.NOTES_SLIDE):
+            continue
+        if rel.is_external:
+            rmap[rid] = new.part.relate_to(rel.target_ref, rel.reltype, is_external=True)
+        elif rel.reltype == RT.IMAGE:
+            _, rmap[rid] = new.part.get_or_add_image_part(io.BytesIO(rel.target_part.blob))
+        else:
+            raise RuntimeError(f"unhandled relationship {rel.reltype} on slide {src.slide_id}")
+    tree = new.shapes._spTree
+    for el in src.shapes._spTree.iterchildren():
+        if el.tag in (qn("p:nvGrpSpPr"), qn("p:grpSpPr")):
+            continue
+        el = copy.deepcopy(el)
+        for node in el.iter():
+            for a in R_ATTRS:
+                v = node.get(a)
+                if v is not None:
+                    if v not in rmap:
+                        raise RuntimeError(f"slide {src.slide_id}: reference {v} has no relationship")
+                    node.set(a, rmap[v])
+        tree.append(el)
+    bg = src._element.cSld.bg
+    if bg is not None:
+        new._element.cSld.insert(0, copy.deepcopy(bg))
+    if src.has_notes_slide:
+        set_notes(new, src.notes_slide.notes_text_frame.text)
+    return new
+
+
+def placeholder(dst_prs, title, note):
+    new = dst_prs.slides.add_slide(layout_by_name(dst_prs, "Title and Content"))
+    for shp in list(new.shapes):
+        if not (shp.is_placeholder and shp.placeholder_format.type == 1):  # keep the title only
+            shp._element.getparent().remove(shp._element)
+    new.shapes.title.text_frame.text = title
+    set_notes(new, note)
+    return new
+
+
+def main():
+    prs = Presentation(BASE)
+    v02 = list(prs.slides)
+    v02_ids = [s.slide_id for s in v02]
+    cache = {}
+    report = []
+    order = []  # slide ids in final order
+    used = set()
+
+    def build(entry, flag):
+        kind = entry[0]
+        if kind == "v02":
+            s = v02[entry[1] - 1]
+            order.append(s.slide_id)
+            report.append(("v02", entry[1], s.shapes.title.text_frame.text if s.shapes.title else "", flag))
+            return
+        key, n, fallback = entry[:3]
+        if flag == "SKIP_IF_USED" and (key, n) in used:
+            return
+        path = SRC[key]
+        if len(entry) > 3 and not (path.exists() and n <= len(Presentation(path).slides)):
+            key, n = entry[3]
+            path = SRC[key]
+        if path.exists():
+            if key not in cache:
+                cache[key] = Presentation(path)
+            slides = list(cache[key].slides)
+            if n <= len(slides):
+                new = copy_slide(slides[n - 1], prs)
+                used.add((key, n))
+                if flag == "CUT":
+                    old = new.notes_slide.notes_text_frame.text if new.has_notes_slide else ""
+                    set_notes(new, "[Candidate to move to backup if the talk runs long]\n" + old)
+                order.append(new.slide_id)
+                t = new.shapes.title.text_frame.text if new.shapes.title is not None else "(no title)"
+                report.append((key, n, t, flag))
+                return
+        new = placeholder(prs, fallback, f"Placeholder: the {key} piece ({path.name}) does not have this slide yet.")
+        order.append(new.slide_id)
+        report.append((key, n, fallback + "  [PLACEHOLDER]", flag))
+
+    for entry, flag in MAIN + BACKUP:
+        build(entry, flag)
+
+    # Reorder sldIdLst to `order` and drop v02 slides not used.
+    sldIdLst = prs.slides._sldIdLst
+    by_id = {int(e.get("id")): e for e in sldIdLst}
+    for e in list(sldIdLst):
+        sldIdLst.remove(e)
+    for sid in order:
+        sldIdLst.append(by_id[sid])
+    for sid in v02_ids:
+        if sid not in order:
+            prs.part.drop_rel(by_id[sid].get(qn("r:id")))
+
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    prs.save(out)
+    for i, (key, n, t, flag) in enumerate(report, 1):
+        print(f"{i:2d}  {key:9s} {n:<2d} {t}{'   [cut?]' if flag == 'CUT' else ''}")
+    print(f"wrote {out} ({os.path.getsize(out) / 1e6:.1f} MB, {len(order)} slides)")
+
+
+if __name__ == "__main__":
+    main()
