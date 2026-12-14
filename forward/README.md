@@ -12,7 +12,7 @@ Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward
 | `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Running: about 17:20 |
 | `cell1000s_rowa` | Row (a) | `seed1`, `images`, `analysis.npz` | Queued after row (b): about 18:30 |
 | `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` | Queued after row (c) seed 1: about 18:45 |
-| `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info` | Proteins done; water rerun on the final water about 17:05 |
+| `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info`; `summary.json` | Done |
 | `pixel_study` | 64 Å stand-in column | `engine_dx*.npz`, `abtem_dx*.npz`, `metrics.json` | Done |
 | `slice_convergence.json` | 64 Å stand-in column | Errors for 1.25, 2.5 and 5 Å slices | Done |
 | `standin_F256_px0.25_dz2.5` | Small test scene, 1024² of 0.25 Å | Test of the pipeline only | Do not use on slides |
@@ -30,7 +30,7 @@ A run folder holds:
 |---|---|---|
 | Pixel size and absorptive term | `figs/pixel_study_error.png`, `figs/pixel_study_transmission.png` | Done |
 | Slice and pixel convergence | `figs/convergence.png` | Done |
-| United-atom hydrogens | `figs/hydrogen_study.png` | Proteins done; water redrawn on the final water about 17:05 |
+| United-atom hydrogens | `figs/hydrogen_study.png` | Done |
 | Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | About 18:45 |
 | Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000s_rowc/` | About 20:00 |
 | Benchmark grid, t_max against dose, cost table | `figs/grid/` | About 20:30 |
@@ -103,7 +103,7 @@ Transmission is the intensity inside the 10 mrad aperture. The errors are the rm
 
 | Sample | 20 Å | 8 Å | 4 Å | Correlation at 4 Å | Potential speedup |
 |---|---|---|---|---|---|
-| Water, 25 and 100 nm | 0.3% | 3.5% | 5.7% | 0.97 | 1.3 to 1.4× (3× fewer atoms) |
+| Water, 25 and 100 nm | 0.3% | 3.4% | 5.6% | 0.97 | 1.3 to 1.4× (3× fewer atoms) |
 | Proteins and RNA, 25 and 100 nm | 0.02% | 0.4% | 2.0% | 0.996 | 1.45 to 1.5× (2× fewer atoms) |
 
 United atoms are accurate at 20 Å for both samples. For water the error at 4 Å is about 6% of the solvent noise, so it changes the noise but not the signal. For the macromolecules the error is 2% of the signal power at 4 Å and 5% at 2 Å. This error is systematic, since the hydrogens of a protein sit at fixed positions, and averaging does not remove it. The speedup applies only to building the potential: the cost per slice is set mostly by the FFTs, which do not change.
