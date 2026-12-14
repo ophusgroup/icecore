@@ -251,6 +251,9 @@ BAND_KEYS = ["20A", "7A", "3A"]
 BAND_COLOR = {"20A": BLUE, "7A": GREEN, "3A": ORANGE}
 BAND_TINT = {"20A": RGBColor(0xDC, 0xEA, 0xFA), "7A": RGBColor(0xD4, 0xEE, 0xE7), "3A": RGBColor(0xFD, 0xE6, 0xD9)}
 BAND_NAME = {"20A": ("20 Å", "structures"), "7A": ("7 Å", "helices, β sheets"), "3A": ("3 Å", "residues")}
+# what each band shows (Pintilie & Chiu 2021; Casañal et al. 2019; talk/deck/LITERATURE.md), and a label nudge
+BAND_DESC = {"20A": (("shape,", "detection"), 0.0), "7A": (("helices as rods,", "sheets as plates"), -0.05),
+             "3A": (("side chains,", "residue register"), 0.15)}
 PURPLE = RGBColor(0x6A, 0x3D, 0x9A)
 E = N["err_over_shot"]
 T_NM = N["thickness_nm"]
@@ -346,7 +349,8 @@ def slide_opening(s):
         "• Example only, not a proposal: any atomic model of a cell would do",
         f"• 1000 × 1000 Å footprint, lamellae 25 to 800 nm on one mid-plane; about {round(atoms, -8) / 1e6:.0f} M atoms "
         "at 800 nm",
-        "• 300 kV, 3 µm underfocus at the mid-plane, Cs 2.7 mm, 10 mrad aperture, zero-loss filter",
+        "• 300 kV, 3 µm underfocus at the mid-plane, Cs 2.7 mm, zero-loss filter; 10 mrad aperture = 70 µm on a "
+        "Krios (100 µm, 14 mrad, is the usual default)",
         "• 4096² pixels of 0.244 Å, 2.5 Å slices (forward README)",
         "• Absorptive multislice: multislice plus an absorptive potential for the losses a zero-loss filter removes "
         "(about 20 eV); phonon losses (meV) pass the filter",
@@ -361,17 +365,19 @@ def m(sym, sub=None):
 
 def panel_spectrum(s):
     x0, x1 = 0.35, 6.05
-    head(s, x0, x1, "Error in each band", "model minus reference, 200 nm lamella", y=1.55)
-    px0, px1, py0, py1 = 1.15, 4.45, 2.55, 4.55
+    head(s, x0, x1, "Error in each band", "model minus reference, 200 nm lamella", y=1.5)
+    px0, px1, py0, py1 = 1.15, 4.85, 2.72, 4.5
     qlo, qhi, elo, ehi = 0.022, 0.45, -5, 1
     X = lambda q: px0 + math.log10(q / qlo) / math.log10(qhi / qlo) * (px1 - px0)       # noqa: E731
     Y = lambda v: py1 - (math.log10(v) - elo) / (ehi - elo) * (py1 - py0)              # noqa: E731
     for b in BAND_KEYS:
         lo, hi = N["bands"][b]
         shape_box(s, X(lo), py0, X(hi) - X(lo), py1 - py0, BAND_TINT[b], kind=MSO_SHAPE.RECTANGLE)
-        xc = (X(lo) + X(hi)) / 2
-        lines_box(s, xc - 0.65, py0 - 0.42, 1.3, 0.4, [(BAND_NAME[b][0], 11, BAND_COLOR[b], True),
-                                                        (BAND_NAME[b][1], 11, BAND_COLOR[b], False)])
+        (d1, d2), nudge = BAND_DESC[b]
+        xc = (X(lo) + X(hi)) / 2 + nudge
+        lines_box(s, xc - 0.65, py0 - 0.6, 1.3, 0.58, [(BAND_NAME[b][0], 11, BAND_COLOR[b], True),
+                                                        (d1, 11, BAND_COLOR[b], False), (d2, 11, BAND_COLOR[b], False)],
+                  anchor=MSO_ANCHOR.BOTTOM)
     seg(s, px0, py1, px1, py1, INK2, 0.75)
     seg(s, px0, py0, px0, py1, INK2, 0.75)
     for d in (40, 20, 10, 5, 3):
@@ -405,9 +411,11 @@ def panel_spectrum(s):
         seg(s, px0 + 0.15, y, px0 + 0.45, y, col, 1.75)
         label(s, px0 + 0.5, y, 2.0, name, 11, col)
     M200 = N["per_rung_mac_s"]["200"]
-    lines_box(s, x0, py1 + 0.62, x1 - x0, 0.45,
+    lines_box(s, x0, py1 + 0.6, x1 - x0, 0.45,
               [("Reference: absorptive multislice, atomic proteins and water", 12, BLACK, False),
                (f"Reference cost: {M200['rung5_s']:.0f} s per 200 nm image on an M3 Max GPU", 12, BLACK, False)])
+    label(s, x0, py1 + 1.17, x1 - x0, "Bands: Pintilie & Chiu 2021; Casañal et al. 2019", 11, INK2,
+          align=PP_ALIGN.CENTER)
 
 
 def panel_thickness(s):
@@ -415,8 +423,8 @@ def panel_thickness(s):
     x0, x1 = 6.45, 13.05
     head(s, x0, x1, "Shot noise and pass line against thickness",
          [("each image is divided by its mean ⟨", "")] + m("I") + [("⟩ = exp(−", "")] + m("t") + [(" / ", "")] + m("L")
-         + [("), so shot noise grows as exp(", "")] + m("t") + [(" / ", "")] + m("L") + [(")", "")], y=1.55)
-    px0, px1, py0, py1 = 7.3, 10.55, 2.3, 4.55
+         + [("), so shot noise grows as exp(", "")] + m("t") + [(" / ", "")] + m("L") + [(")", "")], y=1.5)
+    px0, px1, py0, py1 = 7.3, 10.55, 2.25, 4.5
     tlo, thi, elo, ehi = 20.0, 900.0, -6, 2
     X = lambda t: px0 + math.log10(t / tlo) / math.log10(thi / tlo) * (px1 - px0)        # noqa: E731
     Y = lambda v: py1 - (math.log10(v) - elo) / (ehi - elo) * (py1 - py0)               # noqa: E731
@@ -466,13 +474,14 @@ def panel_thickness(s):
         y = ky + i * 0.2
         seg(s, kx, y, kx + 0.3, y, col, 1.75)
         label(s, kx + 0.35, y, 2.4, name, 11, col)
-    lines_box(s, x0, py1 + 0.6, x1 - x0, 0.65,
-              [(m("L") + [(": attenuation length of the zero-loss image inside the objective aperture", "")], 12, BLACK,
-                False),
+    S = N["sourced"]
+    lines_box(s, x0, py1 + 0.6, x1 - x0, 0.85,
+              [(m("L") + [(": decay length of the zero-loss image inside the objective aperture", "")], 12, BLACK, False),
                ([("1 / ", "")] + m("L") + [(" = 1 / ", "")] + m("L", "in") + [(" + 1 / ", "")] + m("L", "out")
-                + [(": energy losses, and scattering outside the aperture", "")], 12, BLACK, False),
-               ([("Benchmark cell: ", "")] + m("L") + [(f" = {L_NM:.0f} nm; measured 322 nm (Rice et al., J Struct Biol 2018)",
-                                                       "")], 12, BLACK, False)])
+                + [(": inelastic mean free path; scattering outside the aperture", "")], 12, BLACK, False),
+               (f"Measured: {S['attenuation_length_rice_nm']['value']} nm, 20 eV slit, 14 mrad aperture "
+                "(Rice et al., J Struct Biol 2018)", 12, BLACK, False),
+               ([("Benchmark cell, 10 mrad aperture: ", "")] + m("L") + [(f" = {L_NM:.0f} nm", "")], 12, BLACK, False)])
 
 
 def slide_scoring(s):
@@ -487,10 +496,13 @@ def slide_scoring(s):
         "• Error: power spectrum of model contrast minus reference contrast, ring average, mean over the band",
         f"• Reference: absorptive multislice, atomic proteins and water; not experiment; {M200['rung5_s']:.0f} s per "
         "200 nm image, M3 Max GPU alone",
-        f"• Shot noise power 1 / (D⟨I⟩), white; L_in = inelastic mean free path (395 nm, Rice 2018, 15 eV slit), "
-        f"L_out = elastic outside 10 mrad (1.2 µm, multislice); L = {L_NM:.0f} nm fitted to the benchmark cell; Rice 322 nm "
-        f"with 20 eV slit, 100 µm aperture; {sr[I200]:.1f}× at 200 nm, {sr[-1]:.1f}× at 800 nm",
-        "• Bands: 20 Å = 16 to 25 Å, 7 Å = 5.6 to 8.75 Å, 3 Å = 2.4 to 3.75 Å (literature check under way)",
+        f"• Shot noise power 1 / (D⟨I⟩), white; L_in 395 nm with 15 eV slit, 435 nm with 20 eV (Rice 2018); "
+        f"L_out at 10 mrad 1.2 µm (multislice); L = {L_NM:.0f} nm fitted to the benchmark cell; Rice 322 nm with "
+        f"20 eV slit and 100 µm (about 14 mrad) aperture, about 315 nm expected at 10 mrad; {sr[I200]:.1f}× at 200 nm, "
+        f"{sr[-1]:.1f}× at 800 nm",
+        "• Bands: 20 Å = 16 to 25 Å, shape, detection; 7 Å = 5.6 to 8.75 Å, helices as rods (from 8 to 9 Å), sheets "
+        "as plates; 3 Å = 2.4 to 3.75 Å, side chains, residue register; between 7 and 3 Å: 4.5 Å, strands separate, "
+        "backbone traced; Pintilie & Chiu 2021 Acta Cryst D; Casañal et al. 2019 Curr Opin Struct Biol",
         f"• 10%: noise power × 1.1, same as dose / 1.1; average of N: 10% / N; weak phase 20 Å under the line to "
         f"{E['r1']['20A_pass_nm']:.0f} nm, multislice under 10% / 100 to 800 nm; a proposal, open for the panel",
     ]))
@@ -563,8 +575,8 @@ def time_bar(s, x0, x1, y, h=0.3):
 
 
 ANCHORS = [("Mean inner potential", "isolated atoms 8.7% high (Yesibolati 2020)", ORANGE),
-           ("Aperture loss", "Rice 2018: aperture angle not stated", INK2),
-           ("Inelastic mean free path", "395 (Rice 2018) or 314 nm (Dickerson 2022)", INK2),
+           ("Aperture loss", "Rice 2018 only, 100 µm (about 14 mrad)", INK2),
+           ("Inelastic mean free path", "395 or 435 nm by slit width (Rice 2018)", INK2),
            ("Lamella tilt in exposure", "not measured", INK2),
            ("Known particle, thickness", "no dataset found", INK2)]
 
@@ -629,8 +641,9 @@ def slide_recommendations(s):
         f"{St['avg10000_20S']} stamps {St['avg10000_20S'] * St['copy_ms_per_stamp']:.0f} ms per copy vs "
         f"{St['atoms_deposit_ms']:.0f} ms for the atoms (protein piece)",
         f"• Mean inner potential: {mip['ours_V']} V isolated atoms vs {mip['measured_V']} ± {mip['sigma_V']} V "
-        "(Yesibolati 2020); L_in (inelastic mean free path) 395 nm (Rice 2018) vs 314 nm (Dickerson 2022); Rice "
-        "aperture angle not stated; no lamella tilt measurement found; defocus of each tilt needed to 95 / 27 / 6 nm "
+        "(Yesibolati 2020); L_in (inelastic mean free path) 395 nm with a 15 eV slit, 435 nm with 20 eV (Rice 2018); "
+        "314 to 317 nm in use are total attenuation, not L_in; Rice aperture 100 µm, about 14 mrad on a Krios; no "
+        "lamella tilt measurement found; defocus of each tilt needed to 95 / 27 / 6 nm "
         "at 20 / 7 / 3 Å, 200 nm (beam piece)",
     ]))
 

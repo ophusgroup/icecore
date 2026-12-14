@@ -1410,21 +1410,35 @@
    "what": "one tilt in 10 frames costs 2.9x a static 100 nm image",
    "src": "motion slide 3"
   },
-  "imfp_in_use_nm": {
-   "value": [
-    395,
-    314
-   ],
-   "what": "inelastic mean free paths of ice in use: Rice 2018 (15 eV slit) and Dickerson 2022 (from Yesibolati 2020)",
-   "src": "talk/golden_tests/anchors.md"
+  "imfp_nm": {
+   "value": {
+    "15eV": 395,
+    "20eV": 435,
+    "20eV_sd": 30
+   },
+   "what": "inelastic mean free path L_in of vitreous ice, 300 kV, by energy-filter slit (Rice et al. 2018, J Struct Biol 204:38); Yonekura 2006 about 400 nm. The 314 to 317 nm values in use (Peet 2019, Parakeet, Malis at 10 mrad) are total attenuation, not L_in; 314 nm is not a Dickerson 2022 measurement",
+   "src": "talk/deck/LITERATURE.md"
   },
-  "rice_aperture_angle": {
-   "value": [
-    9,
-    13
-   ],
-   "what": "Rice 2018 aperture loss matches ours if the 100 um aperture is 9-13 mrad; the angle is not stated",
-   "src": "talk/golden_tests/anchors.md"
+  "attenuation_length_rice_nm": {
+   "value": 322,
+   "what": "total zero-loss attenuation length L, 20 eV slit, 100 um objective aperture (about 14 mrad on a Krios), Rice et al. 2018",
+   "src": "talk/deck/LITERATURE.md"
+  },
+  "attenuation_length_10mrad_nm": {
+   "value": {
+    "20eV": 315,
+    "15eV": 294
+   },
+   "what": "L expected at 10 mrad (calc in the literature check)",
+   "src": "talk/deck/LITERATURE.md"
+  },
+  "aperture_mrad": {
+   "value": {
+    "70um": 10.0,
+    "100um": 14.3
+   },
+   "what": "objective aperture semi-angle on a Krios (f about 3.5 mm); 100 um is the usual default; the benchmark's 10 mrad is the 70 um aperture",
+   "src": "talk/deck/LITERATURE.md"
   },
   "mip": {
    "value": {

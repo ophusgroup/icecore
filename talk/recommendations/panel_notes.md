@@ -26,12 +26,14 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
 5. **Measurements, not more physics**
    - 20 Å, 200 nm: 0.5% magnification distortion 3.1× shot noise, no CTF 1.6×, each under 1% of a run (beam piece)
    - mean inner potential of liquid water: isolated atoms 4.87 V vs 4.48 ± 0.19 V measured (Yesibolati 2020), 8.7% high
-   - inelastic mean free path: 395 nm (Rice 2018) vs 314 nm (Dickerson 2022)
+   - inelastic mean free path: 395 nm with a 15 eV slit, 435 nm with 20 eV (Rice 2018); the 314 to 317 nm in use are total attenuation, not L_in (314 nm is not a Dickerson 2022 measurement)
+   - aperture: our 10 mrad = 70 µm on a Krios; 100 µm (14 mrad) is the usual default
    - lamella tilt during one exposure: no measurement found
    - defocus of each tilt: needed to 95 / 27 / 6 nm at 20 / 7 / 3 Å, 200 nm (beam piece); off the v05 slide face
    - recommendations, measurement cards
 
 If asked:
-- Why shot noise grows: ⟨I⟩ = exp(−t / L); L = attenuation length of the zero-loss image inside the aperture, 1/L = 1/L_in + 1/L_out; 279 nm in the benchmark cell, 322 nm measured (Rice et al., J Struct Biol 204:38, 2018); 2.0× vacuum at 200 nm, 17.6× at 800 nm (scoring slide)
+- Why shot noise grows: ⟨I⟩ = exp(−t / L); L = attenuation length of the zero-loss image inside the aperture, 1/L = 1/L_in + 1/L_out; 279 nm in the benchmark cell (10 mrad), 322 nm measured with a 20 eV slit and 14 mrad (Rice et al., J Struct Biol 204:38, 2018), about 315 nm expected at 10 mrad; 2.0× vacuum at 200 nm, 17.6× at 800 nm (scoring slide)
 - Water motion: 1.8 Å rms per 3 e/Å² tilt, 11 Å over a series (motion piece, closed form)
 - Magnification calibration with gold: Dickerson et al. 2024, Ultramicroscopy 256:113883
+- Bands: 20 Å shape, detection; 7 Å helices as rods (from 8 to 9 Å), sheets as plates; 3 Å side chains, residue register; between 7 and 3 Å: 4.5 Å, strands separate, backbone traced (Pintilie & Chiu 2021, Acta Cryst D; Casañal et al. 2019, Curr Opin Struct Biol)
