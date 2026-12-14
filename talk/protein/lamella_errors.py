@@ -61,7 +61,7 @@ def mean_zlp():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--device", default=C.DEVICE, help="torch device (default $ICEFWD_DEVICE, else cpu)")
     ap.add_argument("--maps", type=float, nargs="*", default=[4.0, 8.0, 20.0])
     ap.add_argument("--nbins", type=int, default=240)
     args = ap.parse_args()

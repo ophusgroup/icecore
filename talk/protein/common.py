@@ -20,7 +20,10 @@ sys.path.insert(0, str(REPO / "forward"))
 DATA = Path(os.environ.get("ICECORE_DATA", "~/data/icecore")).expanduser()
 SNAPSHOT = DATA / "forward" / "scene_snapshots" / "cell1000_0c86c335"
 OUT = DATA / "talk" / "protein"
-FIGS = Path(os.environ.get("PROTEIN_FIGS", "~/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/protein")).expanduser()
+_TALK = Path("~/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET").expanduser()
+# figures go to the talk folder on Colin's Mac, else under $ICECORE_DATA (e.g. on a Linux workstation)
+FIGS = Path(os.environ.get("PROTEIN_FIGS", _TALK / "protein" if _TALK.exists() else OUT / "figs")).expanduser()
+DEVICE = os.environ.get("ICEFWD_DEVICE", "cpu")     # set by mallard's run.sh to cuda:0
 
 DOSE = 3.0           # e/A^2 per tilt, as the forward README and the noise slide
 N_AVG = 1e4          # particles in a subtomogram average (noise slide, proposed)
@@ -78,6 +81,21 @@ class Target:
             code = [self.code_of[n] if (n in STD_AA or n in STD_NT) else self.code_of[f"other {KIND_NAME[min(int(k), 3)]}"]
                     for n, k in zip(names, kinds)]
             self.bead_code = np.asarray(code, np.int64)
+
+    def rotated(self, R):
+        """Copy of the target turned by the extra rotation R (3x3) about its bounding-box centre,
+        re-centred in x and y in the box, with z still measured from the box-centre plane."""
+        import copy
+
+        t = copy.copy(self)
+        c = 0.5 * (self.pos.max(0) + self.pos.min(0))
+        new = (self.pos.astype(np.float64) - c) @ np.asarray(R, np.float64).T
+        c2 = 0.5 * (new.max(0) + new.min(0))
+        shift = np.array([self.box / 2, self.box / 2, 0.0]) - np.array([c2[0], c2[1], c2[2]])
+        t.pos = (new + shift).astype(np.float32)
+        if hasattr(self, "bead_pos"):
+            t.bead_pos = (((self.bead_pos.astype(np.float64) - c) @ np.asarray(R, np.float64).T) + shift).astype(np.float32)
+        return t
 
     # ------------------------------------------------------------------ deposit lists per representation
     def z_range(self, dz):

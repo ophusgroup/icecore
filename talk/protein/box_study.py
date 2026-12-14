@@ -33,7 +33,7 @@ def main():
     ap.add_argument("--box", type=float, default=256.0)
     ap.add_argument("--n", type=int, default=1024)
     ap.add_argument("--dz", type=float, default=2.5)
-    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--device", default=C.DEVICE, help="torch device (default $ICEFWD_DEVICE, else cpu)")
     ap.add_argument("--root", default=None, help="scene snapshot (default: the benchmark snapshot)")
     ap.add_argument("--maps", type=float, nargs="*", default=[4.0, 8.0, 20.0])
     ap.add_argument("--stamps", type=int, nargs="*", default=[1, 2, 3, 4, 6, 8, 12])
@@ -73,9 +73,8 @@ def main():
 
     if not args.no_reps:
         # maps: in-plane Gaussian on every slice spectrum, then the same Gaussian along z
-        qh = torch.as_tensor(g.q_half, dtype=torch.float32)
         for d in args.maps:
-            Tq = torch.as_tensor(C.map_transfer(g.q_half, d), dtype=torch.complex64)
+            Tq = torch.as_tensor(C.map_transfer(g.q_half, d), dtype=torch.complex64, device=V_all.device)
             s = C.map_sigma(d) / args.dz
             r = max(1, int(np.ceil(4 * s)))
             k = np.exp(-0.5 * (np.arange(-r, r + 1) / max(s, 1e-6)) ** 2)
@@ -91,7 +90,6 @@ def main():
             waves[f"map{d:g}"] = C.multislice(sb, Vm, Am, args.dz).cpu().numpy()
             del Vm, Am
             print(f"  map {d:g} A done", flush=True)
-        del qh
 
     for K in args.stamps:
         t0 = time.perf_counter()
@@ -100,9 +98,10 @@ def main():
 
     info.update(counts=T.counts() if not args.no_reps else {"all": int(len(T.Z))},
                 t_potential=t_pot, t_multislice=t_ms, wall_s=time.time() - t_start,
+                gpu_peak_GB=(torch.cuda.max_memory_allocated() / 1e9 if str(args.device).startswith("cuda") else None),
                 n_slices=int(V_all.shape[0]), stamps=args.stamps, maps=args.maps, place=args.place,
-                z_centroid=float(np.sum(V_all[:, 0, 0].real.numpy() * (z0 + np.arange(V_all.shape[0]) * args.dz))
-                                 / np.sum(V_all[:, 0, 0].real.numpy())))
+                z_centroid=float(np.sum(V_all[:, 0, 0].real.cpu().numpy() * (z0 + np.arange(V_all.shape[0]) * args.dz))
+                                 / np.sum(V_all[:, 0, 0].real.cpu().numpy())))
     f = C.OUT / f"box_{T.name}_n{args.n}_L{args.box:g}{args.tag}.npz"
     np.savez(f, info=json.dumps(info), **{k: v.astype(np.complex64) for k, v in waves.items()})
     print(f"wrote {f}  ({time.time() - t_start:.0f} s)", flush=True)
