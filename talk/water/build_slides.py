@@ -374,11 +374,11 @@ def slide_surrogate(s):
     cont3 = E[str(t_fig)]["3A"]["uniform"]
     ce3 = CE["solvent_over_shot"]["3A"][CE["thicknesses_A"].index(t_fig)]
     fy, fh = 1.95, 3.65
-    err = picture(s, "fig_surrogate.png", h=fh, y=fy, right=10.3)
+    err = picture(s, "fig_surrogate.png", h=fh, y=fy, right=10.2)
     label(s, err.left / 914400, fy + fh + 0.03, 6.0, 0.3,
           f"{L} Å box, two seeds each; the benchmark lamella is {100 * WATER_FRAC:.0f}% water", 13, INK2)
     # compute time per slice and for a whole lamella, native text
-    cx = 10.45
+    cx = 10.35
     if T:
         make, gpu = TIMING["make_s_per_slice"], TIMING["device"]
         atomic, draw, step = make + T["explicit"], T["surrogate"], T["step"]
@@ -392,14 +392,14 @@ def slide_surrogate(s):
         machine = "one L40S"
         take = f"Surrogate water: error under {100 * worst:.0f}% of the shot noise of one tilt"
     threads = TIMING["cpu_threads"] if T else 32
-    rows = [("Time per slice", 18, BLACK), ("1000 × 1000 Å, 4096² pixels", 14, INK2),
+    rows = [("Time per slice", 18, BLACK), ("100 × 100 nm field, 4096² pixels", 14, INK2),
             (f"{machine}, {threads} CPU threads", 14, INK2), ("", 6, INK2),
             (f"Atomic water: {v['atomic']}", 16, BLACK), (f"make {v['make']} (CPU)", 14, INK2),
             (f"potential {v['pot']} (GPU)", 14, INK2), ("", 6, INK2), (f"Surrogate water: {v['draw']}", 16, BLUE),
             ("draw a slice (GPU)", 14, INK2), ("", 6, INK2), (f"Multislice step: {v['step']}", 16, BLACK),
             ("", 10, INK2), ("800 nm lamella (estimate)", 16, BLACK), ("water and multislice only", 14, INK2),
             (f"atomic water: {v['tot_a']}", 14, INK2), (f"surrogate water: {v['tot_s']}", 14, INK2)]
-    lines_box(s, cx, fy + 0.05, 2.85, rows)
+    lines_box(s, cx, fy + 0.05, 2.95, rows)
     bullets(s, [take], y=TAKE_Y)
     frag = [
         "Surrogate slice: Gaussian random field with the measured slice spectrum and neighbour correlation "
