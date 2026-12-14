@@ -2,14 +2,14 @@
  "main_bullets": [
   "Bars: error of a static model (with damage envelope) against 10 frames of moving atoms",
   "Below the dashed line the static model is enough; above it, the motion must be simulated",
-  "Damage and charging pass; water, moving 1.8 Å rms per tilt, fails at 3 Å"
+  "Damage and charging pass; water and 2 mrad of tilt fail at 3 Å; 10 mrad fails at every size"
  ],
  "main_notes": [
   "cell1000, 100 nm, 4096² pixels of 0.244 Å, inelastic multislice; one tilt of 3 e/Å² in 10 frames, each aligned by one shift; 3 µm underfocus at the lamella mid-plane",
   "Damage: protein atoms jump so their mean amplitude follows Grant and Grigorieff 2015; error 0.01 to 0.03 is the diffuse part the envelope leaves out",
   "Water: 1.1 Å² per e/Å² (McMullan 2015; Naydenova 2020); error 0.04, 0.10, 0.22 at 20, 7, 3 Å; 11 Å rms over 41 tilts",
-  "Tilt 2 and 10 mrad: simulated, bars not yet copied from mallard; domes 10 to 50 Å per 30 e/Å² in 2 µm holes (Naydenova 2020), none measured on lamellae",
-  "Charging: lens f = 60 mm (Russo and Henderson 2018), error below 0.001; first tilt only, damage summed over a series not simulated"
+  "Tilt: alignment removes the 10 Å drift, not the shift that grows with depth (±5 Å at the faces for 10 mrad); error 0.02 to 0.12 at 2 mrad, 0.16 to 0.36 at 10 mrad; sizes guessed from domes in holes (Naydenova 2020), none measured on lamellae",
+  "Charging: lens f = 60 mm (Russo and Henderson 2018), error below 0.001; All (10 mrad case) 0.17 to 0.34; first tilt only"
  ],
  "charging_bullets": [
   "Ice in a hole acts as a lens of f ≈ 60 mm (Russo and Henderson 2018)",
@@ -36,7 +36,7 @@
   "Thermal: ps period, ms frames, same spread every frame; smooth lamella motion could shift slices instead of a rebuild (not tested); 10 frames per tilt: Tuijtel et al. 2024"
  ],
  "legend": [
-  "Dome and tilt: 2 or 10 mrad per tilt (our estimate)",
+  "Tilt: 2 or 10 mrad and 10 Å drift per tilt (our estimate)",
   "Protein atoms: random steps fitted to damage",
   "Water: random steps, 1.1 Å² per e/Å²",
   "Charging: lens of f = 60 mm"

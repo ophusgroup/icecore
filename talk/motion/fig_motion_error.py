@@ -87,9 +87,7 @@ def main():
     ax.set_yticks(ticks)
     ax.set_yticklabels([("1" if k == 0 else "10" if k == 1 else f"$10^{{{k}}}$")
                         for k in (int(round(np.log10(v))) for v in ticks)])
-    ax.axhline(PASS, color=C.INK, lw=1.4, ls="--", zorder=1)
-    ax.text(len(terms) - 0.5, PASS * 1.2, "Pass line:\n10% of shot noise", ha="right", va="bottom", fontsize=13,
-            color=C.INK)
+    ax.axhline(PASS, color=C.INK, lw=1.4, ls="--", zorder=1, label="Pass line: 10% of shot noise")
     ax.set_xticks(x)
     ax.set_xticklabels([t[0] for t in terms])
     ax.set_xlim(-0.55, len(terms) - 0.45)
@@ -99,7 +97,9 @@ def main():
         if abs(np.log10(t) - np.log10(PASS)) > 1e-6:
             ax.axhline(t, color=C.GRID, lw=0.8, zorder=0)
     ax.set_title("Static model against moving atoms, 3 µm underfocus", fontsize=15, pad=8)
-    ax.legend(loc="upper left", fontsize=12, ncol=2, frameon=False)
+    h, lab = ax.get_legend_handles_labels()                # bands first, then the pass line (columns fill down)
+    order = sorted(range(len(lab)), key=lambda i: lab[i].startswith("Pass"))
+    ax.legend([h[i] for i in order], [lab[i] for i in order], loc="upper left", fontsize=12, ncol=2, frameon=False)
     C.save(fig, args.out)
     (C.HERE / "motion_error.json").write_text(json.dumps(
         dict(terms=[t[0].replace("\n", " ") for t in terms], bands=list(BAND_KEYS), first=out,
