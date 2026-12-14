@@ -69,3 +69,19 @@ A subagent read primary sources and code; its own calculations are marked "calc"
 - Single particle: mostly 100 µm; no aperture for atomic resolution (Nakane 2020, 10.1038/s41586-020-2829-0).
 - Rice 2018 (10.1016/j.jsb.2018.06.007): all Krios images at 100 µm. Log-ratio L_in did not change measurably without the aperture. Aperture-limited λ: 322 nm (100 µm, 20 eV), 3,329 nm (100 µm, no filter), 78,788 nm (no aperture, no filter). On an F20, 100 to 70 µm lowers λ from 392 to 302 nm.
 - Our simulation (forward, aperture_effect): L = 280, 300, 370 nm at 10 mrad, 14.3 mrad, none (cell, 15 eV). No aperture adds a flat background: contrast and SNR per tilt 0.84 at 200 nm; image change under 10% of the shot noise of one tilt.
+
+## Charge and bonding beyond the independent atom model (checked 14 December, for v07)
+
+- Bonding: IAM overestimates water's mean inner potential by 8% (4.87 vs 4.48 V; Yesibolati 2020, doi 10.1103/PhysRevLett.124.065502). Bonding lowers the potential at neutral atom positions by 5 to 15% in 1 to 4 Å maps (2025, doi 10.1107/S2052252525008383, "K25"). IAM amplitudes are too large from 8.5 to 1.5 Å (Gruza 2020, doi 10.1107/S2053273319015304).
+- Charged groups (K25): carboxylate O more than 30% below IAM at 3 Å and 60 to 80% below at 4 Å; ammonium N 15 to 30% above IAM.
+- Maps:
+  - Yonekura 2015 (doi 10.1073/pnas.1500724112): Asp density vanishes when 8 Å data are included and returns with 5 to 3.4 Å data; neutral Ca2+ leaves +4.3σ peaks; total dose under 2 e/Å², so not damage.
+  - Bartesaghi 2014 (doi 10.1073/pnas.1402809111): Glu and Asp about 30% weaker than Gln and Asn at 3.2 Å; they also lose density with dose.
+  - Maki-Yonekura 2023 (doi 10.1038/s42004-023-00900-x): −4σ at Asp and Glu at 1.19 Å, not dose dependent in the first 2 to 3 e/Å².
+  - Wang 2017 (doi 10.1002/pro.3060): Mg2+ and neutral Mg differ until about 3 Å.
+- Charge term (Mott-Bethe, per unit charge, unscreened): +38.3 Å at d = 20 Å, +4.69 Å at 7 Å, +0.86 Å at 3 Å, against neutral C/N/O f_e of about 2.5/2.3/2.0, 2.3/2.1/1.9 and 1.7/1.65/1.6 Å.
+- Ionic scattering factors: Peng 1998 (doi 10.1107/S0108767398001901), metal and O ions; Yonekura 2018 (doi 10.1107/S2052252518005237) adds C±, N±, O±, P±, S±, H+.
+- Screening: Debye length about 8 Å at 150 mM. Ion screening barely changes the term at 7 to 20 Å (factor 0.86 to 1.00). Dielectric screening by frozen water polarization matters more; that it is frozen in vitreous ice is an assumption, not from a source.
+- Simulators: InSilicoTEM uses IAM plus a Poisson-Boltzmann correction, which changes the total potential by under 10% (Vulović 2013, doi 10.1016/j.jsb.2013.05.008). abTEM can use DFT potentials (GPAW) for small cells. Parakeet uses neutral Lobato potentials.
+- DFT cost: BigDFT, 12,000-atom protein, 1.2 h on 16 nodes, about 2,500 core-hours per snapshot (Gavini 2023, doi 10.1088/1361-651X/acdf06). Linear scaling suggests about 20,000 core-hours for 100,000 atoms, before any ice (unverified extrapolation).
+- No paper measures the charge effect on a 3 to 20 Å cryo-ET image.
