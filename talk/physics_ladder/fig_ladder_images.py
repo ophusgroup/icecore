@@ -1,13 +1,15 @@
 """The same region of one lamella imaged by each rung of the ladder, at three thicknesses.
 
-    ~/data/icecore/env/scene/bin/python fig_ladder_images.py [TAG] [CROP_A]
+    ~/data/icecore/env/scene/bin/python fig_ladder_images.py [TAG] [CROP_A] [SHIFT]
 
 Reads the noise-free contrast images $ICECORE_DATA/forward/runs/TAG/images/r{rung}_t{A}.npy
 written by forward/scripts/run_ladder.py, centers them on the reference target, low-pass
 filters them with a Gaussian of 1/e^0.5 radius 0.15 1/Å (about 7 Å) and shows each row on
 the gray scale of its multislice image (±3 standard deviations). Below the panels: the defocus
 (3 um underfocus, measured at the lamella mid-plane). The images have no shot noise.
-fig_ladder_diff.py uses the same grid, so the two figures line up when the slide flips.
+SHIFT (default 0.3) moves the crop toward the lower left of the displayed panel by that fraction
+of its width (Colin, v04 review: take in more of the round and membrane structures).
+fig_ladder_diff.py uses the same grid and crop, so the two figures line up when the slide flips.
 """
 import json
 import sys
@@ -30,6 +32,7 @@ DEFOCUS_LABEL = f"{OPT.defocus_A / 1e4:g} µm underfocus at the lamella mid-plan
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else "standin_F256_px0.25_dz2.5"
 CROP = float(sys.argv[2]) if len(sys.argv) > 2 else 200.0
+SHIFT = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3
 S.apply(14)
 root = S.RUNS / TAG
 A = np.load(root / "analysis.npz")
@@ -53,7 +56,9 @@ def centred(img):
 
 
 def crop(img):
-    c0 = img.shape[0] // 2
+    # panels are shown as crop(img).T with origin="lower": axis 0 runs left to right, axis 1 bottom to top,
+    # so the lower left is smaller indices on both axes
+    c0 = img.shape[0] // 2 - int(round(SHIFT * W))
     return img[c0 - W // 2:c0 + W // 2, c0 - W // 2:c0 + W // 2]
 
 

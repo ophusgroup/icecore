@@ -151,7 +151,7 @@ LEAK = json.loads((S.OUT / "inelastic_leak.json").read_text())
 fig, axs = plt.subplots(1, 2, figsize=(9.2, 3.3))
 ax = axs[0]
 ax.plot(t_nm, I4, "-o", color=S.INK, label="multislice, no energy loss")
-ax.plot(t_nm, I5, "-o", color=S.RUNG_COLOR[5], label="inelastic multislice")
+ax.plot(t_nm, I5, "-o", color=S.RUNG_COLOR[5], label="absorptive multislice")
 S.thickness_axis(ax)
 ax.set_ylim(0, 1.05)
 ax.set_ylabel("Fraction of the beam")

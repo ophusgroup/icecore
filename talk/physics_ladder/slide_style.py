@@ -20,7 +20,7 @@ RUNS = Path.home() / "data/icecore/forward/runs"
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#b0b0b0"
 RUNG_COLOR = {1: "#257de0", 2: "#f47230", 3: "#00b894", 4: "#191919", 5: "#6a4ce2"}
 RUNG_NAME = {1: "Weak phase projection", 2: "Strong phase projection", 3: "Single scattering",
-             4: "Multislice", 5: "Inelastic multislice"}
+             4: "Multislice", 5: "Absorptive multislice"}
 BLUE_RAMP = ["#b6d5f8", "#6aaaf0", "#257de0"]
 # Resolution bands, pass line and error axis shared by the whole talk (talk/deck/CONVENTIONS.md,
 # forward/icefwd/metrics.py): 20 Å structures, 7 Å helices and beta sheets, 3 Å residues.

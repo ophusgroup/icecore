@@ -25,7 +25,7 @@ MT = {"α": r"\alpha", "β": r"\beta", "γ": r"\gamma", "δ": r"\delta", "ε": r
       "ψ": r"\psi", "ω": r"\omega", "Δ": r"\Delta", "Ψ": r"\Psi", "Φ": r"\Phi", "Σ": r"\Sigma", "⊗": r"\otimes",
       "−": "-", "≈": r"\approx", "∝": r"\propto", "×": r"\times", "·": r"\cdot", " ": r"\ ", "%": r"\%",
       "#": r"\#", "{": r"\{", "}": r"\}", "_": r"\_", "$": r"\$", "&": r"\&", " ": r"\,",
-      "ℱ": r"\mathcal{F}", "≤": r"\leq", "≥": r"\geq", "∞": r"\infty", ">": ">", "<": "<"}
+      "ℱ": r"\mathcal{F}", "≤": r"\leq", "≥": r"\geq", "∞": r"\infty", "∑": r"\sum", ">": ">", "<": "<"}
 
 
 def run(txt, italic):
