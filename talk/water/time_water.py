@@ -21,6 +21,7 @@ import json
 import math
 import os
 import socket
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -40,6 +41,39 @@ def med(x):
     return float(np.median(x)) if len(x) else float("nan")
 
 
+def _run(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.strip()
+    except Exception as e:                              # no nvidia-smi on the Mac, etc.
+        return f"unavailable: {e.__class__.__name__}"
+
+
+def machine_load(dev, samples=3):
+    """CPU load (uptime) and, on CUDA, the use of the GPU this job got (read-only nvidia-smi queries)."""
+    out = dict(time=time.strftime("%Y-%m-%d %H:%M:%S"), uptime=_run(["uptime"]), loadavg=list(os.getloadavg()),
+               cpu_count=os.cpu_count())
+    if not str(dev).startswith("cuda"):
+        return out
+    props = torch.cuda.get_device_properties(dev)
+    uuid = str(getattr(props, "uuid", "") or "")
+    uuid = uuid if (not uuid or uuid.startswith("GPU-")) else f"GPU-{uuid}"
+    out.update(gpu_name=props.name, gpu_uuid=uuid, cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES", ""))
+    util = []
+    for k in range(samples):
+        rows = _run(["nvidia-smi", "--query-gpu=uuid,utilization.gpu,memory.used,memory.total",
+                     "--format=csv,noheader,nounits"]).splitlines()
+        mine = [r for r in rows if uuid and r.split(",")[0].strip() == uuid]
+        if mine:
+            f = [x.strip() for x in mine[0].split(",")]
+            util.append(dict(util_pct=f[1], mem_used_MiB=f[2], mem_total_MiB=f[3]))
+        if k < samples - 1:
+            time.sleep(1.0)
+    apps = _run(["nvidia-smi", "--query-compute-apps=gpu_uuid,used_memory", "--format=csv,noheader,nounits"])
+    others = [r for r in apps.splitlines() if uuid and r.split(",")[0].strip() == uuid]
+    out.update(gpu_samples=util, compute_processes_on_gpu=len(others))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--code", help="scene snapshot code folder (water.py), to make the water")
@@ -56,6 +90,7 @@ def main():
     a = ap.parse_args()
     dev = a.device
     thick = a.slices * a.dz
+    load_before = machine_load(dev)
 
     # ---- making the water (CPU); --box skips it and reads a box from make_water_box.py (for tests)
     if a.box:
@@ -127,6 +162,7 @@ def main():
             T["united"].append(t2 - t1)
             T["surrogate"].append(t3 - t2)
             T["step"].append(t4 - t3)
+    load_after = machine_load(dev)
     gpu = torch.cuda.get_device_name(dev) if str(dev).startswith("cuda") else str(dev)
     mol_per_slice = n_mol / a.slices
     out = dict(
@@ -140,6 +176,7 @@ def main():
         per_slice_s={k: med(v) for k, v in T.items()},
         per_slice_s_all={k: v for k, v in T.items()},
         atoms_per_slice=dict(explicit=3 * mol_per_slice, united=mol_per_slice),
+        load_before=load_before, load_after=load_after,
         note="median over slices after warm-up; GPU synchronized around each call",
     )
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
@@ -148,6 +185,8 @@ def main():
     print(f"{gpu}: {n_gen} molecules made in {t_make:.1f} s, {mol_per_slice:.0f} per slice "
           f"({out['make_s_per_slice']:.3f} s per slice, {out['make_molecules_per_s']:.3g} molecules/s)")
     print("per slice: " + ", ".join(f"{k} {v * 1e3:.1f} ms" for k, v in ps.items()))
+    for k in ("load_before", "load_after"):
+        print(k, json.dumps(out[k]))
     print("wrote", a.out)
 
 

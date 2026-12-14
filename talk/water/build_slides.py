@@ -313,7 +313,7 @@ def slide_surrogate(s):
         "from a seed",
         f"Test: pure water, {L} Å box, 25 to {tmax:g} nm, two seeds each; benchmark optics; error = |noise power, "
         "surrogate − atomic| / shot noise power of one tilt (benchmark lamella, same thickness); new seed = floor",
-        f"Slices drawn independently: 7 Å error up to {100 * worst_ind:.0f}% of shot noise; transmission within 0.1% "
+        f"Slices drawn independently: 7 Å error up to {100 * worst_ind:.0f}% of shot noise; transmission within 0.2% "
         "with or without the correlation",
         ("Timing: time_water.py on " + TIMING["device"] + ", GPU not shared; 1000 × 1000 Å slice, 4096² pixels; "
          f"making the water on the CPU ({TIMING['cpu_threads']} threads) {TIMING['make_s_per_slice']:.2f} s, "
