@@ -44,46 +44,72 @@ def keep_only(prs, keep):
         ids.append(sid)
 
 
+def P(*parts, size=18, space=6, color="000000"):
+    """Plain sentence paragraph (no bullet): parts are str or run dicts."""
+    return {"runs": [{"text": x} if isinstance(x, str) else x for x in parts], "size": size, "color": color,
+            "space_before": space}
+
+
+def m(x, **kw):
+    """Math run in Cambria Math, italic unless upright=True."""
+    return {"text": x, "font": MATH, "italic": not kw.get("upright"), "sup": kw.get("sup", False)}
+
+
 def main_slide(prs, notes_json, num):
     s = find(prs, MAIN)
-    pic(s, OUT_DIR / "noise_scaling.png", (0.35, 1.0, 12.6, 3.85), "Noise against thickness", valign="t")
     L = round(num["L_nm"], -1)
-    i = lambda x: {"text": x, "font": MATH, "italic": True}           # noqa: E731
-    text(s, 0.55, 4.95, 12.4, 1.9, [
-        B("Shot noise of one 3 e/Å² tilt grows as ", {"text": "e", "font": MATH},
-          {"text": "t/L", "font": MATH, "italic": True, "sup": True}, "; ", i("L"),
-          f" = {L:.0f} nm, the zero-loss attenuation length", size=20),
-        B("Crowding: noise from all other molecules and membranes in the beam path", size=20),
-        B("Solvent: noise from the random positions of the water molecules", size=20),
-        B(finding(num), size=20),
-    ], name="Bullets")
+    text(s, 0.55, 0.98, 12.4, 1.0, [
+        P("Shot noise of one tilt grows as ", m("e", upright=True), m("t/L", sup=True), "; ", m("L"),
+          f" = {L:.0f} nm, the zero-loss attenuation length (322 nm in ice, Rice 2018).", space=0),
+        P("Crowding is the noise from all other molecules and membranes in the beam path; "
+          "solvent noise comes from random water positions."),
+    ], name="Definitions")
+    pic(s, OUT_DIR / "noise_scaling.png", (0.45, 2.08, 12.4, 4.2), "Noise against thickness", valign="t")
+    text(s, 0.55, 6.33, 12.4, 0.45, [P(finding(num), size=20, space=0)], name="Take home")
     notes(s, notes_json["main_notes"])
     return s
 
 
 def finding(num):
-    """One line from the numbers: where crowding beats shot noise, per band."""
+    """The take-home line from the numbers: where crowding beats the shot noise of one tilt."""
     t = num["thickness_nm"]
     over = {b: [t[k] for k, w in enumerate(num[b]["larger_than_shot"]) if w != "shot"] for b in ("20A", "7A", "3A")}
     if over["20A"]:
         lo, hi = min(over["20A"]), max(over["20A"])
         rest = [b.replace("A", "") for b in ("7A", "3A") if not over[b]]
-        tail = f"; shot noise is larger at {' and '.join(rest)} Å" if rest else ""
-        return f"At 20 Å, crowding is larger than shot noise from {lo:g} to {hi:g} nm{tail}"
-    return "Shot noise is the largest term in every band at 3 e/Å² per tilt"
+        tail = f", but not at {' or '.join(rest)} Å" if rest else ""
+        return f"Crowding exceeds the shot noise of one tilt at 20 Å from {lo:g} to {hi:g} nm{tail}"
+    return "Shot noise of one tilt is larger than solvent and crowding noise in every band"
 
 
 def backup_slide(prs, notes_json):
     s = find(prs, BACKUP)
     pic(s, OUT_DIR / "poisson_dose.png", (0.35, 1.05, 4.6, 5.85), "Poisson images", halign="l", valign="t")
-    pic(s, OUT_DIR / "crossover_dose.png", (5.0, 1.0, 7.95, 4.55), "Crossover dose", valign="t")
-    text(s, 5.15, 5.65, 7.8, 1.3, [
-        B("Crossover: the dose where shot noise equals the sample noise", size=18),
-        B("U shape: thin, little sample noise; thick, few zero-loss electrons", size=18),
-        B("Above the crossover dose, the sample sets the noise floor", size=18),
-    ], name="Bullets")
+    text(s, 5.15, 0.98, 7.8, 1.4, [
+        P("Crossover dose: shot noise equals solvent plus crowding noise.", space=0),
+        P("U shape: thin lamellae have little sample noise; thick ones lose most zero-loss electrons."),
+        P("Shot noise costs no compute: one noiseless image gives any dose."),
+    ], name="Definitions")
+    pic(s, OUT_DIR / "crossover_dose.png", (5.15, 2.5, 7.8, 3.75), "Crossover dose", valign="t")
+    text(s, 5.15, 6.33, 7.8, 0.45, [P("Above the crossover dose, the sample noise sets the floor", size=20, space=0)],
+         name="Take home")
     notes(s, notes_json["backup_notes"])
     return s
+
+
+def line_report(prs):
+    """Lines each sentence paragraph takes, measured with the real fonts (check_text.py)."""
+    sys.path.insert(0, "/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_ACOM_Covalent")
+    import check_text as C
+    for i, sl in enumerate(prs.slides, 1):
+        for sh in sl.shapes:
+            if sh.name not in ("Definitions", "Take home"):
+                continue
+            w = sh.width / 914400
+            for p in sh.text_frame.paragraphs:
+                runs = [(t, "Arial", b, z) for t, _, b, z in C.para_runs(p, 18, "Arial")]
+                need = C.width_in(runs)
+                print(f"slide {i} {sh.name:11s} {need / w:4.2f} lines: {p.text[:70]}")
 
 
 def main():
@@ -97,6 +123,7 @@ def main():
     prs = Presentation(str(DECK))
     keep = [main_slide(prs, notes_json, num), backup_slide(prs, notes_json)]
     keep_only(prs, keep)
+    line_report(prs)
     prs.save(args.out)
     print("wrote", args.out)
 

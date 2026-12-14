@@ -57,7 +57,6 @@ def main():
     ax.minorticks_off()
     ax.set_xlabel("Lamella thickness (nm)")
     ax.set_ylabel("Dose per tilt (e/Å²)")
-    ax.set_title("Crossover: shot noise = solvent + crowding", fontsize=17)
     ax.set_ylim(0.3, 300.0)
     ax.set_yticks([1, 10, 100])
     ax.set_yticklabels(["1", "10", "100"])

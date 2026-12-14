@@ -37,11 +37,13 @@ def main():
     shot = 1.0 / (args.dose * I)
     bands = list(M.BANDS)
     S.apply()
-    fig, axs = plt.subplots(1, len(bands), figsize=(16, 4.7), sharey=True)
+    fig, axs = plt.subplots(1, len(bands), figsize=(17, 3.9), sharey=True)
+    lab = {"shot": f"Shot noise, one {args.dose:g} e/Å² tilt ($\\propto e^{{t/L}}$)",
+           "cell": "Crowding ($\\propto t$)", "sol": "Solvent ($\\propto t$)"}
     for ax, b in zip(axs, bands):
-        ax.plot(t, shot, "-o", color=C_SHOT)
-        ax.plot(t, d[f"band{b}_cell"], "-o", color=C_CELL)
-        ax.plot(t, d[f"band{b}_solvent"], "-o", color=C_SOLV)
+        ax.plot(t, shot, "-o", color=C_SHOT, label=lab["shot"])
+        ax.plot(t, d[f"band{b}_cell"], "-o", color=C_CELL, label=lab["cell"])
+        ax.plot(t, d[f"band{b}_solvent"], "-o", color=C_SOLV, label=lab["sol"])
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_ylim(0.01, 10.0)
@@ -54,19 +56,10 @@ def main():
         ax.set_xlabel("Lamella thickness (nm)")
         ax.set_title(M.BAND_LABEL[b])
     axs[0].set_ylabel("Noise power (Å²)")
-    # direct labels with the scaling, at the right end of the last panel
-    ax, b = axs[-1], bands[-1]
-    yl = {"shot": shot[-1], "cell": d[f"band{b}_cell"][-1], "sol": d[f"band{b}_solvent"][-1]}
-    if yl["cell"] / yl["sol"] < 2.2:                     # keep the two lower labels apart on the log axis
-        g = np.sqrt(2.2 * yl["sol"] / yl["cell"])
-        yl["cell"] *= g
-        yl["sol"] /= g
-    for key, txt, col in (("shot", f"Shot noise, one {args.dose:g} e/Å² tilt\n$\\propto e^{{t/L}}$", C_SHOT),
-                          ("cell", "Crowding $\\propto t$", C_CELL), ("sol", "Solvent $\\propto t$", C_SOLV)):
-        ax.text(1.04, yl[key], txt, color=col, fontsize=17, va="center", ha="left",
-                transform=ax.get_yaxis_transform(), clip_on=False)
-    fig.text(0.05, 1.0, "300 kV, energy filtered, 3 µm underfocus at the mid-plane", fontsize=14,
-             color=S.INK2, ha="left", va="bottom")
+    fig.legend(*axs[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3,
+               fontsize=18, frameon=False, columnspacing=2.5, handlelength=2.2)
+    fig.text(0.5, 1.165, "300 kV, energy filtered, 3 µm underfocus at the mid-plane", fontsize=14,
+             color=S.INK2, ha="center", va="bottom")
     out = Path(args.out) if args.out else TALK / f"noise_scaling_{args.tag}.png"
     fig.savefig(out)
     print("wrote", out)

@@ -2,7 +2,7 @@
 
     python fig_poisson.py [--tag cell1000m_rowc] [--seed seed1] [--thick 1000 4000]
 
-Energy-filtered image (rung 5) from a saved run, cropped to a field with the outer nuclear
+Energy-filtered image (rung 5, absorptive multislice) from a saved run, cropped to a field with the outer nuclear
 membrane, the 20S proteasome and the edge of the mid-plane vesicle, binned to the detector pixel, then Poisson sampled:
 counts per pixel ~ Poisson(D <I> a^2), with a the pixel size. The variance equals the mean,
 so the noise power of the contrast image is 1/(D <I>), known without repeated runs.

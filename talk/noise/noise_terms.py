@@ -6,7 +6,7 @@ Reads $ICECORE_DATA/forward/runs/<tag>/ (exit waves of two water seeds and a tar
 and writes $ICECORE_DATA/talk/noise/<tag>_terms.npz. No simulation is rerun.
 
 All terms are power spectral densities (A^2) of contrast images c = I/<I> - 1 of the
-energy-filtered image (rung 5: multislice with zero-loss attenuation), so they compare
+energy-filtered image (rung 5, absorptive multislice: multislice plus an absorptive potential), so they compare
 directly with each other and with the error spectra of the forward ladder:
   counting  1 / (D <I_zlp>)                 white, analytic, any dose D
   solvent   PSD((c_seedA - c_seedB) / sqrt2)  same solutes, new water
