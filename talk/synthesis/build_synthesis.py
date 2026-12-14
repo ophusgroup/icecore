@@ -91,6 +91,8 @@ ROWS = ["a", "b", "c"]
 ROW_NAME = {"a": ["coarse-grained proteins,", "continuum water"], "b": ["atomic proteins,", "continuum water"],
             "c": ["atomic proteins,", "atomic water"]}
 T_GOOD = 200.0                          # nm: green if the cell passes at this thickness
+COL_TIMES = None                        # {"1": s, ...}: L40S time per image for each column (forward, pending)
+COL_TIME_LABEL = [["one L40S,"], [f"one {G['t_nm']:.0f} nm image"]]
 
 
 def block_y(row):
@@ -149,10 +151,13 @@ def grid_slide(s, g):
         w = CW - CG
         label(s, x - 0.05, 1.42 + DY, w + 0.1, 0.56, [[n] for n in COL_NAME[c]], 16, BLACK, PP_ALIGN.CENTER,
               MSO_ANCHOR.BOTTOM, name=f"Column {c}")
-        label(s, x, 1.97 + DY, w, 0.28, fmt_s(cols[str(c)]["s"]), 15, INK2, PP_ALIGN.CENTER,
+        if COL_TIMES is None:        # slot kept empty until the L40S per-image times arrive
+            continue
+        label(s, x, 1.97 + DY, w, 0.28, fmt_s(COL_TIMES[str(c)]), 15, INK2, PP_ALIGN.CENTER,
               name=f"Column {c} time")
-    label(s, XA + 0.1, 1.80, X0 - XA - 0.2, 0.62, [["M3 Max GPU,"], [f"one {G['t_nm']:.0f} nm image"]], 13, INK2,
-          PP_ALIGN.RIGHT, MSO_ANCHOR.BOTTOM, name="Image time label")
+    if COL_TIMES is not None:
+        label(s, XA + 0.1, 1.80, X0 - XA - 0.2, 0.62, COL_TIME_LABEL, 13, INK2, PP_ALIGN.RIGHT, MSO_ANCHOR.BOTTOM,
+              name="Image time label")
     label(s, XR, 1.80, WR, 0.62, [["pass, 25 to 800 nm:"], ["one L40S, water already made"]], 13, INK2,
           PP_ALIGN.CENTER, MSO_ANCHOR.BOTTOM, name="Pass time label")
 
