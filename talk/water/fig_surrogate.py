@@ -74,7 +74,7 @@ def main():
     for j, bnd in enumerate(C.BANDS):
         xs = np.arange(len(kinds)) + (j - 1) * w
         vals = [max(E[bnd][k], 1.2e-5) for k, _ in kinds]
-        ax.bar(xs, vals, w * 0.9, color=C.BAND_COLOR[bnd], label=f"{C.BAND_NAME[bnd]} band", zorder=3)
+        ax.bar(xs, vals, w * 0.9, color=C.BAND_COLOR[bnd], label=C.BAND_LABEL[bnd], zorder=3)
         for xv, v in zip(xs, vals):          # the number on every bar: inside tall bars, above short ones
             txt = f"{100 * v:.0f}%" if v >= 0.1 else f"{100 * v:.1f}%" if v >= 0.01 else f"{100 * v:.2f}%"
             inside = v >= 0.05
@@ -92,8 +92,8 @@ def main():
     ax.set_xticks(range(len(kinds)))
     ax.set_xticklabels([lab for _, lab in kinds], fontsize=15)
     ax.grid(axis="x", visible=False)
-    ax.set_ylabel("Error power / shot noise power")
-    ax.set_title(f"Error against atomic water, {t / 10:g} nm of water", fontsize=16, pad=8)
+    ax.set_ylabel("Error power / shot noise power of one tilt", fontsize=14)
+    ax.set_title(f"Error against atomic water\n{t / 10:g} nm of pure water, no proteins", fontsize=16, pad=8)
     ax.legend(loc="lower left", fontsize=14, handlelength=1.0, labelspacing=0.25, borderaxespad=0.0,
               bbox_to_anchor=(1.01, 0.0))
     C.save(fig, "fig_surrogate.png")

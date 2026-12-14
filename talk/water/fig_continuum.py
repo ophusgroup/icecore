@@ -6,7 +6,7 @@ Inputs: <ICECORE_DATA>/talk/water/continuum_error.npz (continuum_error.py) and u
 (ua_water_check.py). Error axis (CONVENTIONS.md): error power over the shot noise power of one tilt
 (Poisson noise of a 3 e/A^2 energy-filtered image), band means in the 20, 7 and 3 A bands, log scale,
 pass line at 10%; for an average of N particles a systematic error must be below 10% / N.
-Left, random errors: the water arrangement is fixed during imaging but differs around each particle, so
+Left, random errors: the water arrangement differs around each particle (and moves under the beam), so
 these average out over particles like shot noise. The noise from the water arrangement, which continuum
 water leaves out (two water seeds, PSD((c1 - c2)/sqrt 2)), and the error of united-atom water against
 explicit water (water only; proteins keep every atom).
@@ -58,7 +58,7 @@ def main():
     for ax in (a1, a2):
         pct(ax)
         ax.axhline(C.PASS, color=C.INK, lw=1.6, ls="--", zorder=2)
-    a1.set_ylabel("Error power / shot noise power")
+    a1.set_ylabel("Error power / shot noise power of one tilt", fontsize=15)
     a1.set_title("Random: a different water\narrangement around each particle", fontsize=16, pad=8)
     a2.set_title("Systematic: the same\nin every image", fontsize=16, pad=8)
     # pass lines
@@ -79,7 +79,7 @@ def main():
     a2.text(22, 1.0, f"continuum water: protein\ncontrast {100 * hi[1000]:.0f}% too high at\n100 nm, "
             f"{100 * hi[8000]:.0f}% at 800 nm", fontsize=14, color=C.INK, va="center")
     hb = [Line2D([], [], color=C.BAND_COLOR[b], lw=3, marker="o", ms=7) for b in C.BANDS]
-    a1.legend(hb, [f"{C.BAND_NAME[b]} band" for b in C.BANDS], loc="lower right", fontsize=15,
+    a1.legend(hb, [C.BAND_LABEL[b] for b in C.BANDS], loc="lower right", fontsize=15,
               handlelength=1.6, borderaxespad=0.3, labelspacing=0.3)
     C.save(fig, "fig_continuum.png")
     # the numbers the slide text and notes quote (build_slides.py runs without numpy)
