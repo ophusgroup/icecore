@@ -1,14 +1,32 @@
 # Panel: How Much Physics is Enough for Version One (Tue Dec 15, after the talk)
 
-For Colin only, not a slide. Each point carries the number it rests on and the slide it is on. Errors are against our best model (inelastic multislice with atomic water), not experiment. The noise is the counting noise of one 3 e/Å² tilt. Grid numbers are from the cell1000 grid `cell1000m_rowc` (row c with both water seeds, made on the L40S workstation).
+For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt, in the 20, 7 or 3 Å band. Reference: inelastic multislice, atomic proteins and water (not experiment). Grid `cell1000m_rowc`.
 
-1. **Near 20 Å, physics is not the limit.** Every model, down to the weak phase projection, keeps its error below the noise of one 3 e/Å² tilt up to 800 nm (lowest N_max 1.2, weak phase at 400 nm). Tradeoffs grid; Physics: From Projection to Multislice.
-2. **Near 4 Å, anything that will be averaged needs multislice.** At 200 nm: projections N_max 0.7 and 0.8, single scattering 4.7, multislice without the zero-loss term 30,000. The projections lose the depth of field (the 4 Å transfer has its first zero at 163 nm); single scattering keeps it but misses multiple scattering. Roadmap slide, left chart.
-3. **Physics is cheap; the sample is not.** A full benchmark pass (six lamellae) takes 13 min on one L40S GPU: making the atomic water on 32 CPU threads 76%, the potential 12%, the multislice waves 11%, the projections 1%. Run alone with the atoms in memory (M3 Max), a 200 nm multislice image takes 99 s against 4.5 s for the weak phase projection, but once the potential exists the multislice is cheap next to the water. Roadmap slide, time bar.
-4. **Zero-loss attenuation changes the dose far more than the contrast.** Leaving it out gives N_max 30,000 at 200 nm, but it raises the counting noise power 7.6 times at 800 nm. A 20 eV slit leaks 7.5 to 10 eV losses that our 15 eV model drops: N_max 250 at 800 nm. Without an energy filter 87% of the electrons inside the aperture at 800 nm have lost energy, and we have no image model for those yet (row d). Physics: Inelastic Multislice backup.
-5. **Version one needs measured microscope numbers more than more physics.** Near 20 Å at 200 nm, a 0.5% magnification distortion is 3.1 times the noise of one tilt and leaving out the CTF 1.6 times; each costs under 1% of a run. The illumination angle is measured at 2 µrad (Glaeser 2021), while simulators assume 30 to 100 µrad, which cuts the 4 Å transfer by 40 to 99%. We found no measurement of lamella tilt during an exposure; 5 mrad halves the 4 Å signal at the faces of a 100 nm lamella. Beam and Detection; Motion; Roadmap anchors.
+1. **Pass line: 10% of shot noise (proposal)**
+   - error at 10% of shot noise power = same cost as 10% less dose
+   - average of N copies: 10% / N (100 copies: 10⁻³)
+   - scoring slide
+2. **Thick lamellae need multislice, at every resolution**
+   - thickest lamella under the 10% line: weak phase 85 nm (20 Å), 34 nm (3 Å); single scattering 87 to 131 nm; multislice 800 nm in every band
+   - multislice at 200 nm: 3 × 10⁻⁵ of shot noise at 3 Å, so averages up to about 3,500 copies
+   - recommendations, physics chart
+3. **Physics is cheap, water is not**
+   - one 200 nm image, M3 Max alone: 4.5 s weak phase, 99 s multislice
+   - full pass on one L40S: 13 min, 76% making the water, 11% multislice
+   - recommendations, time bar
+4. **Proteins: atoms for averaging, anything for one tomogram**
+   - 20S at 3 Å (100 nm noise): united-atom H 2 × 10⁻⁴, 4 Å map 3 × 10⁻³, 1 bead per residue 6 × 10⁻³
+   - all under 10% for one tomogram; an average of 100 needs atoms
+   - build time vs all atoms: united atoms 0.7×, beads 2.9× (our code)
+   - recommendations, proteins chart
+5. **Measurements, not more physics**
+   - 20 Å, 200 nm: 0.5% magnification distortion 3.1× shot noise, no CTF 1.6×, each under 1% of a run (beam piece)
+   - mean inner potential of ice: isolated atoms 4.87 V vs 4.48 ± 0.19 V measured (Yesibolati 2020), 8.7% high
+   - inelastic mean free path: 395 nm (Rice 2018) vs 314 nm (Dickerson 2022)
+   - lamella tilt during one exposure: no measurement found
+   - recommendations, measurement cards
 
 If asked:
-- Cheaper grids for 20 Å only: with the absorbed electrons added back, 1.95 Å pixels keep N_max 1.3 near 20 Å at 800 nm, with 64 times fewer pixels than the 0.24 Å reference (Coarse Pixels slide).
-- Water does not stand still: it moves 1.8 Å rms in each 3 e/Å² tilt and 11 Å over a series, so a static water model holds near 20 Å but not near 4 Å (Motion slide; closed form, not yet run on the benchmark).
-- Magnification calibration with gold: Dickerson et al. 2024 (Ultramicroscopy 256:113883) is one of the sources the beam session used; Chris Russo's group.
+- Why shot noise grows: ⟨I⟩ = exp(−t / L), L = 279 nm in our cell; 2.0× vacuum at 200 nm, 17.6× at 800 nm (scoring slide)
+- Water motion: 1.8 Å rms per 3 e/Å² tilt, 11 Å over a series (motion piece, closed form)
+- Magnification calibration with gold: Dickerson et al. 2024, Ultramicroscopy 256:113883

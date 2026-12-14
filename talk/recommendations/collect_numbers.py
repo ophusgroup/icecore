@@ -3,19 +3,36 @@
     ~/data/icecore/forward/bin/py collect_numbers.py [--grid TAG] [--cost TAG]
 
 Numbers computed here come from the forward runs under $ICECORE_DATA/forward/runs:
-  cost.json of the cost tag (time split of one benchmark pass), grid.json of the grid tag (N_max per rung and
-  thickness, N_max = shot-noise PSD of one 3 e/A^2 tilt over the band-mean error PSD), and coarse_pixel/metrics.json
-  (N_max of coarse grids with the absorbed-electron add-back, against the 0.2441 A reference of the grid tag).
+  cost.json of the cost tag (time split of one benchmark pass), grid.json and analysis.npz of the grid tag
+  (error / shot noise of one 3 e/A^2 tilt per rung, band and thickness; error spectra at 200 nm; zero-loss
+  intensity and its attenuation length), cost_mac/cost_table.json (time per image of each rung, M3 Max), and the
+  protein piece's 20S spectra under $ICECORE_DATA/talk/protein (error / shot noise of each representation).
+Bands: 20 A (16-25 A), 7 A (5.6-8.75 A), 3 A (2.4-3.75 A). Pass line (proposal): 10% of the shot noise power.
 Numbers taken from the other slide pieces are copied in SOURCED with the file that states them.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path.home() / "repos/icecore/forward"))
+try:                                                   # the forward package's bands (CONVENTIONS.md, 13 Dec)
+    from icefwd.metrics import BANDS as _FB, band_mean
+    BANDS = {k: _FB[k] for k in ("20A", "7A", "3A")}
+except (ImportError, KeyError):
+    BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
+
+    def band_mean(y, centers, lo, hi):
+        m = (centers >= lo) & (centers < hi)
+        return float(np.mean(y[m]))
+PASS = 0.1                                             # proposed pass line: 10% of the shot noise power of one tilt
+PROTEIN = Path(os.environ.get("ICECORE_DATA", Path.home() / "data/icecore")) / "talk/protein"
 
 RUNS = Path(os.environ.get("ICECORE_DATA", Path.home() / "data/icecore")) / "forward/runs"
 HERE = Path(__file__).resolve().parent
@@ -114,6 +131,60 @@ def nmax_rows(grid):
     return out
 
 
+def pass_thickness(t_nm, ratio, line=PASS):
+    """Largest thickness before error / shot noise first rises above the line (log-log interpolation)."""
+    for i in range(len(t_nm)):
+        if ratio[i] > line:
+            if i == 0:
+                return None
+            x0, x1 = math.log(t_nm[i - 1]), math.log(t_nm[i])
+            y0, y1 = math.log(ratio[i - 1]), math.log(ratio[i])
+            return float(math.exp(x0 + (math.log(line) - y0) * (x1 - x0) / (y1 - y0)))
+    return float(t_nm[-1])
+
+
+def band_errors(grid, A, th_A, t_nm):
+    """error / shot noise of one tilt in each band, per rung of row (c), from grid.json (the numbers the
+    Tradeoffs grid uses); checked against the seed-1 spectra in analysis.npz (agree to a few %).
+    Keys r1, r2, r3 are rungs 1-3 and r4 is multislice without the zero-loss term (grid column 4), all
+    against the reference, inelastic multislice."""
+    shot = np.array(grid["shot_psd"])
+    q = A["q"]
+    out = {}
+    for r, col in ((1, "c1"), (2, "c2"), (3, "c3"), (4, "c4")):
+        out[f"r{r}"] = {}
+        for b, (lo, hi) in BANDS.items():
+            v = [float(e / sh) for e, sh in zip(grid["cells"][col][b]["error"], shot)]
+            ra = 5 if r == 4 else r                    # analysis.npz names multislice-vs-reference r5
+            chk = [band_mean(A[f"psd_err_r{ra}_{t}"], q, lo, hi) / float(A[f"shot_{t}"]) for t in th_A]
+            dev = max(abs(x / y - 1) for x, y in zip(v, chk))
+            assert dev < 0.1, (r, b, dev)
+            out[f"r{r}"][b] = v
+            out[f"r{r}"][b + "_pass_nm"] = pass_thickness(t_nm, v)
+    return out
+
+
+def protein_bands():
+    """20S proteasome alone, error / shot noise of one tilt through 100 nm, from the protein piece's spectra."""
+    box = PROTEIN / "box_proteasome_20S_n1024_L256_errors.npz"
+    if not box.exists():
+        return {}
+    E = np.load(box, allow_pickle=True)
+    S = np.load(PROTEIN / "box_proteasome_20S_n1024_L256_stamps_errors.npz", allow_pickle=True)
+    out = {"noise_thickness_nm": float(E["t"]) / 10, "src": str(box)}
+    for k in ("ua", "map4", "beads"):
+        out[k] = {b: band_mean(E[f"ratio_{k}"], E["q"], lo, hi) for b, (lo, hi) in BANDS.items()}
+    out["stamp2"] = {b: band_mean(S["ratio_stamp2"], S["q"], lo, hi) for b, (lo, hi) in BANDS.items()}
+    nj = PROTEIN / "numbers.json"
+    if nj.exists():
+        R = json.loads(nj.read_text())["rep"]
+        out["build_vs_all_atoms"] = {"ua": R["build_ua_field"], "beads": R["build_beads"],
+                                     "src": "protein numbers.json: united atoms from the forward hydrogen study "
+                                     "(proteins and RNA of the lamella, as on the protein slide); beads from "
+                                     "timing_split.py, 20S alone, 256 A box, one CPU"}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--grid", default=None, help="run tag holding grid.json and analysis.npz (default: "
@@ -165,14 +236,24 @@ def main():
     if ct.exists():                                  # each rung alone on the M3 Max, atoms in memory, clean
         C = json.loads(ct.read_text())
         per_rung = {f"{r['thickness_nm']:.0f}": {k: r[k] for k in r if k.endswith("_s")} for r in C["rows"]}
+    t_nm = [float(t) for t in grid["thicknesses_nm"]]
+    bands = band_errors(grid, A, th_A, t_nm)
+    i200 = t_nm.index(200.0)
+    spec = {"q": A["q"].tolist(), "t_nm": 200.0}
+    for r, ra in ((1, 1), (2, 2), (3, 3), (4, 5)):      # seed 1 spectra; r4 = multislice without zero-loss term
+        spec[f"r{r}"] = (A[f"psd_err_r{ra}_{th_A[i200]}"] / float(A[f"shot_{th_A[i200]}"])).tolist()
+    L_nm = float(np.mean([-t / math.log(i) for t, i in zip(t_nm, mean_I5)]))
+    shot_rel = [1.0 / i for i in mean_I5]               # shot noise power of one tilt over that of vacuum
     out = dict(
+        bands={k: list(v) for k, v in BANDS.items()}, pass_line=PASS, err_over_shot=bands, spectrum_200=spec,
+        attenuation_length_nm=L_nm, shot_rel_vacuum=shot_rel, protein_20S=protein_bands(),
         provenance=dict(grid_tag=a.grid, cost_tag=a.cost, grid_file=str(RUNS / a.grid / "grid.json"),
                         grid_mtime=os.path.getmtime(RUNS / a.grid / "grid.json"),
                         note=("provisional grid: rows b and c from the Mac, no costs" if a.grid == "cell1000s_rowc"
                               else "")),
         thickness_nm=grid["thicknesses_nm"], dose=grid["dose"],
         mean_I_zlp=mean_I5, mean_I_elastic=mean_I4,
-        time_split=split, per_rung_mac_s=per_rung, nmax=nmax_rows(grid), coarse_pixel_nmax=coarse, sourced=SOURCED)
+        time_split=split, per_rung_mac_s=per_rung, sourced=SOURCED)
     (HERE / "numbers.json").write_text(json.dumps(out, indent=1))
 
     f = split["frac"]
@@ -180,11 +261,13 @@ def main():
     print(f"run {a.cost}: wall {wall:.0f} s; scene+water {stream:.0f} s ({100 * f['scene_and_water']:.1f}%), "
           f"potential {potential:.0f} s ({100 * f['potential']:.1f}%), multislice 12 waves {waves:.0f} s "
           f"({100 * f['multislice']:.1f}%), rungs 1-3 {proj:.0f} s ({100 * f['rungs123']:.1f}%)")
-    for k in ("c1", "c2", "c3", "c4"):
-        r = out["nmax"][k]
-        print(k, "4A Nmax", [f"{x:.3g}" for x in r["4A"]], "| 20A", [f"{x:.3g}" for x in r["20A"]])
-    for k, v in coarse.items():
-        print("pixel", k, {b: [f"{x:.3g}" if x else "-" for x in v[b]] for b in v})
+    for r, v in bands.items():
+        print(r, {b: [f"{x:.3g}" for x in v[b]] for b in BANDS}, {b: v[b + "_pass_nm"] for b in BANDS})
+    print("L", f"{L_nm:.1f} nm", "shot rel", [f"{x:.2f}" for x in shot_rel])
+    P = out["protein_20S"]
+    for k in ("ua", "map4", "beads", "stamp2"):
+        if k in P:
+            print("20S", k, {b: f"{x:.2g}" for b, x in P[k].items()})
     print("wrote", HERE / "numbers.json")
 
 
