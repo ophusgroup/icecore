@@ -114,6 +114,59 @@ def _bspline_weights(frac: torch.Tensor) -> torch.Tensor:
     return torch.stack([w0, w1, w2, w3], dim=-1)
 
 
+# united-atom hydrogens -------------------------------------------------------------------------
+WATER_UA = 108          # a whole water molecule deposited at its oxygen
+BONDED_H = 200          # 200 + Z: the hydrogens bonded to an atom of element Z, weight = their number;
+                        # 200 alone: all bonded hydrogens in one channel, at the mean bond length R_XH_MEAN
+R_XH = {6: 1.09, 7: 1.01, 8: 0.96, 15: 1.42, 16: 1.34}
+R_XH_MEAN = 1.06
+R_OH_WATER = 0.9572
+
+
+# coarse-grained beads ---------------------------------------------------------------------------
+# code (>= 300) -> {element: (r, w)}: the atoms of one bead type as distances r from the bead centre
+# with weights w (mean number of such atoms per bead). Filled by the scene that makes the beads.
+PROFILES: dict[int, dict] = {}
+MAX_CODE = 1024
+
+
+def _profile_kernels(prof, q, q_cut, energy_ev, inelastic, absorb):
+    """Orientation-averaged kernels of one bead type, sum_j v_j(q) sinc(2 pi q r_j), evaluated on a
+    fine 1D |q| table and interpolated onto the grid."""
+    q1 = np.linspace(0.0, float(q.max()) * 1.001 + 1e-6, 6000)
+    v1 = np.zeros_like(q1)
+    a1 = np.zeros_like(q1)
+    n_in = 0.0
+    for e, (r, w) in prof.items():
+        r = np.asarray(r, np.float64)
+        w = np.asarray(w, np.float64)
+        s = np.sinc(2.0 * q1[:, None] * r[None, :]) @ w
+        v1 += ph.projected_potential_ft(e, q1) * s
+        if absorb:
+            a1 += ph.absorptive_form_factor(e, q_cut, energy_ev, q1) * s
+        if inelastic is not None:
+            n_in += inelastic.cross_section(e) * w.sum()
+    return np.interp(q, q1, v1), (np.interp(q, q1, a1) if absorb else None), n_in
+
+
+def united_atom_parts(code: int):
+    """(element, count, distance from the deposit position) making up one (pseudo-)species."""
+    if code < 100:
+        return [(code, 1.0, 0.0)]
+    if code == WATER_UA:
+        return [(8, 1.0, 0.0), (1, 2.0, R_OH_WATER)]
+    if code == BONDED_H:
+        return [(1, 1.0, R_XH_MEAN)]
+    if code > BONDED_H:
+        return [(1, 1.0, R_XH.get(code - BONDED_H, 1.0))]
+    raise ValueError(f"unknown species code {code}")
+
+
+def _sinc_r(q, r):
+    """Orientation average of exp(2 pi i q.r) for a fixed bond length r."""
+    return np.sinc(2.0 * q * r) if r > 0 else 1.0
+
+
 class SliceBuilder:
     """Builds slice spectra (half-plane rfft layout) from atoms, one slice at a time."""
 
@@ -125,7 +178,7 @@ class SliceBuilder:
         self.species = tuple(sorted(int(z) for z in species))
         self.bandlimit_absorption = bandlimit_absorption
         self.inelastic = inelastic
-        self.channel_of = np.full(256, -1, dtype=np.int64)
+        self.channel_of = np.full(MAX_CODE, -1, dtype=np.int64)
         for i, z in enumerate(self.species):
             self.channel_of[z] = i
 
@@ -137,21 +190,38 @@ class SliceBuilder:
         q_cut = grid.aa_cutoff - 0.5 * grid.aa_taper
         self.sigma_out = {}
         for z in self.species:
-            kv.append(ph.projected_potential_ft(z, q) * norm)
+            if z in PROFILES:
+                v, a, n_in = _profile_kernels(PROFILES[z], q, q_cut, energy_ev, inelastic, bandlimit_absorption)
+                kv.append(v * norm)
+                if bandlimit_absorption:
+                    ka.append(a * norm)
+                if inelastic is not None:
+                    s = inelastic.delocalisation_A
+                    ki.append(n_in * np.exp(-2.0 * math.pi ** 2 * s * s * q * q) * norm)
+                continue
+            # united-atom pseudo-species: list of (element, count, bond length) summed with an
+            # orientation-averaged factor sinc(2 pi q r) for the atoms off the deposit position
+            parts = united_atom_parts(z)
+            v = sum(c * ph.projected_potential_ft(e, q) * _sinc_r(q, r) for e, c, r in parts)
+            kv.append(v * norm)
             if bandlimit_absorption:
-                ka.append(ph.absorptive_form_factor(z, q_cut, energy_ev, q) * norm)
-                self.sigma_out[z] = _sigma_out(z, round(q_cut, 10), energy_ev)
+                ka.append(sum(c * ph.absorptive_form_factor(e, q_cut, energy_ev, q) * _sinc_r(q, r)
+                              for e, c, r in parts) * norm)
+                if z < 100:
+                    self.sigma_out[z] = _sigma_out(z, round(q_cut, 10), energy_ev)
             if inelastic is not None:
                 s = inelastic.delocalisation_A
-                ki.append(inelastic.cross_section(z) * np.exp(-2.0 * math.pi ** 2 * s * s * q * q) * norm)
+                ki.append(sum(c * inelastic.cross_section(e) for e, c, _ in parts)
+                          * np.exp(-2.0 * math.pi ** 2 * s * s * q * q) * norm)
         self.kernel_v = grid.tensor(np.stack(kv))
         self.kernel_a = grid.tensor(np.stack(ka)) if ka else None
         self.kernel_i = grid.tensor(np.stack(ki)) if ki else None
         self.aa_full = grid.tensor(grid.antialias(grid.q_full))
 
     # ------------------------------------------------------------------ deposition
-    def deposit(self, xy: np.ndarray, Z: np.ndarray, chunk: int = 4_000_000):
-        """Spread atoms onto per-species grids (cubic B-spline). Returns (grids, channels)."""
+    def deposit(self, xy: np.ndarray, Z: np.ndarray, chunk: int = 4_000_000, weights=None):
+        """Spread atoms onto per-species grids (cubic B-spline), with optional per-atom weights.
+        Returns (grids, channels)."""
         g = self.grid
         n = g.n
         Z = np.asarray(Z)
@@ -174,11 +244,13 @@ class SliceBuilder:
             ix = torch.remainder(i0[:, 0:1] + offs, n)           # (N, 4)
             iy = torch.remainder(i0[:, 1:2] + offs, n)
             flat = (c[:, None, None] * (n * n) + ix[:, :, None] * n + iy[:, None, :]).reshape(-1)
-            vals = (w[:, 0, :, None] * w[:, 1, None, :]).reshape(-1)
-            grids.index_add_(0, flat, vals)
+            vals = w[:, 0, :, None] * w[:, 1, None, :]
+            if weights is not None:
+                vals = vals * torch.as_tensor(np.asarray(weights[a:a + chunk], np.float32), device=g.device)[:, None, None]
+            grids.index_add_(0, flat, vals.reshape(-1))
         return grids.view(present.size, n, n), torch.as_tensor(present, device=g.device)
 
-    def spectra(self, xy: np.ndarray, Z: np.ndarray) -> dict[str, torch.Tensor]:
+    def spectra(self, xy: np.ndarray, Z: np.ndarray, weights=None) -> dict[str, torch.Tensor]:
         """Half-plane spectra of one slice (or a whole projection): 'V' (V*A^2 per area),
         and 'A' / 'Ain' absorption if enabled."""
         g = self.grid
@@ -191,7 +263,7 @@ class SliceBuilder:
             if self.kernel_i is not None:
                 out["Ain"] = zero.clone()
             return out
-        grids, present = self.deposit(xy, Z)
+        grids, present = self.deposit(xy, Z, weights=weights)
         F = torch.fft.rfft2(grids)                            # (S, n, n/2+1)
         out["V"] = (F * self.kernel_v[present]).sum(0)
         if self.kernel_a is not None:

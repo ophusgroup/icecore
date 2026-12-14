@@ -50,6 +50,7 @@ class LadderConfig:
     waves: tuple = ("ms", "ms_in")      # which multislice variants to propagate
     projections: bool = True            # accumulate rung 1-3 inputs
     device: str | None = None
+    loss_bin_A: float | None = None     # track electrons removed by the absorptive terms, per depth bin
 
 
 class RunTimer:
@@ -66,7 +67,8 @@ def run_lamellae(scene, cfg: LadderConfig, progress: bool = True) -> dict:
     """Run all rungs for all thicknesses on one scene state. Returns a dict of tensors (CPU)."""
     grid = Grid(cfg.n, cfg.extent, **({"device": cfg.device} if cfg.device else {}))
     dev = grid.device
-    sb = SliceBuilder(grid, cfg.energy_ev, cfg.species, cfg.bandlimit_absorption, cfg.inelastic)
+    species = tuple(cfg.species) + tuple(getattr(scene, "extra_species", ()))
+    sb = SliceBuilder(grid, cfg.energy_ev, species, cfg.bandlimit_absorption, cfg.inelastic)
     timer = RunTimer(dev)
     lam = ph.wavelength(cfg.energy_ev)
     n, nh = cfg.n, cfg.n // 2 + 1
@@ -94,6 +96,11 @@ def run_lamellae(scene, cfg: LadderConfig, progress: bool = True) -> dict:
     variants = [v for v in cfg.waves if v == "ms" or (v == "ms_in" and sb.kernel_i is not None)]
     psi = {v: [None] * K for v in variants}
     exit_waves = {v: [None] * K for v in variants}
+    # depth-resolved intensity removed by the band-limit term ('A') and the inelastic term ('in')
+    track = cfg.loss_bin_A is not None and cfg.multislice
+    if track:
+        n_bins = int(math.ceil(n_slices * dz / cfg.loss_bin_A - 1e-9))
+        loss = {(v, kind): [None] * K for v in variants for kind in ("A", "in")}
     prop = grid.tensor(np.exp(-1j * math.pi * lam * grid.q_full ** 2 * dz) * grid.antialias(grid.q_full),
                        dtype=cplx)
 
@@ -127,6 +134,12 @@ def run_lamellae(scene, cfg: LadderConfig, progress: bool = True) -> dict:
             spec = sb.spectra(pos[a:b, :2], Z[a:b])
             atoms_total += b - a
             timer.add("potential", t0)
+            if hasattr(scene, "continuum"):           # continuum solvent (row b of the grid)
+                t0 = time.perf_counter()
+                for key, val in scene.continuum(z_top + s * dz, z_top + (s + 1) * dz, sb).items():
+                    if key in spec:
+                        spec[key] = spec[key] + val
+                timer.add("continuum", t0)
 
             z_c = z_top + (s + 0.5) * dz           # slice centre
             dist = abs(z_c - cfg.z_mid)
@@ -156,12 +169,26 @@ def run_lamellae(scene, cfg: LadderConfig, progress: bool = True) -> dict:
                 active = [k for k in range(K) if cfg.z_mid - half[k] - 1e-6 <= z_lo < cfg.z_mid + half[k] - 1e-6]
                 if active:
                     trans = {v: sb.transmission(spec, inelastic=(v == "ms_in")) for v in variants}
+                    if track:
+                        keep_a = torch.exp(-sb.real(spec["A"])) if "A" in spec else None
+                        keep_i = torch.exp(-sb.real(spec["Ain"])) if "Ain" in spec else None
+                        b = min(int((z_lo - z_top) / cfg.loss_bin_A), n_bins - 1)
                     timer.add("transmission", t0)
                     t0 = time.perf_counter()
                     for v in variants:
                         for k in active:
                             if psi[v][k] is None:
                                 psi[v][k] = torch.ones((n, n), dtype=cplx, device=dev)
+                            if track:
+                                I = psi[v][k].real ** 2 + psi[v][k].imag ** 2
+                                for kind, keep in (("A", keep_a), ("in", keep_i if v == "ms_in" else None)):
+                                    if keep is None:
+                                        continue
+                                    if loss[(v, kind)][k] is None:
+                                        loss[(v, kind)][k] = torch.zeros((n_bins, n, n), dtype=torch.float32, device=dev)
+                                    loss[(v, kind)][k][b] += I * (1.0 - keep)
+                                    if kind == "A" and keep_i is not None and v == "ms_in":
+                                        I = I * keep          # the inelastic loss acts on what is left
                             psi[v][k] = torch.fft.ifft2(torch.fft.fft2(psi[v][k] * trans[v]) * prop)
                             if abs(z_lo + dz - (cfg.z_mid + half[k])) < 1e-6:
                                 exit_waves[v][k] = psi[v][k].cpu()
@@ -179,7 +206,13 @@ def run_lamellae(scene, cfg: LadderConfig, progress: bool = True) -> dict:
     lamella = {key: torch.cumsum(v, dim=0).cpu() for key, v in acc.items()}
     timer.add("rungs123_accumulate", t0)
     sync(dev)
+    extra = {}
+    if track:
+        extra["loss"] = {f"{v}_{kind}": [None if L is None else L.cpu() for L in Ls] for (v, kind), Ls in loss.items()}
+        extra["loss_bin_edges"] = (z_top + cfg.loss_bin_A * np.arange(n_bins + 1)).tolist()
+        extra["q_cut"] = float(grid.aa_cutoff - 0.5 * grid.aa_taper)
     return dict(
+        **extra,
         cfg=cfg, grid=dict(n=n, extent=cfg.extent, dx=grid.dx), thicknesses=th,
         sigma=sb.sigma, lamella=lamella, exit_waves=exit_waves,
         timings=timer.t, atoms=atoms_total, wall=time.perf_counter() - t_start,
@@ -194,9 +227,46 @@ def _full_from_half(half_spec: torch.Tensor, n: int) -> torch.Tensor:
     return torch.fft.fft2(torch.fft.irfft2(half_spec, s=(n, n)))
 
 
+def addback_kernels(res: dict, optics: Optics, g: Grid, n_q: int = 600):
+    """Fraction and lateral spread of the electrons removed by the band-limit term that still pass
+    the objective aperture, per depth bin.
+
+    The band-limit term removes elastic scattering beyond q_cut. Electrons scattered to q between
+    q_cut and the aperture reach the detector, displaced by r(q) = lambda q (Cs lambda^2 q^2 - df + d),
+    with d the height of the bin above the mid-plane (the same geometry as the CTF of rung 3). The
+    angular weight is the scattering power of a water molecule, |f_O|^2 + 2|f_H|^2. Returns
+    (f_det, K) with K (bins, n, n/2+1) the normalised blur of each bin in the half-plane layout."""
+    from scipy.special import j0
+
+    lam = ph.wavelength(optics.energy_ev)
+    q_cut = res["q_cut"]
+    q_ap = optics.q_aperture
+    edges = np.asarray(res["loss_bin_edges"])
+    zc = 0.5 * (edges[1:] + edges[:-1])
+    qs = np.linspace(q_cut, 8.0, 20000)
+    w_all = (ph.scattering_factor(8, qs) ** 2 + 2 * ph.scattering_factor(1, qs) ** 2) * qs
+    f_det = float(w_all[qs < q_ap].sum() / w_all.sum()) if q_ap > q_cut else 0.0
+    K = torch.zeros((len(zc), g.n, g.n // 2 + 1), dtype=torch.float32, device=g.device)
+    if f_det == 0.0:
+        return 0.0, K
+    q = np.linspace(q_cut, q_ap, n_q)
+    w = (ph.scattering_factor(8, q) ** 2 + 2 * ph.scattering_factor(1, q) ** 2) * q
+    w = w / w.sum()
+    k1 = np.linspace(0, g.q_half.max() * 1.001, 4000)
+    for b, z in enumerate(zc):
+        d = res["cfg"].z_mid - z
+        r = np.abs(lam * q * (optics.Cs_A * lam ** 2 * q ** 2 - optics.defocus_A + d))
+        prof = (w[None, :] * j0(2 * np.pi * k1[:, None] * r[None, :])).sum(1)
+        K[b] = g.tensor(np.interp(g.q_half, k1, prof).astype(np.float32))
+    return f_det, K
+
+
 def images(res: dict, optics: Optics, device: str = "cpu", rungs=(1, 2, 3, 4, 5),
-           absorption: bool = True) -> dict:
-    """Form images (intensity, incident = 1) for every rung and thickness."""
+           absorption: bool = True, addback: bool = False) -> dict:
+    """Form images (intensity, incident = 1) for every rung and thickness.
+
+    addback=True adds the electrons removed by the band-limit term that pass the objective
+    aperture back as a blurred, incoherent background (needs a run with loss_bin_A set)."""
     n = res["grid"]["n"]
     dx = res["grid"]["dx"]
     g = Grid(n, res["grid"]["extent"], device=device)
@@ -209,6 +279,7 @@ def images(res: dict, optics: Optics, device: str = "cpu", rungs=(1, 2, 3, 4, 5)
     amp_h = Hh.abs()
     aa = torch.as_tensor(g.antialias(g.q_full), dtype=torch.float32, device=device)
     out = {}
+    kern = None
     L = res["lamella"]
     for k, t in enumerate(res["thicknesses"]):
         V = L["V"][k].to(device)
@@ -235,4 +306,12 @@ def images(res: dict, optics: Optics, device: str = "cpu", rungs=(1, 2, 3, 4, 5)
                 back = torch.as_tensor(np.exp(-1j * math.pi * lam * g.q_full ** 2 * (-t / 2.0)),
                                        dtype=torch.complex64, device=device)
                 out[(rung, t)] = torch.fft.ifft2(torch.fft.fft2(psi) * back * H).abs() ** 2
+                Ls = res.get("loss", {}).get(f"{v}_A")
+                if addback and Ls is not None and Ls[k] is not None:
+                    if kern is None:
+                        kern = addback_kernels(res, optics, g)
+                    f_det, Kb = kern
+                    if f_det > 0:
+                        spec = (torch.fft.rfft2(Ls[k].to(device)) * Kb).sum(0)
+                        out[(rung, t)] = out[(rung, t)] + f_det * torch.fft.irfft2(spec, s=(n, n))
     return out

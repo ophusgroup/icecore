@@ -43,11 +43,14 @@ def standin_scene(footprint, seed, include_others=True):
     return StandinScene(footprint=F, z_extent=8000.0, water_seed=seed, solutes=sol)
 
 
-def real_scene(name, seed, target_only=False, target="proteasome_20S"):
-    from icefwd.realscene import RealScene, TargetOnlyScene
+def real_scene(name, seed, variant="atomic", target="proteasome_20S", root=None):
+    """Cell scene for one grid row: 'atomic' (row c), 'target' (row c, target only, for the
+    rest-of-cell noise), 'continuum' (row b), 'beads' (row a)."""
+    from icefwd.realscene import BeadScene, ContinuumWaterScene, RealScene, TargetOnlyScene
 
-    cls = TargetOnlyScene if target_only else RealScene
-    return cls(name, water_seed=seed, water_cache=not target_only, target=target)
+    cls = {"atomic": RealScene, "target": TargetOnlyScene, "continuum": ContinuumWaterScene,
+           "beads": BeadScene}[variant]
+    return cls(name, water_seed=seed, water_cache=(variant == "atomic"), target=target, root=root)
 
 
 def main():
@@ -56,6 +59,9 @@ def main():
     ap.add_argument("--n", type=int, default=None, help="grid size (overrides footprint/pixel)")
     ap.add_argument("--thicknesses", type=float, nargs="+", default=None, help="lamella thicknesses in nm")
     ap.add_argument("--target", default="proteasome_20S", help="reference target for the window metrics")
+    ap.add_argument("--scene-root", default=None, help="scene snapshot folder (scripts/snapshot_scene.py)")
+    ap.add_argument("--row", default="c", choices=["a", "b", "c"],
+                    help="grid row: c atomic water, b continuum water, a residue beads in continuum water")
     ap.add_argument("--footprint", type=float, default=256.0)
     ap.add_argument("--pixel", type=float, default=0.25)
     ap.add_argument("--slice", type=float, default=2.5)
@@ -68,7 +74,7 @@ def main():
     args = ap.parse_args()
     sc0 = None
     if args.scene != "standin":
-        sc0 = real_scene(args.scene, args.seeds[0])
+        sc0 = real_scene(args.scene, args.seeds[0], root=args.scene_root)
         args.footprint = sc0.footprint
     n = args.n or int(round(args.footprint / args.pixel))
     px = args.footprint / n
@@ -82,7 +88,8 @@ def main():
         if args.scene == "standin":
             sc = standin_scene(args.footprint, seed, include_others=not args.target_only)
         else:
-            sc = real_scene(args.scene, seed, target_only=args.target_only, target=args.target)
+            variant = "target" if args.target_only else {"a": "beads", "b": "continuum", "c": "atomic"}[args.row]
+            sc = real_scene(args.scene, seed, variant, target=args.target, root=args.scene_root)
         kw = {} if args.thicknesses is None else dict(thicknesses_A=tuple(10.0 * t for t in args.thicknesses))
         cfg = LadderConfig(n=n, extent=args.footprint, slice_A=args.slice,
                            bandlimit_absorption=not args.no_absorption, inelastic=InelasticModel(), **kw)
@@ -106,7 +113,10 @@ def main():
             cfg={k: (v if not hasattr(v, "__dict__") else vars(v)) for k, v in asdict(cfg).items()},
             manifest=sc.manifest() if hasattr(sc, "manifest") else None,
             scene_fingerprint=sc.scene_fingerprint() if hasattr(sc, "scene_fingerprint") else None,
-            target_only=bool(args.target_only),
+            target_only=bool(args.target_only), row=args.row, scene_root=args.scene_root,
+            beads=None if not hasattr(sc, "fit_info") else dict(
+                exclusion=sc.fit_info, types=sc.groups, counts=sc.bead_counts,
+                lipid_beads=sc.LIPID_BEADS, lipid_bead_heavy_atoms=sc.lipid_bead_heavy),
         )
         (out / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
         print(f"  done: {wall:.0f} s, {res['atoms']:,} atoms, timings {res['timings']}", flush=True)

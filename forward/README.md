@@ -1,117 +1,120 @@
-# forward: TEM forward models of cellular lamellae
+# forward
 
-A ladder of TEM forward models, from cheap to accurate, run on one atomic scene milled into
-nested lamellae of 25, 50, 100, 200, 400 and 800 nm about a common mid-plane (z = 4000 Å).
-Each rung is scored on model error, noise and compute cost. 300 kV, TEM only.
+This folder simulates transmission electron microscopy (TEM) images of the lamellae cut from the atomic cell model in `../scene`. We use it to fill a benchmark grid: for each way of representing the sample and each imaging model, we find the largest lamella thickness at which the image error stays acceptable, and what that simulation costs. All simulations are at 300 kV. Errors are measured relative to our most complete model, never relative to experiment.
 
-## The ladder
+## The benchmark grid
 
-All rungs share the same slice potentials, optics and mid-plane defocus reference.
+The columns of the grid are imaging models, from cheap to accurate:
 
-| Rung | Model | Assumes |
+| Column | Model | What it leaves out |
 |---|---|---|
-| 1 | Projected potential, weak phase: I = 1 + 2σV ⊗ sin χ | Single scattering, no depth of field, no amplitude loss |
-| 2 | Projected potential, phase grating exp(iσV − A/2), then CTF | Projection (no depth of field) but all orders of scattering in one plane |
-| 3 | Single scattering with a CTF per slab: I = 1 + 2σ Σ_s V_s ⊗ sin(χ + πλq²(z_mid − z_s)) | Linear in the potential, correct depth of field |
-| 4 | Multislice, 2.5 Å slices, band-limit absorptive term (reference) | Elastic, projection within each slice, independent atoms, static atoms |
-| 5 | Rung 4 plus zero-loss attenuation for energy-filtered imaging | Inelastic loss as a per-atom absorptive potential with a delocalised profile |
+| Weak phase projection (rung 1) | I = 1 + 2σV ⊗ sin χ, from the projected potential | Multiple scattering, depth of field, amplitude loss |
+| Strong phase projection (rung 2) | exp(iσV − A/2) of the projected potential, then the CTF | Depth of field (all scattering happens in one plane) |
+| Single scattering with a CTF per slab (rung 3) | I = 1 + 2σ Σ_s V_s ⊗ sin(χ + πλq²(z_mid − z_s)) | Multiple scattering, amplitude loss |
+| Multislice (rung 4) | 2.5 Å slices, band-limit absorptive term | Inelastic scattering |
+| Multislice with inelastic attenuation (rung 5) | Rung 4 plus a zero-loss absorptive term | Energy-loss electrons (a perfect energy filter removes them) |
 
-Rung 5 parameters live in `icefwd/potential.py` (`InelasticModel`). The defaults are:
+Rung 3 is not one of the columns in Colin's grid. We keep it because it sits between the projection models and multislice: it has the correct depth of field but no multiple scattering.
 
-- The mean free path is 395 nm, from Rice et al. 2018, bioRxiv 10.1101/302018 (J. Struct. Biol. 2018). They measured it on a Titan Krios at 300 kV with a BioQuantum filter and a 100 µm objective aperture, and it agrees with the 400 nm of Yonekura et al. 2006.
-- The per-atom cross-section scales as Z^0.5. This is an assumption.
-- The delocalisation is a 10 Å rms Gaussian. This is also an assumption.
+The rows are representations of the sample:
 
-Rung 5 changes the noise (fewer electrons) far more than it changes the contrast.
+| Row | Sample | Status |
+|---|---|---|
+| (a) | Coarse-grained structures | Waiting for the residue-level bead export from the scene |
+| (b) | Atomic proteins, continuum water | Done (`ContinuumWaterScene`) |
+| (c) | Atomic proteins, atomic water | Done (`RealScene`); this row holds the reference |
+| (d) | Atomic motion from damage and charging | Not part of this pass |
 
-Optics defaults (`icefwd/optics.py`): Cs 2.7 mm, 3 µm underfocus at the lamella
-mid-plane, 10 mrad objective aperture, coherent illumination. Focal spread and illumination angle are parameters, off by default. Underfocus is
-positive, and atoms image dark at low frequency.
+The reference is rung 5 of row (c): multislice with atomic water and the zero-loss attenuation. For every other cell we compute the contrast image (c = I/⟨I⟩ − 1) at each thickness, subtract the reference contrast, and average the power spectrum of the difference over a resolution band. We use a band near 20 Å (16–25 Å, typical cryoET resolution) and a band near 4 Å (3.2–5 Å, subtomogram averaging). A cell is acceptable while this error power stays below the shot-noise power at the dose per tilt, 1/(D⟨I_zlp⟩) with D = 3 e/Å² by default. The largest acceptable thickness, t_max, is interpolated on a log scale between the simulated thicknesses of 25, 50, 100, 200, 400, and 800 nm. The dose that sets the noise floor is a parameter, and `figs/grid/tmax_vs_dose_row*.png` shows t_max for every dose from one tilt to a full tilt series and beyond.
 
-## Scenes
+## Sample representations
 
-- **Stand-in** (`icefwd/standin.py`): periodic water boxes with a few PDB complexes, a 20S proteasome at the mid-plane. Used for development and the golden tests.
-- **Cell model** (`icefwd/realscene.py`): the scene session's `cellscene.Scene` (`../scene/`), imported read-only. `RealScene` streams `Scene.iter_slabs` for one water seed. `TargetOnlyScene` keeps only the reference target (default the 20S proteasome on the mid-plane) and fills the rest with the same bulk water, carved only around the target. Full minus target-only cancels the water and leaves the rest of the cell, which is how the rest-of-cell noise is measured.
-- The benchmark uses `cell1000` (1000 × 1000 Å, 8000 Å deep) on a 4096² grid (0.244 Å pixels). 4096² FFTs run 3× faster than 4000² on MPS.
+**Row (c), atomic water.** `icefwd/realscene.py` streams `cellscene.Scene.iter_slabs` from the scene session, one 50 Å slab at a time, for one water seed. The scene code is imported read-only. A second water seed with the same solutes gives the solvent noise. `TargetOnlyScene` keeps only the reference target (the 20S proteasome on the mid-plane) and fills the rest of the volume with the same bulk water, carved only around the target. The difference between the full scene and the target-only scene cancels the water exactly and leaves the rest of the cell, which we report as rest-of-cell noise.
+
+**Row (b), continuum water.** `ContinuumWaterScene` streams the solutes only and adds a uniform water density inside the solvent region. The solvent region is where the scene would allow a water oxygen: farther than the carve radius from every solute heavy atom and outside the hydrophobic cores of the membranes. We rasterize it on the simulation grid on planes 0.5 Å apart and average over each slice. The water potential is this density convolved with the orientation-averaged potential of one molecule, v_O(q) + 2 v_H(q) sinc(2πq r_OH), and it carries the same band-limit and inelastic absorption as atomic water. On a 50 Å slab through the mid-plane, the continuum water fraction (0.756) and the mean potential agree with the atomic water to 0.2%.
+
+**Row (a), coarse-grained.** Not done yet. The plan is one bead per residue, nucleotide, or lipid, each a Gaussian that carries the summed scattering factor of its atoms, in continuum water.
+
+**Scene snapshot.** The scene layout was still changing during this work, so `scripts/snapshot_scene.py` copies the scene files into `$ICECORE_DATA/forward/scene_snapshots/`, and every run of one benchmark reads the same copy (`--scene-root`).
 
 ## Numerics
 
-- **Potential engine.** It uses a Fourier-space lookup table (`icefwd/potential.py`). Atoms of one slice are spread onto the grid with a cubic B-spline (16 adds per atom). Each species then gets one real FFT, which is multiplied by the Kirkland projected scattering factor divided by the B-spline transfer function. The cost per slice is a few FFTs plus 16 adds per atom, whatever the atom count.
-- **Projection.** Infinite projection: each atom sits wholly in the slice holding its centre, as in abTEM. The potential is band-limited to the 2/3-Nyquist disc.
-- **Band-limit absorptive term.** A band-limited multislice never generates scattering beyond 2/3 Nyquist, so it under-attenuates. Each atom therefore carries an imaginary potential a(r) = σ²[v(r)² − v_bl(r)²], the second-order amplitude loss to those angles, whose integral is the elastic cross-section beyond the band limit. Inside a real objective aperture those electrons are lost anyway.
-- **Pixel 0.25 Å, slice 2.5 Å.** The slice must divide 125 Å so that every lamella face is a slice boundary. See the pixel study below.
-- **One pass for all lamellae.** One pass from the top of the thickest lamella builds each slice once. Rungs 1 to 3 accumulate per shell and are summed into lamellae at the end. Rungs 4 and 5 carry one wave per lamella, launched at its top face. One pass is one frame on one scene state, so per-frame displaced scenes (beam-induced motion) mean one call per frame.
-- **Hardware.** Everything runs in float32 on Apple MPS, about 40× faster than CPU for 4096² FFTs.
+- **Potential engine** (`icefwd/potential.py`). Atoms of one slice are spread onto the grid with a cubic B-spline (16 adds per atom). Each species then gets one real FFT, which we multiply by the Kirkland projected scattering factor divided by the B-spline transfer function. The cost per slice is one FFT per species present plus 16 adds per atom. On a 4096² grid the deposit runs at about 16 million atoms/s on the Apple GPU (MPS).
+- **Projection.** Each atom sits wholly in the slice that holds its center (infinite projection, as in abTEM). The potential is band-limited to 2/3 of Nyquist.
+- **Band-limit absorptive term.** A band-limited multislice cannot scatter beyond its band limit, so on a coarse grid it lets too many electrons through the objective aperture. We give each atom an imaginary potential a(r) = σ²[v(r)² − v_bl(r)²], whose integral is the elastic cross-section beyond the band limit.
+- **Absorbed-electron add-back.** When the band limit lies inside the objective aperture (pixels coarser than about 0.65 Å at 10 mrad), some of the removed electrons would have reached the detector. With `loss_bin_A` set, the multislice records the intensity each slice removes, binned in depth. Image formation then adds the fraction that passes the aperture back as an incoherent background, blurred by r(q) = λq(C_s λ²q² − Δf + d), where d is the height of the bin above the mid-plane. Removed electrons do not scatter again coherently in this model.
+- **Pixel 0.244 Å, slice 2.5 Å.** The benchmark uses 4096² pixels over 1000 Å (4096² FFTs run 3× faster than 4000² on MPS). Slices of 2.5 Å divide 125 Å, so every lamella face is a slice boundary.
+- **Nested lamellae in one pass.** One pass from the top of the 800 nm lamella builds each slice once. Rungs 1 to 3 accumulate per shell, and the shells are summed into lamellae at the end. Rungs 4 and 5 carry one wave per lamella, each launched at its own top face. A golden test checks that this gives the same images as one run per lamella.
+- **Optics** (`icefwd/optics.py`). Cs 2.7 mm, 3 µm underfocus at the mid-plane, a 10 mrad objective aperture, and coherent illumination. Focal spread and illumination angle are parameters that are off by default.
 
-## Pixel and slice study (`scripts/pixel_study.py`, `scripts/slice_convergence.py`)
+## Sample potential studies
 
-A 64 × 64 Å column of water with ubiquitin at the mid-plane, run at nested thicknesses with each pixel size. The reference is the 0.05 Å run with the absorptive term. "Transmission" is the intensity inside the 10 mrad aperture. "Image" is the rms of the contrast difference over the rms of the reference contrast. Values are for 800 nm unless a range is given.
+**Pixel size and the absorptive term** (`scripts/pixel_study.py`, `figs/pixel_study_*.png`). A 64 × 64 Å column of water with ubiquitin at the mid-plane, compared with 0.05 Å pixels:
 
-| Pixel (Å) | Transmission, no term | Transmission, with term | Image, with term (25 to 800 nm) | Seconds per slice, 1024 Å field |
+| Pixel (Å) | Transmission at 800 nm, no term | Transmission at 800 nm, with term | Image error, with term, 25 to 800 nm | Seconds per slice, 1024 Å field |
 |---|---|---|---|---|
 | 0.0625 | +1.5% | −0.09% | 0.01% to 0.19% | 0.95 |
 | 0.125 | +5.7% | −0.06% | 0.11% to 1.4% | 0.20 |
 | 0.25 | +21% | −0.22% | 0.8% to 8.7% | 0.034 |
 | 0.5 | +63% | −5.1% | 3.9% to 30% | 0.013 |
 
-Without the term, a coarse pixel lets too much intensity through the aperture: at 0.25 Å the 800 nm transmission is 21% too high. The term brings 0.25 Å to within 0.22% and 0.32 Å to within 0.34%. The image error grows with thickness and does not fall when the term is added, so it comes from the band limit on the elastic wave and not from the missing flux. 0.25 Å costs about 45× less than 0.05 Å per slice.
+Transmission is the intensity inside the 10 mrad aperture, and image error is the rms of the contrast difference over the rms of the reference contrast. The absorptive term fixes the transmission, but not the image error, which comes from the band limit on the elastic wave.
 
-Slice thickness, at 0.25 Å, against 0.625 Å slices:
+**Coarse pixels with the add-back** (`scripts/coarse_pixel.py`, `figs/coarse_pixel.png`). Results pending.
 
-| Slice (Å) | Image error, 25 to 800 nm | Mean intensity change at 800 nm |
-|---|---|---|
-| 1.25 | 0.37% to 0.65% | 0.14% |
-| 2.5 | 0.96% to 1.5% | 0.24% |
-| 5 | 2.3% to 3.1% | 0.29% |
+**United-atom hydrogens** (`scripts/hydrogen_study.py`, `figs/hydrogen_study.png`). Results pending.
+
+**Convergence of the reference** (`scripts/fig_convergence.py`, `figs/convergence.png`). Against 0.625 Å slices, 2.5 Å slices change the image by 1.0% (25 nm) to 1.5% (800 nm), and 5 Å slices by 2.3% to 3.1%. Against 0.05 Å pixels, 0.25 Å pixels change it by 0.8% to 8.7%. In power, the 8.7% is less than 1% of the signal.
+
+## Noise
+
+- **Shot noise.** A white power spectrum of 1/(D⟨I_zlp⟩), with D the dose per tilt and ⟨I_zlp⟩ the mean zero-loss intensity. For a detector with DQE below one, divide by DQE(q) (`--dqe`).
+- **Solvent noise.** The same solutes with two water seeds: the power spectrum of (c₀ − c₁)/√2.
+- **Rest-of-cell noise.** The full scene minus the target-only scene, inside a window around the target.
 
 ## Running
 
-Large outputs go to `$ICECORE_DATA/forward` (default `~/data/icecore/forward`).
+Large outputs go to `$ICECORE_DATA/forward` (default `~/data/icecore/forward`). Run scripts from inside `forward/`, or with `forward/` on `PYTHONPATH`.
 
 ```bash
-pytest forward/tests -q                                   # golden tests vs abTEM (needs abtem)
-python forward/scripts/pixel_study.py                     # pixel-size study (engine + abTEM)
-python forward/scripts/fig_pixel_study.py
-python forward/scripts/run_ladder.py --scene standin --footprint 256 --pixel 0.25 --seeds 0 1
-python forward/scripts/analyze_ladder.py standin_F256_px0.25_dz2.5 --dose 3
-python forward/scripts/cost_benchmark.py --scene standin --footprint 256 --pixel 0.25
-python forward/scripts/fig_ladder.py standin_F256_px0.25_dz2.5
-python forward/scripts/slice_convergence.py
-python forward/scripts/slice_cost.py --footprint 1024
+pytest tests -q
+python scripts/snapshot_scene.py cell1000
+python scripts/run_ladder.py --scene cell1000 --scene-root <snapshot> --n 4096 --seeds 1 2 --tag cell1000s_rowc
+python scripts/run_ladder.py --scene cell1000 --scene-root <snapshot> --n 4096 --seeds 1 --target-only --tag cell1000s_rowc
+python scripts/run_ladder.py --scene cell1000 --scene-root <snapshot> --n 4096 --seeds 1 --row b --tag cell1000s_rowb
+python scripts/analyze_ladder.py cell1000s_rowc
+python scripts/analyze_ladder.py cell1000s_rowb
+python scripts/fig_ladder.py cell1000s_rowc
+python scripts/cost_benchmark.py --scene cell1000 --scene-root <snapshot> --n 4096 --seed 1 --tag cell1000s_rowc
+python scripts/grid.py --ref cell1000s_rowc --rows c=cell1000s_rowc b=cell1000s_rowb
+python scripts/coarse_pixel.py --scene-root <snapshot> --ref cell1000s_rowc
+python scripts/hydrogen_study.py --scene-root <snapshot>
+python scripts/pixel_study.py && python scripts/fig_pixel_study.py
+python scripts/slice_convergence.py && python scripts/fig_convergence.py
 ```
 
-Run scripts with `forward/` on `PYTHONPATH`, or from inside `forward/`.
-
-## Metrics
-
-- **Contrast.** Images are in contrast units c = I/⟨I⟩ − 1.
-- **Power spectra.** Spectra are per unit area (Å²), so they do not depend on pixel size.
-- **Model error.** For a rung, the error is the PSD of (c_rung − c_multislice) on the same scene state, together with the FRC between the two.
-- **Shot noise.** A white PSD of 1/(D⟨I_zlp⟩), with D the dose per tilt (default 3 e/Å²) and ⟨I_zlp⟩ the mean zero-loss intensity of rung 5. For a real detector, divide by DQE(q).
-- **Solvent noise.** The same solutes are imaged with two water seeds: PSD((c₀ − c₁)/√2), and the cross-spectrum is the signal.
+`scripts/run_ladder.py --scene standin` runs the same ladder on a small stand-in scene (`icefwd/standin.py`) that needs no scene data.
 
 ## Golden tests (`tests/test_golden.py`)
 
 | Test | Result |
 |---|---|
-| Kirkland table, tempest vs abTEM | identical |
-| Potential vs exact structure-factor sum (0.125 Å) | 2e-4 to half band, 3e-3 to 3/4, 2e-2 to full band |
-| Potential vs abTEM in the imaging band (q < 0.51/Å, 0.05 Å) | 9e-4 (infinite), 2e-3 (finite) |
-| Exit wave vs abTEM, 20 Å water + protein, 0.05 Å | 1e-3 for q < 0.5/Å, 5e-3 for 0.5 to 1/Å |
-| Weak-phase limit and defocus sign | pass |
-| Nested lamellae in one pass vs one run per lamella, rungs 1 to 4 | identical to 1e-5 |
+| Kirkland tables, tempest vs abTEM | Identical |
+| Potential vs an exact structure-factor sum (0.125 Å) | 2e-4 to half the band limit, 3e-3 to 3/4, 2e-2 to the band limit |
+| Potential vs abTEM in the imaging band (q < 0.51/Å, 0.05 Å) | 9e-4 (infinite projection), 2e-3 (finite) |
+| Exit wave vs abTEM, 20 Å of water and protein, 0.05 Å | 1e-3 for q < 0.5/Å, 5e-3 for 0.5 to 1/Å |
+| Weak-phase limit and defocus sign | Pass |
+| Nested lamellae in one pass vs one run per lamella | Identical to 1e-5 |
+| Exit intensity plus tracked absorbed intensity | Equals the incident flux to 1% of the absorbed part |
 
-abTEM's infinite projection loses potential power at high frequency on coarse grids. `integrals.py` `sinc()` divides by sin(k)/k with k in cycles per pixel, so the factor π is missing, and the bilinear spreading is never corrected. At 0.125 Å its power at 2/3 Nyquist is 0.55 of the exact value. The tests therefore compare against abTEM inside the imaging band and against an exact sum across the whole band.
+We found that abTEM's infinite projection loses potential power at high spatial frequency on coarse grids. In `abtem/integrals.py`, `sinc()` divides by sin(k)/k with k in cycles per pixel, so the factor of π is missing, and the bilinear spreading is not corrected. At 0.125 Å pixels its power at 2/3 Nyquist is 0.55 of the exact value. The tests therefore compare with abTEM inside the imaging band and with an exact sum across the whole band.
 
-## What is approximate or unverified
+## Limitations
 
-- **Independent neutral atoms.** Kirkland scattering factors, with no bonding or charge transfer. Atoms are frozen in one configuration per frame, with no thermal smearing beyond the scene's own positional jitter.
-- **The reference is converged, not exact.** At 0.25 Å pixels and 2.5 Å slices, the multislice image differs from 0.05 Å pixels by 0.8% (25 nm) to 8.7% (800 nm) rms, and from 0.625 Å slices by 1.0% to 1.5%. In power that is under 1% of the signal. It was checked on a 64 Å column, not on the full scene.
-- **abTEM agreement is checked on small boxes only** (24 × 24 × 20 Å). Agreement at 800 nm relies on the convergence studies above.
-- **Band-limit absorptive term.** This is a second-order (weak-scattering) estimate per atom. It fixes the transmitted intensity (within 0.35% up to 0.32 Å pixels) but not the band-limit error in the image.
-- **Inelastic model (rung 5).** Λ_in = 395 nm comes from one measurement (Rice et al. 2018), which agrees with Yonekura 2006. The Z^0.5 scaling and the 10 Å delocalisation are assumptions. The energy filter is perfect: all inelastic electrons are removed, and none are imaged.
-- **Mean free path cross-check.** Multislice gives an out-of-aperture elastic mean free path of about 1.2 µm in the stand-in. Rice 2018 report 322 nm for "objective scattering" at 300 kV. An elastic-only loss cannot be shorter than the total elastic mean free path of ice, 645 nm (independent atoms, 0.94 g/cm³), so the two definitions differ in a way not yet resolved.
-- **Optics and detector.** Coherent illumination; focal spread and illumination angle are available but off. Ideal detector (DQE 1) unless `--dqe` is set. No MTF.
-- **Not modelled.** Beam damage, beam-induced motion, drift, charging, the FIB damage layer, platinum and support films. One frame is one forward run, so motion can be added as one call per frame.
-- **Noise model.** Shot noise is per tilt at 3 e/Å² (Poisson, analytic white PSD). Solvent noise comes from two water seeds. Rest-of-cell noise is measured in a window around one target (the 20S proteasome on the mid-plane).
-
+- **Independent neutral atoms.** We use Kirkland scattering factors with no bonding or charge transfer. Atoms are frozen in one configuration per frame, with no thermal smearing beyond the positional jitter of the scene.
+- **The reference is converged, not exact.** See the convergence numbers above, which come from a 64 Å column and not from the full scene. abTEM agreement was checked only on 24 × 24 × 20 Å boxes.
+- **Inelastic model.** The mean free path of 395 nm comes from one measurement (Rice et al. 2018, bioRxiv 10.1101/302018) that agrees with Yonekura et al. 2006. The Z^0.5 scaling of the cross-section and the 10 Å delocalization are assumptions. The energy filter is perfect.
+- **Mean free path cross-check.** Our multislice gives an elastic mean free path for scattering outside 10 mrad of about 1.2 µm in the stand-in. Rice et al. report 322 nm for "objective scattering" at 300 kV, which is shorter than the total elastic mean free path of ice (645 nm for independent atoms at 0.94 g/cm³). We have not resolved this difference.
+- **Optics and detector.** Illumination is coherent and the detector is ideal unless set otherwise.
+- **Not modeled.** Beam damage, beam-induced motion, drift, charging, the FIB damage layer, and platinum or support films. One frame is one forward run, so motion can be added later as one call per frame.
+- **Rest-of-cell noise** is measured around one target only.

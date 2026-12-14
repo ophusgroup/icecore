@@ -62,6 +62,7 @@ def main():
     ap.add_argument("--pixel", type=float, default=0.25)
     ap.add_argument("--n", type=int, default=None, help="grid size (overrides footprint/pixel)")
     ap.add_argument("--seed", type=int, default=0, help="water seed")
+    ap.add_argument("--scene-root", default=None, help="scene snapshot folder (scripts/snapshot_scene.py)")
     ap.add_argument("--slab3", type=float, default=50.0)
     ap.add_argument("--thicknesses", type=float, nargs="+",
                     default=[250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0])
@@ -72,7 +73,7 @@ def main():
     if args.scene == "standin":
         sc = standin_scene(args.footprint, args.seed)
     else:
-        sc = real_scene(args.scene, args.seed)
+        sc = real_scene(args.scene, args.seed, root=args.scene_root)
         args.footprint = sc.footprint
     F = args.footprint
     n = args.n or int(round(F / args.pixel))

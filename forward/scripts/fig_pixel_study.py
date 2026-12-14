@@ -47,13 +47,21 @@ def metrics(runs, optics=Optics(), n_img=160):
         F[hx % n_img, hy % n_img] = c * H * n_img ** 2
         return np.abs(np.fft.ifft2(F)) ** 2
 
+    from icefwd.metrics import BANDS
+
+    fq = np.fft.fftfreq(n_img, d=L / n_img)
+    qq = np.sqrt(fq[:, None] ** 2 + fq[None, :] ** 2)
+    rings = {b: (qq >= lo) & (qq < hi) for b, (lo, hi) in BANDS.items()}
     out = {}
     for key, r in runs.items():
         Iap, eI, eImg = [], [], []
+        eB = {b: [] for b in BANDS}
         for t in TH:
             c, cr = r.get(f"c_{t}"), ref[f"c_{t}"]
             if c is None:
                 Iap.append(np.nan); eI.append(np.nan); eImg.append(np.nan)  # noqa: E702
+                for b in BANDS:
+                    eB[b].append(np.nan)
                 continue
             a = np.sum(np.abs(c[ins]) ** 2)
             b = np.sum(np.abs(cr[ins]) ** 2)
@@ -62,8 +70,11 @@ def metrics(runs, optics=Optics(), n_img=160):
             ia, ib = image(c), image(cr)
             ca, cb = ia / ia.mean() - 1, ib / ib.mean() - 1
             eImg.append(100 * np.linalg.norm(ca - cb) / np.linalg.norm(cb))
+            Fa, Fb = np.fft.fft2(ca), np.fft.fft2(cb)
+            for b, m in rings.items():
+                eB[b].append(100 * np.sqrt(np.sum(np.abs(Fa[m] - Fb[m]) ** 2) / np.sum(np.abs(Fb[m]) ** 2)))
         out[key] = dict(Iap=np.array(Iap), eI=np.array(eI), eImg=np.array(eImg),
-                        wall=float(r["wall"]))
+                        eBand={b: np.array(v) for b, v in eB.items()}, wall=float(r["wall"]))
     return out
 
 
@@ -143,8 +154,12 @@ def main():
     for k in sorted(m, key=lambda k: (k[0], str(k[1]))):
         v = m[k]
         print(f"{k[0]:6.4f} {str(k[1]):5s} | {np.round(v['eI'], 2)} | {np.round(v['eImg'], 2)} | {v['wall']:.1f}")
-    json.dump({f"{k[0]}_{k[1]}": {kk: (vv.tolist() if hasattr(vv, 'tolist') else vv) for kk, vv in v.items()}
-               for k, v in m.items()}, open(D / "metrics.json", "w"), indent=1)
+    def plain(v):
+        if isinstance(v, dict):
+            return {k: plain(x) for k, x in v.items()}
+        return v.tolist() if hasattr(v, "tolist") else v
+
+    json.dump({f"{k[0]}_{k[1]}": plain(v) for k, v in m.items()}, open(D / "metrics.json", "w"), indent=1)
 
 
 if __name__ == "__main__":

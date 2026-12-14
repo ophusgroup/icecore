@@ -156,3 +156,20 @@ def test_nested_lamellae_match_single_runs():
         for r in (1, 2, 3, 4):
             a, b = nested[(r, t)].numpy(), single[(r, t)].numpy()
             assert np.max(np.abs(a - b)) < 1e-5, (r, t, np.max(np.abs(a - b)))
+
+
+def test_absorbed_electrons_are_conserved():
+    """Exit-wave intensity plus the tracked loss of the band-limit term equals the incident flux."""
+    L, H, n, dz = 24.0, 100.0, 48, 2.5           # 0.5 A pixels: a large band-limit loss
+    pos, Z = _mixed_box(L, H, seed=3)
+    pos[:, 2] += 3950.0
+    cfg = LadderConfig(n=n, extent=L, thicknesses_A=(H,), slice_A=dz, z_mid=4000.0, inelastic=None,
+                       species=tuple(np.unique(Z)), slab_A=50.0, device="cpu", projections=False,
+                       waves=("ms",), loss_bin_A=50.0)
+    res = run_lamellae(ArrayScene(pos, Z, L), cfg, progress=False)
+    psi = res["exit_waves"]["ms"][0].numpy()
+    kept = np.mean(np.abs(psi) ** 2)
+    lost = float(res["loss"]["ms_A"][0].sum(dim=(1, 2)).sum()) / n ** 2
+    print("kept", kept, "lost", lost, "sum", kept + lost)
+    assert lost > 0.005
+    assert abs(kept + lost - 1.0) < 0.1 * lost
