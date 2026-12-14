@@ -2,9 +2,11 @@
 
 Three slides for the Biohub talk (15 Dec 2026), in this order (the deck maps them by position):
 
-1. Opening, after the title slide: "Forward Model Choices and Compute Cost" (Colin decides). Example benchmark (nested lamellae) and the grid of sample models against forward models. No yardstick here; it moved to slide 3.
-2. "Recommendations for the Roadmap": error / shot noise at 200 nm per forward model and per 20S representation (20, 7, 3 Å bands, proposed 10% pass line, 10% / 100), time per image and build time, the time split of one pass, and the measurements needed. Three bullets; notes are short fragments.
-3. "Benchmark: How We Score Each Model" (from the forward session's benchmark slide 1): error spectra with the three bands, why shot noise grows with thickness (exp(t / L), L = 279 nm), and the proposed pass line (10%, 10% / N).
+1. Opening, after the title slide: "Forward Model Choices and Compute Cost" (Colin decides). Example benchmark (nested lamellae) and the grid of sample models against forward models; "more physics" at the arrow head; take-home line is Colin's rewrite.
+2. "Recommendations for the Roadmap": column heads are the recommendations (use absorptive multislice; keep proteins atomic; measurements needed). Error / shot noise at 200 nm per forward model and per 20S representation (20, 7, 3 Å bands, proposed 10% pass line, 10% / 100), time per image and build time; the absorptive and 3 meV phonon point; the time split of one pass with "model bulk water as a Gaussian random field"; take-home: errors below 10% of the shot noise of one tilt.
+3. "Benchmark: Scoring Each Model": the error axis as a line under the title; error spectra with the three bands and the reference cost; shot noise of one tilt, the 10% pass line and 10% / 100 against thickness (relative to shot noise with no sample) with the weak phase projection and multislice errors in the 20 Å band; L, L_in and L_out defined with Rice et al. 2018; take-home: the proposed pass line.
+
+v05 layout (Colin's v04 review, FEEDBACK rules 11 to 20): one take-home line at the bottom of each slide (20 pt square bullet at 6.12 in, as in the beam piece), other text at the top or beside the plots, notes as at most five fragments with no empty lines. Rung 5 is "absorptive multislice". The bands stay as they are until the orchestrator's literature check reports.
 
 Piece: `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_recommendations_v01.pptx`. `panel_notes.md`: five points for the panel, as fragments.
 

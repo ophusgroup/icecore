@@ -1,6 +1,6 @@
 # Panel: How Much Physics is Enough for Version One (Tue Dec 15, after the talk)
 
-For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt, in the 20, 7 or 3 Å band. Reference: inelastic multislice, atomic proteins and water (not experiment). Grid `cell1000m_rowc`.
+For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt, in the 20, 7 or 3 Å band. Reference: absorptive multislice, atomic proteins and water (not experiment). Grid `cell1000m_rowc`.
 
 1. **Pass line: 10% of shot noise (proposal)**
    - error at 10% of shot noise power = same cost as 10% less dose
@@ -9,6 +9,8 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
 2. **Thick lamellae need multislice, at every resolution**
    - thickest lamella under the 10% line: weak phase 85 nm (20 Å), 34 nm (3 Å); single scattering 87 to 131 nm; multislice 800 nm in every band
    - multislice at 200 nm: 3 × 10⁻⁵ of shot noise at 3 Å, so averages up to about 3,500 copies
+   - absorptive multislice: multislice + absorptive potential for the losses a zero-loss filter removes (about 20 eV); not a full inelastic calculation
+   - 3 meV phonon loss: passes the filter, same contrast as the zero-loss peak; careful what we call inelastic
    - recommendations, physics chart
 3. **Physics is cheap, water is not**
    - one 200 nm image, M3 Max alone: 4.5 s weak phase, 99 s multislice
@@ -23,12 +25,13 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - recommendations, proteins chart; stamps: protein piece
 5. **Measurements, not more physics**
    - 20 Å, 200 nm: 0.5% magnification distortion 3.1× shot noise, no CTF 1.6×, each under 1% of a run (beam piece)
-   - mean inner potential of ice: isolated atoms 4.87 V vs 4.48 ± 0.19 V measured (Yesibolati 2020), 8.7% high
+   - mean inner potential of liquid water: isolated atoms 4.87 V vs 4.48 ± 0.19 V measured (Yesibolati 2020), 8.7% high
    - inelastic mean free path: 395 nm (Rice 2018) vs 314 nm (Dickerson 2022)
    - lamella tilt during one exposure: no measurement found
+   - defocus of each tilt: needed to 95 / 27 / 6 nm at 20 / 7 / 3 Å, 200 nm (beam piece); off the v05 slide face
    - recommendations, measurement cards
 
 If asked:
-- Why shot noise grows: ⟨I⟩ = exp(−t / L), L = 279 nm in our cell; 2.0× vacuum at 200 nm, 17.6× at 800 nm (scoring slide)
+- Why shot noise grows: ⟨I⟩ = exp(−t / L); L = attenuation length of the zero-loss image inside the aperture, 1/L = 1/L_in + 1/L_out; 279 nm in the benchmark cell, 322 nm measured (Rice et al., J Struct Biol 204:38, 2018); 2.0× vacuum at 200 nm, 17.6× at 800 nm (scoring slide)
 - Water motion: 1.8 Å rms per 3 e/Å² tilt, 11 Å over a series (motion piece, closed form)
 - Magnification calibration with gold: Dickerson et al. 2024, Ultramicroscopy 256:113883
