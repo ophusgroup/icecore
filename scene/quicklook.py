@@ -40,7 +40,10 @@ if "--replot" not in sys.argv or not lam_file.exists():
 fig, axs = plt.subplots(2, 3, figsize=(15, 10.4))
 for ax, im, t in zip(axs.ravel(), imgs, thick):
     lo, hi = np.percentile(im, [0.5, 99.7])
-    ax.imshow(im.T, cmap="gray_r", vmin=lo, vmax=hi, origin="lower", extent=[0, sc.Lx / 10, 0, sc.Ly / 10], interpolation="nearest")
+    f = max(1, int(np.ceil(im.shape[0] / 520)))      # bin to about the panel size, then let matplotlib antialias
+    imb = im[:im.shape[0] // f * f, :im.shape[1] // f * f].reshape(im.shape[0] // f, f, im.shape[1] // f, f).mean((1, 3))
+    lo, hi = np.percentile(imb, [0.5, 99.7])
+    ax.imshow(imb.T, cmap="gray_r", vmin=lo, vmax=hi, origin="lower", extent=[0, sc.Lx / 10, 0, sc.Ly / 10], interpolation="antialiased")
     ax.set_title(f"{t/10:.0f} nm lamella", fontsize=14)
     ax.set_xlabel("x (nm)"); ax.set_ylabel("y (nm)")
 fig.suptitle(f"{name}: projected mass along the beam, {'solutes + water' if water else 'solutes only (no water yet)'}, 2 A pixels", fontsize=15)
@@ -73,7 +76,7 @@ w_in = 4.6
 fig, axs = plt.subplots(1, len(cuts), figsize=(len(cuts) * (w_in + 0.9) + 0.6, w_in * sc.Lz / sc.Lx + 1.6), sharey=True)
 for ax, side, (label, yc) in zip(axs, sides, cuts):
     lo, hi = np.percentile(side, [0.5, 99.8])
-    ax.imshow(side.T, cmap="gray_r", vmin=lo, vmax=hi, origin="upper", extent=[0, sc.Lx / 10, sc.Lz / 10, 0], interpolation="nearest", aspect="equal")
+    ax.imshow(side.T, cmap="gray_r", vmin=lo, vmax=hi, origin="upper", extent=[0, sc.Lx / 10, sc.Lz / 10, 0], interpolation="antialiased", aspect="equal")
     for t in thick[:-1]:
         for s in (-1, 1):
             ax.axhline((zc + s * t / 2) / 10, color="tab:red", lw=0.7, alpha=0.7)

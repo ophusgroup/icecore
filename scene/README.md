@@ -10,6 +10,7 @@ cd ~/repos/icecore/scene
 $PY build_scene.py cell1000 1000            # build a 1000 x 1000 x 8000 A scene (about 20 s)
 $PY quicklook.py cell1000                   # projected mass of each lamella and side views, solutes only
 $PY quicklook.py cell1000 --water           # the same with water (about 20 min, fills the water cache)
+$PY slide_figure.py cell1000                # 2:1 overview figure for a slide (model, projected mass, slices)
 $PY validate_water.py                       # water structure checks
 ```
 
@@ -105,6 +106,8 @@ The scene has not been validated beyond these checks.
 - Water (`validate_water.py`, `figs/validation_water.png`): density 0.940 g/cm^3, first O-O peak at 2.8 A with height 3.0, 4.0 neighbours within 3.25 A, smallest O-O distance 2.3 A. The pair distribution is close to liquid water and is less ordered than a low-density amorphous network made with ATOMODE (first peak height 4.1, 96% of molecules four-coordinated).
 - The structure factor S(q) is 0.03 at q = 0.08 1/A and 0.11 to 0.17 for q between 0.25 and 0.8 1/A. Liquid water is about 0.06 in this range and a Poisson gas is 1.
 - Regenerating the molecules near a chunk boundary with a different chunk grid moves them by less than 0.001 A.
+- The projection of the water has no power above the noise at the reflections of the seeding grid (`tests/water_projection_check.py`, `figs/water_projection_check.png`).
+- `figs/validation_water.png` was made before the change to the four-cell displacement. The pair distribution numbers above are from the current water; its S(q) curve in that figure is lower than the current one.
 - A slab of `cell1000` at the mid-plane has a density of 1.01 to 1.02 g/cm^3 and about 0.1 atoms per cubic Angstrom, which is 2.5 million atoms per 25 A of z.
 
 `validate_scene.py` and `stream_benchmark.py` compute the density, composition, overlap, and timing numbers for a scene. They have not been run on the final scenes.
@@ -128,7 +131,7 @@ The scene has not been validated beyond these checks.
 | `cellscene.py` | The scene: layout, placement, membranes, water carving, `iter_slabs`, beads |
 | `water.py` | The water generator |
 | `templates.py` | Builds the hydrogenated templates and residue tables from the PDB files |
-| `build_scene.py`, `quicklook.py` | Build a scene and render quick-look images |
+| `build_scene.py`, `quicklook.py`, `slide_figure.py` | Build a scene and render quick-look images and the slide overview |
 | `validate_water.py`, `validate_scene.py`, `stream_benchmark.py` | Checks and timings |
 | `calibrate_carve.py` | Calibration of the water carving distances |
 | `analysis.py` | g(r), S(q), and coordination helpers |
