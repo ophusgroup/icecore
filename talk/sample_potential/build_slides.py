@@ -168,31 +168,41 @@ def legend_row(slide, x, y, rgb, alpha, runs, size=16):
 
 
 # ---------------------------------------------------------------- slides
-def slide_potential(s):
-    """Atomic potentials and pixel size: what the band limit removes, and where it goes."""
+def zones_sketch(s, k=1.0, ox=0.6, oy=1.2, size=16):
+    """Side view (beam down): beam, sample slices, the scattering zones and the objective aperture.
+
+    Drawn in slide-1 inches and mapped by x -> ox + k (x - 0.6), y -> oy + k (y - 1.2).
+    """
+    X = lambda x: ox + k * (x - 0.6)          # noqa: E731
+    Y = lambda y: oy + k * (y - 1.2)          # noqa: E731
     x0 = 2.75
     # incident beam, sample with potential slices
-    rect(s, x0 - 0.45, 1.2, x0 + 0.45, 1.95, BLUE, 0.22)
-    label(s, x0 + 0.55, 1.3, 1.6, 0.4, "300 kV", 16, INK2)
-    rect(s, 0.6, 1.95, 4.9, 2.65, SLAB, None, SLAB_LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
+    rect(s, X(x0 - 0.45), Y(1.2), X(x0 + 0.45), Y(1.95), BLUE, 0.22)
+    label(s, X(x0 + 0.55), Y(1.3), 1.6, 0.4, "300 kV", size, INK2)
+    rect(s, X(0.6), Y(1.95), X(4.9), Y(2.65), SLAB, None, SLAB_LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, line_w=1.25)
     for yy in (2.125, 2.3, 2.475):
-        line(s, 0.75, yy, 4.75, yy, SLAB_LINE, 1.0, dash=True)
-    label(s, 5.0, 2.08, 2.0, 0.45, "potential slices", 16, INK2)
+        line(s, X(0.75), Y(yy), X(4.75), Y(yy), SLAB_LINE, 1.0, dash=True)
+    label(s, X(5.0), Y(2.08), 2.0, 0.45, "potential slices", size, INK2)
     # scattering out of the sample, to the objective aperture plane
     ya, wb, wa, wo, yp = 2.65, 0.42, 0.85, 1.6, 4.45
     for sgn in (-1, 1):
-        poly(s, [(x0, ya), (x0 + sgn * wo, yp), (x0 + sgn * wa, yp)], GREY, 0.30)
-        poly(s, [(x0, ya), (x0 + sgn * wa, yp), (x0 + sgn * wb, yp)], ORANGE, 0.50)
-    poly(s, [(x0, ya), (x0 - wb, yp), (x0 + wb, yp)], BLUE, 0.50)
-    rect(s, x0 - 2.0, yp, x0 - wa, yp + 0.1, DARK)
-    rect(s, x0 + wa, yp, x0 + 2.0, yp + 0.1, DARK)
-    label(s, 5.0, yp - 0.2, 2.0, 0.45, "objective aperture", 16, INK2)
+        poly(s, [(X(x0), Y(ya)), (X(x0 + sgn * wo), Y(yp)), (X(x0 + sgn * wa), Y(yp))], GREY, 0.30)
+        poly(s, [(X(x0), Y(ya)), (X(x0 + sgn * wa), Y(yp)), (X(x0 + sgn * wb), Y(yp))], ORANGE, 0.50)
+    poly(s, [(X(x0), Y(ya)), (X(x0 - wb), Y(yp)), (X(x0 + wb), Y(yp))], BLUE, 0.50)
+    rect(s, X(x0 - 2.0), Y(yp), X(x0 - wa), Y(yp + 0.1), DARK)
+    rect(s, X(x0 + wa), Y(yp), X(x0 + 2.0), Y(yp + 0.1), DARK)
+    label(s, X(5.0), Y(yp - 0.2), 2.0, 0.45, "objective aperture", size, INK2)
     # zones
-    y = 4.68
-    legend_row(s, 0.6, y, BLUE, 0.5, [("Inside the band limit ", ""), ("λ", "i"), (" / 3", ""), ("Δx", "i"),
-                                       (": multislice wave", "")])
-    legend_row(s, 0.6, y + 0.32, ORANGE, 0.5, "Band limit to aperture: absorbed, added back blurred")
-    legend_row(s, 0.6, y + 0.64, GREY, 0.3, "Outside the 10 mrad aperture: absorbed and blocked")
+    y, dy = Y(4.45) + 0.23, 0.32 * size / 16
+    legend_row(s, ox, y, BLUE, 0.5, [("Inside the band limit ", ""), ("λ", "i"), (" / 3", ""), ("Δx", "i"),
+                                      (": multislice wave", "")], size)
+    legend_row(s, ox, y + dy, ORANGE, 0.5, "Band limit to aperture: absorbed, added back blurred", size)
+    legend_row(s, ox, y + 2 * dy, GREY, 0.3, "Outside the 10 mrad aperture: absorbed and blocked", size)
+
+
+def slide_potential(s):
+    """Atomic potentials and pixel size: what the band limit removes, and where it goes."""
+    zones_sketch(s)
     picture(s, "fig_bandlimit.png")
     bullets(s, [
         "Each atom uses its isolated-atom potential (Kirkland), from one lookup table per element",
@@ -210,9 +220,8 @@ def slide_potential(s):
         "instead of 0.95 s for 0.0625 Å pixels (1024 Å field). Without the term, 0.25 Å pixels transmit 21% too much.\n\n"
         "For pixels coarser than 0.66 Å the band limit falls inside the 10 mrad aperture. We then keep the absorbed "
         "intensity in a separate incoherent array and add the part that passes the aperture back as a background, "
-        "blurred by the defocus of the depth where it was lost. The test of this add-back at coarse pixels is "
-        "running now. If it works, a 20 Å target may allow 1 to 2 Å pixels. The cost per slice falls roughly with "
-        "the square of the pixel size."))
+        "blurred by the defocus of the depth where it was lost. The next slide tests this add-back at 0.98 and "
+        "1.95 Å pixels."))
 
 
 def molecule(s, cx, cy, heavy_rgb, r_heavy, r_h, bond, angles, united):
@@ -298,6 +307,35 @@ def slide_mip(s):
         "lower. If both protein and ice are 8% below isolated atoms, protein to ice contrast also drops by 8%."))
 
 
+def slide_coarse(s):
+    """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
+    zones_sketch(s, k=0.82, ox=0.45, oy=1.15, size=15)
+    picture(s, "fig_coarse_pixel.png", h=4.05)
+    bullets(s, [
+        "Near 4 Å, 0.98 Å pixels with the add-back stay below the shot noise of one tilt to 800 nm",
+        "Near 20 Å, 1.95 Å pixels also stay below it, with the transmission 8% low at 800 nm",
+        "Both grids take 41 s for 800 nm, so pixels coarser than 1 Å do not run faster",
+    ], y=5.42)
+    notes(s, (
+        "We ran the cell1000 lamellae (atomic water, one water seed) with multislice at 0.49, 0.98 and 1.95 Å "
+        "pixels and compared each with multislice at 0.24 Å pixels, our best elastic model. The images are at "
+        "300 kV with 3 µm underfocus at the mid-plane and a 10 mrad aperture. The plot gives the error power near "
+        "20 Å (16 to 25 Å) and near 4 Å (3.2 to 5 Å) divided by the shot noise of one tilt at 3 e/Å².\n\n"
+        "At 0.49 Å the band limit (13 mrad) lies outside the aperture, so the absorptive term alone is correct, and "
+        "the error stays below a tenth of the shot noise to 800 nm. At 0.98 and 1.95 Å the band limit lies inside "
+        "the aperture. The absorptive term alone then removes electrons that should reach the image: the "
+        "transmission through 800 nm is 29% low at 0.98 Å and 44% low at 1.95 Å. With the add-back it is 7.7% and "
+        "8.3% low, and at 1.95 Å the error near 20 Å at 800 nm drops from 1.9 to 0.74 times the shot noise. Near "
+        "4 Å, 0.98 Å pixels reach 0.48 times the shot noise at 800 nm. The 1.95 Å grid cannot represent 4 Å, "
+        "since its band limit is 5.9 Å.\n\n"
+        "Both coarse grids take 41 s on one Apple GPU for all six lamellae up to 800 nm, with the Mac running "
+        "nothing else. Since 4 times fewer pixels gives no gain, we think the per-atom work (8 × 10⁸ atoms) now "
+        "sets the cost. Making the scene on the CPU takes another 100 s, which does not depend on the pixel size. "
+        "We timed the 0.49 Å and 0.24 Å grids while other runs shared the GPU, so we do not quote a speedup "
+        "yet. The removed electrons do not scatter again coherently in this model, and every error is relative "
+        "to our reference, not to experiment."))
+
+
 # ---------------------------------------------------------------- build
 def main():
     prs = Presentation(str(SRC))
@@ -314,9 +352,15 @@ def main():
         if ph.placeholder_format.type != 1:     # keep the title only
             ph._element.getparent().remove(ph._element)
     s3.shapes.title.text = "Sample: Mean Inner Potential of Ice"
+    s4 = prs.slides.add_slide(s1.slide_layout)
+    for ph in list(s4.placeholders):
+        if ph.placeholder_format.type != 1:
+            ph._element.getparent().remove(ph._element)
+    s4.shapes.title.text = "Physics: Coarse Pixels, Absorbed Electrons"
     slide_potential(s1)
     slide_hydrogen(s2)
     slide_mip(s3)
+    slide_coarse(s4)
     prs.save(str(OUT))
     print("wrote", OUT)
 
