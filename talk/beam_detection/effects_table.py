@@ -7,6 +7,7 @@ $ICECORE_DATA/talk/beam_detection. Effects that act on the finished image are ap
 signal spectrum of the reference image (P_sig(q) from effects.py), ring by ring:
     detector MTF        P_err(q) = (1 - MTF(q))^2 P_sig(q)
     anisotropic mag.    P_err(q) = <2 [1 - J0(2 pi q |u(r)|)]>_field P_sig(q),  |u| = (eta / 2) r about the centre
+                        (mag_particle: the same over one aligned particle box, PARTICLE_A, about its centre)
     coincidence loss    P_err = L^2 P_sig            (contrast scaled by 1 - L)
     no objective ap.    P_err = (B / (I + B))^2 P_sig  (electrons outside 10 mrad as a uniform background B)
     filter slit         P_err = (B / (I + B))^2 P_sig  with B / I = g t / lambda_in (single losses inside the slit)
@@ -79,6 +80,9 @@ def main():
         put("mtf", lambda b: band_mean(q, (1 - mt) ** 2 * ps, b) / pc)
         mf = mag_factor(q)
         put("mag", lambda b: band_mean(q, mf * ps, b) / pc)
+        # the same distortion about the centre of each particle, after per-particle alignment removes its shift
+        mfp = mag_factor(q, field=cm.PARTICLE_A)
+        put("mag_particle", lambda b: band_mean(q, mfp * ps, b) / pc)
         L = cm.COINCIDENCE_LOSS
         put("coincidence", lambda b: L ** 2 * ps_sig[b] / pc)
         survive = r["I_total_ms_in"] / r["I_total_ms"]          # zero-loss fraction of the elastic wave

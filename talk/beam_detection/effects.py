@@ -165,7 +165,8 @@ def main():
         I = sum(wi * im.intensity(im.H(defocus=cm.DEFOCUS + math.sqrt(2) * spread * xi)) for xi, wi in zip(x, w))
         record("temporal_exact" + tag, I, {"focal_spread_A": spread, "dE_fwhm": de, "nodes": 3})
     # --- spatial coherence: envelope (one multiply) and the incoherent sum over illumination tilts, 3 x 3 nodes
-    # (agrees with 7 x 7 to 0.5%), for the measured low-dose value and the values used by simulators
+    # (same as 7 x 7 at the measured 2 urad, but not converged at 3 A for 30 to 100 urad: spatial_sum.py
+    # repeats those with 15 x 15), for the measured low-dose value and the values used by simulators
     for alpha in (cm.ALPHA_MRAD, 0.005, 0.01, 0.02) + tuple(cm.ALPHA_SIMULATORS):
         Es = cm.spatial_envelope(im.q, alpha * 1e-3, cm.DEFOCUS, cm.CS, im.lam)
         record(f"spatial_env_{alpha}", im.intensity(im.H(env=Es)), {"alpha_mrad": alpha})

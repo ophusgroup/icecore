@@ -26,7 +26,7 @@ LABELS = {
     "cs": ("Spherical aberration", "same multiply"),
     "dof": ("Focus through the lamella", "multislice"),
     "astig": ("Astigmatism, 50 nm", "same multiply"),
-    "mtf": ("Detector MTF", "one multiply"),
+    "mtf": ("Detector blur", "one multiply"),
     "spatial": ("Illumination angle, 2 µrad", "9 images"),
     "beam_tilt": ("Beam tilt, 0.2 mrad", "same multiply"),
     "aperture": ("Objective aperture, 10 mrad", "one multiply"),

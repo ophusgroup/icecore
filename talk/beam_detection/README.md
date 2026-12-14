@@ -12,14 +12,16 @@ All parameters are in `common.py`, with a source or the word ESTIMATE next to ea
 | `effects.py --t <Å>` | Optical effects on one thickness: CTF left out, defocus errors, Cs, astigmatism, beam tilt, energy spread at 0.7 and 0.3 eV (3-point sum over defocus, equal to 7 points, and the envelope), illumination angle from 2 to 100 µrad (3 × 3 sum over tilts, within 0.5% of 7 × 7, and the envelope) | `effects/effects_t<t>.json` |
 | `depth_of_field.py` | Focus change through the thickness: rung 1 against rung 3 from the saved slice spectra | `dof.json` |
 | `geometry.py` | Defocus gradient across a tilted 1 µm field (field and ±60° series average) and the longer path at 60° (lamella 2t against t) | `geometry.json` |
-| `effects_table.py` | Adds the image-level effects (detector MTF, magnification distortion, coincidence loss, aperture, filter slit) and collects every row | `effects_table.json` |
+| `effects_table.py` | Adds the image-level effects (detector MTF, magnification distortion, coincidence loss, aperture, filter slit) and collects every row; `mag_particle` is the magnification error left after aligning each 30 nm particle | `effects_table.json` |
+| `check_spatial_nodes.py` | Convergence of the sum over illumination angles with the number of Gauss-Hermite nodes, on the saved 200 nm wave | printed |
+| `spatial_sum.py` | The sum over illumination angles with 15 × 15 nodes for 20 to 100 µrad, one thickness and angle per call (about 23 s each) | `effects/spatial_t<t>.json` |
 | `fig_ranked.py` | Main figure | `fig_ranked.png` |
 | `fig_aberrations.py`, `fig_incoherence.py`, `fig_detector.py` | Backup figures. The first two share one axes layout (`common.error_figure`): error spectrum over shot noise against resolution, each point the mean over ±25% in frequency, the band width, so the curves at 20, 7 and 3 Å equal the band values | `fig_*.png` |
 | `fig_tilt.py` | Tilt backup figure of v03 (N_max version). Slide 4 now belongs to the slide-tilt session; this script still expects the old 4 Å band and is not rerun | `fig_tilt.png` |
 | `build_slides.py` | Copies the five slides of the v02 deck and adds figures, equations, sketches, bullets and notes | `Talks/2026_CZI_cryoET/20261215_CZI_cryoET_beam_detection_vNN.pptx` |
 | `render.sh`, `one_slide.py` | Quick Look renders of each slide | |
 
-Slide text follows the v04 review (`talk/deck/FEEDBACK.md`, rules 11 to 20): two plain sentences under the title (the tier definition on the main slide, the compute cost on every slide), figures and equations in the middle, and one take-home line at the bottom. Notes are short fragments without empty lines. v06 (accuracy review): every time names its GPU and what it counts; "of one tilt" after every "shot noise"; real subscripts (C_s) in slide text and figures, words in the notes; band names as on the scoring slide (20 Å shape, 7 Å helices, sheets, 3 Å side chains); plain numbers in the notes.
+Slide text follows the v04 review (`talk/deck/FEEDBACK.md`, rules 11 to 20): two plain sentences under the title (the tier definition on the main slide, the compute cost on every slide), figures and equations in the middle, and one take-home line at the bottom. Notes are short fragments without empty lines. v06 (accuracy review): every time names its GPU and what it counts; "of one tilt" after every "shot noise"; real subscripts (C_s) in slide text and figures, words in the notes; band names as on the scoring slide (20 Å shape, 7 Å helices, sheets, 3 Å side chains); plain numbers in the notes. v07 (Colin's v06 notes): CTF, MTF and C_s defined at first use, the tier line says pixel by pixel, the take-home on the main slide is two lines, slides named by title in the notes, no Mac numbers.
 
 Figures go to `Talks/2026_CZI_cryoET/beam_detection/`. Run the numerical scripts with any Python that has numpy, scipy and matplotlib (we used `/Users/cophus/repos/tempest/.venv/bin/python`), and `build_slides.py` with python-pptx (`/Users/cophus/miniconda3/bin/python3`). Nothing needs a GPU. Data paths follow `ICECORE_DATA` or the command line arguments. The whole chain runs in about three minutes on one CPU.
 
@@ -27,6 +29,8 @@ Figures go to `Talks/2026_CZI_cryoET/beam_detection/`. Run the numerical scripts
 python prep_waves.py --index 0 1 2 3 4 5
 for t in 1000 2000 4000; do python effects.py --t $t; done
 python depth_of_field.py && python geometry.py && python effects_table.py
+for a in 0.02 0.03 0.05 0.1; do python spatial_sum.py --t 2000 --alpha $a; done
+for t in 1000 4000; do python spatial_sum.py --t $t --alpha 0.02; done
 python fig_ranked.py && python fig_aberrations.py && python fig_incoherence.py && python fig_detector.py
 python build_slides.py v01
 ```
@@ -45,7 +49,7 @@ Error power / shot noise power of one tilt, 200 nm lamella, in the 20 / 7 / 3 Å
 | Above 10% at 3 Å | Cs 2.7 mm left out | 0.056 | 0.080 | 1.3 |
 |  | Astigmatism 50 nm | 0.0074 | 0.062 | 0.73 |
 | Below 10% in all bands | Beam tilt 0.2 mrad | 6.8e-4 | 0.0042 | 0.089 |
-|  | Detector MTF (Falcon 4i, estimate) | 8.0e-4 | 0.0026 | 0.015 |
+|  | Detector blur, MTF (Falcon 4i, estimate) | 0.0008 | 0.0026 | 0.015 |
 |  | Objective aperture 10 mrad | 0.038 | 0.015 | 0.014 |
 |  | Coincidence loss 9% | 0.012 | 0.0046 | 0.0043 |
 |  | Energy spread 0.7 eV (X-FEG) | 1.1e-7 | 5.3e-6 | 6.0e-4 |
@@ -56,11 +60,13 @@ Tier rule (a proposal): the coarsest band where the error at 200 nm reaches the 
 
 - At 20 Å only magnification distortion, the CTF, the longer path at high tilt and the defocus gradient reach 10%. Magnification is above the line for any distortion above 0.1% (0.30 at 0.1%).
 - Beam tilt is borderline at 3 Å (0.089, 0.069 to 0.074 at 100 and 400 nm). The 3 Å values of the CTF, magnification and gradient near 1 are the error of leaving the effect out completely.
-- Energy spread: X-FEG 6.0e-4 at 3 Å, cold FEG 2.6e-5. The measured illumination angle, 2 µrad, gives 8.1e-6. Simulators often assume 30 to 100 µrad (InSilicoTEM code, Parakeet): 0.16 / 0.29 / 0.15 at 3 Å for 30 / 50 / 100 µrad, and 0.30 at 7 Å for 100 µrad.
-- Multiplying the wave by a partial coherence envelope overstates the 20 Å error 57 / 122 / 388 times (100 / 200 / 400 nm, at 20 µrad) and understates the 3 Å error by 11 / 23 / 41%, because it also damps the interference between scattered beams. Summing images over 3 × 3 illumination angles and 3 defocus values is correct and costs 9 and 3 images.
+- Energy spread: X-FEG 0.0006 at 3 Å, cold FEG 0.00003. The measured illumination angle, 2 µrad, gives 0.000008. Simulators often assume 30 to 100 µrad (InSilicoTEM code, Parakeet): 0.18 / 0.43 / 0.53 at 3 Å for 30 / 50 / 100 µrad, and 0.39 at 7 Å for 100 µrad (200 nm).
+- The 3 × 3 node sum over illumination angles in `effects.py` is converged at 2 µrad (same as 7 × 7) and at 20 µrad (within 1%), but not at 3 Å for 30 to 100 µrad, where the phase changes by several radians between nodes: at 100 µrad it gave 0.15 against 0.53 with 15 × 15 or 19 × 19 nodes (`check_spatial_nodes.py`). The v07 slides and the incoherence figure use the 15 × 15 values from `spatial_sum.py`; the 3 × 3 values stay in `effects_t<t>.json`. The ranked chart uses 2 µrad and did not change.
+- Multiplying the wave by a partial coherence envelope overstates the 20 Å error 57 / 122 / 388 times (100 / 200 / 400 nm, at 20 µrad) and understates the 3 Å error by 13 / 24 / 42%, against the converged sum over angles, because it also damps the interference between scattered beams. At 30 to 100 µrad the envelope and the sum agree within 15% at 3 Å (200 nm). Summing images over illumination angles and 3 defocus values costs one FFT pair per image: 9 images at the measured angle, more at the large angles.
+- The error compares images pixel by pixel, so it counts rigid shifts. 0.5% magnification anisotropy (±0.25% per axis) moves features up to 18 Å at the corners of the 1 µm field. Aligning each 30 nm particle removes the shift and leaves 0.007 / 0.022 / 0.11 of the shot noise of one tilt at 20 / 7 / 3 Å (200 nm), still at the line at 3 Å.
 - Defocus error at the 10% line: 95 nm at 20 Å, 27 nm at 7 Å, 6 nm at 3 Å (interpolated from the defocus scan of `effects.py`).
 - Phase error δ uniform over a band at the 10% line: δ < 0.26 / 0.42 / 0.43 rad at 20 / 7 / 3 Å (δ² P_sig / P_shot = 0.1).
-- Cost, on one L40S GPU (clean, forward `cost.json`, read from `talk/tilt_geometry/numbers.json`): one slice of absorptive multislice with lookup-table projected potentials, 2.5 Å thick, 4096² pixels with the benchmark atoms, takes 45 ms; a multiply in Fourier space is one FFT pair, 4 ms per 4096² image; a 200 nm image is 800 slices, 36 s. Apart from multislice itself, every effect costs under one slice per image. Tilt geometry with rotated atoms (200 nm lamella, 800 nm field, 41 tilts over ±60°) needs 4.2 times the slices of 41 untilted lamellae; the path through the slab alone, t / cos θ, is 1.28 times.
+- Cost, on one L40S GPU, from forward's HPC table (`forward/hpc_times.json`): one slice of absorptive multislice with lookup-table potentials, 4096² pixels, 2.5 Å thick, in the benchmark cell, takes 43 ms; a multiply in Fourier space is one FFT pair, 4 ms or less per 4096² image (the propagation step, an upper bound); a 200 nm image is 800 slices, 34 s. The tilt slice ratio comes from `talk/tilt_geometry/numbers.json`. Apart from multislice itself, every effect costs under one slice per image. Tilt geometry with rotated atoms (200 nm lamella, 800 nm field, 41 tilts over ±60°) needs 4.2 times the slices of 41 untilted lamellae; the path through the slab alone, t / cos θ, is 1.28 times.
 
 ## Parameters and sources
 

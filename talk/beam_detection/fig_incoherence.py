@@ -3,8 +3,9 @@
     python fig_incoherence.py
 
 Reads the radial error spectra of effects.py (exact incoherent sums: 3 defocus values for the energy spread, 3 x 3
-illumination tilts for the illumination angle) and the focus-through-thickness ratio of depth_of_field.py, for the
-200 nm lamella at 3 um underfocus. Same axes as fig_aberrations.py (common.error_axes).
+illumination tilts for the measured 2 urad), of spatial_sum.py (15 x 15 tilts for the 50 and 100 urad of simulators,
+where 3 x 3 is not converged at 3 A) and the focus-through-thickness ratio of depth_of_field.py, for the 200 nm
+lamella at 3 um underfocus. Same axes as fig_aberrations.py (common.error_axes).
 Output: beam_detection/fig_incoherence.png
 """
 from __future__ import annotations
@@ -26,6 +27,9 @@ def main():
     plt = cm.apply_style()
     r = json.loads((cm.CACHE / "effects" / "effects_t2000.json").read_text())
     q, pc, rad = np.array(r["q"]), r["P_count"], r["radial_err"]
+    sp = json.loads((cm.CACHE / "effects" / "spatial_t2000.json").read_text())["runs"]
+    for a in ("0.05", "0.1"):
+        rad[f"spatial_exact_{a}"] = sp[a]["radial_err"]
     fig, ax = cm.error_figure()
     for k, lab, c, ls in CURVES:
         qc, y = cm.band_smooth(q, np.array(rad[k]) / pc)
