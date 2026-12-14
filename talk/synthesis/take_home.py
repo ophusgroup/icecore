@@ -184,8 +184,12 @@ bond20 = [r["error_over_shot"]["bonding"]["20A"] for r in PMJ["rows"]]
 pm_t = [r["thickness_nm"] for r in PMJ["rows"]]
 HJ = json.loads((Path.home() / "repos/icecore/forward/hpc_times.json").read_text())["explicit_h_vs_united_atom"]
 h_more = HJ["l40s_more_pct"]                                               # 17%, estimate (forward HPC table)
-CHARGE_COST_PCT = 3        # charges per atom type: potential session's estimate (message of 14 Dec), not yet in a file
+import re
+CHARGE_COST_PCT = int(re.search(r"one more channel, \+(\d+)%",                  # sample potential piece, estimate
+                                (Path.home() / "repos/icecore/talk/sample_potential/build_slides.py").read_text()).group(1))
+q_over_bond = sum(q / b for q, b in zip(born20, bond20)) / len(born20)              # 7.5 at 100 nm, 6.4 at 200 nm
 assert round(h_more) == 17 and round(100 * min(born20)) == 3 and round(100 * max(born20)) == 6
+assert round(q_over_bond) == 7 and CHARGE_COST_PCT == 4
 ACC = dict(
     title="Take Home Messages: Accuracy",
     top=f"Pass: error under 10% {SN}; numbers from the example benchmark",
@@ -196,9 +200,9 @@ ACC = dict(
         dict(icon="water", lead="Water: ",
              text=f"continuum water leaves out solvent noise, up to {pct(solv_max)} {SN}"),
         dict(icon="beads", lead="Proteins: ", text="use atomic models; coarse-grained proteins fail at 7 and 3 Å"),
-        dict(icon="charge", lead="Charges: ",
-             text=f"residues screened by ions and water add {100 * min(born20):.0f} to "
-                  f"{100 * max(born20):.0f}% at 20 Å; include for averages"),
+        dict(icon="charge", lead="Charges screened by ions and water: ",
+             text=f"{100 * min(born20):.0f} to {100 * max(born20):.0f}% at 20 Å, {q_over_bond:.0f}× bonding; "
+                  "include for averages"),
         dict(icon="average", lead="Averaging N particles: ", text="keep the systematic error under 10% / N"),
         dict(icon="passline", lead="Pass line: ",
              text="at 10% only multislice; at 30% single scattering too; at 100% all but 3 Å projections"),
@@ -215,7 +219,8 @@ ACC = dict(
         f"up to {pct(solv_max)} at {T:.0f} nm, 3 Å",
         f"- Charges (sample potential piece, 250 Å proteasome crop, {min(pm_t):.0f} to {max(pm_t):.0f} nm): screened "
         f"by 150 mM ions and the water dielectric, {pct(min(born20))} to {pct(max(born20))} at 20 Å; bonding, "
-        f"already in the model, {100 * min(bond20):.1f} to {100 * max(bond20):.1f}%",
+        f"already in the model, {100 * min(bond20):.1f} to {100 * max(bond20):.1f}%, so charges are "
+        f"{min(q / b for q, b in zip(born20, bond20)):.1f} to {max(q / b for q, b in zip(born20, bond20)):.1f}× bonding",
         f"- Pass lines: at 30%, single scattering with atomic water passes at 200 nm "
         f"({', '.join(tt('30', 'c3', b) for b in B)} nm); at 100%, all but the phase projections at 3 Å pass to "
         f"800 nm; multislice systematic error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}; beam and motion from their slides",
@@ -255,8 +260,8 @@ COST = dict(
         + f" (estimates, good to about 2×), absorptive multislice {cols['5']['s']:.0f} s (potential "
         f"{HP['stages']['potential_s']:.0f} s, binning atoms {HP['stages']['binning_atoms_s']:.0f} s, transmission "
         f"and propagation {HP['stages']['transmission_s'] + HP['stages']['propagation_s']:.0f} s); explicit H "
-        f"{h_more:.0f}% more per slice (L40S slice potentials timed apart, estimate); charges per atom type about "
-        f"{CHARGE_COST_PCT}% (sample potential session, estimate)",
+        f"{h_more:.0f}% more per slice (L40S slice potentials timed apart, estimate); charges per atom type, one more "
+        f"channel, about {CHARGE_COST_PCT}% (sample potential piece, estimate)",
         f"- Passes, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water "
         f"{RC['c']['wall_s']:.0f} s, continuum water {RC['b']['wall_s']:.0f} s, coarse-grained proteins "
         f"{RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s turning beads into the potential); whole pass "
