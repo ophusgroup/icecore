@@ -254,11 +254,13 @@ def slide_stamp(s):
     label(s, 2.15, 5.08, 1.9, 0.35, "one phase grating", 14, INK2, PP_ALIGN.CENTER)
     label(s, 4.1, 5.08, 1.9, 0.35, "each at its depth", 14, INK2, PP_ALIGN.CENTER)
     picture(s, "fig_stamp.png", h=4.15)
-    k20, kr = st["K_3A_N10000_20S"], st["K_3A_N10000_ribo"]
-    assert st["K_3A_N100_20S"] == 1 and st["K_3A_N100_ribo"] == 1 and k20 and kr, "stamp bullet"
+    k100 = max(st["Kmax_3A_N100_20S"], st["Kmax_3A_N100_ribo"])
+    k20, kr = st["Kmax_3A_N10000_20S"], st["Kmax_3A_N10000_ribo"]
+    assert k100 == 2 and k20 < 900 and kr < 900 and st["n_orient_20S"] == st["n_orient_ribo"], "stamp bullet"
     bullets(s, [
         "Stamp: the projected potential of a molecule, or a slab of it, applied as one phase grating",
-        f"3 Å: one stamp passes for 100 particles; 10,000 need {k20} stamps for the 20S, {kr} for a ribosome",
+        f"3 Å, worst of {st['n_orient_20S']} beam directions: {k100} stamps for 100 particles, {k20} (20S) or "
+        f"{kr} (ribosome) for 10,000",
         f"Per copy, {st['copy1_ms']:.0f} ms per stamp against {st['atoms_deposit_ms']:.0f} ms for its atoms; making "
         f"one takes {st['make_s']:.0f} s per direction",
     ], y=5.45)

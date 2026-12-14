@@ -1,5 +1,7 @@
 # Run plan: protein slides
 
+> **Done (14 Dec, 05:30).** All three jobs finished on 13 December (`protein_orient_20S` 22:13, `protein_orient_ribo` 22:38, `protein_ribo_px025` 22:38, exit 0) and were copied to `~/data/icecore/talk/protein/mallard/`. Results are in `README.md`; `fig_stamp.py` now plots the 200 directions.
+
 > **v04 (14 Dec).** The deck now uses the shot noise of one tilt, bands at 20, 7 and 3 Å and the 10% / N pass line (`talk/deck/CONVENTIONS.md`); the 4 Å band, counting noise and N_max below are the v03 wording, kept as the record. `orient_sweep.py` on mallard was synced with the new bands and stamps up to 32 before the jobs started. For the full-lamella stamp test, the 3 Å band and an average of 10,000 call for stamps of about 1.3 nm (ribosome), not 5 nm.
 
 Target machine: `mallard.stanford.edu`, one L40S through `$B/submit.sh` (`B=/data/users/cophus/icecore`). Colin released the hold on 13 December; the three jobs below were submitted at 19:54 (mallard time), behind the forward reruns and the water, motion and hero jobs in the one-at-a-time queue. Connection (since the Mac crash on 13 December): `ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes cophus@mallard.stanford.edu '<command>'`, with the same `-e` option for rsync. No GPU work of this topic on the Mac while the forward runs are going. The slides as they stand need none of these jobs; they add an orientation average to the stamp result and check the pixel size of the ribosome box.

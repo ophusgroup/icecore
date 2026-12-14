@@ -81,6 +81,12 @@ def main():
                 K = S[key][f"K_{b}_N{N}"]
                 st[f"K_{b}_N{N}_{name}"] = K
                 st[f"slab_{b}_N{N}_{name}"] = S[key]["thickness_nm"] / K if K else None
+                o = S[key]["orient"][f"K_{b}_N{N}"]                 # over 200 beam directions
+                st[f"Kmax_{b}_N{N}_{name}"], st[f"Kmed_{b}_N{N}_{name}"] = o["max"], o["median"]
+        st[f"n_orient_{name}"] = S[key]["orient"]["n"]
+        st[f"dx_{name}"] = S[key]["orient"]["dx"]
+        if "px025" in S[key]:                                       # same box at 0.25 A pixels, scene orientation
+            st[f"px025_ratio_{name}"] = {b: max(S[key]["px025"][f"ratio{b}"].values()) for b in C.BANDS}
     st["dirs"] = {d: round(4 * math.pi / (d / 90.0) ** 2, -1 if d > 10 else -2 if d > 5 else -3) for d in (20, 7, 3)}
     out["stamp"] = st
     out["notes_rep"] = notes_rep(r, tj)
@@ -125,13 +131,15 @@ def notes_rep(r, tj):
 
 def notes_stamp(st, tj):
     d = st["dirs"]
-    k = {b: f"{st[f'K_{b}_N10000_20S']} and {st[f'K_{b}_N10000_ribo']}" for b in ("20A", "7A", "3A")}
+    r = st["px025_ratio_ribo"]["3A"]
     return "\n".join([
         "- Stamp: slab sum of the all-atom potential, exp(iσV - A/2), at the potential-weighted depth; free "
         "propagation between stamps",
-        f"- Box: 20S ({st['t_20S_nm']:.0f} nm along the beam) and ribosome ({st['t_ribo_nm']:.0f} nm), scene "
-        "orientations, alone in vacuum, 3 µm underfocus at the centre",
-        f"- Stamps for an average of 10,000 (20S and ribosome): {k['20A']} at 20 Å, {k['7A']} at 7 Å, {k['3A']} at 3 Å",
+        f"- Box: 20S and ribosome alone in vacuum, {st['n_orient_20S']} random beam directions each, 3 µm underfocus "
+        f"at the centre; ribosome at {st['dx_ribo']:g} Å pixels, 3 Å band within {100 * (r - 1):.0f}% at 0.25 Å",
+        f"- Worst direction, average of 10,000: {st['Kmax_3A_N10000_20S']} stamps (20S) and "
+        f"{st['Kmax_3A_N10000_ribo']} (ribosome) at 3 Å; the 20S needs {st['Kmax_20A_N10000_20S']} at 20 Å and "
+        f"{st['Kmax_7A_N10000_20S']} at 7 Å",
         f"- Laptop CPU: one copy {st['copy1_ms']:.0f} ms per stamp, {st['atoms_deposit_ms']:.0f} ms to spread the "
         f"atoms; FFTs ({st['atoms_potential_s']:.1f} s for the 20S alone) are shared by every molecule in a slice",
         f"- Beam directions per molecule, spaced d / radius (estimate): {d[20]:,.0f} at 20 Å, {d[7]:,.0f} at 7 Å, "

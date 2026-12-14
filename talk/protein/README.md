@@ -8,6 +8,8 @@ Slides "Sample: Protein Representation" and "Learned Surrogates: Coarse Graining
 - Representations: all atoms with explicit hydrogens (reference), united atoms (as `forward/scripts/hydrogen_study.py`), residue beads (bead types and potentials of benchmark row (a), `icefwd.realscene.BeadScene`), and ideal maps at 3, 7 and 20 Å (the all-atom potential blurred by a 3D Gaussian that halves the amplitude at 1/d).
 - Stamps: the all-atom slices split into K slabs of equal thickness. Each slab becomes one transmission exp(iσV − A/2) at its potential-weighted depth, with free-space propagation between the stamps.
 
+**Orientation sweep** (`orient_sweep.py`, mallard). The stamp test repeated for 200 beam directions per molecule (orientation 0 is the scene orientation, the rest uniform random rotations), with the error spectra of every direction and K saved. `fig_stamp.py` plots the 3 Å band against the number of stamps: the median over the directions as a line and the full range shaded.
+
 **Errors** (`analyze_box.py`). Images use the benchmark optics (3 µm underfocus at the mid-plane, C_s 2.7 mm, 10 mrad). The error is the power spectrum of c_rep − c_all inside the target window (instance radius with a 20 Å cosine edge, as in `talk/noise`), divided by the shot noise of one tilt, 1/(D⟨I_zlp⟩) with D = 3 e/Å² and ⟨I_zlp⟩ of a 100 nm lamella from benchmark row (c).
 
 **Whole lamella** (`lamella_errors.py`). It uses saved runs only: the hydrogen-study exit waves (proteins and RNA, 25 and 100 nm) for united atoms, and rows (a) (`cell1000m_rowa`) and (b) (`cell1000s_rowb`) for beads. Map rows are estimates: the error-to-signal ratio of one molecule times the image signal of the lamella.
@@ -36,12 +38,21 @@ Slides "Sample: Protein Representation" and "Learned Surrogates: Coarse Graining
 | Map at 3 Å (estimate) | 3.8e-4 | 3.3e-3 | 0.020 |
 | United atom (hydrogen study) | 3.5e-4 | 1.4e-3 | 2.6e-3 |
 
-- Stamps needed for an average of 10,000 (20S 18 nm, ribosome 30.5 nm along the beam): 3 and 5 at 20 Å, 4 and 10 at 7 Å, 10 and 24 at 3 Å (tested K: 1 to 6, 8, 10, 12, 16, 24, 32). One stamp passes for an average of 100 in every band.
+- Stamps over 200 beam directions (`orient_sweep.py` on one mallard L40S, 13 Dec, 25 min per molecule; orientation 0 is the scene orientation and reproduces the box study; files in `$ICECORE_DATA/talk/protein/mallard/`). 20S at 0.25 Å pixels, 12.5 to 20.5 nm along the beam; ribosome at 0.5 Å pixels, 26 to 32 nm. Stamps needed, worst direction (median), tested K 1 to 6, 8, 10, 12, 16, 24, 32:
+
+| Stamps needed, worst of 200 (median) | 20S, 20 Å | 20S, 7 Å | 20S, 3 Å | Ribosome, 20 Å | Ribosome, 7 Å | Ribosome, 3 Å |
+|---|---|---|---|---|---|---|
+| One tilt | 1 (1) | 1 (1) | 1 (1) | 1 (1) | 1 (1) | 1 (1) |
+| Average of 100 | 1 (1) | 1 (1) | 1 (1) | 1 (1) | 1 (1) | 2 (2) |
+| Average of 10,000 | 3 (2) | 5 (4) | 12 (10) | 6 (5)* | 12 (10)* | 24 (16) |
+
+  At 3 Å one ribosome stamp passes for 100 particles in 89 of 200 directions (scene orientation 9.1e-4, just under 1e-3); the slide quotes the worst direction. The scene orientations alone gave 3, 4, 10 (20S) and 5, 10, 24 (ribosome).
+- Ribosome at 0.25 Å pixels (`box_study.py --n 2048`, scene orientation, K up to 16; `mallard/box_ribosome_80S_n2048_L512_px025_errors.npz`): the 3 Å band error is within 4% of the 0.5 Å box, so the 3 Å counts hold. The 20 Å and 7 Å errors are up to 2.6× and 1.35× larger, so the scene orientation needs 8 stamps at 20 Å (not 5) and 12 at 7 Å (not 10) for 10,000. *The ribosome's 20 and 7 Å counts above are therefore low; a 0.25 Å orientation sweep would fix them (not run).
 - Build time (`timing_split.py`, 20S alone, 73 slices of 1024² at 0.25 Å, M3 Max CPU, best of 3, load 5 to 12): all atoms 0.96 s, nearly all of it FFTs (one per element present in a slice); spreading the atoms 9 ms. United atoms 1.0× in this box (same FFTs). The table takes united atoms from the forward h_cost run (`forward/runs/h_cost/h_cost_t1000.json`: 100 nm of the cell, 4096², Mac GPU, multislice 82.3 against 83.3 ms per slice, potential 0.97×, with 2.7× fewer atoms per slice); it replaces the hydrogen-study 0.7× (potential of proteins and RNA only). Beads 3.2× (17 bead types per slice against 5.5 elements). Maps: make from a model 0.056×, 0.099×, 0.52× and build the slices 0.005×, 0.008×, 0.019× (20, 7, 3 Å). Stamps: make 1.0 s once per molecule and direction; one copy 4 ms per stamp (shift and add into a 4096² slice).
-- The slide-recommend piece (`talk/recommendations/numbers.json`, 13 Dec 20:51) matches these 20S values for united atoms, beads and 2 stamps; its `map4` entry and the hard-coded 4 Å / N_max values there predate v04.
+- The slide-recommend piece (`talk/recommendations/numbers.json`, 13 Dec 20:51) matches these 20S values for united atoms, beads and 2 stamps (scene orientation); its `map4` entry, its beads build time (2.9×, now 3.2×), its united-atom 0.68× (now 1.0×) and the hard-coded `stamps_needed_4A` (2 and 6) and N_max values predate v04 and the orientation sweep (now 12 and 24 at 3 Å).
 
 ## Not done
 
-- No water around the target, and only one orientation per target.
+- No water around the target. The representation errors (slide 1) use the scene orientation only; the stamps use 200 directions.
 - No real EM map: the maps are ideal blurred potentials, and a real map also needs an absolute scale in volts.
 - The stamp test uses a plane wave on an isolated molecule. `RUN_PLAN.md` describes the full-lamella test.
