@@ -77,7 +77,8 @@ def main():
         th = [t for t in th if t in a.thick]
     an_c = np.load(rc / "analysis.npz")
     an_b = np.load(rb / "analysis.npz")
-    idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=0.6)
+    # same rings as forward/scripts/analyze_ladder.py, so band means match its analysis.npz
+    idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=min(0.5 / dx, 1.2 * Optics().q_aperture))
     nb = len(qc)
     d2 = Path(a.seed2).expanduser() if a.seed2 else rc / "seed2"
     if d2.is_dir() and not (d2 / "exit_waves.npz").exists() and (d2 / "images").is_dir():

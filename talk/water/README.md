@@ -16,19 +16,19 @@ Python: the forward session's environment for everything with torch (`/Users/cop
 
 ## Results (13 Dec 2026)
 
-Continuum water (row b) against atomic water (row c, seed 1), cell1000, 300 kV, energy filtered:
+Continuum water (row b, `cell1000s_rowb`) against atomic water (row c, `cell1000m_rowc`, seeds 1 and 2 made on one machine), cell1000, 300 kV, 3 µm underfocus at the mid-plane, energy filtered:
 
 | Thickness (nm) | 25 | 50 | 100 | 200 | 400 | 800 |
 |---|---|---|---|---|---|---|
 | Solute contrast, atomic / continuum (both bands) | 0.99 | 0.98 | 0.96 | 0.91 | 0.82 | 0.67 |
-| Mean intensity, continuum / atomic | 1.011 | 1.023 | 1.047 | 1.097 | 1.203 | 1.444 |
+| Mean intensity, continuum / atomic | 1.011 | 1.023 | 1.047 | 1.097 | 1.203 | 1.441 |
 | Solvent noise left out / counting noise, 4 Å | 0.09 | 0.16 | 0.26 | 0.33 | 0.29 | 0.11 |
-| Solvent noise left out / counting noise, 20 Å | 0.04 | 0.07 | 0.14 | 0.20 | 0.20 | 0.10 |
-| Contrast error / counting noise, 4 Å | 3e-5 | 1.1e-4 | 5e-4 | 2.8e-3 | 9e-3 | 1.3e-2 |
+| Solvent noise left out / counting noise, 20 Å | 0.04 | 0.08 | 0.14 | 0.20 | 0.21 | 0.10 |
+| Contrast error / counting noise, 4 Å | 3e-5 | 1.2e-4 | 5.4e-4 | 2.7e-3 | 9.2e-3 | 1.3e-2 |
 
-The split uses seed 1 only (the part of the error correlated with the continuum image is the contrast error, the rest is solvent noise). It will be redone with seed 2.
+Solvent noise is PSD((c1 - c2)/sqrt 2) of the two seeds, on the same rings as forward's analyze_ladder; its band means match `cell1000m_rowc/analysis.npz` to 0.1%. The contrast error is the scale part |1 - H|^2 P_b (H from seed 1). The two-seed estimate of all systematic error agrees with it within its noise at 4 Å; at 20 Å it is up to about twice the scale part and stays below 6% of the counting noise. The Mac run `cell1000s_rowc` (seed 1 only) gave the same numbers to within a few percent; it is not mixed in.
 
-How to read it (noise session's rule): the solvent noise left out and the united-atom error are random, different in every copy, so they add to the noise of one tilt and average down with it. The contrast error is systematic and limits averaging at N_max = counting noise / error: about 1,900 particles at 100 nm, 360 at 200 nm and 77 at 800 nm (4 Å).
+How to read it (noise session's rule): the solvent noise left out and the united-atom error are random, different in every copy, so they add to the noise of one tilt and average down with it. The contrast error is systematic and limits averaging at N_max = counting noise / error: about 1,900 particles at 100 nm, 370 at 200 nm and 80 at 800 nm (4 Å).
 
 United-atom water against explicit water (water of cell1000 alone, 25 and 100 nm): image error / counting noise 5e-4 and 2.5e-3 at 20 Å, 4.5e-3 and 1.4e-2 at 4 Å, about 5% of the water's own power at 4 Å; transmission +0.07% and +0.28%.
 

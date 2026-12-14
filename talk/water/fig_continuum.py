@@ -60,12 +60,12 @@ def main():
     shot = np.array([float(d[f"shot_{int(t)}"]) for t in th])
     col = {"20A": C.BLUE, "4A": C.ORANGE}
     for b in ("20A", "4A"):
-        if two:
-            solv = np.array([float(d[f"band_{b}_solv_{int(t)}"]) for t in th]) / shot
-            sysm = np.array([float(d[f"band_{b}_sys_{int(t)}"]) for t in th]) / shot
-        else:
-            solv = np.array([float(d[f"band_{b}_res1_{int(t)}"]) for t in th]) / shot
-            sysm = np.array([float(d[f"band_{b}_sys1_{int(t)}"]) for t in th]) / shot
+        # solvent noise: two seeds when present (PSD((c1 - c2)/sqrt 2)), else the seed-1 residual.
+        # contrast error: the scale part |1 - H|^2 P_b, which is precise; the two-seed estimate of all
+        # systematic error (sys) agrees with it within its noise at 4 A and is reported in the notes.
+        key = "solv" if two else "res1"
+        solv = np.array([float(d[f"band_{b}_{key}_{int(t)}"]) for t in th]) / shot
+        sysm = np.array([float(d[f"band_{b}_sys1_{int(t)}"]) for t in th]) / shot
         lab = "20 Å" if b == "20A" else "4 Å"
         # random parts: error / counting noise of one tilt; systematic part: also read as N_max = 1 / y
         a2.plot(tnm, solv, "-o", color=col[b], ms=7)
@@ -101,7 +101,7 @@ def main():
     a2.text(900, 4.5e-5, "20 Å band", fontsize=15, color=C.BLUE, ha="right")
     a2.text(900, 2.2e-5, "4 Å band", fontsize=15, color=C.ORANGE, ha="right")
     C.save(fig, "fig_continuum.png")
-    print("seed 2 split" if two else "seed 1 split (H)")
+    print("solvent noise from two seeds" if two else "solvent noise from the seed-1 residual")
 
 
 if __name__ == "__main__":
