@@ -23,6 +23,8 @@ import matplotlib.pyplot as plt          # noqa: E402
 DATA = Path(os.environ.get("ICECORE_DATA", "~/data/icecore")).expanduser()
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/noise")
 C_SHOT, C_SOLV, C_CELL = S.INK, S.CAT[0], S.CAT[1]
+# band names as on the scoring slide (deck v06)
+BAND_NAME = {"20A": "20 Å shape (16–25 Å)", "7A": "7 Å helices, sheets (5.6–8.75 Å)", "3A": "3 Å side chains (2.4–3.75 Å)"}
 
 
 def main():
@@ -38,7 +40,7 @@ def main():
     bands = list(M.BANDS)
     S.apply()
     fig, axs = plt.subplots(1, len(bands), figsize=(17, 3.9), sharey=True)
-    lab = {"shot": f"Shot noise, one {args.dose:g} e/Å² tilt ($\\propto e^{{t/L}}$)",
+    lab = {"shot": f"Shot noise of one {args.dose:g} e/Å² tilt ($\\propto e^{{t/L}}$)",
            "cell": "Crowding ($\\propto t$)", "sol": "Solvent ($\\propto t$)"}
     for ax, b in zip(axs, bands):
         ax.plot(t, shot, "-o", color=C_SHOT, label=lab["shot"])
@@ -54,7 +56,7 @@ def main():
         ax.set_xticklabels(["25", "50", "100", "200", "400", "800"])
         ax.minorticks_off()
         ax.set_xlabel("Lamella thickness (nm)")
-        ax.set_title(M.BAND_LABEL[b])
+        ax.set_title(BAND_NAME[b])
     axs[0].set_ylabel("Noise power (Å²)")
     fig.legend(*axs[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3,
                fontsize=18, frameon=False, columnspacing=2.5, handlelength=2.2)

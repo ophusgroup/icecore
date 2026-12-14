@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -58,16 +59,39 @@ def m(x, **kw):
 def main_slide(prs, notes_json, num):
     s = find(prs, MAIN)
     L = round(num["L_nm"], -1)
-    text(s, 0.55, 0.98, 12.4, 1.0, [
-        P("Shot noise of one tilt grows as ", m("e", upright=True), m("t/L", sup=True), "; ", m("L"),
-          f" = {L:.0f} nm, the zero-loss attenuation length (322 nm in ice, Rice 2018).", space=0),
-        P("Crowding is the noise from all other molecules and membranes in the beam path; "
-          "solvent noise comes from random water positions."),
+    text(s, 0.55, 0.98, 12.4, 1.4, [
+        P("Shot noise of one tilt grows as ", m("exp(", upright=True), m("t"), m("/", upright=True), m("L"),
+          m(")", upright=True), ", with ", m("L"), " the attenuation length of the zero-loss image.", space=0),
+        P("Ice in this model at 14 mrad, 20 eV slit: 346 nm, 7% above the measured 322 nm (Rice 2018); "
+          f"benchmark cell at 10 mrad, 15 eV: ", m("L"), f" = {L:.0f} nm."),
+        P("Crowding: noise from all other molecules and membranes in the beam path; solvent: random water positions."),
     ], name="Definitions")
-    pic(s, OUT_DIR / "noise_scaling.png", (0.45, 2.08, 12.4, 4.2), "Noise against thickness", valign="t")
-    text(s, 0.55, 6.33, 12.4, 0.45, [P(finding(num), size=20, space=0)], name="Take home")
-    notes(s, notes_json["main_notes"])
+    pic(s, OUT_DIR / "noise_scaling.png", (0.45, 2.42, 12.4, 3.85), "Noise against thickness", valign="t")
+    text(s, 0.55, 6.33, 12.4, 0.45, [B(finding(num), size=20)], name="Take home")
+    rich_notes(s, notes_json["main_notes"])
     return s
+
+
+SUBS = re.compile(r"(L_in|L_out|I_zl)")
+
+
+def rich_notes(s, t):
+    """Speaker notes, one paragraph per line, with real subscripts for L_in, L_out and I_zl."""
+    tf = s.notes_slide.notes_text_frame
+    tf.text = ""
+    for i, line in enumerate(t.split("\n")):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        for part in SUBS.split(line):
+            if not part:
+                continue
+            if SUBS.fullmatch(part):
+                base, sub = part.split("_")
+                p.add_run().text = base
+                r = p.add_run()
+                r.text = sub
+                r._r.get_or_add_rPr().set("baseline", "-25000")
+            else:
+                p.add_run().text = part
 
 
 def finding(num):
@@ -78,9 +102,9 @@ def finding(num):
     near = [t[k] for k, r in enumerate(ratio["20A"]) if r >= 0.9]
     if not near:
         return "Shot noise of one tilt is larger than crowding in every band"
-    span = f"{min(near):g} nm" if min(near) == max(near) else f"{min(near):g} to {max(near):g} nm"
+    span = f"{min(near):g} nm" if min(near) == max(near) else f"{min(near):g}–{max(near):g} nm"
     rest = max(max(ratio["7A"]), max(ratio["3A"]))
-    tail = "; at 7 and 3 Å it stays below half" if rest < 0.5 else ""
+    tail = "; at 7 and 3 Å, below half" if rest < 0.5 else ""
     return f"At 20 Å, crowding reaches the shot noise of one tilt at {span}{tail}"
 
 
@@ -88,14 +112,14 @@ def backup_slide(prs, notes_json):
     s = find(prs, BACKUP)
     pic(s, OUT_DIR / "poisson_dose.png", (0.35, 1.05, 4.6, 5.85), "Poisson images", halign="l", valign="t")
     text(s, 5.15, 0.98, 7.8, 1.4, [
-        P("Crossover dose: shot noise equals solvent plus crowding noise.", space=0),
+        P("Crossover dose: shot noise of one tilt = solvent + crowding noise.", space=0),
         P("U shape: thin lamellae have little sample noise; thick ones lose most zero-loss electrons."),
-        P("Shot noise costs no compute: one noiseless image gives any dose."),
+        P("Shot noise of one tilt is free: one noiseless image gives any dose."),
     ], name="Definitions")
-    pic(s, OUT_DIR / "crossover_dose.png", (5.15, 2.5, 7.8, 3.75), "Crossover dose", valign="t")
-    text(s, 5.15, 6.33, 7.8, 0.45, [P("Above the crossover dose, the sample noise sets the floor", size=20, space=0)],
+    pic(s, OUT_DIR / "crossover_dose.png", (5.15, 2.45, 7.8, 3.8), "Crossover dose", valign="t")
+    text(s, 5.15, 6.33, 7.8, 0.45, [B("Above the crossover dose, the sample noise sets the floor", size=20)],
          name="Take home")
-    notes(s, notes_json["backup_notes"])
+    rich_notes(s, notes_json["backup_notes"])
     return s
 
 
@@ -105,7 +129,7 @@ def line_report(prs):
     import check_text as C
     for i, sl in enumerate(prs.slides, 1):
         for sh in sl.shapes:
-            if sh.name not in ("Definitions", "Take home"):
+            if sh.name != "Definitions":
                 continue
             w = sh.width / 914400
             for p in sh.text_frame.paragraphs:

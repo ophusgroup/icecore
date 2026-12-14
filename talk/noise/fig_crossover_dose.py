@@ -25,6 +25,7 @@ import matplotlib.pyplot as plt          # noqa: E402
 
 DATA = Path(os.environ.get("ICECORE_DATA", "~/data/icecore")).expanduser()
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/noise")
+BAND_NAME = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}
 
 
 def main():
@@ -41,14 +42,14 @@ def main():
     S.apply()
     fig, ax = plt.subplots(figsize=(7.0, 5.4))
     for b, col in zip(M.BANDS, (S.CAT[2], S.CAT[6], S.CAT[4])):
-        lab = M.BAND_LABEL[b]
+        lab = BAND_NAME[b]
         Dx = 1.0 / (I * (d[f"band{b}_solvent"] + d[f"band{b}_cell"]))
         ax.plot(t, Dx, "-o", color=col, label=lab)
     ax.axhline(args.dose, color=S.INK, lw=1.5, ls=":")
     ax.text(t[0], args.dose * 0.88, f"{args.dose:g} e/Å² per tilt", fontsize=14, color=S.INK2, va="top", ha="left")
-    ax.text(0.03, 0.97, "Sample noise larger than shot noise", transform=ax.transAxes, fontsize=15, color=S.INK2,
+    ax.text(0.03, 0.97, "Sample noise larger than shot noise of one tilt", transform=ax.transAxes, fontsize=15, color=S.INK2,
             va="top", ha="left", style="italic")
-    ax.text(0.97, 0.03, "Shot noise larger than sample noise", transform=ax.transAxes, fontsize=15, color=S.INK2,
+    ax.text(0.97, 0.03, "Shot noise of one tilt larger than sample noise", transform=ax.transAxes, fontsize=15, color=S.INK2,
             va="bottom", ha="right", style="italic")
     ax.set_xscale("log")
     ax.set_yscale("log")

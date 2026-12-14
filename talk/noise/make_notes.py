@@ -59,9 +59,10 @@ def main():
     main = "\n".join([
         "- Noise power: power spectrum of the contrast image (Å²), mean over the band; 300 kV, energy filtered, "
         "10 mrad aperture, 3 µm underfocus at the lamella mid-plane",
-        f"- Shot noise 1/(D⟨I_zl⟩), D = {args.dose:g} e/Å² per tilt (whole series 100 to 150 e/Å²)",
-        f"- L, attenuation length of the zero-loss beam: {L:.0f} nm fit to this cell; 322 nm in ice (Rice et al. 2018). "
-        "L_in, inelastic mean free path: 395 nm in the model (Rice et al. 2018, 15 eV slit)",
+        f"- Shot noise of one tilt 1/(D⟨I_zl⟩), D = {args.dose:g} e/Å² per tilt (whole series 100 to 150 e/Å²)",
+        f"- L, attenuation length of the zero-loss image, 1/L = 1/L_in + 1/L_out: {L:.0f} nm fit to this cell "
+        "(10 mrad, 15 eV slit). L_in, inelastic mean free path: 395 nm (Rice et al. 2018, 15 eV slit). "
+        "L_out, elastic scattering outside 10 mrad: 1.21 to 1.23 µm (golden tests)",
         "- Solvent: same molecules, two water seeds. Crowding: full cell minus the target-only cell, same water",
         f"- At {tt} nm, 20 Å band: shot {vals(num['shot_noise'])}, crowding {vals(num['20A']['crowding'])}, "
         f"solvent {vals(num['20A']['solvent'])} Å²; slopes vs t: crowding {num['20A']['crowding_slope']:g}, "
@@ -70,7 +71,7 @@ def main():
         f"cell, 250 mg/mL; no damage, charging or detector DQE. Run {args.tag}, absorptive multislice",
     ])
     backup = "\n".join([
-        "- Crossover dose D* = 1/(⟨I_zl⟩ (P_solvent + P_crowding)) ∝ e^(t/L) / t, lowest near t = L",
+        "- Crossover dose D* = 1/(⟨I_zl⟩ (P_solvent + P_crowding)) ∝ exp(t/L) / t, lowest near t = L",
         "- " + "; ".join(f"{lab(b)}: " + ", ".join(f"{x:g}" for x in num[b]["crossover_dose"]) for b in bands)
         + " e/Å² at " + ", ".join(f"{x:g}" for x in t) + " nm",
         f"- Images: absorptive multislice, 3.9 Å pixels, 56 nm field, Poisson sampled at {args.dose:g} e/Å²",
