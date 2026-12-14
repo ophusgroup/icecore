@@ -217,7 +217,7 @@ def slide_golden(s, V):
     x_lab, w_lab, x_card, gap = 0.35, 1.95, 2.42, 0.12
     w_card = (13.0 - x_card - 3 * gap) / 4
     y0, h, vgap = 1.2, 1.32, 0.15
-    labels = [("Analytic", "finds coding errors"), ("Code vs code", "finds numerical error"),
+    labels = [("Analytic", "known answers"), ("Code vs code", "finds numerical error"),
               ("Experiment", "finds missing physics")]
     for lev, (cards, (name, sub)) in enumerate(zip(cards_from_values(V), labels), 1):
         y = y0 + (lev - 1) * (h + vgap)
