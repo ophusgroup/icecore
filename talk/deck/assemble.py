@@ -34,7 +34,7 @@ SRC = {
     "hero": piece("hero_v01"),
     "noise": piece("noise_v01") if piece("noise_v01").exists() else Path.home() / "data/icecore/talk/noise/draft.pptx",
     "tilt": piece("tilt_geometry_v01"),
-    "mip": piece("mip_v01"),
+    "mip": piece("mip_v02"),
     "bench": TALK / "benchmark/benchmark_slides.pptx",
     "ladder": piece("physics_ladder_v01"),
     "potential": piece("sample_potential_v02"),
@@ -54,11 +54,12 @@ SRC = {
 MAIN = [
     (("v02", 1), ""),
     (("recommend", 1, "Opening"), ""),
-    (("recommend", 3, "Benchmark: How We Score Each Model", ("bench", 1)), ""),
+    (("recommend", 3, "Benchmark: Scoring Each Model"), ""),
     (("scene", 1, "Example Benchmark: Atomic Model of a Cell Lamella"), ""),
     (("hero", 1, "Benchmark: Images of Thicker Lamellae"), ""),
     (("tilt", 1, "Sample: Tilt Geometry and Minimum Volume"), ""),
-    (("hero", 2, "Benchmark: Targets at the Mid-Plane"), "CUT"),
+    (("hero", 2, "Example Benchmark: Noise on a Ribosome"), ""),
+    (("hero", 3, "Example Benchmark: Noise on a Proteasome"), "CUT"),
     (("potential", 1, "Sample: Atomic Potentials and Pixel Size"), ""),
     (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons"), ""),
     (("potential", 2, "Sample: Explicit or United-Atom Hydrogen"), ""),
@@ -75,13 +76,15 @@ MAIN = [
     (("water", 2, "Learned Surrogates: Water Ice Scattering"), "CUT"),
     (("protein", 2, "Learned Surrogates: Coarse Graining Proteins"), "CUT"),
     (("synthesis", 1, "Tradeoffs: Accuracy and Computational Cost"), ""),
-    (("synthesis", 2, "Take Home Messages"), ""),
+    (("synthesis", 2, "Tradeoffs: Pass Line at the Full Shot Noise"), ""),
+    (("synthesis", 3, "Take Home Messages: Accuracy"), ""),
+    (("synthesis", 4, "Take Home Messages: Computational Cost"), ""),
     (("recommend", 2, "Recommendations for the Roadmap"), ""),
     (("acks", 1, "Acknowledgements"), ""),
 ]
 BACKUP = [
     (("v02", 18), ""),
-    (("hero", 3, "Benchmark: Thickness Sweep Movie"), ""),
+    (("hero", 4, "Example Benchmark: Thickness Sweep"), ""),
     (("noise", 2, "Detection: Finite Dose Poisson Statistics"), ""),
     (("ladder", 4, "Physics: Weak Phase Approximation"), ""),
     (("ladder", 5, "Physics: Strong Phase Approximation"), ""),
@@ -233,7 +236,7 @@ def main():
         key = t if t in th else next((k for k in th if k.split(": ", 1)[-1] == t.split(": ", 1)[-1]), None)
         if key and key not in done:
             old = sl.notes_slide.notes_text_frame.text if sl.has_notes_slide else ""
-            set_notes(sl, f"Take home: {th[key]}\n\n{old}")
+            set_notes(sl, f"Take home: {th[key]}\n{old}")
             done.add(key)
     print(f"take-home lines added to {len(done)} slides; not found: {sorted(set(th) - done)}")
 
