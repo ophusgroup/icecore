@@ -145,11 +145,12 @@ def run_frames(scene, models: dict, n, extent, thickness, slice_A=2.5, slab_A=50
                 name, j, p = next(it)
             except StopIteration:
                 break
-            sl = np.floor((p[:, 2].astype(np.float64) - z_top) / dz).astype(np.int64)
-            sl = np.clip(sl, s_index, s_hi)
+            # slice index within the slab as uint8: numpy's stable sort is then a radix sort
+            sl = np.floor((p[:, 2] - np.float32(z_top + s_index * dz)) * np.float32(1.0 / dz))
+            sl = np.clip(sl, 0, s_hi - s_index).astype(np.uint8)
             order = np.argsort(sl, kind="stable")
-            p_s, Z_s, sl = p[order], Z[order], sl[order]
-            bounds = np.searchsorted(sl, np.arange(s_index, s_hi + 2))
+            p_s, Z_s = p[order], Z[order]
+            bounds = np.concatenate([[0], np.cumsum(np.bincount(sl, minlength=s_hi - s_index + 1))])
             t["displace"] += time.perf_counter() - t0
             w = psi[name]
             for s in range(s_index, s_hi + 1):
@@ -177,16 +178,28 @@ def run_frames(scene, models: dict, n, extent, thickness, slice_A=2.5, slab_A=50
 
 # ----------------------------------------------------------------------------- presets
 def motion_preset(name, doses, seed=1, dose_before=0.0, total=3.0):
-    """Motion models for the comparison. Magnitudes and their sources: magnitudes.md."""
+    """Motion models for the comparison. Magnitudes and their sources: magnitudes.md.
+
+    damage  proteins jump so that their mean amplitude follows Grant and Grigorieff 2015
+    water   water walks 0.37 A^2 per e/A^2 per axis (McMullan et al. 2015; about 1 A^2 in 3D, Naydenova et al. 2020)
+    random  damage and water
+    bend2, bend10  the plate tilts by 2 or 10 mrad and drifts 10 A, mostly in the first 2 e/A^2 of the tilt
+            (estimate from 10-50 A domes over 1 um radius, Naydenova et al. 2020; not measured for lamellae)
+    charge  no motion; the charge phase comes from --charge
+    all     damage, water, bend10 and the charge phase
+    """
     coll = Collective(total_dose=total)
     sol = Random("off")
     wat = Random("off")
     if name in ("damage", "random", "all"):
         sol = Random("gg")
     if name in ("water", "random", "all"):
-        wat = Random("gauss", 1.0)          # placeholder rate, see magnitudes.md
-    if name in ("bend", "all"):
-        coll = Collective(tilt_x_mrad=1.0, drift_x_A=10.0, burst_dose=1.0, total_dose=total)
+        wat = Random("gauss", 0.37)
+    tilt = {"bend2": 2.0, "bend10": 10.0, "all": 10.0}.get(name)
+    if tilt:
+        coll = Collective(tilt_x_mrad=tilt, drift_x_A=10.0, burst_dose=2.0, total_dose=total)
+    if name not in ("damage", "water", "random", "bend2", "bend10", "charge", "all"):
+        raise ValueError(f"unknown motion preset {name}")
     return MotionModel(doses=doses, seed=seed, collective=coll, solute=sol, water=wat, dose_before=dose_before)
 
 
@@ -195,6 +208,7 @@ def main():
     ap.add_argument("--scene", default="tiny", help="'tiny' (test box) or a cellscene name such as cell1000")
     ap.add_argument("--scene-root", default=None, help="scene snapshot folder (forward/scripts/snapshot_scene.py)")
     ap.add_argument("--water-seed", type=int, default=1)
+    ap.add_argument("--no-water-cache", action="store_true", help="generate the water without reading or writing the cache")
     ap.add_argument("--device", default="cpu", help="torch device: cpu, cuda, cuda:1, mps")
     ap.add_argument("--n", type=int, default=128)
     ap.add_argument("--extent", type=float, default=None, help="field of view in A (default: scene footprint)")
@@ -203,10 +217,12 @@ def main():
     ap.add_argument("--dose-per-tilt", type=float, default=3.0)
     ap.add_argument("--dose-before", type=float, default=0.0, help="dose from earlier tilts (e/A^2)")
     ap.add_argument("--motion", default="all",
-                    help="comma-separated presets (damage, water, random, bend, charge, all) or JSON files of MotionModel "
+                    help="comma-separated presets (damage, water, random, bend2, bend10, charge, all; see motion_preset) "
+                         "or JSON files of MotionModel "
                          "fields; all are run in the same pass through the scene")
-    ap.add_argument("--charge", type=float, default=0.0,
-                    help="net charge at the end of the tilt (e/A^2), linear in dose, for the presets charge and all")
+    ap.add_argument("--charge", type=float, default=9.0e-6,
+                    help="net charge (e/A^2), the same in every frame, for the presets charge and all; "
+                         "default 9e-6, the lens of f = 60 mm measured by Russo and Henderson 2018")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -214,7 +230,7 @@ def main():
     if args.scene == "tiny":
         scene = KindedStandin()
     else:
-        scene = KindedCellScene(args.scene, args.scene_root, args.water_seed)
+        scene = KindedCellScene(args.scene, args.scene_root, args.water_seed, water_cache=not args.no_water_cache)
     extent = args.extent or scene.extent
     doses = frame_doses(args.dose_per_tilt, args.frames, args.dose_before)
     models, charges = {}, {}
@@ -231,7 +247,7 @@ def main():
             models[key] = motion_preset(name, doses, args.seed, args.dose_before, args.dose_per_tilt)
             q = args.charge if name in ("charge", "all") else 0.0
         if q:
-            charges[key] = [q * (N - args.dose_before) / args.dose_per_tilt for N in doses]
+            charges[key] = [q for _ in doses]      # saturates within 1e-3 to 1e-1 e/A^2 (Russo and Henderson 2018)
     out = Path(args.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
     res = run_frames(scene, models, args.n, extent, args.thickness, device=args.device, charges=charges)

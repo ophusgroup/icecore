@@ -1,18 +1,19 @@
 {
+ "machine": "mallard, one L40S, 32 threads",
  "per_state_s": {
-  "potential": 6.024968232959509,
-  "transmission": 4.6280634216964245,
-  "wave": 2.729880064725876,
-  "total": 13.38291171938181,
-  "atoms_per_slice": 247113
+  "potential": 12.324479234715303,
+  "transmission": 2.5906844747563205,
+  "multislice": 1.5862809928754964,
+  "move_and_sort": 4.276857355130286,
+  "total": 20.778302057477408
  },
- "scene_stream_s": 74.0,
- "displace_per_frame_s": 2.178,
+ "scene_stream_s": 90.0,
+ "frames": 10,
  "minutes": {
-  "One static image": 1.4563818619896969,
-  "One tilt in 8 frames": 3.5311700912406048,
-  "41 tilts, static": 59.71165634157757,
-  "41 tilts of 8 frames": 144.77797374086478,
-  "41 tilts of 8 frames, scene streamed once per frame": 477.6932507326206
+  "One static image": 1.8463050342912901,
+  "One tilt in 10 frames": 5.309355377204192,
+  "41 tilts, static": 75.6985064059429,
+  "41 tilts of 10 frames": 217.68357046537187,
+  "41 tilts of 10 frames, scene streamed once per frame": 756.985064059429
  }
 }

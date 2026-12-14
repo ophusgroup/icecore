@@ -152,6 +152,10 @@ class MotionModel:
         return asdict(self)
 
     # ---------------------------------------------------------------- collective field
+    def has_collective(self):
+        c = self.collective
+        return any(v != 0 for v in (c.tilt_x_mrad, c.tilt_y_mrad, c.curvature_per_um, c.drift_x_A, c.drift_y_A))
+
     def collective_displacement(self, pos, N):
         c = self.collective
         a = c.ramp(N)
@@ -200,9 +204,11 @@ class MotionModel:
         kind = np.asarray(kind, np.uint8)
         if _nb is not None and len(pos0):
             walk = random_walk(self, pos0, kind)
-            p64 = pos0.astype(np.float64)
+            p64 = pos0.astype(np.float64) if self.has_collective() else None
             for f, N in enumerate(self.doses):
-                u = walk[f] + self.collective_displacement(p64, N - self.dose_before)
+                u = walk[f]
+                if p64 is not None:
+                    u = u + self.collective_displacement(p64, N - self.dose_before)
                 yield f, (pos0 + u).astype(np.float32)
             return
         key = atom_keys(pos0, kind, self.seed)

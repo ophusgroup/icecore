@@ -111,17 +111,21 @@ def main():
         return r
 
     res["signal_static"] = bands(c_s, 0 * c_s)
+    imgs = dict(static=c_s.astype(np.float32), envelope=c_env.astype(np.float32), dx=dx)
     res["envelope_vs_static"] = bands(c_env, c_s)
     for key in sorted(k[len("frames_"):] for k in d.files if k.startswith("frames_")):
         c_f = [M.contrast(image(w, dx, t, opt, df)) for w, df in zip(d[f"frames_{key}"], d[f"defocus_change_{key}"])]
         c_un = np.mean(c_f, axis=0)
         shifts = [shift_by_xcorr(c, c_s) for c in c_f]
         c_al = np.mean([apply_shift(c, s) for c, s in zip(c_f, shifts)], axis=0)
+        imgs[f"aligned_{key}"] = c_al.astype(np.float32)
+        imgs[f"unaligned_{key}"] = c_un.astype(np.float32)
         res["models"][key] = dict(
             shifts_px=[s.tolist() for s in shifts],
             aligned_vs_envelope=bands(c_al, c_env), unaligned_vs_envelope=bands(c_un, c_env),
             aligned_vs_static=bands(c_al, c_s))
     (run / "compare.json").write_text(json.dumps(res, indent=1))
+    np.savez(run / "images.npz", **imgs)          # contrast images for figures (float32)
     for k, v in res["models"].items():
         print(k, {kk: {b: round(x, 4) for b, x in vv.items()} for kk, vv in v.items() if kk != "shifts_px"})
         print("   shifts (px):", np.round(v["shifts_px"], 2).tolist())

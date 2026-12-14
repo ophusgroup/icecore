@@ -17,8 +17,8 @@ from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
-from pptx_helpers import (BLACK, BLUE, DARK, GREY, INK2, ORANGE, PROTEIN, RED, SLAB, SLAB_LINE, arrow, blob,
-                          bullets, grid_table, label, line, notes, picture, poly, rect, rotate)
+from pptx_helpers import (BLACK, BLUE, DARK, GREY, INK2, ORANGE, PROTEIN, RED, RULE, SLAB, SLAB_LINE, add_runs,
+                          arrow, blob, bullets, label, line, notes, picture, poly, rect, rotate)
 
 HERE = Path(__file__).resolve().parent
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
@@ -34,6 +34,7 @@ MAG = json.loads((HERE / "magnitudes.json").read_text())
 def lamella_sketch(s, x0=0.55, x1=5.05, y0=1.95, y1=3.85, beam=(2.05, 3.55), charge=True, motion=True):
     cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
     bx0, bx1 = beam
+    oy = y0 - 1.95  # the protein and arrows below are drawn for y0 = 1.95
     rect(s, bx0, 1.12, bx1, y0, BLUE, 0.22)
     label(s, bx1 + 0.1, 1.17, 1.2, 0.4, "300 kV", 16, INK2)
     rect(s, x0, y0, x1, y1, SLAB, None, SLAB_LINE, line_w=1.25)
@@ -46,14 +47,14 @@ def lamella_sketch(s, x0=0.55, x1=5.05, y0=1.95, y1=3.85, beam=(2.05, 3.55), cha
         arrow(s, cx - 0.05, y0 + 0.42, cx + 0.45, y0 + 0.42, ORANGE, 2.25)
         arrow(s, cx + 0.05, y1 - 0.25, cx - 0.45, y1 - 0.25, ORANGE, 2.25)
         # a protein with damage (short random steps) and water with diffusion (short random steps)
-        poly(s, blob(1.45, 2.55, 0.36), PROTEIN, None, ORANGE, 1.25)
+        poly(s, blob(1.45, 2.55 + oy, 0.36), PROTEIN, None, ORANGE, 1.25)
         for (ax, ay, dx, dy) in ((1.3, 2.45, 0.16, -0.08), (1.55, 2.62, -0.05, 0.17), (1.62, 2.42, 0.17, 0.05),
                                  (1.3, 2.7, -0.15, 0.06)):
-            arrow(s, ax, ay, ax + dx, ay + dy, DARK, 1.5)
+            arrow(s, ax, ay + oy, ax + dx, ay + oy + dy, DARK, 1.5)
         for (ax, ay, dx, dy) in ((3.75, 3.25, 0.17, 0.05), (4.1, 3.45, -0.07, 0.16), (4.4, 3.2, 0.14, -0.1),
                                  (3.9, 3.62, -0.16, -0.04), (4.55, 3.55, 0.06, 0.16), (1.2, 3.45, 0.15, 0.08),
                                  (1.65, 3.3, -0.12, 0.12), (2.0, 3.6, 0.16, -0.06)):
-            arrow(s, ax, ay, ax + dx, ay + dy, BLUE, 1.5)
+            arrow(s, ax, ay + oy, ax + dx, ay + oy + dy, BLUE, 1.5)
     if charge:
         n = 6
         for k in range(n):
@@ -74,17 +75,33 @@ def legend(s, x, y, rows, size=16, dy=0.36):
 
 
 # ---------------------------------------------------------------- slides
+def runs_of(v):
+    return v if isinstance(v, str) else [tuple(r) for r in v]
+
+
+def mag_table(s, x=5.45, y=1.15, col_w=(1.05, 3.45, 3.05), head_h=0.42, row_h=0.74):
+    """Magnitude table: term | measured over its source (grey) | effect over what it is (grey)."""
+    W = sum(col_w)
+    xs = [x, x + col_w[0], x + col_w[0] + col_w[1]]
+    for j, h in enumerate(MAG["table_header"]):
+        label(s, xs[j], y, col_w[j], head_h, [(h, "b")], 14, DARK, anchor=MSO_ANCHOR.MIDDLE)
+    line(s, x, y + head_h, x + W, y + head_h, DARK, 1.25)
+    for i, r in enumerate(MAG["table_rows"]):
+        yy = y + head_h + i * row_h
+        label(s, xs[0], yy, col_w[0], row_h, [(r["term"], "b")], 14, BLACK, anchor=MSO_ANCHOR.MIDDLE)
+        for j, (top, sub) in ((1, (r["measured"], r["source"])), (2, (r["effect"], r["effect_note"]))):
+            tb = label(s, xs[j], yy, col_w[j], row_h, runs_of(top), 14, BLACK, anchor=MSO_ANCHOR.MIDDLE)
+            add_runs(tb.text_frame.add_paragraph(), sub, 12, INK2)
+        if i < len(MAG["table_rows"]) - 1:
+            line(s, x, yy + row_h, x + W, yy + row_h, RULE, 0.75)
+
+
 def slide_motion(s):
-    lamella_sketch(s)
-    legend(s, 0.55, 4.08, [
-        ("dash", ORANGE, "Dome and tilt: smooth in x and y, shears the lamella"),
-        ("arrow", DARK, "Random steps of protein atoms: damage"),
-        ("arrow", BLUE, "Random steps of water molecules: diffusion"),
-        ("plus", RED, "Charging: an added phase that acts as a weak lens"),
-    ])
-    rows = [["Term", "Per tilt of 3 e/Å²", "Source"]] + MAG["table_rows"]
-    grid_table(s, 6.55, 1.2, [1.45, 3.2, 1.85], rows, row_h=0.62, size=14)
-    bullets(s, MAG["main_bullets"])
+    lamella_sketch(s, y0=1.62, y1=3.45)
+    kinds = [("dash", ORANGE), ("arrow", DARK), ("arrow", BLUE), ("plus", RED)]
+    legend(s, 0.55, 3.66, [(k, c, t) for (k, c), t in zip(kinds, MAG["legend"])])
+    mag_table(s)
+    bullets(s, MAG["main_bullets"], y=5.25)
     notes(s, MAG["main_notes"])
 
 
