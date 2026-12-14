@@ -32,12 +32,16 @@ def smooth(q, y, g=3):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--t", type=int, default=2000)
+    ap.add_argument("--L", default="128", help="box size in the file names (128 or 512)")
+    ap.add_argument("--n", default="512", help="grid in the file names")
+    ap.add_argument("--thick", type=int, nargs="+", default=[250, 500, 1000, 2000])
     a = ap.parse_args()
     C.apply()
-    ex = load(["explicit_water_L128_s3_n512.npz", "explicit_water_L128_s4_n512.npz"])
-    ind = load(["surrogate_seed11_n512.npz", "surrogate_seed12_n512.npz"])
-    rho = load(["surrogate_rho_seed11_n512.npz", "surrogate_rho_seed12_n512.npz"])
-    co = np.load(D / "continuum_n512.npz")
+    L, n = a.L, a.n
+    ex = load([f"explicit_water_L{L}_s3_n{n}.npz", f"explicit_water_L{L}_s4_n{n}.npz"])
+    ind = load([f"surrogate_seed11_n{n}.npz", f"surrogate_seed12_n{n}.npz"])
+    rho = load([f"surrogate_rho_seed11_n{n}.npz", f"surrogate_rho_seed12_n{n}.npz"])
+    co = np.load(D / f"continuum_n{n}.npz")
     t = a.t
     q = ex[0][f"q_{t}"]
     P = lambda ds: np.mean([d[f"psd_img_{t}"] for d in ds], axis=0)
@@ -63,17 +67,17 @@ def main():
     a1.legend(loc="upper right", fontsize=14, bbox_to_anchor=(1.0, 1.0))
     a1.set_ylim(0.6, 2.05)
     # transmission against thickness
-    th = np.array([250, 500, 1000, 2000])
+    th = np.array(a.thick)
     Tm = lambda ds: np.array([np.mean([float(d[f"T_ap_{x}"]) for d in ds]) for x in th])
     a2.plot(th / 10, Tm(ex), "o", color=C.INK, ms=11, mfc="white", mew=2.4, label="Explicit water", zorder=5)
     a2.plot(th / 10, Tm(rho), "-", color=C.BLUE, label="Gaussian surrogate")
     a2.plot(th / 10, [float(co[f"T_ap_{x}"]) for x in th], "--", color=C.GREY, label="Uniform water")
-    a2.set_xlim(0, 210)
-    a2.set_ylim(0.82, 1.005)
+    a2.set_xlim(0, th.max() / 10 * 1.05)
+    a2.set_ylim(min(0.82, float(Tm(ex).min()) - 0.03), 1.005)
     a2.set_xlabel("Water thickness (nm)")
     a2.set_ylabel("Transmission inside 10 mrad")
     a2.legend(loc="lower left", fontsize=14)
-    C.save(fig, "fig_surrogate.png")
+    C.save(fig, "fig_surrogate.png" if L == "128" else f"fig_surrogate_L{L}.png")
     summary = {}
     for x in th:
         e = {b: np.mean([float(d[f"band_{b}_img_{x}"]) for d in ex]) for b in ("20A", "4A")}
@@ -89,7 +93,7 @@ def main():
                          gauss_rho=np.mean([float(d[f"amp_moments_{x}"][1]) for d in rho])),
             coherent=dict(explicit=np.mean([float(d[f"coherent_{x}"]) for d in ex]),
                           gauss_rho=np.mean([float(d[f"coherent_{x}"]) for d in rho])))
-    (C.CACHE / "surrogate_summary.json").write_text(json.dumps(summary, indent=1, default=float))
+    (C.CACHE / ("surrogate_summary.json" if L == "128" else f"surrogate_summary_L{L}.json")).write_text(json.dumps(summary, indent=1, default=float))
     print(json.dumps(summary, indent=1, default=float)[:3000])
 
 
