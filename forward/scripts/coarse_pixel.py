@@ -54,6 +54,9 @@ def main():
     ap.add_argument("--dose", type=float, default=3.0)
     ap.add_argument("--bin", type=float, default=500.0, help="depth bin of the loss bookkeeping (A)")
     ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--force", action="store_true", help="recompute grids already in metrics.json")
+    ap.add_argument("--save-images", action="store_true",
+                    help="save the rung-4 contrast images I/<I> - 1 to images_<n>/<variant>_t<A>.npy")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     optics = Optics()
@@ -64,7 +67,7 @@ def main():
     metrics = json.loads(mfile.read_text()) if mfile.exists() else {}
     if not args.plot_only:
         for n in args.n:
-            if str(n) in metrics:
+            if str(n) in metrics and not args.force:
                 continue
             sc = RealScene(args.scene, args.seed, root=args.scene_root)
             F = sc.footprint
@@ -87,18 +90,25 @@ def main():
                     ims["no term"] = {t: im[(4, t)].cpu().numpy() for t in th}
                 del res
             dx = F / n
-            idx, qc, _ = M.ring_bins(n, dx, nbins=200, q_max=min(0.5 / dx, 0.36))
+            if args.save_images:                    # rung-4 contrast images, for banding elsewhere
+                d = OUT / f"images_{n}"
+                d.mkdir(exist_ok=True)
+                for name in VARIANTS:
+                    for t in th:
+                        np.save(d / f"{name.replace(' ', '').replace('-', '')}_t{int(t)}.npy",
+                                (ims[name][t] / ims[name][t].mean() - 1).astype(np.float32))
+            idx, qc, _ = M.ring_bins(n, dx, nbins=250, q_max=min(0.5 / dx, max(hi for _, hi in M.ALL_BANDS.values()) * 1.05))
             nb = len(qc)
             m = dict(dx=dx, q_cut=q_cut, timing=timing, variants={})
             for name in VARIANTS:
-                rows = dict(mean_ratio=[], band={b: [] for b in M.BANDS})
+                rows = dict(mean_ratio=[], band={b: [] for b in M.ALL_BANDS})
                 for t in th:
                     I = ims[name][t]
                     c = I / I.mean() - 1
                     ref = fourier_crop(np.load(ref_root / "images" / f"r4_t{int(t)}.npy"), n)
                     rows["mean_ratio"].append(float(I.mean() / float(A[f"mean_I4_{int(t)}"])))
                     psd = M.radial_psd(c - ref, dx, idx, nb)
-                    for b, (lo, hi) in M.BANDS.items():
+                    for b, (lo, hi) in M.ALL_BANDS.items():
                         rows["band"][b].append(float(M.band_mean(psd, qc, lo, hi)) if hi < q_cut else None)
                 m["variants"][name] = rows
             metrics[str(n)] = m

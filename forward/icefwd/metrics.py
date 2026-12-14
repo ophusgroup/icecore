@@ -79,8 +79,16 @@ def solvent_split(c1: np.ndarray, c2: np.ndarray, dx: float, idx, nb):
 
 
 # Resolution bands for the acceptance test (spatial frequency in 1/A). Each band spans a factor
-# of 1.25 either side of its nominal resolution: near 20 A (typical cryoET) and near 4 A
-# (subtomogram averaging).
-BANDS = {"20A": (1 / 25.0, 1 / 16.0), "4A": (1 / 5.0, 1 / 3.2)}
-BAND_LABEL = {"20A": "near 20 Å (16–25 Å)", "4A": "near 4 Å (3.2–5 Å)"}
+# of 1.25 either side of its nominal resolution: 20 A (whole structures), 7 A (helices and beta
+# sheets) and 3 A (residues), as set in Colin's review of 13 December 2026.
+BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
+BAND_LABEL = {"20A": "20 Å band (16–25 Å)", "7A": "7 Å band (5.6–8.75 Å)", "3A": "3 Å band (2.4–3.75 Å)",
+              "4A": "4 Å band (3.2–5 Å)"}
+# The earlier 4 A band, still written to analysis files so that older readers keep working;
+# figures and the grid use BANDS only.
+LEGACY_BANDS = {"4A": (1 / 5.0, 1 / 3.2)}
+ALL_BANDS = {**BANDS, **LEGACY_BANDS}
+# Proposed acceptance threshold: an error passes below this fraction of the shot noise power of
+# one tilt (an error at 10% of the shot noise power costs the same as 10% less dose).
+PASS_FRACTION = 0.1
 REF_NOTE = "Error relative to our best model (multislice, atomic water), not to experiment"

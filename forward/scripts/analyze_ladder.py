@@ -29,7 +29,7 @@ from icefwd.optics import Optics
 from icefwd.paths import RUNS
 from icefwd.potential import default_device
 FIGS = Path(__file__).resolve().parents[1] / "figs"
-BANDS = M.BANDS
+BANDS = M.ALL_BANDS              # new bands, plus the 4 A band for older readers
 
 
 def load_seed(d: Path):

@@ -31,7 +31,7 @@ FIG = Path(__file__).resolve().parents[1] / "figs" / "grid"
 COLUMNS = [1, 2, 3, 4, 5]
 COL_NAME = {1: "Weak phase\nprojection", 2: "Strong phase\nprojection", 3: "Single scatt.,\nCTF per slab",
             4: "Multislice", 5: "Multislice +\ninelastic"}
-ROW_NAME = {"a": "Residue beads,\ncontinuum water", "b": "Atomic proteins,\ncontinuum water", "c": "Atomic proteins,\natomic water"}
+ROW_NAME = {"a": "Coarse-grained proteins,\ncontinuum water", "b": "Atomic proteins,\ncontinuum water", "c": "Atomic proteins,\natomic water"}
 
 
 def t_max(tnm, err, noise):
@@ -85,12 +85,13 @@ def main():
     s0 = json.loads((sorted(ref_root.glob("seed*"))[0] / "summary.json").read_text())
     n, dx = s0["n"], s0["dx"]
     style.set_grid(n, dx, s0.get("slice_A"))
-    idx, qc, _ = M.ring_bins(n, dx, nbins=240, q_max=0.36)
+    idx, qc, _ = M.ring_bins(n, dx, nbins=300, q_max=max(hi for _, hi in M.ALL_BANDS.values()) * 1.05)  # past the 3 A band
     nb = len(qc)
     shot = {t: 1.0 / (args.dose * float(A[f"mean_I5_{int(t)}"])) for t in th}   # white, A^2
     refs = {t: np.load(ref_root / "images" / f"r5_t{int(t)}.npy") for t in th}
 
     out = dict(ref=args.ref, dose=args.dose, bands={k: list(v) for k, v in M.BANDS.items()},
+               pass_fraction=M.PASS_FRACTION,
                thicknesses_nm=tnm.tolist(), shot_psd=[shot[t] for t in th], cells={})
     for row, tag in rows.items():
         root = RUNS / tag
@@ -107,7 +108,9 @@ def main():
             for band, (lo, hi) in M.BANDS.items():
                 err = [M.band_mean(p, qc, lo, hi) for p in psd]
                 tm, flag = t_max(tnm, np.maximum(err, 1e-30), [shot[t] for t in th])
+                tm10, flag10 = t_max(tnm, np.maximum(err, 1e-30), [M.PASS_FRACTION * shot[t] for t in th])
                 cell[band] = dict(error=err, t_max_nm=tm, flag=flag,
+                                  t_max_10pct_nm=tm10, flag_10pct=flag10,       # proposed threshold
                                   cost_at_t_max_s=interp_cost(cost, r, tm))
             cell["cost_s"] = None if cost is None else [row_[f"rung{r}_s"] for row_ in cost["rows"]]
             out["cells"][f"{row}{r}"] = cell
