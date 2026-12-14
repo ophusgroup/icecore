@@ -164,3 +164,21 @@ Verbatim:
 - Done: sketch slide before scoring with the power vs amplitude explanation; tilt times labelled; coarse-pixel chart relabelled; 30% grid; objective aperture answered (literature: 70 or 100 µm is standard; forward: no aperture adds a flat background, SNR per tilt 0.84× at 200 nm, image change under 10% of the shot noise of one tilt) with a new backup slide; independent review fixes across all pieces; notes take-home lines now copy each slide's own bottom line.
 - Open: talk is 20 min plus 10 min questions; Colin to choose the cut (five flagged slides, or about 22 main). Nothing checked in PowerPoint yet.
 - Colin decided (14 Dec, about 13:10): no cut; he speaks quickly and keeps all 31 main slides.
+
+## v07 (14 December, about 13:40)
+
+Colin's v06 notes (verbatim in the session): 10% justification; less text; slide 3 aperture; slide 4 method drawings; slide 7 too busy; slides 12/14 HPC only; slide 15 undefined 20S; slide 16 earlier; slide 21 motion cost unclear; slide 24 HPC estimates; slide 28 solvent noise; slide 29 why not 10×, 80 Å slices; IAM integration vs lookup; DFT bonding and charge transfer.
+
+Done:
+- Order: methods slide (with the drawings) is slide 3; drawings also head the opening grid columns; grids come right after the sample model; MIP before bonding and charges.
+- 10% pass line: table on the sketch slide, treated as noise: 9% dose, 3 Å to 3.03 Å at B = 100 Å² (Rosenthal & Henderson 2003).
+- Aperture slide in main: keep the aperture; without it SNR per tilt drops to 0.84× at 200 nm, 0.50× at 800 nm.
+- New slides: "Sample: Potential Lookup or Integration" (agree to 1e-5 of the shot noise; integration 5× the time) and "Sample: Bonding and Charged Residues" (screened charges 3 to 6% at 20 Å, 7× bonding; bare charges an unphysical upper bound; full DFT 2,500 core-hours per 12,000-atom protein).
+- HPC times only (forward/hpc_times.json): 34 s per 200 nm image for absorptive multislice on one L40S; other rungs estimated.
+- Motion: about 6× a static tilt (atoms read once per tilt 16 s, potential and multislice per frame 18 s).
+- Slices: 80 Å passes every band, 3× faster than 2.5 Å (water column), about 4× full cell (estimate).
+- Tilt series: 13.9 h on one L40S at 1 Å pixels (was 11.5 h; binning now counted).
+- Ice L at 14 mrad, 20 eV: 344 nm, 7% above Rice (346 nm was stale).
+- Independent review fixes: definitions, run vs pass, f renamed k for the Nyquist fraction, surrogate saving about 15% GPU time (not 26×), golden-test sources.
+- Notes take-home now copied from each slide's own bottom line (take_home.md no longer read).
+Open: nothing checked in PowerPoint.
