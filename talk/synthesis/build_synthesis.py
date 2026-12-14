@@ -17,6 +17,7 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.util import Pt
 
 from pptx_helpers import (ARROW_RED, BLACK, BLUE, CARDINAL, GREY, INK2, PROTEIN, STATUS, WATER, bullet_para, label,
                           line, notes, oval, poly, rect, textbox)
@@ -72,31 +73,40 @@ def clear(slide):
 
 
 # ---------------------------------------------------------------- grid geometry (inches)
-X0, CW, CG = 2.93, 1.925, 0.09          # first cell x, column pitch, gap
-Y0, RH, RG = 2.6, 1.0, 0.08             # first cell y, row pitch, gap
-YD, HD = Y0 + 3 * RH, 0.5               # motion row
-CHIP_GAP = 0.05
+# One number per cell: the thickest lamella whose error stays under 10% of the shot noise of one tilt.
+# Sample blocks down the side (cost column: time per run), physics across (cost row: time per image),
+# the 20, 7 and 3 A bands as the rows inside each sample block.
+X0, CW, CG = 3.12, 1.96, 0.08           # first cell x, column pitch, gap
+Y0, RH, RG, BG = 2.42, 0.38, 0.04, 0.14  # first row y, row height, gap in a block, gap between blocks
 COLS = [1, 2, 3, 4, 5]
 COL_NAME = {1: ["weak phase", "projection"], 2: ["strong phase", "projection"], 3: ["single", "scattering"],
             4: ["multislice"], 5: ["inelastic", "multislice"]}
 ROWS = ["a", "b", "c"]
 ROW_NAME = {"a": ["coarse-grained", "proteins"], "b": ["atomic proteins,", "continuum water"],
             "c": ["atomic proteins,", "atomic water"]}
+T_GOOD = 200.0                          # nm: green if the cell passes at this thickness
 
 
-def cell_xy(row, col):
-    i, j = ROWS.index(row), COLS.index(col)
-    return X0 + j * CW, Y0 + i * RH, CW - CG, RH - RG
+def block_y(row):
+    i = ROWS.index(row)
+    return Y0 + i * (3 * RH + 2 * RG + BG)
 
 
-def chip_x(x, w, b):
-    cw = (w - 2 * CHIP_GAP) / 3
-    return x + BANDS.index(b) * (cw + CHIP_GAP), cw
+def cell_xy(row, col, band):
+    return (X0 + COLS.index(col) * CW, block_y(row) + BANDS.index(band) * (RH + RG), CW - CG, RH)
+
+
+def tmax_text(v):
+    if v["flag"] == ">":
+        return "≥800 nm", "adequate"
+    if v["flag"] == "<":
+        return "<25 nm", "fails"
+    return f"{v['t']:.0f} nm", ("adequate" if v["t"] >= T_GOOD else "marginal")
 
 
 def tile(s, x, y, w, h, status_, runs, size, name, bold=True):
     fill_c, line_c, text_c = STATUS[status_]
-    rect(s, x, y, w, h, fill_c, line=line_c, line_w=1.5, shape=MSO_SHAPE.ROUNDED_RECTANGLE, name=f"{name} tile")
+    rect(s, x, y, w, h, fill_c, line=line_c, line_w=1.25, shape=MSO_SHAPE.ROUNDED_RECTANGLE, name=f"{name} tile")
     if isinstance(runs, str):
         runs = [(runs, "b" if bold else "")]
     label(s, x, y, w, h, runs, size, text_c, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE, name=f"{name} text", inset=0.0)
@@ -104,79 +114,81 @@ def tile(s, x, y, w, h, status_, runs, size, name, bold=True):
 
 def grid_slide(s):
     clear(s)
-    t = G["t_nm"]
     # what the chart shows (top left) and what the colors mean (top right)
-    label(s, 0.3, 0.98, 6.2, 0.4,
-          [("Error / shot noise of one tilt, ", ""), (f"{t:.0f} nm lamella", "b")], 18, BLACK,
+    label(s, 0.3, 0.98, 6.0, 0.4, "Thickest lamella with error under 10% of shot noise", 18, BLACK,
           name="Chart label")
-    lx = 6.75
-    for st, word in (("adequate", "under 10%: passes"), ("marginal", "10 to 30%"), ("fails", "over 30%")):
+    lx = 7.0
+    for st, word in (("adequate", f"passes at {T_GOOD:.0f} nm"), ("marginal", "thinner only"),
+                     ("fails", "fails at 25 nm")):
         f, l, _ = STATUS[st]
-        rect(s, lx, 1.06, 0.26, 0.26, f, line=l, line_w=1.5, name=f"Legend {st}")
-        label(s, lx + 0.32, 0.98, 0.112 * len(word) + 0.2, 0.4, word, 16, BLACK, name=f"Legend {st} text")
-        lx += 0.32 + 0.112 * len(word) + 0.3
+        rect(s, lx, 1.07, 0.24, 0.24, f, line=l, line_w=1.25, name=f"Legend {st}")
+        label(s, lx + 0.3, 0.98, 0.105 * len(word) + 0.2, 0.4, word, 16, BLACK, name=f"Legend {st} text")
+        lx += 0.3 + 0.105 * len(word) + 0.32
 
     # axes, as on the v02 slide (red arrows, physics across, sample down)
-    ya = Y0 - 0.33
-    line(s, 2.79, ya, 2.79, YD + HD + 0.12, ARROW_RED, 4.0, arrow=True, name="Sample axis")
-    line(s, 2.79, ya, 12.75, ya, ARROW_RED, 4.0, arrow=True, name="Physics axis")
+    ya = Y0 - 0.1
+    y_end = block_y("c") + 3 * RH + 2 * RG
+    line(s, X0 - 0.62, ya, X0 - 0.62, y_end + 0.12, ARROW_RED, 4.0, arrow=True, name="Sample axis")
+    line(s, X0 - 0.62, ya, 12.95, ya, ARROW_RED, 4.0, arrow=True, name="Physics axis")
     cols = G["columns"]
     for c in COLS:
-        x, _, w, _ = cell_xy("a", c)
+        x = X0 + COLS.index(c) * CW
+        w = CW - CG
         label(s, x - 0.05, 1.42, w + 0.1, 0.56, [[n] for n in COL_NAME[c]], 16, BLACK, PP_ALIGN.CENTER,
               MSO_ANCHOR.BOTTOM, name=f"Column {c}")
-        label(s, x, 1.98, w, 0.3, fmt_s(cols[str(c)]["s"]), 16, INK2, PP_ALIGN.CENTER, name=f"Column {c} time")
-        for b in BANDS:
-            bx, bw = chip_x(x, w, b)
-            label(s, bx, ya + 0.03, bw, 0.27, BAND_LABEL[b], 13, INK2, PP_ALIGN.CENTER, name=f"Column {c} {b}",
-                  inset=0.0)
-    label(s, 0.2, 1.98, 2.5, 0.3, f"time per {t:.0f} nm image", 14, INK2, PP_ALIGN.RIGHT, name="Image time label")
+        label(s, x, 1.97, w, 0.28, fmt_s(cols[str(c)]["s"]), 15, INK2, PP_ALIGN.CENTER, name=f"Column {c} time")
+    label(s, 0.2, 1.97, 2.25, 0.28, f"time per {G['t_nm']:.0f} nm image", 14, INK2, PP_ALIGN.RIGHT,
+          name="Image time label")
 
     rc = G["row_cost"]
+    T10 = G["tmax10"]
     for r in ROWS:
-        _, y, _, h = cell_xy(r, 1)
-        label(s, 0.2, y + 0.02, 2.5, 0.56, [[n] for n in ROW_NAME[r]], 16, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.TOP,
-              name=f"Row {r}")
+        yb = block_y(r)
+        hb = 3 * RH + 2 * RG
         v = rc.get(r)
-        txt = (f"25 to 800 nm: {v['wall_s'] / 60:.0f} min" if v and v["clean"] else "not timed alone")
-        label(s, 0.2, y + 0.6, 2.5, 0.3, txt, 14, INK2, PP_ALIGN.CENTER, name=f"Row {r} time")
-
-    cells = G["cells"]
-    for r in ROWS:
+        when = f"run: {v['wall_s'] / 60:.0f} min" if v and v["clean"] else "run: not timed alone"
+        label(s, 0.15, yb, 2.2, hb, [[n] for n in ROW_NAME[r]] + [[(when, "")]], 15, BLACK, PP_ALIGN.CENTER,
+              MSO_ANCHOR.MIDDLE, name=f"Row {r}")
+        # recolor the time line grey
+        for run in s.shapes[-1].text_frame.paragraphs[-1].runs:
+            run.font.color.rgb = INK2
+            run.font.size = Pt(14)
+        for b in BANDS:
+            _, y, _, h = cell_xy(r, 1, b)
+            label(s, X0 - 0.58, y, 0.52, h, BAND_LABEL[b], 14, INK2, PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE,
+                  name=f"Row {r} {b}", inset=0.0)
         for c in COLS:
-            x, y, w, h = cell_xy(r, c)
             key = f"{r}{c}"
-            cl = cells.get(key)
             nm = f"Cell {key}"
-            if cl and cl.get("reference"):
-                rect(s, x, y, w, h, None, line=CARDINAL, line_w=3.0, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
+            if r == "c" and c == 5:
+                x, y, w, _ = cell_xy(r, c, "20A")
+                rect(s, x, y, w, hb, None, line=CARDINAL, line_w=3.0, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
                      name=f"{nm} outline")
-                label(s, x, y, w, h, [[("reference", "b")], [("our best model", "")]], 16, CARDINAL,
+                label(s, x, y, w, hb, [[("reference", "b")], [("our best model", "")]], 16, CARDINAL,
                       PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE, name=f"{nm} text")
                 continue
-            if cl is None:
-                tile(s, x, y, w, h, "not run", "not run", 18, nm, bold=False)
-                continue
-            vals = cl["total_t"]
-            if all(v < 1e-3 for v in vals.values()):
-                tile(s, x, y, w, h, "adequate", [[("under", "")], [("0.01%", "b")]], 18, nm)
-                continue
             for b in BANDS:
-                bx, bw = chip_x(x, w, b)
-                tile(s, bx, y, bw, h, status(vals[b]), fmt_pct(vals[b]), 16, f"{nm} {b}")
+                x, y, w, h = cell_xy(r, c, b)
+                if key not in T10:
+                    tile(s, x, y, w, h, "not run", "not run", 15, f"{nm} {b}", bold=False)
+                    continue
+                txt, st = tmax_text(T10[key][b])
+                tile(s, x, y, w, h, st, txt, 17, f"{nm} {b}")
 
-    # motion row: not on the benchmark; its cost is known
-    x, _, _, _ = cell_xy("a", 1)
-    w = 4 * CW + (CW - CG)
-    label(s, 0.2, YD + 0.02, 2.5, 0.3, "atomic motion", 16, BLACK, PP_ALIGN.CENTER, name="Row d")
+    # motion: not on the benchmark; its cost is known
     m = G.get("motion", {})
-    txt = ("not run on the benchmark; 10 frames per tilt take "
-           f"{m['frames_cost']:.1f} times as long as one static image" if "frames_cost" in m else "not run on the benchmark")
-    tile(s, x, YD, w, HD - RG, "not run", [(txt, "")], 16, "Row d")
+    ym = y_end + 0.12
+    txt = "atomic motion (damage, charging): not run on the benchmark"
+    if "frames_cost" in m:
+        txt += f"; 10 frames per tilt take {m['frames_cost']:.1f} times as long"
+    tile(s, X0, ym, 4 * CW + CW - CG, 0.32, "not run", [(txt, "")], 14, "Row d")
 
     # what to take from it
-    tb = textbox(s, X0 - 0.05, YD + HD + 0.06, 10.0, 0.45, name="Take-away")
-    bullet_para(tb.text_frame.paragraphs[0], "Only multislice with atomic water stays under 10% in all three bands", 20)
+    tb = textbox(s, X0 - 0.05, ym + 0.36, 9.9, 0.42, name="Take-away")
+    rest = [v["t"] for k_, c_ in T10.items() if k_ not in ("c4", "c5") for v in c_.values() if v["flag"] == ""]
+    bullet_para(tb.text_frame.paragraphs[0],
+                f"Only multislice with atomic water passes at 800 nm; the rest fail by {max(rest):.0f} nm",
+                18)
 
 
 # ---------------------------------------------------------------- take-home icons (native shapes)

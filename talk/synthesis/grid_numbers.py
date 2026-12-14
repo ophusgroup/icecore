@@ -62,6 +62,16 @@ def main():
         G["cells"][key] = cell
     G["cells"]["c5"] = dict(reference=True)
 
+    # ---------------------------------------------------------------- thickest lamella under the 10% line
+    # (forward session's grid.json, same reference and error spectra; first crossing, log interpolation)
+    fg = RUNS / E["rowc"] / "grid.json"
+    if fg.exists():
+        FG = json.loads(fg.read_text())
+        G["tmax10"] = {key: {b: dict(t=c[b]["t_max_10pct_nm"], flag=c[b]["flag_10pct"],
+                                     t_full=c[b]["t_max_nm"], flag_full=c[b]["flag"]) for b in BANDS}
+                       for key, c in FG["cells"].items() if all(b in c for b in BANDS)}
+        G["tmax10_source"] = f"forward runs/{E['rowc']}/grid.json (pass_fraction {FG.get('pass_fraction')})"
+
     # ---------------------------------------------------------------- physics cost per image (clean)
     cf = RUNS / a.cost / "cost_table.json"
     C = json.loads(cf.read_text())
@@ -93,8 +103,12 @@ def main():
                            thickness_nm=D["thickness_A"] / 10, bands=list(D["bands"]))
         cm = REPO / "talk" / "motion" / "cost_model.json"
         if cm.exists():
-            K = json.loads(cm.read_text())["minutes"]
-            G["motion"]["frames_cost"] = K["One tilt in 10 frames"] / K["One static image"]
+            K = json.loads(cm.read_text())
+            if "ratio_frames_to_static" in K:
+                G["motion"]["frames_cost"] = K["ratio_frames_to_static"]
+                G["motion"]["frames_cost_source"] = f"talk/motion/cost_model.json ({K.get('machine', '')})"
+            elif "minutes" in K:
+                G["motion"]["frames_cost"] = K["minutes"]["One tilt in 10 frames"] / K["minutes"]["One static image"]
         mg = REPO / "talk" / "motion" / "magnitudes.json"
         if mg.exists():
             G["motion"]["magnitudes"] = json.loads(mg.read_text())

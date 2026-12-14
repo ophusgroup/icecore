@@ -1,5 +1,5 @@
 {
- "made": "2026-12-13T20:56",
+ "made": "2026-12-13T21:00",
  "table_made": "2026-12-13 20:48",
  "rowc": "cell1000m_rowc",
  "rows": {
@@ -1651,6 +1651,309 @@
   "7A": 0.2364963785838233,
   "3A": 0.4031614278116642
  },
+ "tmax10": {
+  "c1": {
+   "20A": {
+    "t": 85.3178349321853,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 82.14245923907957,
+    "flag": "",
+    "t_full": 397.33645318344264,
+    "flag_full": ""
+   },
+   "3A": {
+    "t": 34.00260830987794,
+    "flag": "",
+    "t_full": 119.78885245311466,
+    "flag_full": ""
+   }
+  },
+  "c2": {
+   "20A": {
+    "t": 141.1819755509855,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 95.41521226388971,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 35.06505864959623,
+    "flag": "",
+    "t_full": 150.85908707631006,
+    "flag_full": ""
+   }
+  },
+  "c3": {
+   "20A": {
+    "t": 86.5083319253632,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 112.5825561304536,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 131.21371123918155,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "c4": {
+   "20A": {
+    "t": 800.0,
+    "flag": ">",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 800.0,
+    "flag": ">",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 800.0,
+    "flag": ">",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "c5": {
+   "20A": {
+    "t": 800.0,
+    "flag": ">",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 800.0,
+    "flag": ">",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 800.0,
+    "flag": ">",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "b1": {
+   "20A": {
+    "t": 48.44624783472779,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 41.05865313681544,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "b2": {
+   "20A": {
+    "t": 66.53511091916171,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 46.13683708340686,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "b3": {
+   "20A": {
+    "t": 48.4720174334341,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 43.11335536891744,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "b4": {
+   "20A": {
+    "t": 69.69017962289072,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 50.18683046453297,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "b5": {
+   "20A": {
+    "t": 69.68641790107463,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 50.18837287667297,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "a1": {
+   "20A": {
+    "t": 32.19978939618384,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "a2": {
+   "20A": {
+    "t": 42.069474597232066,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "a3": {
+   "20A": {
+    "t": 32.208652914198524,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "a4": {
+   "20A": {
+    "t": 42.2535965636987,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  },
+  "a5": {
+   "20A": {
+    "t": 42.28796675148974,
+    "flag": "",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "7A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   },
+   "3A": {
+    "t": 25.0,
+    "flag": "<",
+    "t_full": 800.0,
+    "flag_full": ">"
+   }
+  }
+ },
+ "tmax10_source": "forward runs/cell1000m_rowc/grid.json (pass_fraction 0.1)",
  "cost_note": {
   "tag": "cost_mac",
   "n": 4096,
@@ -1667,7 +1970,8 @@
    "20A",
    "4A"
   ],
-  "frames_cost": 2.875665330806079,
+  "frames_cost": 2.688098797725471,
+  "frames_cost_source": "talk/motion/cost_model.json (mallard, one L40S, 32 threads)",
   "magnitudes": {
    "table_header": [
     [
@@ -1775,14 +2079,14 @@
    "fraction_bullets": [
     "A new potential per frame is needed only because atoms move: beam-induced motion and damage",
     "Thermal vibration is the same in every frame: one Debye-Waller factor and diffuse background",
-    "One tilt in 10 frames costs 2.9 times a static image (one L40S GPU)"
+    "With a lookup table 10 frames cost 2.7 times a static image; direct integration, 40 times more"
    ],
    "fraction_notes": [
-    "Per frame, 100 nm, 4096\u00b2 pixels, one L40S: potential 12 s, transmission 2.6 s, multislice 1.6 s, moving atoms 4.3 s (CPU)",
-    "Shared by all frames: scene and water stream (90 s), kernels, propagator",
-    "41 tilts: 1.3 h static, 3.6 h with 10 frames, 12.6 h if the scene is read again per frame; lower bounds, tilts counted as untilted",
-    "Thermal vibration: ps period, frames are ms, so every frame sees the same spread; frozen phonons or an absorptive term, once per tilt",
-    "Smooth lamella motion alone could shift each slice instead of a rebuild (not tested); 10 frames per tilt as in Tuijtel et al. 2024"
+    "Per frame, 100 nm, 4096\u00b2 pixels, one L40S, lookup table: potential 12 s, transmission and multislice 4 s, moving atoms 4 s (CPU); scene and water 90 s, once per tilt",
+    "Real-space table 2 to 5\u00d7, direct integration 40 to 150\u00d7 the lookup table per slice: CPU timings (M3 Max under load, sample-potential session); applied to the GPU time, so estimates; whiskers give the range",
+    "Same accuracy: band error power 0.4% lookup table, 0.9% real-space methods (one O atom)",
+    "41 tilts, lookup table: 1.3 h static, 3.4 h with 10 frames, 12.6 h if the scene is read again per frame; lower bounds, tilts counted as untilted",
+    "Thermal: ps period, ms frames, same spread every frame; smooth lamella motion could shift slices instead of a rebuild (not tested); 10 frames per tilt: Tuijtel et al. 2024"
    ],
    "legend": [
     "Dome and tilt: 2 or 10 mrad per tilt (our estimate)",
