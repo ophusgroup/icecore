@@ -2,8 +2,8 @@
 
     python fig_cost.py [--run DIR] [--scene-s 90]
 
-Why 10 frames do not cost 10 static images: the atoms are made once per tilt; only moving them, the potential and
-the multislice repeat for each frame. One tilt costs  atoms + F x frame,  so 10 frames over a static image is
+Why 10 frames do not cost 10 static tilts: the atoms are made once per tilt; only moving them, the potential and
+the multislice repeat for each frame. One tilt costs  atoms + F x frame,  so 10 frames over a static tilt is
 (atoms + 10 frame) / (atoms + frame).
 
 Per frame (timed): the full mallard run cell1000_t1000_first (one NVIDIA L40S, CPU threads of the same workstation;
@@ -60,7 +60,7 @@ def main():
     C.apply()
     GREYC, BLUEC = "#c9c9c9", C.BLUE
     fig, ax = plt.subplots(figsize=(6.6, 3.9))
-    rows = [("Static image", [("a", atoms), ("f", frame)]),
+    rows = [("Static tilt", [("a", atoms), ("f", frame)]),
             (f"{FRAMES} frames", [("a", atoms)] + [("f", frame)] * FRAMES),
             (f"{FRAMES} frames,\natoms remade", [("a", atoms), ("f", frame)] * FRAMES)]
     y = list(range(len(rows)))[::-1]

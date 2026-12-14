@@ -28,19 +28,19 @@
  ],
  "drift_line": "Damage, drift, charging: one multiply each, ≈1× (estimate)",
  "main_top": [
-  "Bars: error of a static image against 10 frames of moving atoms",
+  "Bars: error of a static tilt against 10 frames of moving atoms",
   "10 frames per tilt: atoms made once (90 s), potential and multislice per frame (18 s): 2.5× a static tilt"
  ],
- "main_take": "Water and lamella tilt need 10 frames (2.5× a static image); damage and charging do not",
+ "main_take": "Water and lamella tilt need 10 frames (2.5× a static tilt); damage and charging do not",
  "charging_top": [
   "Ice in a hole acts as a lens of focal length 60 mm (Russo and Henderson 2018)",
   "A feature 50 nm from the lens center appears shifted by 0.025 Å at 3 µm underfocus"
  ],
- "charging_cost": "Cost: one phase multiply, ≈1× a static image (estimate)",
+ "charging_cost": "Cost: one phase multiply, ≈1× a static tilt (estimate)",
  "charging_take": "A 1 Å shift needs 40× the measured charge, so charging can be left out",
  "fraction_top": [
   "Atoms move during a tilt (beam-induced motion, damage), so each frame needs its own potential",
   "Thermal vibration is the same in every frame, so it needs no new potential"
  ],
- "fraction_take": "Atoms are made once per tilt, so 10 frames cost 2.5× a static image"
+ "fraction_take": "Atoms are made once per tilt, so 10 frames cost 2.5× a static tilt"
 }

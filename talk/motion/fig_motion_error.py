@@ -8,7 +8,7 @@ of the talk (talk/deck/CONVENTIONS.md). The image-level model is the static imag
 envelope of Grant and Grigorieff where damage is on); the atom-level model is the sum of 10 frames
 computed from moved atoms, each frame shifted back by one rigid shift. Images at 3 um underfocus at the
 lamella mid-plane. Dashed line: the proposed pass line, 10% of the shot noise power of one tilt.
-Under the term names, the cost of including each term, as the time for one tilt over one static image:
+Under the term names, the cost of including each term, as the time for one tilt with that term over one static tilt:
 10 frames of moving atoms (cost_model.json, from fig_cost.py: atoms made once per tilt, 90 s estimate; moving atoms,
 potential and absorptive multislice 18 s per frame, timed on one L40S GPU) for water and tilt, "about 1x" for terms applied to the static image (damage envelope, charging lens), not timed.
 With --late, hollow markers give a later tilt. Not used on the slide: the late run restarted the walk at the
@@ -108,7 +108,7 @@ def main():
     for t in ticks:
         if abs(np.log10(t) - np.log10(PASS)) > 1e-6:
             ax.axhline(t, color=C.GRID, lw=0.8, zorder=0)
-    ax.set_title("Below the dashed line a static image is enough", fontsize=15, pad=8)
+    ax.set_title("Below the dashed line a static tilt is enough", fontsize=15, pad=8)
     h, lab = ax.get_legend_handles_labels()                # bands first, then the pass line (columns fill down)
     order = sorted(range(len(lab)), key=lambda i: lab[i].startswith("Pass"))
     ax.legend([h[i] for i in order], [lab[i] for i in order], loc="upper left", fontsize=12, ncol=2, frameon=False)
