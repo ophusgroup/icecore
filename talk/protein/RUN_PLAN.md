@@ -1,6 +1,6 @@
 # Run plan: protein slides
 
-Target machine: `mallard.stanford.edu`, one L40S through `$B/submit.sh` (`B=/data/users/cophus/icecore`). Nothing runs until Colin releases the hold, and the forward session's reruns of the benchmark go first in the same queue. Connection (since the Mac crash on 13 December): `ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes cophus@mallard.stanford.edu '<command>'`, with the same `-e` option for rsync. No GPU work of this topic on the Mac while the forward runs are going. The slides as they stand need none of these jobs; they add an orientation average to the stamp result and check the pixel size of the ribosome box.
+Target machine: `mallard.stanford.edu`, one L40S through `$B/submit.sh` (`B=/data/users/cophus/icecore`). Colin released the hold on 13 December; the three jobs below were submitted at 19:54 (mallard time), behind the forward reruns and the water, motion and hero jobs in the one-at-a-time queue. Connection (since the Mac crash on 13 December): `ssh -o ControlPath=$HOME/.ssh/cm-mallard-b -o BatchMode=yes cophus@mallard.stanford.edu '<command>'`, with the same `-e` option for rsync. No GPU work of this topic on the Mac while the forward runs are going. The slides as they stand need none of these jobs; they add an orientation average to the stamp result and check the pixel size of the ribosome box.
 
 ## Tested on mallard (13 December, 17:58, through `run.sh`, under a minute each)
 
