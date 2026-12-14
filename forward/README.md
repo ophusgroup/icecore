@@ -189,15 +189,16 @@ Per 2.5 Å slice at 4096², row (c) spends about 0.57 s streaming the scene (mos
 
 **Time on a Linux workstation with an L40S GPU** (46 GB, 32 of its CPU threads, other users on its other GPUs). The 25 nm lamella of row (c), seed 1, at 4096²: 55 s wall, of which about 25 s is numba compiling the scene code on first use and about 18 s is making the water (about 9 s for each 12.7 nm of water). For its 100 slices: potential 2.8 s, transmission 1.3 s, multislice 0.9 s for two waves. Peak GPU memory was 5.7 GB.
 
-| Per 2.5 Å slice at 4096² | This Mac (row (c), full pass) | L40S (25 nm) | Ratio |
+| Per 2.5 Å slice at 4096², row (c) full pass | This Mac | L40S | Ratio |
 |---|---|---|---|
-| Potential | 0.18 s | 0.028 s | 6× |
-| Transmission | 0.044 s | 0.013 s | 3× |
-| Multislice, per exit wave | 0.010 s | 0.0046 s | 2× |
+| Scene streaming (mostly making the water, CPU) | 0.57 s | 0.19 s | 3× |
+| Potential | 0.18 s | 0.025 s | 7× |
+| Transmission | 0.044 s | 0.012 s | 4× |
+| Multislice, per exit wave | 0.010 s | 0.0040 s | 2.5× |
 
-From these, a full pass of row (c) (six thicknesses, 3200 slices) should take about 15 minutes on the L40S when it makes its own water, about 10 of them for the water, and about 5 minutes with a copied water cache, against 45 minutes on this Mac. That is an estimate: we have not run a full pass there. The Mac numbers come from a busy machine, so the ratios favour the L40S by an unknown amount.
+A full pass of row (c) (six thicknesses, 3200 slices, seed 1 of `cell1000m_rowc`) took 13 minutes on the L40S with nothing else on its GPU: 10 minutes making the water on the CPU, 14 s binning the atoms, and 3 minutes on the GPU (potential 79 s, rungs 1 to 3 8 s, transmission 37 s, multislice 50 s). It peaked at 8.7 GB of GPU memory. The same pass takes 45 minutes on this Mac. With a water cache copied in, the L40S pass should take about 3 to 4 minutes. The Mac numbers come from a busy machine, so the ratios favour the L40S by an unknown amount.
 
-GPU memory: a short probe of row (c) at 4096² held 2.8 GB of arrays at the end of each slab for the 25 nm lamella alone and 3.4 GB for 25 and 50 nm together. The full six-thickness pass keeps 12 exit waves (1.6 GB) and the spectra of rungs 1 to 3 (2 GB), and building each slice adds the deposit grids of each element and their FFTs, about 1 to 3 GB. We expect a 24 GB card to hold row (c); on CUDA the 25 nm lamella alone peaked at 5.7 GB. We have not measured row (b), whose continuum-water raster is larger. The `peak_device_GB` in `summary.json` means different things on the two machines: on MPS it is the memory the driver holds, cache included (69 GB for row (c), 99 GB for row (b)), and on CUDA it is the true peak of allocated arrays (`torch.cuda.max_memory_allocated`).
+GPU memory: a short probe of row (c) at 4096² held 2.8 GB of arrays at the end of each slab for the 25 nm lamella alone and 3.4 GB for 25 and 50 nm together. The full six-thickness pass keeps 12 exit waves (1.6 GB) and the spectra of rungs 1 to 3 (2 GB), and building each slice adds the deposit grids of each element and their FFTs, about 1 to 3 GB. On CUDA the full pass of row (c) peaked at 8.7 GB, so a 24 GB card holds it. We have not measured row (b), whose continuum-water raster is larger. The `peak_device_GB` in `summary.json` means different things on the two machines: on MPS it is the memory the driver holds, cache included (69 GB for row (c), 99 GB for row (b)), and on CUDA it is the true peak of allocated arrays (`torch.cuda.max_memory_allocated`).
 
 ## Golden tests (`tests/test_golden.py`)
 
