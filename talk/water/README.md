@@ -45,3 +45,5 @@ Timing (`time_water.py`, one unshared GPU, 1000 × 1000 Å slice at 4096²): mak
 - The water is the scene's seeded random network (0.94 g/cm³, 20 relaxation steps), not molecular dynamics, with no hydration shells.
 - Only clean timings (one unshared GPU) go on the slides.
 - The surrogate test is a 128 Å box to 200 nm; the 20 Å band has few Fourier samples in such a box.
+
+United-atom time (forward h_cost, whole multislice through 100 nm of cell1000, 4096², Mac M3 Max, clean): 83.3 ms per slice with explicit H, 82.3 ms with united atoms for water and proteins, so a water-only saving is at most about 1%. This replaces the earlier 1.4× (potential build only).

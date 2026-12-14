@@ -54,6 +54,11 @@ WATER_ATOMS_PER_SLICE = (ATOMS_ALL - ATOMS_SOLUTE) / SLICES          # 183k
 # Clean per-slice timings (time_water.py on one unshared GPU); none are shown until this file exists.
 TIMING_FILE = DATA / "talk" / "water" / "time_water.json"
 TIMING = json.loads(TIMING_FILE.read_text()) if TIMING_FILE.exists() else None
+# Explicit H against united atom, whole multislice (rung 4) through 100 nm of cell1000, 4096^2, Mac M3 Max GPU,
+# clean (forward h_cost; united atom there covers water and proteins, so a water-only saving is no larger).
+HCOST = json.loads((DATA / "forward" / "runs" / "h_cost" / "h_cost_t1000.json").read_text())
+HC = {r["mode"]: sum(v for k, v in r["per_slice_s"].items() if k != "streaming") for r in HCOST["rows"]}
+UA_SAVING = 1 - HC["united atom"] / HC["explicit"]                    # 0.012
 
 
 def ms(v):
@@ -196,7 +201,7 @@ def slide_water(s):
     w_k = WATER_ATOMS_PER_SLICE / 1000
     T = TIMING["per_slice_s"] if TIMING else None
     cost_e = f"make {TIMING['make_s_per_slice']:.2f} s, build {ms(T['explicit'])}" if T else ""
-    cost_u = f"build {ms(T['united'])} per slice" if T else "potential build 1.4× faster"
+    cost_u = f"at most {100 * UA_SAVING:.0f}% less GPU time"
     tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
              ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms", cost_u]),
              ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
@@ -212,7 +217,7 @@ def slide_water(s):
     bullets(s, [
         "Continuum water leaves out solvent noise: up to 40% of shot noise, over the 10% line",
         "It also leaves out water scattering: solute contrast 5% too high at 100 nm, 50% at 800 nm",
-        "United atom, for water only (proteins keep all atoms): at most 1.4% of shot noise",
+        f"United atom, for water only: at most 1.4% of shot noise, saves at most {100 * UA_SAVING:.0f}% of GPU time",
     ])
     frag = [
         "Rows compared: atomic proteins in continuum water (cell1000s_rowb) vs atomic proteins in atomic water "
@@ -221,13 +226,11 @@ def slide_water(s):
         "25 to 800 nm",
         "Systematic: contrast scale error (1 − H)² P_b, H = contrast ratio, flat in q (0.95 at 100 nm, 0.66 at 800 nm); "
         "10%/N passes to N ≈ 230 (7 Å) at 100 nm, 7 at 800 nm",
-        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; proteins keep explicit H; "
-        "forward hydrogen study, 25 and 100 nm",
+        "United atom: water only, v_O + 2 v_H sinc(2πq r_OH) at the O; proteins keep explicit H; error from forward "
+        f"hydrogen study (25, 100 nm); time from h_cost: {HC['explicit'] * 1e3:.1f} vs {HC['united atom'] * 1e3:.1f} ms "
+        "per slice, whole multislice, 100 nm, 4096², Mac M3 Max, united atom for water and proteins",
         "Water: seeded random network at 0.94 g/cm³, not MD; water MIP 8.7% high in these runs, being fixed",
     ]
-    if T:
-        frag[3] += (f"; per slice on {TIMING['device']}: explicit build {ms(T['explicit'])}, united {ms(T['united'])}, "
-                    f"making the water {TIMING['make_s_per_slice']:.2f} s (CPU)")
     notes(s, "\n".join("• " + f for f in frag))
 
 
