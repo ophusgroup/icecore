@@ -2,7 +2,7 @@
 # Rebuild the noise slides from a finished ladder run: ./run_all.sh [TAG]
 # Needs runs/<TAG>/seed1, seed2 and target_seed1 under $ICECORE_DATA/forward.
 set -e
-TAG=${1:-cell1000s_rowc}
+TAG=${1:-cell1000m_rowc}
 PY=/Users/cophus/repos/tempest/.venv/bin/python        # numpy, torch, matplotlib (forward session's env, read-only)
 PPTX=/Users/cophus/miniconda3/bin/python3              # python-pptx, Pillow
 TALK=/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/noise

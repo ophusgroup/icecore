@@ -41,11 +41,11 @@ def main():
         Dx = 1.0 / (I * (d[f"band{b}_solvent"] + d[f"band{b}_cell"]))
         ax.plot(t, Dx, "-o", color=col, label=lab)
     ax.axhline(args.dose, color=S.INK, lw=1.5, ls=":")
-    ax.text(t[-1], args.dose * 0.9, f"{args.dose:g} e/Å² per tilt", fontsize=14, color=S.INK2, va="top", ha="right")
+    ax.text(t[0], args.dose * 0.88, f"{args.dose:g} e/Å² per tilt", fontsize=14, color=S.INK2, va="top", ha="left")
     ax.text(0.03, 0.97, "Sample noise dominates", transform=ax.transAxes, fontsize=15, color=S.INK2,
             va="top", ha="left", style="italic")
-    ax.text(0.03, 0.03, "Counting noise dominates", transform=ax.transAxes, fontsize=15, color=S.INK2,
-            va="bottom", ha="left", style="italic")
+    ax.text(0.97, 0.03, "Counting noise dominates", transform=ax.transAxes, fontsize=15, color=S.INK2,
+            va="bottom", ha="right", style="italic")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xticks([25, 50, 100, 200, 400, 800])
@@ -54,6 +54,8 @@ def main():
     ax.set_xlabel("Lamella thickness (nm)")
     ax.set_ylabel("Crossover dose per tilt (e/Å²)")
     ax.set_ylim(0.3, 300.0)
+    ax.set_yticks([1, 10, 100])
+    ax.set_yticklabels(["1", "10", "100"])
     ax.legend(loc="upper right")
     if args.note:
         fig.text(0.01, -0.02, args.note, fontsize=12, color=S.INK2, ha="left", va="top")

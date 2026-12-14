@@ -1,6 +1,6 @@
-"""Backup slide: the same noiseless image at the dose of one tilt and of a full tilt series.
+"""Backup slide: the same noiseless image and the image at the dose of one tilt.
 
-    python fig_poisson.py [--tag cell1000s_rowc] [--seed seed1] [--thick 1000 4000]
+    python fig_poisson.py [--tag cell1000m_rowc] [--seed seed1] [--thick 1000 4000]
 
 Energy-filtered image (rung 5) from a saved run, cropped to a field with the outer nuclear
 membrane, the 20S proteasome and the edge of the mid-plane vesicle, binned to the detector pixel, then Poisson sampled:
@@ -28,11 +28,10 @@ import matplotlib.pyplot as plt                # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", default="cell1000s_rowc")
+    ap.add_argument("--tag", default="cell1000m_rowc")
     ap.add_argument("--seed", default="seed1")
     ap.add_argument("--thick", type=float, nargs="+", default=[1000.0, 4000.0], help="lamella thickness (A)")
     ap.add_argument("--dose", type=float, default=3.0)
-    ap.add_argument("--series", type=float, default=120.0)
     ap.add_argument("--bin", type=int, default=16, help="detector pixel in simulation pixels")
     ap.add_argument("--crop", type=float, default=560.0, help="field shown (A)")
     ap.add_argument("--center", type=float, nargs=2, default=[580.0, 430.0],
@@ -50,7 +49,7 @@ def main():
     a = b * dx                                   # detector pixel (A)
     m = int(round(args.crop / a))
     S.apply()
-    fig, axs = plt.subplots(len(args.thick), 3, figsize=(10.5, 3.6 * len(args.thick)))
+    fig, axs = plt.subplots(len(args.thick), 2, figsize=(7.2, 3.6 * len(args.thick)))
     axs = np.atleast_2d(axs)
     for row, t in enumerate(args.thick):
         k = th.index(t)
@@ -61,8 +60,8 @@ def main():
         j0 = int(round(cy / a)) - m // 2
         Ic = np.roll(np.roll(Ib, -i0, 0), -j0, 1)[:m, :m]
         cols = [("Noiseless", Ic)]
-        for D, lab in ((args.series, f"{args.series:g} e/Å², tilt series"), (args.dose, f"{args.dose:g} e/Å², one tilt")):
-            cols.append((lab, rng.poisson(D * a * a * Ic) / (D * a * a)))
+        D = args.dose
+        cols.append((f"{D:g} e/Å² per tilt", rng.poisson(D * a * a * Ic) / (D * a * a)))
         lo, hi = np.percentile(Ic, [0.5, 99.5])
         for col, (lab, im) in enumerate(cols):
             ax = axs[row, col]
@@ -88,7 +87,9 @@ def main():
     L = 200.0 / a
     ax.plot([m * 0.06, m * 0.06 + L], [m * 0.06] * 2, color="white", lw=5, solid_capstyle="butt")
     ax.text(m * 0.06 + L / 2, m * 0.09, "20 nm", color="white", ha="center", va="bottom", fontsize=14)
-    fig.subplots_adjust(wspace=0.04, hspace=0.06)
+    fig.subplots_adjust(wspace=0.04, hspace=0.06, bottom=0.03)
+    fig.text(0.5, 0.022, "300 kV, energy filtered, 3 µm underfocus at the mid-plane", fontsize=14,
+             color=S.INK2, ha="center", va="top")
     fig.savefig(args.out)
     print("wrote", args.out, f"(pixel {a:.2f} A, {m} px shown)")
 

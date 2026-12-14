@@ -57,7 +57,11 @@ def main():
         "",
         "All curves are noise power (power spectrum of the contrast image, A^2), averaged over a band near "
         "20 A (16-25 A) and near 4 A (3.2-5 A), of the energy-filtered image at 300 kV, 3 um underfocus, "
-        f"10 mrad aperture. Scene: {args.tag}.",
+        f"10 mrad aperture. Run {args.tag} (cell1000 scene, 1000 A field). Defocus is measured at the lamella mid-plane, where the "
+        "reference targets sit: the exit wave is propagated back to the mid-plane before the lens transfer.",
+        "",
+        f"Dose: {args.dose:g} e/A^2 per tilt, the dose our adequacy rule uses. A whole tilt series is typically "
+        "100 to 150 e/A^2, often near 120 e/A^2; 30 e/A^2 would be closer to a single-particle exposure.",
         "",
         f"Counting (Poisson) noise: 1/(D <I_zlp>). No repeated runs: the variance equals the mean. "
         f"<I_zlp> = e^(-t/L), with L = {num['L_nm']:g} nm fitted to the simulated zero-loss fraction of this "
@@ -71,8 +75,19 @@ def main():
         f"macromolecule and membrane overlapping in projection. Slope {num['20A']['crowding_slope']:g} near 20 A, "
         f"{num['4A']['crowding_slope']:g} near 4 A. Independent of dose.",
         "",
+        "Finding: near 20 A, solvent plus crowding equal or exceed the counting noise of one tilt from 100 to 400 nm "
+        "(crossover dose at or below 3 e/A^2). Near 4 A, counting noise dominates at every thickness at 3 e/A^2, "
+        "with solvent and crowding each a third to a half of it at 200 to 400 nm. Counting noise grows exponentially "
+        "and the sample noise about linearly, so counting wins again at 800 nm.",
+        "",
         "Near 20 A: " + "; ".join(row("20A", k) for k in ks) + ".",
         "Near 4 A: " + "; ".join(row("4A", k) for k in ks) + ".",
+        "",
+        "Caveats: the scene water has density fluctuations at 8 to 25 A about twice those of liquid water (scene "
+        "README), so solvent noise near 20 A is likely too high; it stays well below crowding there. Crowding comes "
+        "from a procedural cell (250 mg/mL macromolecules in the cytoplasm, generic protein pool, random placement, "
+        "pure POPC membranes) and is averaged over the 1000 A field, which includes the nuclear envelope; inside a "
+        "window around the 20S proteasome target it is within a factor of two of the field average.",
         "",
         "Adequate error (the definition the ladder and the grid use): N_max = P_noise / P_err in the band. "
         "Single tomogram near 20 A: adequate if N_max >= 1, error below the noise of one tilt (each tilt fills "
@@ -90,9 +105,11 @@ def main():
         "Finite dose: counts per detector pixel are Poisson with mean D <I> a^2 (a = pixel size), so the "
         "variance equals the mean and the noise power of the contrast image is 1/(D <I>). One noiseless forward "
         "run gives the image at every dose.",
-        "Images: energy-filtered, 3.9 A pixels, 56 nm field with the outer nuclear membrane and the edge of the "
-        "mid-plane vesicle; same noiseless image Poisson sampled at 120 e/A^2 (whole tilt series in one "
-        "image) and 3 e/A^2 (one tilt). Thicker lamellae also lose the vesicle under crowding.",
+        "Images: 300 kV, energy filtered, 3 um underfocus measured at the lamella mid-plane, 10 mrad aperture, "
+        "3.9 A pixels, 56 nm field with the outer nuclear membrane and the edge of the mid-plane vesicle. "
+        f"Left: noiseless; right: the same image Poisson sampled at {args.dose:g} e/A^2, the dose of one tilt. "
+        "A whole tilt series is typically 100 to 150 e/A^2, often near 120 e/A^2. Thicker lamellae also lose "
+        "the vesicle under crowding.",
         "Crossover dose: D* = 1/(<I_zlp> (P_solvent + P_crowding)). Below D*, counting noise dominates and "
         "more dose helps; above D*, the sample itself dominates.",
         "Near 20 A: " + ", ".join(f"{t[k]:g} nm {num['20A']['crossover_dose'][k]:g}" for k in range(len(t))) + " e/A^2.",
