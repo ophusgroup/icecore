@@ -182,8 +182,7 @@ def cards_from_values(V):
     l1, l2, rec = V["level1"], V["level2"], V["recorded"]
     mip = l1["mean_inner_potential"]
     mfp = rec["mfp_outside_10mrad"]
-    als = ALS["predicted"]["14.1mrad_0.93"]
-    als_pm = (ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][1] - ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][0]) / 2
+    ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
     ms_lo, ms_hi = min(mfp["multislice_nm"]) / 1000, max(mfp["multislice_nm"]) / 1000
     sl, px = rec["slice_2p5_vs_0p625_image_err_pct"], rec["pixel_0p25_vs_0p05_image_err_pct"]
     err = lambda x: [("error ", "")] + sci(x)                     # noqa: E731
@@ -207,8 +206,8 @@ def cards_from_values(V):
     level3 = [
         ("Mean inner potential", "water 4.48 ± 0.19 V",
          f"ours {mip['V0_isolated_atoms_0997']:.2f} V, {mip['n_sigma']:.0f}σ high", "off"),
-        ("Aperture loss", "322 ± 6 nm, ~14 mrad",
-         f"ours {als['with_20eV_slit_nm']:.0f} ± {als_pm:.0f} nm", "pass"),
+        ("Aperture loss", "322 ± 6 nm, 10–14 mrad",
+         f"ours {ms10['with_20eV_slit_nm']:.0f}–{ms14['with_20eV_slit_nm']:.0f} nm", "pass"),
         ("Inelastic scattering", [("λ", "i"), ("in", "s"), (" = 395 or 314 nm", "")], "model input", "open"),
         ("Thon rings of ice", "3.7 Å ring, 300 kV", "not compared", "open"),
         ("Particle in thick film", "Au on 2000 Å carbon", "not compared", "open"),
@@ -246,8 +245,7 @@ def slide_golden(s, V):
     l1, l2, rec = V["level1"], V["level2"], V["recorded"]
     mip = l1["mean_inner_potential"]
     mfp = rec["mfp_outside_10mrad"]
-    als = ALS["predicted"]["14.1mrad_0.93"]
-    als_pm = (ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][1] - ALS["with_20eV_slit_14.1mrad_0.93_range_nm"][0]) / 2
+    ms10, ms14 = ALS["multislice"]["10.0mrad"], ALS["multislice"]["14.1mrad"]
     notes(s, (
         "A digital twin is only as useful as our confidence that its forward model is right. Every group checks "
         "its own code in its own way, so we propose one fixed set of tests with known answers that every "
@@ -281,16 +279,15 @@ def slide_golden(s, V):
         f"measured 4.48 ± 0.19 V, so our potential is {100 * mip['isolated_over_measured']:.0f}% high, "
         f"{mip['n_sigma']:.1f} times their uncertainty (equivalently, the measurement is 8% below isolated atoms, as on "
         "the sample potential backup slide). The aperture-limited scattering coefficient: Rice et al. (JSB 2018) "
-        "measured 322 ± 6 nm on a Krios at 300 kV with a 100 µm objective aperture and a 20 eV slit. They state "
-        "that this aperture passes information to about 1.4 Å, which is 14.1 mrad, so the angle is our estimate. "
-        f"Our elastic scattering outside 14.1 mrad ({als['elastic_outside_nm'] / 1000:.2f} µm in ice at 0.93 g/cm³) "
-        "combined with their 435 ± 30 nm inelastic mean free path for a 20 eV slit gives "
-        f"{als['with_20eV_slit_nm']:.0f} ± {als_pm:.0f} nm, consistent with their value. The test is loose: "
-        f"at 10 mrad we would predict {ALS['predicted']['10.0mrad_0.93']['with_20eV_slit_nm']:.0f} nm. Their value "
-        "without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm, is twice our "
-        f"{als['elastic_outside_nm'] / 1000:.2f} µm, and also disagrees with the elastic part implied by their own "
-        f"two numbers ({ALS['implied_elastic_from_322_and_435_nm'] / 1000:.2f} µm), so it needs a check in thicker "
-        "ice.\n\n"
+        "measured 322 ± 6 nm on a Krios at 300 kV with a 100 µm objective aperture and a 20 eV slit. Losses "
+        "outside the aperture and in the slit add as rates. Our multislice loses electrons outside 10 mrad with a "
+        f"mean free path of {ms10['engine_mean_nm'] / 1000:.2f} µm and outside 14.1 mrad with "
+        f"{ms14['engine_mean_nm'] / 1000:.2f} µm. With their 435 ± 30 nm inelastic mean free path for a 20 eV slit "
+        f"this gives {ms10['with_20eV_slit_nm']:.0f} nm at 10 mrad and {ms14['with_20eV_slit_nm']:.0f} nm at "
+        "14.1 mrad. Rice does not state the aperture angle. Their remark that the Krios without a filter passes "
+        "information to about 1.4 Å would mean 14.1 mrad, and their value matches ours for any angle between "
+        "about 9 and 13 mrad. Their value without an energy filter, 3.3 µm, came from ice of only 15 to 20 nm and "
+        "would need about 23 mrad in our model, so it does not fit the same aperture.\n\n"
         "The inelastic mean free path is an input to our model, not a test, and the values in use differ: 395 nm "
         "(Rice et al. 2018, 15 eV slit, thickness from tomography), and 314 nm for ice at 0.93 g/cm³, which "
         "Dickerson et al. (Ultramicroscopy 2022) took from Yesibolati et al. (Nanoscale 2020). We "

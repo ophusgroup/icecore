@@ -1,7 +1,7 @@
 """Predicted aperture-limited scattering (ALS) coefficients of vitreous ice at 300 kV, for comparison with
 Rice et al., J Struct Biol 204, 38 (2018), Table 2.
 
-    ~/data/icecore/env/scene/bin/python aperture_loss.py
+    ~/data/icecore/env/scene/bin/python aperture_loss.py [--forward-runs DIR]
 
 Elastic loss outside an objective aperture of semi-angle theta: first-Born cross-sections of independent O and
 H atoms (Kirkland, `talk/physics_ladder/scatter_fractions.py`, imported read-only), corrected for interference
@@ -10,10 +10,13 @@ between neighboring molecules with the radial ratio (with interference / indepen
 q < 1.5 1/A; the ratio is taken as 1 beyond). With an energy slit, the zero-loss coefficient combines the
 inelastic mean free path: 1/lambda = 1/lambda_in + 1/lambda_el,out.
 
-Rice et al. state that their 100 um aperture on the Krios without energy filter passes information to about
-1.4 A, which is 14.1 mrad at 300 kV. We also give 10 mrad (our benchmark aperture). Writes aperture_loss.json
-next to the slide figures.
+Rice et al. do not state the angle of their 100 um aperture. They remark that the Krios without energy filter
+passes information to about 1.4 A, which is 14.1 mrad at 300 kV; we bracket the angle with 10 mrad (our
+benchmark aperture) and 14.1 mrad. The multislice values come from the forward pixel study (64 A column of water
+with ubiquitin, 0.05 A pixels, 25 to 800 nm), which saved the exit-wave Fourier coefficients out to 14.8 mrad.
+Writes aperture_loss.json next to the slide figures.
 """
+import argparse
 import json
 import math
 import sys
@@ -45,6 +48,22 @@ def mfp_nm(sig, rho):
     return 1 / (n_w * sig) / 10
 
 
+ap = argparse.ArgumentParser()
+ap.add_argument("--forward-runs", type=Path, default=Path.home() / "data/icecore/forward/runs")
+args = ap.parse_args()
+
+
+def multislice_mfp_nm(npz, theta_mrad):
+    z = np.load(npz)
+    meta = json.loads(str(z["meta"]))
+    h = np.hypot(z["hx"], z["hy"])
+    keep = h <= theta_mrad * 1e-3 / meta["wavelength"] * meta["L"]
+    assert theta_mrad * 1e-3 / meta["wavelength"] * meta["L"] <= h.max(), "angle beyond the saved coefficients"
+    t = np.array(meta["thicknesses"])
+    inside = np.array([(np.abs(z[f"c_{int(x)}"][keep]) ** 2).sum() for x in t])
+    return (-t / 10 / np.log(inside)).tolist()
+
+
 res = dict(source="Rice et al. 2018 Table 2 and Table 1 (read in full text, PMC6119488)",
            measured=dict(krios_no_filter_100um_nm=3329, krios_20eV_slit_100um_nm=322,
                          inelastic_15eV_nm=395, inelastic_20eV_nm=435), predicted={})
@@ -62,6 +81,16 @@ res["with_20eV_slit_14.1mrad_0.93_range_nm"] = [1 / (1 / 405 + 1 / el), 1 / (1 /
 inv = 1 / 322 - 1 / 435
 sd = ((6 / 322**2) ** 2 + (30 / 435**2) ** 2) ** 0.5
 res["implied_elastic_from_322_and_435_nm"] = 1 / inv
+ps = args.forward_runs / "pixel_study"
+res["multislice"] = {}
+for theta in (10.0, 14.1):
+    ms = multislice_mfp_nm(ps / "engine_dx0.0500_abs0_seed0_dz2.5.npz", theta)
+    ab = multislice_mfp_nm(ps / "abtem_dx0.0500_seed0_dz2.5.npz", theta)
+    m = float(np.mean(ms))
+    res["multislice"][f"{theta}mrad"] = dict(
+        engine_nm=ms, abtem_nm=ab, engine_mean_nm=m,
+        with_20eV_slit_nm=1 / (1 / 435 + 1 / m),
+        with_20eV_slit_range_nm=[1 / (1 / 405 + 1 / m), 1 / (1 / 465 + 1 / m)])
 res["implied_elastic_range_nm"] = [1 / (inv + sd), 1 / (inv - sd)]
 (TALK / "golden_tests" / "aperture_loss.json").write_text(json.dumps(res, indent=1))
 print(json.dumps(res, indent=1))
