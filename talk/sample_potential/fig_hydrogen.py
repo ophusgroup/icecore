@@ -95,7 +95,7 @@ def main():
             ax.plot(x, y, mk, color=col, mfc=fill, mec=col, mew=2.2, ms=9, lw=2.4 if t == 1000 else 1.8, zorder=3,
                     label=f"{label}, {t // 10} nm")
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{b}\n{C.BAND_NAME[b].replace(' and ', ',\n')}" for b in bands], linespacing=1.15)
+    ax.set_xticklabels([f"{b}\n{C.BAND_NAME[b].replace(', ', ',\n').replace(' ', '\n')}" for b in bands], linespacing=1.15)
     ax.tick_params(axis="x", colors=C.INK, labelsize=14)
     ax.set_yscale("log")
     ax.set_xlim(-0.5, len(bands) - 1 + 0.4)
@@ -163,7 +163,7 @@ def cost_panel(bx):
     bx.spines["bottom"].set_visible(False)
     bx.grid(axis="x", visible=False)
     bx.set_ylabel("GPU time per slice (ms)")
-    bx.set_title("Compute per slice", fontsize=17)
+    bx.set_title("Whole cell, 100 nm lamella", fontsize=17)
     tot = {f"{mach} {m}": round(1e3 * (r["potential"] + r["step"]), 1) for mach, d in (("mac", mac), ("l40s", l40))
            for m, r in d.items()}
     print("cost per slice (ms):", tot, "explicit / united: mac",
@@ -196,7 +196,7 @@ def method_panel(cx):
     cx.grid(axis="x", visible=False)
     cx.spines["bottom"].set_visible(False)
     cx.set_ylabel("GPU time per slice (ms)")
-    cx.set_title("Building the potential", fontsize=17)
+    cx.set_title("One water slice,\nMac GPU, shared", fontsize=17, linespacing=1.1)
     print("potential build (ms):", {k: round(1e3 * case[k], 1) for k, _ in rows},
           "direct / lookup:", round(small["ratio"]), "to", round(case["ratio"]))
 

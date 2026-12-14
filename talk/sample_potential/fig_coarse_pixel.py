@@ -103,7 +103,7 @@ def main():
     ax.text(-0.35, 1.25e-3, "No point: pixels too\ncoarse for that band", fontsize=13, color=C.INK2, va="bottom",
             linespacing=1.1)
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{b}\n{C.BAND_NAME[b].replace(' and ', ',\n')}" for b in bands], linespacing=1.15)
+    ax.set_xticklabels([f"{b}\n{C.BAND_NAME[b].replace(', ', ',\n').replace(' ', '\n')}" for b in bands], linespacing=1.15)
     ax.tick_params(axis="x", colors=C.INK, labelsize=13, length=0)
     ax.set_xlim(-0.45, len(bands) - 1 + 0.75)
     ax.set_yscale("log")

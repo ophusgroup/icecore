@@ -174,9 +174,9 @@ def lines(slide, items, size=20, x=0.35, y=1.05, w=12.6, color=BLACK, dy=0.42):
         label(slide, x, y + i * dy, w, dy, runs, size, color)
 
 
-def take_home(slide, items, size=20, y=6.55):
-    """The take-home line(s) at the bottom (rule 11)."""
-    lines(slide, items, size, y=y if len(items) == 1 else y - 0.21)
+def take_home(slide, items, size=20, y=6.43):
+    """The take-home line at the bottom (rule 11), with the deck's Wingdings square bullet, not bold, left."""
+    bullets(slide, items, size, y=y if len(items) == 1 else y - 0.21)
 
 
 def picture(slide, name, x=None, y=FIG_Y, h=FIG_H, right=13.05):
@@ -236,7 +236,7 @@ def leader(s, x0, y0, x1, y1, rgb=INK2):
 def kplane_pixels(s, cx, cy, h, size=16):
     """In-plane scattering (kx, ky) for 0.25 A pixels at 300 kV, to scale, with the band-limit masks in use.
 
-    Square: everything the pixels hold, up to Nyquist 1/(2 dx) (f = 1, no band limit: MULTEM, Parakeet).
+    Square: everything the pixels hold, up to Nyquist 1/(2 dx) (f = 1, no band limit: Parakeet default).
     Disk: round mask at f = 2/3 (abTEM, Kirkland). Dashed square: square mask at f = 1/2 (PRISM, Prismatic).
     Ring: the 10 mrad objective aperture."""
     dx = 0.25
@@ -255,7 +255,7 @@ def kplane_pixels(s, cx, cy, h, size=16):
     xl = cx + h + 0.55
     yd = -0.6
     rows = (
-        (cx + h, cy - h + 0.18, cy - h + 0.18, FF + [(" = 1, no limit (MULTEM, Parakeet)", "")]),
+        (cx + h, cy - h + 0.18, cy - h + 0.18, FF + [(" = 1, no limit (Parakeet default)", "")]),
         (cx + math.sqrt(r_bl ** 2 - yd ** 2), cy + yd, cy + yd, FF + [(" = 2/3, round (abTEM, Kirkland)", "")]),
         (cx + hp, cy + 0.15, cy + 0.15, FF + [(" = 1/2, square (PRISM)", "")]),
         (cx + r_ap * 0.7071, cy + r_ap * 0.7071, cy + h - 0.3, [("Objective aperture, 10 mrad", "")]),
@@ -306,11 +306,11 @@ def slide_potential(s):
     notes(s, NOTES_8)
 
 
-TAKE_HOME_8 = [("f", "mi"), (" = 0.95 at the same ", "")] + TMAX + [
-    (" halves GPU time and adds under 0.01% of the shot noise of one tilt", "")]
+TAKE_HOME_8 = [("At 0.25 Å pixels, ", "")] + FF + [
+    (" = 0.95 halves L40S GPU time and adds under 0.01% of the shot noise of one tilt", "")]
 NOTES_8 = (
     "- θmax = fλ/(2Δx), f = fraction of Nyquist kept: f = 2/3 round with a cosine taper (abTEM, Kirkland's book); "
-    "f = 1/2 square (PRISM, Prismatic: S-matrix 4× smaller, Ophus 2017); f = 1, no band limit (MULTEM, Parakeet)\n"
+    "f = 1/2 square (PRISM, Prismatic: S-matrix 4× smaller, Ophus 2017); f = 1, no band limit (Parakeet default; MULTEM band-limits as an option)\n"
     "- Why 2/3: the transmission step multiplies the wave by exp(iσV); wrapped products land at |k| ≥ (1 − f)/Δx, "
     "outside the kept band for f ≤ 2/3 (Orszag 1971); no published study relaxes f toward 1\n"
     "- f = 2/3 is conservative. Test on one L40S, cell, rung 4, 25 to 200 nm, against the 0.24 Å f = 2/3 reference "
@@ -367,14 +367,14 @@ def slide_hydrogen(s):
                                      (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")], 13, INK2)
     pic = picture(s, "fig_hydrogen.png", y=2.78, h=3.65)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
-    take_home(s, ["Explicit H costs 1% (Mac GPU) to about 17% (L40S, estimate) more per slice; keep it for averages"])
+    take_home(s, ["Explicit H: 17% more GPU time on the L40S (estimate), 1% on the Mac; keep it for averages"])
     notes(s, (
         "- United atom: orientation-averaged f_X(q) + n f_H(q) sinc(2π q r_XH); a PDB model then needs only the "
         "hydrogen count per heavy atom\n"
         "- Error: water alone and proteins and RNA alone, cut from cell1000 (25 and 100 nm), bonding-corrected rerun "
         "on the L40S; 0.244 Å pixels, 2.5 Å slices, 3 µm underfocus at the lamella mid-plane, 10 mrad; worst is "
         "water, 100 nm, 3 Å band, 1.3% of the shot noise of one tilt (3 e/Å²)\n"
-        "- Mac GPU, measured on the cell (h_cost, 100 nm, 4096²): 83.3 against 82.3 ms per slice; one FFT per species "
+        "- Middle chart, whole cell, 100 nm lamella, 4096², per 2.5 Å slice. Mac M3 Max GPU, measured (h_cost): 83.3 against 82.3 ms per slice; one FFT per species "
         "sets the cost there, so 2.7× fewer atoms gain little\n"
         "- L40S, estimate from two runs: potential of water 7.9 against 3.3 ms and of proteins and RNA 16.4 against "
         "16.2 ms (hydrogen_study_mip, built apart), plus a 9.2 ms multislice step: 33.5 against 28.7 ms, 17% more\n"
@@ -382,7 +382,7 @@ def slide_hydrogen(s):
         "for N = 10,000 (protein slide), so keep explicit H\n"
         "- Building the potential is about 3/4 of each multislice slice (77% Mac GPU, about 70% L40S, estimate) "
         "and nearly all of a projection\n"
-        "- Potential of one 2.5 Å water slice, 1024 Å at 0.25 Å, 247k atoms, Mac GPU under load: lookup table "
+        "- Right chart, a different scene: potential of one 2.5 Å water slice, 1024 Å at 0.25 Å, 247k atoms, Mac M3 Max GPU shared with other jobs (load 79 to 107 on 16 cores): lookup table "
         "13.6 ms, real-space table 0.23 s, direct integration along z 4.3 s; about 150 to 300× (256 and 1024 Å fields)"))
 
 
@@ -407,7 +407,7 @@ def slide_mip(s):
 
 
 LOSS_025 = {50: 1.2, 200: 5.2, 800: 22}     # % removed by the absorptive term at 0.244 A (cell1000mip_rowc, seed 1)
-TAKE_HOME_9 = "With the add-back, 1 Å pixels pass in the 20 and 7 Å bands to 800 nm"
+TAKE_HOME_9 = "With the add-back, 1 Å pixels pass at 20 and 7 Å to 800 nm"
 SPEEDUP_9 = 5.6                             # GPU time, 0.244 A / 0.98 A with add-back (coarse_pixel_mip_timing, L40S)
 
 
@@ -415,10 +415,10 @@ def slide_coarse(s):
     """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
     l50, l200, l800 = (LOSS_025[t] for t in (50, 200, 800))
     lines(s, [
-        f"Absorptive potential with 0.25 Å pixels will lose {l50:g}%, {l200:g}%, {l800:g}% of the e⁻ "
-        f"at 50, 200, 800 nm",
-        [("With coarse sampling, we're band limited to lower scattering angles, ", "")] + TMAX_EQ +
-        [(" with ", "")] + FF + [(" = 2/3", "")],
+        [("With 0.25 Å pixels, e⁻ past ", "")] + TMAX + [(f" = 26 mrad are absorbed: {l50:g}%, {l200:g}%, {l800:g}% "
+                                                         f"at 50, 200, 800 nm", "")],
+        [("The aperture blocks them anyway; coarser pixels bring ", "")] + TMAX_EQ + [(", ", "")] + FF +
+        [(" = 2/3, below 10 mrad", "")],
     ])
     y_end = kplane_zones(s, cx=2.0, cy=3.6, h=0.95)
     y, dy = y_end + 0.12, 0.33
@@ -426,12 +426,12 @@ def slide_coarse(s):
     legend_row(s, 0.45, y + dy, ORANGE_L, None, TMAX + [(" to 10 mrad: absorbed, added back blurred", "")], 14)
     legend_row(s, 0.45, y + 2 * dy, GREY_L, None, "Outside the aperture: absorbed and blocked", 14)
     picture(s, "fig_coarse_pixel.png", y=2.0, h=4.0)
-    take_home(s, [TAKE_HOME_9 + (f", {SPEEDUP_9:g}× faster than 0.25 Å" if SPEEDUP_9 else "")])
+    take_home(s, [TAKE_HOME_9 + (f" with {SPEEDUP_9:g}× less GPU time (L40S)" if SPEEDUP_9 else "")])
     notes(s, NOTES_9)
 
 
 NOTES_9 = (
-    "- Lost at 0.25 Å: scattered past θmax = 26 mrad, outside the aperture anyway; with energy losses as well "
+    "- Lost at 0.25 Å: scattered past θmax = 26 mrad (26.9 on the 0.244 Å grid), outside the aperture anyway; with energy losses as well "
     "(absorptive multislice), 91% are gone at 800 nm and the zero-loss image keeps 5.7%\n"
     "- θmax = fλ/(2Δx) with f = 2/3: 10 mrad at Δx = 0.66 Å; 1 Å pixels keep 6.7 mrad, so they cannot reach the 3 Å band\n"
     "- Add-back: absorbed intensity binned by depth; the part inside the aperture is added as an incoherent "
@@ -450,6 +450,9 @@ NOTES_9 = (
     "- GPU time for the 25-800 nm stack, one L40S, each pixel size alone (nvidia-smi: no other process): 123 s at "
     "0.24 Å, 37 s at 0.49 Å, 22 s at 0.98 Å with the add-back, 20 s at 1.95 Å; repeats within 0.2%; coarse grids are "
     "potential-bound (19 of 22 s), and reading the scene on the CPU then takes longer than the GPU\n"
+    "- Slide 17 gives 3.7× for 0.25 to 1 Å pixels: also L40S, but one 200 nm image of water only, 1024 Å field, "
+    "potential, transmission and propagation (13.9 against 3.8 s); the cell adds protein and RNA species, which "
+    "cost more at 0.25 Å, and here the count is all six lamellae with images and the add-back\n"
     "- Reference: multislice at 0.24 Å, same water (bonding-corrected, L40S); 3 µm underfocus at the lamella "
     "mid-plane, 10 mrad; shot noise of one tilt, 3 e/Å², zero-loss")
 
