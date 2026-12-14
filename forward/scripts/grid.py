@@ -61,6 +61,15 @@ def interp_cost(cost, r, t_nm):
     return float(np.exp(np.interp(np.log(t_nm), np.log(tt), np.log(cc))))
 
 
+def machine(tag: str) -> str:
+    """Where a run was made, from the tag convention of the 13 December runs."""
+    if tag.startswith("cell1000m_"):
+        return "L40S workstation, GPU not shared"
+    if tag.startswith("cell1000s_"):
+        return "this Mac, GPU shared with other runs"
+    return "not recorded"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ref", required=True)
@@ -131,9 +140,10 @@ def main():
         lines.append("")
     # per-row cost of building the sample potential, from each row's own 800 nm nested run
     lines += [f"**Cost of the sample potential per row** (one nested 25-800 nm pass, {n}², all rungs; "
-              "seconds for the whole pass; runs shared the machine with other jobs)", "",
-              "| Row | Scatterers | Scene streaming (s) | Atoms or beads to potential (s) | Continuum water (s) "
-              "| Multislice, 12 waves (s) | Wall (s) |", "|---|---|---|---|---|---|---|"]
+              "seconds for the whole pass). Times from different machines do not compare; the clean "
+              "per-rung times are in `runs/cost_mac/cost_table.json`.", "",
+              "| Row | Machine | Scatterers | Scene streaming (s) | Atoms or beads to potential (s) | Continuum water (s) "
+              "| Multislice, 12 waves (s) | Wall (s) |", "|---|---|---|---|---|---|---|---|"]
     costs = {}
     for row, tag in sorted(rows.items()):
         f = sorted((RUNS / tag).glob("seed*"))
@@ -146,8 +156,9 @@ def main():
                  potential_s=tm.get("potential", 0.0) + tm.get("scene_bin", 0.0),
                  continuum_s=tm.get("continuum", 0.0),
                  multislice_s=tm.get("multislice", 0.0) + tm.get("transmission", 0.0), wall_s=float(sm["wall_s"]))
+        c["machine"] = machine(tag)
         costs[row] = c
-        lines.append(f"| {ROW_NAME.get(row, row).replace(chr(10), ' ')} | {c['scatterers']:.3g} | {c['streaming_s']:.0f} "
+        lines.append(f"| {ROW_NAME.get(row, row).replace(chr(10), ' ')} | {c['machine']} | {c['scatterers']:.3g} | {c['streaming_s']:.0f} "
                      f"| {c['potential_s']:.0f} | {c['continuum_s']:.0f} | {c['multislice_s']:.0f} | {c['wall_s']:.0f} |")
     lines.append("")
     out["potential_cost"] = costs

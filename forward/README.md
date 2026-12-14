@@ -9,7 +9,7 @@ Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward
 | Run (`runs/<tag>`) | Sample | Contents | Status |
 |---|---|---|---|
 | `cell1000s_rowc` | Row (c), on this Mac | `seed1`, `images`, `analysis.npz` | Seed 1 done and analyzed. Seed 2 and the target-only run were lost in the 18:12 panic; use `cell1000m_rowc` for anything that needs them |
-| `cell1000m_rowc` | Row (c), on the Linux workstation (L40S) | `seed1`, `seed2`, `target_seed1`, `images`, `analysis.npz` | Running: on the Mac about 20:45 |
+| `cell1000m_rowc` | Row (c), on the Linux workstation (L40S) | `seed1`, `seed2`, `target_seed1`, `images`, `analysis.npz`, `grid.json` | Done, copied to the Mac. The reference for the grid and for the solvent and rest-of-cell noise |
 | `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Done |
 | `cell1000s_rowa` | Row (a), on this Mac | | Lost in the 18:12 panic; empty |
 | `cell1000m_rowa` | Row (a), on the Linux workstation (L40S) | `seed1`, `images`, `analysis.npz` | Queued after `cell1000m_rowc`: on the Mac about 21:15 |
@@ -36,9 +36,9 @@ A run folder holds:
 | Slice and pixel convergence | `figs/convergence.png` | Done |
 | United-atom hydrogens | `figs/hydrogen_study.png` | Done |
 | Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | Done |
-| Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000s_rowc/` | About 23:30 |
-| Benchmark grid, t_max against dose, cost table | `figs/grid/` | Rows and t_max about 22:00, costs about midnight |
-| Images of the three rows and their differences | `figs/grid/rows_images.png` | About 22:00 |
+| Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000m_rowc/` | Done |
+| Benchmark grid, t_max against dose, cost table | `figs/grid/` | Rows (b) and (c) done against `cell1000m_rowc`; row (a) about 21:00; clean per-rung times (`runs/cost_mac`) about 21:00 |
+| Images of the three rows and their differences | `figs/grid/rows_images.png` | After row (a), about 21:15 |
 
 This Mac stopped at 18:12 on 13 December with a kernel panic (watchdog timeout) while three of our runs and other jobs shared its memory, and the runs in progress were lost. We reran rows (a) and (c) on a Linux workstation with an L40S GPU under new tags (`cell1000m_*`), with all three runs of row (c) on that one machine, since water made on two machines differs by about 1% of the wave's fluctuating part and the solvent and rest-of-cell noise come from differences of runs. The coarse-pixel run stays on this Mac, alone, with the MPS memory pool capped (`PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.7`, `PYTORCH_MPS_LOW_WATERMARK_RATIO=0.5`) so that a run that needs too much fails instead of stalling the machine. It compares with `cell1000s_rowc`, made on this Mac from the same water. Run one large GPU job at a time on this Mac. `runs/cell1000s_rowc/grid.json` now holds a provisional grid of rows (b) and (c), without costs; it will be rewritten when row (a) and the cost benchmark are done. We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
 
