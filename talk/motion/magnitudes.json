@@ -29,7 +29,7 @@
  "drift_line": "Damage, drift, charging: one multiply each, ≈1× (estimate)",
  "main_top": [
   "Bars: error of a static image against 10 frames of moving atoms",
-  "Atoms made once per tilt (90 s), potential and multislice per frame (18 s): 10 frames = 2.5× a static image"
+  "10 frames per tilt: atoms made once (90 s), potential and multislice per frame (18 s): 2.5× a static tilt"
  ],
  "main_take": "Water and lamella tilt need 10 frames (2.5× a static image); damage and charging do not",
  "charging_top": [
