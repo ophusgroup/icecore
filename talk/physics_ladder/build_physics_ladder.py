@@ -452,11 +452,11 @@ backup(b3, [
         f"{L_all:.0f} nm total, {ms['mfp_beyond_10mrad_nm']:.0f} nm outside 10 mrad, "
         f"{ms['mfp_inside_10mrad_nm']:.0f} nm inside; independent atoms {ms['mfp_elastic_independent_nm']:.0f} nm",
         "No published measurement of the total elastic mean free path of vitreous ice at 300 kV",
-        "Rice et al. 2018: attenuation length 322 nm (Krios, 20 eV slit, 100 µm aperture); with their L_in 435 nm "
-        f"we get 322 nm for an aperture near {AP['theta_mrad_for_322_with_L_in_435']:.0f} mrad "
+        "Rice et al. 2018: attenuation length 322 nm (Krios, 20 eV slit, 100 µm aperture); with their 20 eV "
+        f"L_in 435 nm we get 322 nm at {AP['theta_mrad_for_322_with_L_in_435']:.0f} mrad "
         f"({AP['theta_mrad_for_322_with_L_in_465']:.1f} to {AP['theta_mrad_for_322_with_L_in_405']:.1f} within error)",
-        f"Not confirmed: Rice gives no angle; their unfiltered value (another microscope) needs about "
-        f"{AP['theta_mrad_for_unfiltered_3329']:.0f} mrad",
+        "Rice gives no angle; 100 µm is about 14 mrad on a Krios, where we get 346 nm, 7% long; "
+        f"their unfiltered value (another microscope) needs about {AP['theta_mrad_for_unfiltered_3329']:.0f} mrad",
         "Curves: Poisson statistics of the mean free paths",
     ))
 
@@ -494,7 +494,7 @@ text(s, cx - 1.0, 6.17, 2.0, 0.3, "zero-loss image", size=12, align="c", name="i
 eq_box(s, 3.75, 1.25, 4.45, 0.95, [
     Eq(Sub(I("t"), I("n")), "(", I("r"), ")=exp[", I("iσ"), Sub(I("V"), I("n")), "(", I("r"), ")−",
        Sub(I("μ"), I("n")), "(", I("r"), ")Δ", I("z"), "/2]"),
-    [Eq(Sub(I("L"), "in"), "=395 nm"), Tx("   vitreous ice, 300 kV", size=15)],
+    [Eq(Sub(I("L"), "in"), "=395 nm"), Tx("   vitreous ice, 300 kV, 15 eV slit", size=14)],
 ], size=20, name="Equations", spacing=1.15)
 eq_box(s, 3.75, 2.25, 4.45, 1.15, [
     d(Eq(Sub(I("μ"), I("n"))), Tx(": absorption in slice "), Eq(I("n")), Tx(SEP), Eq(*dz), Tx(": slice thickness")),
@@ -505,13 +505,15 @@ eq_box(s, 3.75, 2.25, 4.45, 1.15, [
 text(s, 8.3, 1.25, 4.95, 2.2, paras(
     "Multislice plus an absorptive potential that removes the electrons the energy filter rejects. "
     "A full inelastic calculation, which follows those electrons, costs far more.",
-    "A 3 meV phonon loss passes the filter, with the same contrast as the zero-loss peak. "
-    "Inelastic here means losses the filter removes (about 20 eV plasmons).",
-    cost_line(5),
+    "A 3\u00a0meV phonon loss passes any slit, with zero-loss contrast; about 90% of that scattering falls "
+    "outside 10\u00a0mrad, where the aperture removes it. Inelastic here means plasmon losses near "
+    "20\u00a0eV, about 97% removed by a 15\u00a0to\u00a020\u00a0eV slit.",
     size=14), size=14, name="Text")
-text(s, 3.6, 3.5, 9.5, 0.3, "Left: beam left in the zero-loss image.  Right: a 20 eV slit against our model (estimate)",
+text(s, 3.75, 3.2, 4.5, 0.26, f"Cost for 800 nm: {wall(LS['wall_s']['5'])} (multislice {wall(LS['wall_s']['4'])})",
+     size=14, name="Cost")
+text(s, 3.6, 3.56, 9.5, 0.3, "Left: beam left in the zero-loss image.  Right: a 20 eV slit against our model (estimate)",
      size=14, align="c", name="Chart shows")
-pic(s, FIG / "backup_inelastic.png", (3.6, 3.8, 9.5, 2.75), "Chart")
+pic(s, FIG / "backup_inelastic.png", (3.6, 3.86, 9.5, 2.7), "Chart")
 text(s, 3.6, 6.62, 9.5, 0.62, [
     "Energy losses cost dose, not accuracy",
     {"runs": [{"text": f"At 800 nm the zero-loss image keeps {100 * inl['I5'][-1] / inl['I4'][-1]:.0f}% of the "
@@ -520,10 +522,13 @@ text(s, 3.6, 6.62, 9.5, 0.62, [
 ], size=18, bold=True, align="c", name="Take-home")
 notes(s, bullets_note(
     "Absorptive multislice: μ_n removes the losses the filter rejects; a full inelastic calculation would "
-    "propagate the loss electrons too, far more costly, and is not done at this scale",
-    "L_in = 395 ± 11 nm: Rice et al. 2018, Krios, 300 kV, 15 eV slit, log ratio against tomogram thickness; "
-    "435 nm with a 20 eV slit",
-    "Our model: per-atom loss ∝ Z^0.5, set so pure ice gives 395 nm; delocalized over 10 Å; both assumptions",
+    "propagate the loss electrons too, far more costly. Others: InSilicoTEM absorptive term with B-factor blur; "
+    "cisTEM Debye-Waller plus frozen plasmons; Parakeet still atoms, no band limit, no aperture",
+    "L_in = 395 ± 11 nm: Rice et al. 2018 (J Struct Biol 204:38), Krios, 300 kV, 15 eV slit, log ratio against "
+    "tomogram thickness; 435 ± 30 nm with 20 eV. Our per-atom loss ∝ Z^0.5 and 10 Å delocalization are assumptions",
+    "Phonons: meV to 0.1 eV, pass any slit; 89 to 92% of thermal diffuse scattering lands outside 10 mrad "
+    "(calculation, LITERATURE.md); a 15 to 20 eV slit removes about 97% of plasmon losses (Himes & Grigorieff "
+    "2021, IUCrJ)",
     f"Dose: zero-loss beam {100 * inl['I5'][-1]:.1f}% at 800 nm against {100 * inl['I4'][-1]:.0f}% elastic only "
     f"(our run); contrast change below {sci_up(inel_max)} of shot noise",
     f"20 eV slit (estimate): 7.5 to 10 eV losses once per {LK['lambda_leak_nm'] / 1000:.1f} µm = 1/(1/395 − 1/435 nm); "
