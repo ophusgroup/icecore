@@ -92,3 +92,7 @@ ALL_BANDS = {**BANDS, **LEGACY_BANDS}
 # one tilt (an error at 10% of the shot noise power costs the same as 10% less dose).
 PASS_FRACTION = 0.1
 REF_NOTE = "Error relative to our best model (multislice, atomic water), not to experiment"
+# the grid compares with rung 5 of row (c); the ladder figures with rung 4 of the same run
+GRID_REF_NOTE = "Error relative to our best model (absorptive multislice, atomic water), not to experiment"
+PASS_COLOR = "#ec4647"
+PASS_LABEL = "Pass line, 10% of shot noise"

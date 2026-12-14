@@ -31,7 +31,7 @@ from icefwd.paths import RUNS
 FIG = Path(__file__).resolve().parents[1] / "figs" / "grid"
 COLUMNS = [1, 2, 3, 4, 5]
 COL_NAME = {1: "Weak phase\nprojection", 2: "Strong phase\nprojection", 3: "Single scatt.,\nCTF per slab",
-            4: "Multislice", 5: "Multislice +\ninelastic"}
+            4: "Multislice", 5: "Absorptive\nmultislice"}
 ROW_NAME = {"a": "Coarse-grained proteins,\ncontinuum water", "b": "Atomic proteins,\ncontinuum water", "c": "Atomic proteins,\natomic water"}
 
 
@@ -63,8 +63,10 @@ def interp_cost(cost, r, t_nm):
 
 
 def machine(tag: str) -> str:
-    """Where a run was made, from the tag convention of the 13 December runs."""
-    if tag.startswith("cell1000m_"):
+    """Where a run was made, from the tag convention of the 13 and 14 December runs (cell1000mip_*:
+    the 14 December reruns with the bonding correction; nvidia-smi showed no other process on
+    their GPU, 128 cores at load 10 to 34)."""
+    if tag.startswith(("cell1000m_", "cell1000mip_")):
         return "L40S workstation, GPU not shared"
     if tag.startswith("cell1000s_"):
         return "this Mac, GPU shared with other runs"
@@ -206,9 +208,10 @@ def main():
         ax.grid(False)
         for sp in ax.spines.values():
             sp.set_visible(False)
-        ax.set_xlabel(f"Largest thickness with error below shot noise, {M.BAND_LABEL[band]}", fontsize=16)
+        ax.set_xlabel(f"Largest thickness with error below {M.PASS_FRACTION:.0%} of the shot noise of one tilt, "
+                      f"{M.BAND_LABEL[band]}", fontsize=16)
     fig.subplots_adjust(hspace=0.45, bottom=0.08)
-    fig.text(0.01, 0.0, M.REF_NOTE + f"; {args.dose:g} e/Å² per tilt", fontsize=12, color=style.INK2)
+    fig.text(0.01, 0.0, M.GRID_REF_NOTE + f"; {args.dose:g} e/Å² per tilt", fontsize=12, color=style.INK2)
     style.save(fig, FIG / "grid_tmax.png")
 
     # ---------------------------------------------------------------- error vs thickness per row
@@ -222,6 +225,7 @@ def main():
                 ax.plot(tnm, np.maximum(cell[band]["error"], 1e-12), "-o", color=style.RUNG_COLOR[c],
                         label=COL_NAME[c].replace("\n", " "))
             ax.plot(tnm, [shot[t] for t in th], "--", color=style.INK, label=f"Shot noise, {args.dose:g} e/Å²")
+            ax.plot(tnm, [M.PASS_FRACTION * shot[t] for t in th], "--", color=M.PASS_COLOR, lw=1.8, label=M.PASS_LABEL)
             ax.set_xscale("log")
             ax.set_yscale("log")
             ax.set_xticks(tnm)
@@ -230,9 +234,14 @@ def main():
             ax.set_xlabel("Lamella thickness (nm)")
             ax.set_title(ROW_NAME[row].replace("\n", " "), fontsize=17)
         axs[0, 0].set_ylabel(f"Error power, {M.BAND_LABEL[band]} (Å²)")
-        axs[0, -1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=14, frameon=False)
+        leg = {}                                   # every column, also those the reference panel skips
+        for ax in axs[0]:
+            for h, lab in zip(*ax.get_legend_handles_labels()):
+                leg.setdefault(lab, h)
+        axs[0, -1].legend(list(leg.values()), list(leg), loc="center left", bbox_to_anchor=(1.02, 0.5),
+                          fontsize=14, frameon=False)
         fig.subplots_adjust(bottom=0.2)
-        fig.text(0.01, 0.0, M.REF_NOTE, fontsize=12, color=style.INK2)
+        fig.text(0.01, 0.0, M.GRID_REF_NOTE, fontsize=12, color=style.INK2)
         style.save(fig, FIG / f"grid_error_{band}.png")
     # ---------------------------------------------------------------- t_max vs dose (acceptance is a parameter)
     doses = np.logspace(0, 5, 101)
@@ -264,7 +273,7 @@ def main():
         axs[0, 0].set_ylabel("Largest acceptable thickness (nm)")
         axs[0, -1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=14, frameon=False)
         fig.subplots_adjust(bottom=0.2)
-        fig.text(0.01, 0.0, M.REF_NOTE + "; curves stop at 800 nm, the thickest lamella simulated",
+        fig.text(0.01, 0.0, M.GRID_REF_NOTE + "; curves stop at 800 nm, the thickest lamella simulated",
                  fontsize=12, color=style.INK2)
         style.save(fig, FIG / f"tmax_vs_dose_row{row}.png")
     print((FIG / "grid_table.md").read_text())

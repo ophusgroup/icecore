@@ -73,6 +73,8 @@ def main():
             lab = style.RUNG_NAME[r] if r != 5 else "Zero-loss absorption (5 vs 4)"
             ax.plot(tnm, A[f"band_{band}_err_r{r}"], "-o", color=style.RUNG_COLOR[r], label=lab)
         ax.plot(tnm, A[f"band_{band}_shot"], "--", color=style.INK, label=f"Shot noise, {dose:g} e/Å²")
+        ax.plot(tnm, M.PASS_FRACTION * np.asarray(A[f"band_{band}_shot"]), "--", color=M.PASS_COLOR, lw=1.8,
+                label=M.PASS_LABEL)
         if f"band_{band}_solvent" in A:
             ax.plot(tnm, A[f"band_{band}_solvent"], ":", color=style.INK2, lw=3, label="Solvent noise")
         if f"band_{band}_cell" in A:
@@ -94,6 +96,8 @@ def main():
             lab = style.RUNG_NAME[r] if r != 5 else "Zero-loss absorption (5 vs 4)"
             ax.plot(tnm, [A[f"win_{band}_err_r{r}_{int(t)}"] for t in th], "-o", color=style.RUNG_COLOR[r], label=lab)
         ax.plot(tnm, [A[f"win_{band}_shot_{int(t)}"] for t in th], "--", color=style.INK, label=f"Shot noise, {dose:g} e/Å²")
+        ax.plot(tnm, [M.PASS_FRACTION * A[f"win_{band}_shot_{int(t)}"] for t in th], "--", color=M.PASS_COLOR, lw=1.8,
+                label=M.PASS_LABEL)
         if f"win_{band}_solvent_{int(th[0])}" in A:
             ax.plot(tnm, [A[f"win_{band}_solvent_{int(t)}"] for t in th], ":", color=style.INK2, lw=3, label="Solvent noise")
         if f"win_{band}_cell_{int(th[0])}" in A:

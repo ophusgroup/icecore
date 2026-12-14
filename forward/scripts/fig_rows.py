@@ -38,6 +38,7 @@ def main():
     ap.add_argument("--thick", type=float, nargs="+", default=[50.0, 400.0])
     ap.add_argument("--crop", type=float, default=400.0, help="field of view (A)")
     ap.add_argument("--res", type=float, default=8.0, help="Gaussian low-pass (A)")
+    ap.add_argument("--out", default=None, help="figure folder (default figs/grid)")
     args = ap.parse_args()
     rows = dict(a.split("=", 1) for a in args.rows)
     order = [r for r in ("c", "b", "a") if r in rows]
@@ -83,8 +84,9 @@ def main():
     fig.text(0.01, 0.01, f"Absorptive multislice, 10 mrad, 3 µm underfocus, no noise. "
              f"{args.crop:g} Å field around the 20S proteasome, low-passed to {args.res:g} Å. "
              f"Differences share the grey scale of the images.", fontsize=12, color=style.INK2)
-    FIG.mkdir(parents=True, exist_ok=True)
-    style.save(fig, FIG / "rows_images.png")
+    out = Path(args.out) if args.out else FIG
+    out.mkdir(parents=True, exist_ok=True)
+    style.save(fig, out / "rows_images.png")
 
 
 if __name__ == "__main__":

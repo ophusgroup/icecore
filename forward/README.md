@@ -4,15 +4,21 @@ This folder simulates transmission electron microscopy (TEM) images of the lamel
 
 ## Results and status
 
-Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward`) and figures are in `forward/figs`. Every benchmark run uses the scene `cell1000` (1000 × 1000 Å footprint) from the frozen copy `scene_snapshots/cell1000_0c86c335`, on 4096² pixels of 0.2441 Å with 2.5 Å slices, at 300 kV with 10 mrad, 3 µm underfocus at the mid-plane and C_s = 2.7 mm. The lamellae are 25, 50, 100, 200, 400 and 800 nm thick, nested about the mid-plane z = 4000 Å. Times below are for Sunday 13 December and are estimates until the run is done.
+Large outputs are under `$ICECORE_DATA/forward` (default `~/data/icecore/forward`) and figures are in `forward/figs`. Every benchmark run uses the scene `cell1000` (1000 × 1000 Å footprint) from the frozen copy `scene_snapshots/cell1000_0c86c335`, on 4096² pixels of 0.2441 Å with 2.5 Å slices, at 300 kV with 10 mrad, 3 µm underfocus at the mid-plane and C_s = 2.7 mm. The lamellae are 25, 50, 100, 200, 400 and 800 nm thick, nested about the mid-plane z = 4000 Å. Since 14 December the benchmark runs carry the bonding correction on water and on every organic atom (`ICEFWD_BONDING=all`, see Numerics), under the tags `cell1000mip_*`; the `cell1000m_*` and `cell1000s_*` runs use isolated atoms. Rung 5 is called absorptive multislice (it was inelastic multislice until the v04 review).
 
 | Run (`runs/<tag>`) | Sample | Contents | Status |
 |---|---|---|---|
+| `cell1000mip_rowc` | Row (c), bonding correction, on the Linux workstation (L40S) | `seed1`, `seed2`, `target_seed1`, `images`, `analysis.npz`, `cost.json`, `grid.json` | Done 14 December, copied to the Mac. The reference for the grid and for the solvent and rest-of-cell noise |
+| `cell1000mip_rowb` | Row (b), bonding correction, L40S | `seed1`, `images`, `analysis.npz`, `cost.json` | Done 14 December |
+| `cell1000mip_rowa` | Row (a), bonding correction, L40S | `seed1`, `images`, `analysis.npz`, `cost.json` | Done 14 December |
+| `coarse_pixel_mip` | Row (c), seed 1, at 2048², 1024² and 512², bonding correction | `metrics.json`, `images_<n>` | Done 14 December, compared with `cell1000mip_rowc` |
+| `hydrogen_study_mip` | As `hydrogen_study`, bonding correction | as `hydrogen_study` | Done 14 December |
+| `phonon_effect`, `phonon_effect_lit` | Row (c), seed 1, 100 and 200 nm, static atoms against frozen phonons | `phonon_effect.json` | Queued on the L40S, 14 December |
 | `cell1000s_rowc` | Row (c), on this Mac | `seed1`, `images`, `analysis.npz` | Seed 1 done and analyzed. Seed 2 and the target-only run were lost in the 18:12 panic; use `cell1000m_rowc` for anything that needs them |
-| `cell1000m_rowc` | Row (c), on the Linux workstation (L40S) | `seed1`, `seed2`, `target_seed1`, `images`, `analysis.npz`, `grid.json` | Done, copied to the Mac. The reference for the grid and for the solvent and rest-of-cell noise |
+| `cell1000m_rowc` | Row (c), on the Linux workstation (L40S) | `seed1`, `seed2`, `target_seed1`, `images`, `analysis.npz`, `grid.json` | Done, copied to the Mac. Isolated atoms; the reference until 14 December |
 | `cell1000s_rowb` | Row (b) | `seed1`, `images`, `analysis.npz` | Done |
 | `cell1000s_rowa` | Row (a), on this Mac | | Lost in the 18:12 panic; empty |
-| `cell1000m_rowa` | Row (a), on the Linux workstation (L40S) | `seed1`, `images`, `analysis.npz` | Queued after `cell1000m_rowc`: on the Mac about 21:15 |
+| `cell1000m_rowa` | Row (a), on the Linux workstation (L40S) | `seed1`, `images`, `analysis.npz` | Done. Isolated atoms |
 | `coarse_pixel` | Row (c), seed 1, at 2048², 1024² and 512² | `metrics.json` | Done (compared with `cell1000s_rowc`, made on this Mac from the same water) |
 | `hydrogen_study` | Water alone, proteins and RNA alone, 25 and 100 nm | `<sample>_t<thickness in Å>.npz`: exit waves `ex` (explicit H) and `ua` (united atom), `info`; `summary.json` | Done |
 | `pixel_study` | 64 Å stand-in column | `engine_dx*.npz`, `abtem_dx*.npz`, `metrics.json` | Done |
@@ -34,13 +40,15 @@ A run folder holds:
 |---|---|---|
 | Pixel size and absorptive term | `figs/pixel_study_error.png`, `figs/pixel_study_transmission.png` | Done |
 | Slice and pixel convergence | `figs/convergence.png` | Done |
-| United-atom hydrogens | `figs/hydrogen_study.png` | Done |
-| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel.png` | Done |
-| Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000m_rowc/` | Done |
-| Benchmark grid, t_max against dose, cost table | `figs/grid/` | Rows (b) and (c) done against `cell1000m_rowc`; row (a) about 21:00; clean per-rung times (`runs/cost_mac`) about 21:00 |
-| Images of the three rows and their differences | `figs/grid/rows_images.png` | After row (a), about 21:15 |
+| United-atom hydrogens | `figs/hydrogen_study_mip.png` (bonding correction), `figs/hydrogen_study.png` | Done |
+| Coarse pixels with the absorptive term and add-back | `figs/coarse_pixel_mip.png` (bonding correction), `figs/coarse_pixel.png` | Done |
+| Ladder against thickness, images, spectra, solvent and rest-of-cell noise | `figs/cell1000mip_rowc/` (bonding correction), `figs/cell1000m_rowc/` (isolated atoms) | Done |
+| Benchmark grid, t_max against dose, cost table | `figs/grid_mip/` (bonding correction, all three rows on the L40S); `figs/grid/` (isolated atoms) | Done 14 December |
+| Images of the three rows and their differences | `figs/grid_mip/rows_images.png` | Done 14 December |
 
 This Mac stopped at 18:12 on 13 December with a kernel panic (watchdog timeout) while three of our runs and other jobs shared its memory, and the runs in progress were lost. We reran rows (a) and (c) on a Linux workstation with an L40S GPU under new tags (`cell1000m_*`), with all three runs of row (c) on that one machine, since water made on two machines differs by about 1% of the wave's fluctuating part and the solvent and rest-of-cell noise come from differences of runs. The coarse-pixel run stays on this Mac, alone, with the MPS memory pool capped (`PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.7`, `PYTORCH_MPS_LOW_WATERMARK_RATIO=0.5`) so that a run that needs too much fails instead of stalling the machine. It compares with `cell1000s_rowc`, made on this Mac from the same water. Run one large GPU job at a time on this Mac. `runs/cell1000s_rowc/grid.json` now holds a provisional grid of rows (b) and (c), without costs; it will be rewritten when row (a) and the cost benchmark are done. We expect all of these to be done tonight, and we will update this section as they finish. Not done by Monday midday: row (d), a model of the energy-loss electrons for imaging without an energy filter, side views of the lamellae, and images of `cell2000`.
+
+**14 December reruns with the bonding correction.** All three rows, the coarse-pixel study and the hydrogen study were rerun on the L40S with `ICEFWD_BONDING=all` from the same snapshot and water seeds, under new tags (`*_mip`), so the isolated-atom runs stay as they were. nvidia-smi, logged every minute, showed no other process on the GPU during any of the three rows (128 CPU cores at load 10 to 34 from other users). Against the new reference, at the 10% pass line, t_max for row (c) at 20 Å is 100 nm (weak phase), 155 nm (strong phase) and 102 nm (single scattering), up from 85, 141 and 87 nm with isolated atoms; at 7 Å it is 91, 101 and 134 nm (was 82, 95, 113), and at 3 Å 35, 36 and 149 nm (was 34, 35, 131). Multislice passes to 800 nm in every band. Row (b) passes to 58 to 83 nm at 20 Å (was 48 to 70) and 48 to 60 nm at 7 Å (was 41 to 50), row (a) to 40 to 51 nm at 20 Å (was 32 to 42); both fail at 25 nm at 3 Å, and row (a) also at 7 Å. A full 25 to 800 nm pass with all rungs took 350 s for row (c), 324 s for row (b) (98 s of it the continuum water) and 630 s for row (a) (261 s turning 11.6 million beads into the potential, 193 s streaming), with the water cache in place. `figs/grid_mip/grid_table.md` has the tables.
 
 ## The benchmark grid
 
@@ -114,6 +122,8 @@ Transmission is the intensity inside the 10 mrad aperture. The errors are the rm
 
 At 0.49 Å the band limit lies outside the aperture, so the add-back adds nothing and the term alone fixes the transmission. At 1 and 2 Å the term alone removes too much, and the add-back brings the mean intensity back to within 8% at 800 nm. In the bands the add-back matters only for thick samples: at 2 Å pixels near 20 Å, without it the error crosses the shot noise of one tilt at 510 nm, and with it stays below to 800 nm. At one tilt every pixel size passes to 800 nm in every band it resolves. At 40 tilts the coarse pixels limit the thickness: about 100 nm at 1 Å pixels and about 350 nm at 0.5 Å. The 2048² grid ran before the 18:12 panic with other runs sharing the GPU, so its time is not clean; the other two ran alone. The 1024² and 512² passes take the same time, because building the potential (binning 7.9 × 10⁸ atoms for 800 nm) costs more than the FFTs at these sizes; the reference 4096² pass takes about 45 min on the same Mac. These are differences from our own fine multislice, with water from one machine, not from experiment.
 
+With the bonding correction (`runs/coarse_pixel_mip`, `figs/coarse_pixel_mip.png`, compared with `cell1000mip_rowc`, all on the L40S) the band errors fall by 10 to 15%. At the 10% pass line, with the add-back, t_max at 20 Å is above 800 nm at 0.49 Å pixels, 237 nm at 0.98 Å (221 nm with isolated atoms) and 179 nm at 1.95 Å (164 nm); at 7 Å it is above 800 nm and 239 nm at the two finer pixels. These use the elastic shot noise as above, so they are conservative.
+
 **United-atom hydrogens** (`scripts/hydrogen_study.py`, `figs/hydrogen_study.png`). We cut two samples from the cell scene about the mid-plane, atomic water alone and the proteins and RNA alone, and ran multislice with explicit hydrogens and with united atoms. In the united-atom model a water molecule is one scatterer at its oxygen with the orientation-averaged potential v_O(q) + 2 v_H(q) sinc(2πq r_OH). The hydrogens bonded to a heavy atom add n_H v_H(q) sinc(2πq r) at that atom, all in one channel with r = 1.06 Å, the mean X–H bond length of the scene. The table gives the error power of the exit wave over the power of the sample alone, which for water is its own solvent noise, and the Fourier ring correlation between the two exit waves:
 
 | Sample | 20 Å | 8 Å | 4 Å | Correlation at 4 Å | Potential speedup |
@@ -121,7 +131,7 @@ At 0.49 Å the band limit lies outside the aperture, so the add-back adds nothin
 | Water, 25 and 100 nm | 0.3% | 3.4% | 5.6% | 0.97 | 1.3 to 1.4× (3× fewer atoms) |
 | Proteins and RNA, 25 and 100 nm | 0.02% | 0.4% | 2.0% | 0.996 | 1.45 to 1.5× (2× fewer atoms) |
 
-United atoms are accurate at 20 Å for both samples. For water the error at 4 Å is about 6% of the solvent noise, so it changes the noise but not the signal. For the macromolecules the error is 2% of the signal power at 4 Å and 5% at 2 Å. This error is systematic, since the hydrogens of a protein sit at fixed positions, and averaging does not remove it. The speedup applies only to building the potential: the cost per slice is set mostly by the FFTs, which do not change.
+United atoms are accurate at 20 Å for both samples. For water the error at 4 Å is about 6% of the solvent noise, so it changes the noise but not the signal. For the macromolecules the error is 2% of the signal power at 4 Å and 5% at 2 Å. This error is systematic, since the hydrogens of a protein sit at fixed positions, and averaging does not remove it. The speedup applies only to building the potential: the cost per slice is set mostly by the FFTs, which do not change. The rerun with the bonding correction (`runs/hydrogen_study_mip`, L40S) changes every error in the table by less than 2% of its value. On the L40S, building the potential of the water takes 0.95 s with explicit hydrogens and 0.34 s with united atoms for 25 nm (3.1 s and 1.3 s for 100 nm), 2.4 to 2.8× faster; for the macromolecules the two cost the same (1.0×).
 
 **Convergence of the reference** (`scripts/fig_convergence.py`, `figs/convergence.png`). Against 0.625 Å slices, 2.5 Å slices change the image by 1.0% (25 nm) to 1.5% (800 nm), and 5 Å slices by 2.3% to 3.1%. Against 0.05 Å pixels, 0.25 Å pixels change it by 0.8% to 8.7%. In power, the 8.7% is less than 1% of the signal.
 
