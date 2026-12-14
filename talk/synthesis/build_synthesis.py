@@ -160,7 +160,7 @@ def grid_slide(s, g):
     if COL_TIMES is not None:
         label(s, XA + 0.1, 1.80, X0 - XA - 0.2, 0.62, COL_TIME_LABEL, 13, INK2, PP_ALIGN.RIGHT, MSO_ANCHOR.BOTTOM,
               name="Image time label")
-    label(s, XR, 1.80, WR, 0.62, [["pass, 25 to 800 nm:"], ["one L40S, water already made"]], 13, INK2,
+    label(s, XR, 1.80, WR, 0.62, [["run, 25 to 800 nm:"], ["one L40S, water already made"]], 13, INK2,
           PP_ALIGN.CENTER, MSO_ANCHOR.BOTTOM, name="Pass time label")
 
     rc = G["row_cost"]
@@ -169,7 +169,7 @@ def grid_slide(s, g):
         yb = block_y(r)
         hb = 3 * RH + 2 * RG
         v = rc.get(r)
-        when = f"pass: {v['wall_s']:.0f} s" if v and v["clean"] else "pass: not timed alone"
+        when = f"run: {v['wall_s']:.0f} s" if v and v["clean"] else "run: not timed alone"
         label(s, XR, yb, WR, hb, [[n] for n in ROW_NAME[r]] + [[(when, "")]], 14, BLACK, PP_ALIGN.CENTER,
               MSO_ANCHOR.MIDDLE, name=f"Row {r}")
         # recolor the time line grey
@@ -187,7 +187,7 @@ def grid_slide(s, g):
                 x, y, w, _ = cell_xy(r, c, "20A")
                 rect(s, x, y, w, hb, None, line=CARDINAL, line_w=3.0, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
                      name=f"{nm} outline")
-                label(s, x, y, w, hb, [[("reference", "b")], [("best model", "")]], 16, CARDINAL,
+                label(s, x, y, w, hb, [[("reference", "b")]], 16, CARDINAL,
                       PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE, name=f"{nm} text")
                 continue
             for b in BANDS:
@@ -203,7 +203,7 @@ def grid_slide(s, g):
     ym = y_end + 0.08
     txt = "beam-induced motion: not run on the benchmark"
     if "frames_cost" in m:
-        txt += f"; 10 frames per tilt cost {m['frames_cost']:.1f}× a static tilt (L40S, 32 CPU threads)"
+        txt += f"; 10 frames per tilt cost about {m['frames_cost']:.0f}× a static tilt (L40S, 32 CPU threads)"
     tile(s, XA + 0.1, ym, X0 + 5 * CW - CG - XA - 0.1, 0.28, "not run", [(txt, "")], 13, "Row d")
 
     # what to take from it

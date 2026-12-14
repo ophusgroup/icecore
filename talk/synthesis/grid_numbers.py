@@ -147,13 +147,15 @@ def main():
                 G["motion"]["frames_cost_source"] = f"talk/motion/cost_model.json ({K.get('machine', '')})"
             elif "minutes" in K:
                 G["motion"]["frames_cost"] = K["minutes"]["One tilt in 10 frames"] / K["minutes"]["One static image"]
-        # v07: the motion session timed the full 100 nm run on mallard (message of 14 Dec, not yet in
-        # cost_model.json): atoms made once per tilt on 32 CPU threads, potential and multislice per frame on one L40S
-        mv = dict(atoms_s=90.0, frame_s=18.0, frames=10,
-                  source="motion session, 14 Dec: full 100 nm run on mallard, atoms on 32 CPU threads, potential "
-                         "and multislice on one L40S (cost_model.json still has the earlier 20.8 s per frame)")
+        # v07: in a tilt series the atoms are made once and read from the cache per tilt; potential and multislice
+        # run per frame (talk/motion/cost_model.json, one L40S and CPU threads of the same workstation)
+        K = json.loads(cm.read_text())
+        mv = dict(atoms_s=K["atoms_s"]["read_once_per_tilt_timed"], frame_s=K["per_frame_s"]["total"],
+                  frames=K["frames"], made_s=K["atoms_s"]["made_once_per_series_estimate"],
+                  source="talk/motion/cost_model.json: atoms read once per tilt, potential and multislice per frame")
         mv["static_s"] = mv["atoms_s"] + mv["frame_s"]
         mv["frames_s"] = mv["atoms_s"] + mv["frames"] * mv["frame_s"]
+        assert abs(mv["frames_s"] / mv["static_s"] - K["ratio_frames_to_static"]) < 1e-6
         G["motion"]["frames_cost"] = mv["frames_s"] / mv["static_s"]
         G["motion"]["frames_cost_source"] = mv["source"]
         G["motion"]["timing"] = mv

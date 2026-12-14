@@ -185,6 +185,17 @@ assert all(TA["10"][f"a{r}"][b]["flag"] == "<" for r in range(1, 6) for b in ("7
 assert only_phase and fail_bands == ["3A"]                                                     # pass-line message
 
 MV = G["motion"]["timing"]
+HPCJ = json.loads((Path.home() / "repos/icecore/forward/hpc_times.json").read_text())
+HSJ = json.loads((DATA / "forward/runs/hydrogen_study_mip/summary.json").read_text())
+hs_ex = {k: HSJ[k]["potential_s"]["ex"] for k in ("water_1000", "macromolecules_1000")}
+W_ATOMS_SLICE = (790_072_178 - 204_183_254) / 3200          # water atoms per 2.5 A slice (water piece constants)
+w_pot = HPCJ["per_slice"]["potential_ms_per_slice"] / 1e3 * hs_ex["water_1000"] / sum(hs_ex.values())
+bin_w = W_ATOMS_SLICE * 800 * HPCJ["per_slice"]["binning_ns_per_atom"] * 1e-9
+rung5 = HPCJ["rungs"]["5 absorptive multislice"]["l40s_s"]
+sur_img = rung5 - 800 * (w_pot - w_sur) - bin_w                 # one 200 nm image with surrogate water (estimate)
+sur_save = 1 - round(sur_img) / round(rung5)     # from the seconds shown on the surrogate slide (29 against 34 s)
+water_200 = HPCJ["water"]["l40s_s_200nm"]                        # making the water for one 200 nm image, 32 CPU threads
+assert round(rung5) == 34 and round(sur_img) == 29 and round(100 * sur_save) == 15 and round(water_200 / 60) == 2
 # sample model: bonding and screened charges (sample potential piece, potential_models.json, 250 A proteasome crop)
 PMJ = json.loads((Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/sample_potential"
                   / "potential_models.json").read_text())
@@ -226,36 +237,32 @@ ACC = dict(
         f"- Thickest under 10%: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; continuum "
         f"water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins {a20:.0f} nm at 20 Å; continuum water misses "
         f"up to {pct(solv_max)} at {T:.0f} nm, 3 Å",
-        f"- Charges (sample potential piece, 250 Å proteasome crop, {min(pm_t):.0f} to {max(pm_t):.0f} nm): screened "
+        f"- Charges (Sample: Bonding and Charged Residues, 250 Å proteasome crop, {min(pm_t):.0f} to {max(pm_t):.0f} nm): screened "
         f"by 150 mM ions and the water dielectric, {pct(min(born20))} to {pct(max(born20))} at 20 Å; bonding, "
         f"already in the model, {100 * min(bond20):.1f} to {100 * max(bond20):.1f}%, so charges are "
         f"{min(q / b for q, b in zip(born20, bond20)):.1f} to {max(q / b for q, b in zip(born20, bond20)):.1f}× bonding",
         f"- Pass lines: at 30%, single scattering with atomic water passes at 200 nm "
         f"({', '.join(tt('30', 'c3', b) for b in B)} nm); at 100%, all but the phase projections at 3 Å pass to "
-        f"800 nm; multislice systematic error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}; beam and motion from their slides",
+        f"800 nm; multislice systematic error at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}; beam and motion: see Beam and Detection: Effects by Priority, and Sample: Beam Induced Motion and Charging",
     ]),
 )
 COST = dict(
     title="Take Home Messages: Computational Cost",
     top="Example times for a 100 × 100 nm field, GPU not shared",
-    size=20, y0=1.5, pitch=0.48, sz=0.4,
+    size=20, y0=1.55, pitch=0.53, sz=0.45,
     msgs=[
         dict(icon="bars", lead="Physics: ",
              text=f"single scattering costs {r_ss:.0f}× a projection, multislice {r_ms:.0f}× (one L40S{EST})"),
-        dict(icon="absorb", lead="Absorption: ",
-             text=f"the absorptive potential adds {r_abs:.0%} to multislice (one L40S{EST})"),
         dict(icon="charge", lead="Hydrogen, charges: ",
              text=f"explicit H {h_more:.0f}% more GPU time; charges per atom type about {CHARGE_COST_PCT}% (est.)"),
         dict(icon="water", lead="Water: ",
-             text=f"making atomic water takes about {make_min:.0f} of the {pass_min:.0f} min per pass (32 CPU threads)"),
-        dict(icon="runs", lead="Water, once made: ",
-             text=f"adds {RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} to a pass over continuum water (one L40S)"),
+             text=f"making atomic water takes about {make_min:.0f} of the {pass_min:.0f} min per run (32 CPU threads)"),
         dict(icon="motion", lead="Motion: ",
-             text=f"atoms made once per tilt, so 10 frames cost {G['motion']['frames_cost']:.1f}× a static tilt "
-                  "(L40S, 32 CPU threads)"),
+             text=f"10 frames cost about {G['motion']['frames_cost']:.0f}× a static tilt; atoms read once, "
+                  "potential per frame"),
         dict(header="Savings shown in this talk"),
         dict(icon="noise", lead="Bulk water: ",
-             text=f"a random-field surrogate cuts water time per slice {w_atomic / w_sur:.0f}× (L40S, 32 CPU threads)"),
+             text=f"a random-field surrogate skips making water and cuts GPU time about {sur_save:.0%} (est.)"),
         dict(icon="slices", lead="Slices: ", text=f"{DZ_ALL:g} Å slices pass every band and run {sl25 / sl80:.0f}× faster than 2.5 Å (one L40S)"),
         dict(icon="pixels", lead="Pixels: ",
              text=f"1 Å pixels run {cpx:.1f}× faster than 0.25 Å, for 20 and 7 Å work (one L40S)"),
@@ -268,24 +275,28 @@ COST = dict(
                     for r, nm in zip("1234", ("weak phase", "strong phase", "single scattering", "multislice")))
         + f" (estimates, good to about 2×), absorptive multislice {cols['5']['s']:.0f} s (potential "
         f"{HP['stages']['potential_s']:.0f} s, binning atoms {HP['stages']['binning_atoms_s']:.0f} s, transmission "
-        f"and propagation {HP['stages']['transmission_s'] + HP['stages']['propagation_s']:.0f} s); explicit H "
-        f"{h_more:.0f}% more per slice (L40S slice potentials timed apart, estimate); charges per atom type, one more "
-        f"channel, about {CHARGE_COST_PCT}% (sample potential piece, estimate)",
-        f"- Passes, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water "
+        f"and propagation {HP['stages']['transmission_s'] + HP['stages']['propagation_s']:.0f} s); the absorptive potential "
+        f"adds {r_abs:.0%} to multislice (estimate); explicit H {h_more:.0f}% more per slice (Sample: Explicit or "
+        f"United-Atom Hydrogen, estimate); charges per atom type, one more channel, about {CHARGE_COST_PCT}% (Sample: "
+        "Bonding and Charged Residues, estimate)",
+        f"- Runs, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water "
         f"{RC['c']['wall_s']:.0f} s, continuum water {RC['b']['wall_s']:.0f} s, coarse-grained proteins "
-        f"{RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s turning beads into the potential); whole pass "
-        f"{cached_min:.0f} min with the water cached, about {pass_min:.0f} min with it made ({make_min:.0f} min)",
-        f"- Savings measured one at a time, not combined: surrogate {w_sur * 1e3:.1f} against {w_atomic * 1e3:.0f} ms "
-        f"per slice ({w_make * 1e3:.0f} ms of it making water on 32 CPU threads), error under 3% {SN} (water piece); "
+        f"{RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s turning beads into the potential); once made, atomic water adds "
+        f"{RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} to a run over continuum water; whole run {cached_min:.0f} min "
+        f"with the water cached, about {pass_min:.0f} min with it made ({make_min:.0f} min)",
+        f"- Savings measured one at a time, not combined: surrogate water, no water to make ({water_200 / 60:.0f} min "
+        f"per {T:.0f} nm on 32 CPU threads, once per tilt series) and about {sur_img:.0f} against {rung5:.0f} s of GPU "
+        f"time per {T:.0f} nm image (estimate), error under 3% {SN} (Surrogates: Bulk Water as a Random Field); "
         f"80 Å slices {sl80:.1f} against {sl25:.0f} s per 200 nm image, water only, 102 × 102 nm field; worst error "
         f"{pct(max(dz_err.values()))} at 3 Å; {dz_next:g} Å slices pass only 20 and 7 Å ({pct(max(CVSL[dz_next]['3A']))} "
-        "at 3 Å); full cell about 4× (estimate) (physics ladder piece)",
-        f"- 1 Å pixels with the add-back: GPU time {ct['1024']:.0f} against {ct['4096']:.0f} s, under 10% {SN} at 20 "
+        "at 3 Å); full cell about 4× (estimate) (Physics: Slice and Pixel Size Convergence)",
+        f"- 1 Å pixels with the add-back (Physics: Coarse Pixels, Absorbed Electrons): GPU time {ct['1024']:.0f} against {ct['4096']:.0f} s, under 10% {SN} at 20 "
         f"and 7 Å to 800 nm ({pct(max(e20))} at worst); band limit at 95% of Nyquist instead of 2/3, {aa_fast['theta_max_mrad']:.0f} mrad: "
-        f"{aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, multislice 25 to 200 nm (sample potential piece)",
-        f"- Motion: atoms made once per tilt ({MV['atoms_s']:.0f} s, 32 CPU threads), potential and multislice per "
-        f"frame ({MV['frame_s']:.0f} s, one L40S): 10 frames {MV['frames_s']:.0f} s against {MV['static_s']:.0f} s "
-        "static (motion session, full 100 nm run on mallard)",
+        f"{aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, multislice 25 to 200 nm (Sample: Atomic Potentials and Pixel Size)",
+        f"- Motion: atoms made once per tilt series (about {MV['made_s']:.0f} s, 32 CPU threads) and read once per "
+        f"tilt ({MV['atoms_s']:.0f} s); potential and multislice per frame ({MV['frame_s']:.0f} s, one L40S): 10 frames "
+        f"{MV['frames_s']:.0f} s against {MV['static_s']:.0f} s static, {G['motion']['frames_cost']:.1f}× (Sample: Beam "
+        "Induced Motion and Charging)",
     ]),
 )
 
