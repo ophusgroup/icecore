@@ -24,9 +24,10 @@ These follow from one example cell and from simulation only.
 
 ## Leave out, for now
 
-- Charging at the size measured in holes.
 - Energy spread and illumination angle of a modern microscope.
 - Full density functional theory.
+
+Charging is in neither list, because the charge of a lamella is not known. [](../motion/charging.md) shows that a small fraction of trapped charges would be enough to matter.
 
 ## Measure
 

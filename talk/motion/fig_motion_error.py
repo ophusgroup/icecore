@@ -84,7 +84,11 @@ def main():
             out[f"late_{b}"] = yl.tolist()
     for i, (label, key, ref) in enumerate(terms):          # groups too small to see get their value in words
         v = values(first, key, ref)
-        if max(v) < 1e-3:
+        if key == "charge":                                # only the lens measured in thin ice in holes; lamellae: unknown
+            ax.bar(i, 1 - args.ymin, 3 * w, bottom=args.ymin, color="none", edgecolor="#f47230", lw=1.4, ls="--", zorder=3)
+            ax.text(i, 1.3e-2, "lamella\nnot\nknown", ha="center", va="center", fontsize=12.5, color="#c2410c")
+            ax.text(i, 6e-4, "thin ice:\n0.03%", ha="center", va="center", fontsize=12, color=C.INK)
+        elif max(v) < 1e-3:
             ax.text(i, 2.5e-3, "below\n0.001", ha="center", va="bottom", fontsize=13, color=C.INK)
         if key == "water":                                 # independent atom steps break the liquid structure
             ax.text(i, 0.36, "upper bound at 20, 7 Å", ha="center", va="bottom", fontsize=13, color=C.INK)

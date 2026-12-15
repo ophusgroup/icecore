@@ -255,3 +255,10 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 
 - Colin asked if slide 31 covers everything in the talk. Added: optics (CTF, magnification, thickness at 60° tilt, detector blur), charging, 2D potentials, and the 10% / N limit for averages.
 - Corrected the note on aspherical bonding density (Kulik et al. 2025).
+
+## v26, charging (patch_v26_charging.py, v26 updated in place)
+
+- Colin: charging cannot be ignored; embedded charges and ejected electrons make strong local fields which deflect the beam, and 0.03% is too low.
+- The 0.03% was one smooth lens with the charge measured in thin ice over holes. It is now shown as that, and the charge of a lamella as unknown (Beam Effects, Accuracy, Recommendations, the backup slide Sample: Charging).
+- talk/motion/charging_range.py: error against charge. 10% of the shot noise of one tilt needs 20× the thin ice charge (3 Å, 100 nm field), or about 0.14 trapped charges per nm³, 1 per 200 energy losses of a 41-tilt series.
+- All slides proofread: comma splices and colons in the take-home lines of slides 2, 4, 15, 27 to 30, 44, 51; slide 15 now gives N = 500 like the hydrogen slide.

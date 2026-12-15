@@ -16,7 +16,8 @@ Dose accumulates over a tilt series, so an effect that is small in the first til
 | Lamella motion | none, 2 mrad per image | 1.9 / 3.3 / **12%** | not measured | 1× |
 | | none, 10 mrad per image | **16 / 30 / 36%** | not measured | 1× |
 | | tilt and drift, 10 frames | reference | reference | ≈ 6× |
-| Charging lens | none | < 0.1% | < 0.1% | 1× |
+| Charging lens, size from thin ice | none | < 0.1% | < 0.1% | 1× |
+| Charging of a lamella | none | not measured | not measured | 1× |
 
 Errors are in % of the shot noise of one tilt, for 20 Å shapes, 7 Å helices, and 3 Å side chains. Bold is over 10%. Costs are relative to a static tilt of 34 s on one L40S GPU, which includes 16 s to read the atoms. Values for tilt 41, and all values for water, are estimates. The sizes of the lamella motion are guesses.
 

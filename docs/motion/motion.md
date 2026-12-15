@@ -29,7 +29,8 @@ Each term moves the atoms, so one pass over the atoms per frame can hold all of 
 | | 6 Å per tilt, lamellae (estimate) | < 1% | 13% | 35% |
 | Water diffusion | 1.1 Å² per e/Å², holes (estimate) | < 1% | 4.0% | 23% |
 | Radiation damage, first tilt | critical dose 4.3 e/Å² for 3 Å side chains | 1.1% | 2.9% | 2.7% |
-| Charging lens | focal length 60 mm, holes | < 0.1% | < 0.1% | < 0.1% |
+| Charging lens | focal length 60 mm, thin ice in holes | < 0.1% | < 0.1% | < 0.1% |
+| Charging of a lamella | not measured | unknown | unknown | unknown |
 
 Values are the error of a static first tilt without the term, in % of the shot noise of one tilt.
 
@@ -43,4 +44,4 @@ Values are the error of a static first tilt without the term, in % of the shot n
 
 Ten frames cost about 6× a static tilt: 193 against 34 s for a 100 nm lamella on one L40S GPU, whatever the number of terms. See [](fractionation.md).
 
-Damage and charging do not need frames. [](damage.md) and [](charging.md) treat each as one multiplication.
+Damage and a constant charge do not need frames. [](damage.md) and [](charging.md) treat each as one multiplication. Charge that changes during the exposure would need frames, and we found no measurement of it in a lamella.

@@ -16,7 +16,7 @@ TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
 DATA = Path.home() / "data/icecore"
 for f in ("Arial.ttf", "Arial Bold.ttf"):
     font_manager.fontManager.addfont("/System/Library/Fonts/Supplemental/" + f)
-INK, AXIS, RED, GREEN = "#191919", "#b0b0b0", "#a51c1c", "#0b8561"
+INK, AXIS, RED, GREEN, ORANGE = "#191919", "#b0b0b0", "#a51c1c", "#0b8561", "#c2410c"
 BANDS, PASS = ("20A", "7A", "3A"), 0.1
 plt.rcParams.update({"font.family": "Arial", "text.color": INK, "axes.labelcolor": INK, "xtick.color": INK,
                      "axes.edgecolor": AXIS, "axes.linewidth": 1.1, "axes.spines.top": False, "axes.spines.right": False})
@@ -65,6 +65,15 @@ y = 0.0
 for g, items in rows:
     y0 = y
     for name, v in items:
+        if "charging" in name:                          # known for thin ice in holes only
+            ax.plot([3e-5, v], [y, y], color=ORANGE, lw=2, alpha=0.5, zorder=2)
+            ax.plot(v, y, "o", mfc="white", mec=ORANGE, mew=2, ms=9, zorder=3)
+            ax.text(v * 1.25, y, "0.03% in thin ice", va="center", fontsize=14.5, color=ORANGE, fontweight="bold")
+            ax.annotate("", (0.125, y), (6.5e-3, y), arrowprops=dict(arrowstyle="->", color=ORANGE, lw=2, ls="--"), zorder=2)
+            ax.text(0.14, y, "lamella unknown", va="center", fontsize=14.5, color=ORANGE, fontweight="bold")
+            ax.text(2.4e-5, y, name, va="center", ha="right", fontsize=14.5, clip_on=False)
+            y += 1
+            continue
         c = RED if v > PASS else GREEN
         ax.plot([3e-5, v], [y, y], color=c, lw=2, alpha=0.35, zorder=2)
         ax.plot(v, y, "o", color=c, ms=9.5, zorder=3)
