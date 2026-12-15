@@ -37,7 +37,9 @@ OPENING_TITLE = "Forward Model Choices and Compute Cost"
 SCORING_TITLE = "Benchmark: Scoring Each Model"
 SKETCH_TITLE = "Benchmark: Shot Noise and Pass Line"      # slide 4 of the piece; the deck shows it before slide 3
 TOP_Y = 1.0                                   # plain sentence under the title (FEEDBACK rule 11)
-TAKE_Y = 6.12                                 # one take-home line at the bottom, as in the beam piece
+TAKE_Y = 6.24                                 # take-home: top 6.24 in, 0.56 in tall (CONVENTIONS: logo at 6.97 in)
+TAKE_H = 0.56
+CONTENT_MAX_Y = 6.12                          # all other content ends above this
 
 BLACK = RGBColor(0, 0, 0)
 INK2 = RGBColor(0x55, 0x55, 0x55)
@@ -192,8 +194,8 @@ def label(slide, x, y, w, runs, size=12, color=BLACK, bold=False, align=PP_ALIGN
     return lines_box(slide, x, y - h / 2, w, h, [(runs, size, color, bold)], align=align)
 
 
-def bullets(slide, items, size=20, x=0.35, y=5.45, w=12.6):
-    tb = textbox(slide, x, y, w, 0.47 * len(items) + 0.1)
+def bullets(slide, items, size=20, x=0.35, y=5.45, w=12.6, h=None):
+    tb = textbox(slide, x, y, w, h or 0.47 * len(items) + 0.1)
     tf = tb.text_frame
     for i, runs in enumerate(items):
         wid = runs_width(runs, size, False) + 0.25 + 0.08
@@ -303,7 +305,7 @@ def top_line(s, runs, size=18):
 
 def take_home(s, runs):
     """The one take-home line at the bottom of the slide (FEEDBACK rule 11)."""
-    bullets(s, [runs], y=TAKE_Y)
+    bullets(s, [runs], y=TAKE_Y, h=TAKE_H)
 
 
 # ---------------------------------------------------------------- HPC times (forward's L40S table, when it lands)
@@ -641,16 +643,17 @@ def panel_pass_sketch(s, py0=1.95, py1=3.85):
     label(s, X(nc) - 1.1, Y(PASS / 100) + 0.17, 1.06, "10% / 100", 11, BLACK, bold=True, align=PP_ALIGN.RIGHT)
     label(s, X(1e4) - 1.25, Y(PASS / 1e4) + 0.2, 1.2, "10% / 10,000", 11, BLACK, bold=True, align=PP_ALIGN.RIGHT)
     seg(s, X(nc), Y(err), X(nc), py1, CARDINAL, 1.0, dash=MSO_LINE.ROUND_DOT)
-    label(s, X(nc) - 2.0, Y(10 ** -5.5), 1.95, [("passes up to ", "")] + m("N") + [(f" ≈ {nc_txt}", "")], 11, CARDINAL,
+    # right and up of the old spot so it clears the dotted line and the 10⁻⁶ tick in PowerPoint (deck v17)
+    label(s, X(nc) - 1.82, Y(10 ** -5.5) - 0.08, 1.95, [("passes up to ", "")] + m("N") + [(f" ≈ {nc_txt}", "")], 11, CARDINAL,
           bold=True, align=PP_ALIGN.RIGHT)
     lab_x, lab_w = px1 + 0.1, x1 - px1 - 0.05
     label(s, lab_x, Y(err), lab_w, "model error, same in every particle", 11, CARDINAL, bold=True)
     label(s, lab_x, Y(1e-4), lab_w, [("noise power of the average, 1 / ", "")] + m("N"), 11, BLACK, bold=True)
     label(s, lab_x, Y(PASS * 1e-4), lab_w, [("pass line, 10% / ", "")] + m("N"), 11, BLACK, bold=True)
-    lines_box(s, x0, py1 + 0.6, x1 - x0, 0.62,
-              [([("Averaging ", "")] + m("N") + [(" particles divides the noise power by ", "")] + m("N"), 12, BLACK, False),
-               ([("so the amplitude signal-to-noise ratio (SNR) grows as √", "")] + m("N"), 12, BLACK, False),
-               ("A model error is the same in every particle and does not average out", 12, BLACK, False)])
+    lines_box(s, x0 - 0.2, py1 + 0.57, x1 - x0 + 0.25, 0.62,          # two lines, clear of the table (deck v17)
+              [([("Averaging ", "")] + m("N") + [(" particles divides noise power by ", "")] + m("N")
+                + [(" (signal-to-noise ratio grows as √", "")] + m("N") + [(")", "")], 12, BLACK, False),
+               ("A model error repeats in every particle and does not average out", 12, BLACK, False)])
     return err, nc
 
 
@@ -701,13 +704,14 @@ def slide_sketch(s):
 
 
 # ---------------------------------------------------------------- slide 2: recommendations
-def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi=1, cost_w=0.75):
+def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi=1, cost_w=0.75, head_dx=0.0):
     """rows: (label, {band: value}); one log axis of error / shot noise, the proposed pass line and 10% / 100.
     cost: one entry per row, a string or (value, second line); cost_head: lines above the cost column."""
     ax0, ax1 = x0 + lab_w + 0.1, x1 - cost_w - 0.05
     X = lambda v: ax0 + (math.log10(v) - lo) / (hi - lo) * (ax1 - ax0)      # noqa: E731
     yb = y0 + pitch * (len(rows) - 1) + 0.2
-    lines_box(s, x1 - cost_w - 0.2, y0 - 0.56, cost_w + 0.45, 0.4, [(t, 11, INK2, False) for t in cost_head],
+    lines_box(s, x1 - cost_w - 0.2 + head_dx, y0 - 0.56 - (0.02 if head_dx else 0), cost_w + 0.45, 0.4,
+              [(t, 11, INK2, False) for t in cost_head],
               anchor=MSO_ANCHOR.BOTTOM)
     for v, txt, dash in ((PASS, "10%", MSO_LINE.DASH), (PASS / 100, "10% / 100", MSO_LINE.ROUND_DOT)):
         seg(s, X(v), y0 - 0.18, X(v), yb, BLACK, 1.25, dash=dash)
@@ -803,7 +807,8 @@ def slide_recommendations(s):
     phys = [("weak phase", E["r1"]), ("strong phase", E["r2"]), ("single scattering", E["r3"]), ("multislice", E["r4"])]
     rows = [(a, {b: v[b][I200] for b in BAND_KEYS}) for a, v in phys]
     cost = hpc_rung_times()
-    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45, pitch=0.5)
+    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45, pitch=0.5,
+                   head_dx=0.06)                              # clear of the "10%" label in PowerPoint (deck v17)
     samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
     Bl = P.get("build_l40s_ms")                              # protein piece's L40S estimates, one 20S proteasome
     ms = lambda v: f"{v:.1f} ms" if v < 1 else f"{v:.0f} ms"
@@ -886,6 +891,17 @@ def main():
     slide_recommendations(rec)
     slide_scoring(sc)
     slide_sketch(sk)
+    for sl in prs.slides:                                      # layout rule: content above 6.12 in, take-home below
+        for sh in sl.shapes:
+            top, bot = sh.top / 914400, (sh.top + sh.height) / 914400
+            if sh == sl.shapes.title:
+                continue
+            if abs(top - TAKE_Y) < 1e-3:
+                if bot > TAKE_Y + TAKE_H + 1e-3:
+                    WRAPS.append(f"take-home too tall: {sl.shapes.title.text}")
+            elif bot > CONTENT_MAX_Y + 1e-3:
+                WRAPS.append(f"below {CONTENT_MAX_Y} in ({bot:.2f}): {sl.shapes.title.text}: {sh.name} "
+                             f"{sh.text_frame.text[:40] if sh.has_text_frame else ''}")
     if WRAPS:
         raise SystemExit("\n".join(WRAPS))
     prs.save(str(OUT))
