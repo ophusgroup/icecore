@@ -521,11 +521,14 @@ def slide_energy_filter(s):
     r = table()["rows"]
     c = cost()
     cd = json.loads((DATA / "chromatic_distortion_t2000.json").read_text())["cases"]
-    on = {t: json.loads((DATA / f"energy_onset_t{t}.json").read_text()) for t in (2000, 4000)}
+    on = {t: json.loads((DATA / f"energy_onset_t{t}.json").read_text()) for t in (1000, 2000, 4000)}
+    on20 = [top(on[2000][o]["20"]["err"]) for o in ("7.5", "7", "6.5", "6")]
+    worst = max(worst, max(top(on[t][o][w]["err"]) for t in on for o in on[t] for w in ("20", "15", "10")))
+    assert 0.005 < worst < 0.01           # take-home: under 1% for a centered slit, every onset and thickness
     top_lines(s, [
         f"Cost: one image per passed loss energy, {c['fft_ms']:.0f} ms at 4096² on one L40S GPU, plus calibration",
-        f"A 20 eV slit costs {top(sl['20']['err']):.1%} of the shot noise of one tilt at 200 nm; no filter costs "
-        f"{min(nf.values()):.0%} to {max(nf.values()):.0%}",
+        f"A 20 eV slit costs {min(on20) * 100:.1f} to {max(on20):.1%} of the shot noise of one tilt at 200 nm; no filter "
+        f"{min(nf.values()) * 100:.0f} to {max(nf.values()):.0%}",
     ])
     picture(s, "fig_energy_filter.png", x=0.3, y=1.95, h=3.95)
     # artifacts at the limits of the Thermo datasheet (DS0352): three aligned columns
@@ -552,9 +555,9 @@ def slide_energy_filter(s):
         mx("non-isochromaticity: ZLP energy change across the field", False),
         mx("chromatic distortion: image position changes with energy", False),
         mx("*L*_in inelastic mean free path, 395 nm at 15 eV (Rice 2018)", False),
-        mx("Loss model: peak 21 eV, onset 7.5 eV (estimate)", False),
+        mx("Loss model (estimate): peak 21 eV, onset 6 to 7.5 eV, plots 7.5 eV", False),
     ], size=14, color=INK2, spacing=1.2)
-    take_home(s, f"Slits of 10 to 20 eV cost under {math.ceil(worst * 1000) / 10:.1f}% of the shot noise of one tilt "
+    take_home(s, f"Slits of 10 to 20 eV cost under {math.ceil(worst * 100)}% of the shot noise of one tilt "
               "to 400 nm; 5 eV slits clip with drift")
     sw = ef[2000]
     s30 = sl["30"]
@@ -574,12 +577,14 @@ def slide_energy_filter(s):
         f"(physics ladder 0.0011 / 0.0009 / 0.0010); 400 nm no filter {' / '.join(fmt(v) for v in nf4.values())}",
         f"Signal / shot noise power, 200 nm: zero-loss {' / '.join(f'{v:.2f}' for v in sw['snr_zero_loss'].values())}, "
         f"no filter {' / '.join(f'{v:.2f}' for v in sl['none']['snr'].values())}",
-        "15 eV and narrower pass no losses here by construction; the 15 eV row of Beam and Detection: Effects by "
+        "With the 7.5 eV onset of the plots, 15 eV and narrower pass no losses by construction; the 15 eV row of Beam and Detection: Effects by "
         "Priority uses 3% of plasmon losses as a flat background (Himes and Grigorieff 2021), 0.0003 at 20 Å",
         f"Onset of losses: the application note says 6 to 7 eV; a 20 eV slit then costs "
         f"{top(on[2000]['7']['20']['err']):.1%} to {top(on[2000]['6']['20']['err']):.1%} of the shot noise of one tilt "
         f"at 200 nm, {top(on[4000]['7']['20']['err']):.1%} to {top(on[4000]['6']['20']['err']):.1%} at 400 nm; a 15 eV "
         f"slit passes a few losses, at most {top(on[4000]['6']['15']['err']):.1%}; a centered 10 eV slit passes none",
+        f"Take-home: centered slits, onset 6 to 7.5 eV, 100 to 400 nm; a 20 eV slit off by the 1.5 eV drift limit costs "
+        f"up to {top(on[4000]['6']['20+1.5']['err']):.1%} at 400 nm, {top(on[2000]['6']['20+1.5']['err']):.1%} at 200 nm",
         "Limits: Thermo datasheet DS0352, filter performance table; X is the Selectris X at 300 kV; minimum slit 2 eV, "
         "1 eV (X)",
         "Selectris application note v2.1: 10 eV is the usual slit for cryoEM; non-isochromaticity can reach a few eV "

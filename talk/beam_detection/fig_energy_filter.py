@@ -47,7 +47,8 @@ def main():
             v = [d[t]["slits"][s]["err"][b] for t in (1000, 2000, 4000)]
             axA.plot([i + dx] * 2, [min(v), max(v)], color=c, lw=4.5, alpha=0.35, solid_capstyle="round")
             axA.plot([i + dx], [v[1]], "o", color=c, ms=6.5, mec="white", mew=0.8)
-    axA.text(4.0, 2.2e-4, "no losses\npass", ha="center", va="bottom", fontsize=12.5, color=cm.INK2,
+    axA.text(3.05, 4.5e-3, "almost\nnone", ha="center", va="bottom", fontsize=12, color=cm.INK2, linespacing=1.05)
+    axA.text(4.5, 2.2e-4, "no\nlosses\npass", ha="center", va="bottom", fontsize=12.5, color=cm.INK2,
              linespacing=1.05)
     axA.set_ylabel("Error / shot noise\npower of one tilt", fontsize=12.5)
     axA.set_xlabel("Slit width (eV)", fontsize=12.5)

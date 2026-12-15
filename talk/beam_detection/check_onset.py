@@ -17,8 +17,8 @@ import common as cm
 import energy_filter as ef
 from effects import Imager
 
-ANCHORS = np.array([6.25, 7.25, 8.5, 9.75])
-WINDOWS = {"20": 10.0, "15": 7.5, "15+1.5": 9.0, "10": 5.0, "10+1.5": 6.5}
+ANCHORS = np.array([6.25, 7.25, 8.5, 9.75, 11.25])
+WINDOWS = {"20": 10.0, "20+1.5": 11.5, "15": 7.5, "15+1.5": 9.0, "10": 5.0, "10+1.5": 6.5}
 
 
 def main():
