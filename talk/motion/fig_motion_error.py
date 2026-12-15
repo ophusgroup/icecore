@@ -87,7 +87,7 @@ def main():
         if max(v) < 1e-3:
             ax.text(i, 2.5e-3, "below\n0.001", ha="center", va="bottom", fontsize=13, color=C.INK)
         if key == "water":                                 # independent atom steps break the liquid structure
-            ax.text(i, 0.36, "upper bound at 20, 7 Å", ha="center", va="bottom", fontsize=12, color=C.INK)
+            ax.text(i, 0.36, "upper bound at 20, 7 Å", ha="center", va="bottom", fontsize=13, color=C.INK)
     ax.set_yscale("log")
     ax.set_ylim(args.ymin, args.ymax)
     ax.minorticks_off()
@@ -113,7 +113,7 @@ def main():
     ax.set_title("Below the dashed line a static tilt is enough", fontsize=15, pad=8)
     h, lab = ax.get_legend_handles_labels()                # bands first, then the pass line (columns fill down)
     order = sorted(range(len(lab)), key=lambda i: lab[i].startswith("Pass"))
-    ax.legend([h[i] for i in order], [lab[i] for i in order], loc="upper left", fontsize=12, ncol=2, frameon=False)
+    ax.legend([h[i] for i in order], [lab[i] for i in order], loc="upper left", fontsize=12.5, ncol=2, columnspacing=1.2, frameon=False)
     C.save(fig, args.out)
     (C.HERE / "motion_error.json").write_text(json.dumps(
         dict(terms=[t[0].replace("\n", " ") for t in terms], bands=list(BAND_KEYS), first=out,

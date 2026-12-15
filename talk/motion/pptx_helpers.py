@@ -123,7 +123,7 @@ def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, an
 
 
 def bullets(slide, items, size=20, x=0.35, y=5.72, w=12.6):
-    tb = textbox(slide, x, y, w, 0.47 * len(items) + 0.1)
+    tb = textbox(slide, x, y, w, 0.56 + 0.47 * (len(items) - 1))      # one line: 0.56 in (CONVENTIONS.md)
     tf = tb.text_frame
     for i, runs in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()

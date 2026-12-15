@@ -7,8 +7,8 @@ Keeps slides 11 ("Sample: Beam Induced Motion and Charging"), 26 ("Sample: Charg
 native-shape sketches, figures from fig_*.py, lines of facts under the title, one take-home line at the
 bottom with Colin's square bullet, as on the other slides (talk/deck/FEEDBACK.md rule 11) and short speaker notes.
 Slides 4 and 5 are new (v07): "Beam Effects: Models Over a Tilt Series" and "Beam Effects: One Model for All
-Motion", native tables from beam_ladder.json, on the layout of slide 3. Tables use the default cell insets, since
-Quick Look ignores per-cell insets; check_cells.py flags cell lines that would wrap.
+Motion", native tables from beam_ladder.json, on the layout of slide 3. check_layout.py
+checks the deck layout rules (talk/deck/CONVENTIONS.md), table cells included.
 Never edits the source deck. Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_motion_vNN.pptx
 """
 from __future__ import annotations
@@ -19,9 +19,10 @@ import sys
 from pathlib import Path
 
 from pptx import Presentation
+from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
-from pptx.util import Inches
+from pptx.util import Inches, Pt
 
 from pptx_helpers import (BLACK, BLUE, DARK, GREY, INK2, ORANGE, PROTEIN, RED, RULE, SLAB, SLAB_LINE, add_runs,
                           arrow, blob, bullets, label, line, lines, notes, picture, poly, rect, rotate)
@@ -87,7 +88,7 @@ def legend(s, x, y, rows, size=16, dy=0.36):
 
 
 # ---------------------------------------------------------------- slides
-TOP_Y, FIG_Y, TAKE_Y = 1.0, 1.85, 6.12      # facts under the title, figures, one bulleted take-home line (FEEDBACK rule 11)
+TOP_Y, FIG_Y, TAKE_Y = 1.0, 1.85, 6.24      # facts under the title, figures, one bulleted take-home line (FEEDBACK rule 11)
 
 
 def slide_motion(s):
@@ -112,9 +113,9 @@ def slide_charging(s):
     M = "im"
     label(s, 4.45, base - 0.05, 2.3, 0.45, [("φ", M), ("(", "m"), ("r", M), (") = ", "m"), ("φ", M), ("0", "ms"),
                                            (" − ", "m"), ("c", M), (" ", "m"), ("r", M), ("2", "mu")], 20)
-    label(s, 0.55, base + 0.65, 6.3, 0.4, [("φ", M), (": phase,  ", ""), ("r", M), (": distance from the center,  ", ""),
-                                           ("c", M), (": set by the charge", "")], 16, INK2)
-    label(s, 0.55, base + 1.05, 6.0, 0.4, [("A lens of focal length ", ""), ("f", M), (" = π / (", "m"), ("λc", M),
+    label(s, 0.55, base + 0.65, 6.3, 0.4, [("φ", M), (": phase,  ", ""), ("r", M), (": distance from center,  ", ""),
+                                           ("c", M), (": set by charge", "")], 16, INK2)
+    label(s, 0.55, base + 1.05, 6.0, 0.4, [("Lens of focal length ", ""), ("f", M), (" = π / (", "m"), ("λc", M),
                                            (")", "m"), (",  ", ""), ("λ", M), (": electron wavelength", "")], 16, INK2)
     label(s, 0.55, base + 1.6, 6.3, 0.4, MAG["charging_cost"], 16)
     picture(s, FIGS / "fig_charging.png", y=FIG_Y, h=4.25)
@@ -172,218 +173,147 @@ def fmt(v):
     return f"{v:.{d}f}"
 
 
-def tput(c, text, size=11, bold=False, italic=False, color=BLACK, fill=None, align=PP_ALIGN.CENTER):
-    """Fill one table cell: text is a string or a list of (text, size, bold, color) lines."""
-    from pptx.util import Pt
-    c.vertical_anchor = MSO_ANCHOR.MIDDLE                   # default insets: 0.1 in at the sides, 0.05 in top and bottom
+def tput(c, text, bold=False, italic=False, color=BLACK, fill=None, align=PP_ALIGN.CENTER, size=12):
+    """Fill one table cell: text is a string or a list of (text, bold, color) lines. 12 pt is the deck minimum."""
+    c.vertical_anchor = MSO_ANCHOR.MIDDLE                   # default side insets (Quick Look ignores others)
+    c.margin_top = c.margin_bottom = Inches(0.03)
     tf = c.text_frame
     tf.word_wrap = True
-    parts = text if isinstance(text, list) else [(text, size, bold, color)]
-    for k, (t, sz, bd, col) in enumerate(parts):
+    for k, (t, bd, col) in enumerate(text if isinstance(text, list) else [(text, bold, color)]):
         para = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
-        para.alignment = align
-        para.line_spacing = 1.0
+        para.alignment, para.line_spacing = align, 1.0
         para.space_before = para.space_after = Pt(0)
         r = para.add_run()
         r.text = t
-        r.font.size, r.font.bold, r.font.italic, r.font.name = Pt(sz), bd, italic, "Arial"
+        r.font.size, r.font.bold, r.font.italic, r.font.name = Pt(size), bd, italic, "Arial"
         r.font.color.rgb = col
     if fill is not None:
         c.fill.solid()
         c.fill.fore_color.rgb = fill
 
 
-def slide_ladder(s):
-    from pptx.dml.color import RGBColor
-    from pptx.util import Pt
-    L = json.loads((HERE / "beam_ladder.json").read_text())
-    m1 = L["measured_tilt1"]
-    B = ("20A", "7A", "3A")
-    vals = lambda d: [d[b] for b in B]                                     # noqa: E731
-    last = f"tilt_{41}"
-    water1 = vals(L["water_within_tilt_stationary_estimate"])           # liquid-preserving estimate, all water rows
-    # (effect, model, tilt-1 cells, last-tilt cells, cost, frames); a cell is (3 numbers, estimate flag) or merged text
-    rows = [
-        ("damage", "None", (vals(m1["damage_none"]), False), (vals(L["damage_none_vs_envelope"][last]), True), "1×", "1"),
-        ("damage", "Envelope exp(−D / 2Ne), one multiply", (vals(m1["damage_envelope"]), False), "not run", "≈1×", "1"),
-        ("damage", "Atom jumps, 10 frames", "reference", "reference", "≈6×", "10"),
-        ("water", "Same water every tilt", (water1, True), (vals(L["same_water_every_tilt"][last]), True), "1×", "1"),
-        ("water", "New atomic water per tilt", (water1, True), (water1, True), "≈3×", "1"),
-        ("water", "New surrogate water per tilt", (water1, True), (water1, True), "≈1×", "1"),
-        ("water", "Water diffusion, 10 frames", "reference", "reference", "≈6×", "10"),
-        ("lamella", "None, 2 mrad tilt per image", (vals(m1["tilt2"]), False), "not measured", "1×", "1"),
-        ("lamella", "None, 10 mrad tilt per image", (vals(m1["tilt10"]), False), "not measured", "1×", "1"),
-        ("lamella", "Tilt + drift, 10 frames", "reference", "reference", "≈6×", "10"),
-        ("charge", "None", (vals(m1["charge"]), False), (vals(m1["charge"]), True), "1×", "1"),
-        ("charge", "Lens, one phase", "reference", "reference", "≈1×", "1"),
-    ]
-    SYS, RND = ("systematic", "pass: 10% / N"), ("random", "pass: 10%")
-    groups = {"damage": (("Damage", "D: dose; Ne: critical dose", "Ne = 4.3 e/Å² at 3 Å", "Specific damage: not modelled"), SYS),
-              "water": (("Water motion", "1.1 Å² per e/Å² (3D)", "Surrogate: protein border untested"), RND),
-              "lamella": (("Lamella motion", "Rigid shift: removed by alignment"), SYS),
-              "charge": (("Charging", "Lens of focal length 60 mm", "Bee swarm: small at 2 to 4 µm"), SYS)}
-    widths = [2.4, 1.1, 2.8] + [0.72] * 6 + [0.7, 0.85]
-    nr, nc = len(rows) + 2, len(widths)
-    x0, y0, row_h = 0.35, 1.8, 0.29
-    gf = s.shapes.add_table(nr, nc, Inches(x0), Inches(y0), Inches(sum(widths)), Inches(row_h * nr))
-    T = gf.table
-    T.first_row = False
-    T.horz_banding = False
-    for j, w in enumerate(widths):
-        T.columns[j].width = Inches(w)
-    for i in range(nr):
-        T.rows[i].height = Inches(row_h)
-    HEAD, BAND_A, BAND_B, FAIL = (RGBColor(0xDC, 0xE6, 0xF2), RGBColor(0xFF, 0xFF, 0xFF),
-                                  RGBColor(0xF3, 0xF3, 0xF3), RGBColor(0xFB, 0xD3, 0xBE))
-
-    put = tput
-
-    C1, C2, CC, CF = 3, 6, 9, 10                     # first column of tilt 1, of tilt 41, cost, frames
-    for j in range(nc):
-        for i in (0, 1):
-            put(T.cell(i, j), "", fill=HEAD)
-    for j, lab in ((0, "Effect"), (1, "Error"), (2, "Model"), (CC, "Cost"), (CF, "Frames")):
-        T.cell(0, j).merge(T.cell(1, j)); put(T.cell(0, j), lab, 12, True, fill=HEAD)
-    T.cell(0, C1).merge(T.cell(0, C1 + 2)); put(T.cell(0, C1), "Tilt 1 (3 e/Å²)", 12, True, fill=HEAD)
-    T.cell(0, C2).merge(T.cell(0, C2 + 2)); put(T.cell(0, C2), "Tilt 41 (120 e/Å²)", 12, True, fill=HEAD)
-    for j, lab in zip(list(range(C1, C1 + 3)) + list(range(C2, C2 + 3)), ("20 Å", "7 Å", "3 Å") * 2):
-        put(T.cell(1, j), lab, 12, True, fill=HEAD)
-    order = list(dict.fromkeys(r[0] for r in rows))
-    for i, (g, model, c1, c2, cost, fr) in enumerate(rows, start=2):
-        fill = BAND_A if order.index(g) % 2 == 0 else BAND_B
-        put(T.cell(i, 2), model, fill=fill, align=PP_ALIGN.LEFT)
-        put(T.cell(i, CC), cost, fill=fill)
-        put(T.cell(i, CF), fr, fill=fill)
-        for j0, cell in ((C1, c1), (C2, c2)):
-            if isinstance(cell, str):
-                for j in range(j0, j0 + 3):
-                    put(T.cell(i, j), "", fill=fill)
-                T.cell(i, j0).merge(T.cell(i, j0 + 2))
-                put(T.cell(i, j0), cell, color=INK2, fill=fill)
-            else:
-                nums, est = cell
-                for k, v in enumerate(nums):
-                    put(T.cell(i, j0 + k), fmt(v), italic=est, fill=FAIL if v >= 0.1 else fill)
-    for g in order:
-        idx = [i for i, r in enumerate(rows, start=2) if r[0] == g]
-        fill = BAND_A if order.index(g) % 2 == 0 else BAND_B
-        for i in idx:
-            put(T.cell(i, 0), "", fill=fill)
-            put(T.cell(i, 1), "", fill=fill)
-        T.cell(idx[0], 0).merge(T.cell(idx[-1], 0))
-        T.cell(idx[0], 1).merge(T.cell(idx[-1], 1))
-        (name, *sub), kind = groups[g]
-        put(T.cell(idx[0], 0), [(name, 12, True, BLACK)] + [(t, 10, False, INK2) for t in sub], fill=fill,
-            align=PP_ALIGN.LEFT)
-        put(T.cell(idx[0], 1), [(kind[0], 11, False, BLACK), (kind[1], 10, False, INK2)], fill=fill)
-    return gf
+HEAD, BAND, FAIL = RGBColor(0xDC, 0xE6, 0xF2), (RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0xF3, 0xF3, 0xF3)), RGBColor(0xFB, 0xD3, 0xBE)
 
 
-def slide_beam_ladder(s):
-    s.shapes.title.text = MAG["ladder_title"]
-    lines(s, MAG["ladder_top"], TOP_Y, size=18)
-    slide_ladder(s)
-    bullets(s, [MAG["ladder_take"]], y=TAKE_Y)
-    notes(s, MAG["ladder_notes"])
+def error_table(s, x0, y0, widths, heads, groups, c1, row_h, head_h=0.3):
+    """Table with two blocks of three error columns (tilt 1 from column c1, tilt 41 after it). Returns its bottom, in.
 
-
-
-def slide_bim(s):
-    """One per-frame model for every beam-induced motion term: size, its source, error if left out, cost."""
-    from pptx.dml.color import RGBColor
-    L = json.loads((HERE / "beam_ladder.json").read_text())
-    m1 = L["measured_tilt1"]
-    B = ("20A", "7A", "3A")
-    vals = lambda d: [d[b] for b in B]                                     # noqa: E731
-    loc = L["local_motion_linear_drift_estimate"]
-    g = lambda t, sz=11, col=BLACK: (t, sz, False, col)                    # noqa: E731
-    # term rows: (term lines, model lines, [(size, tilt 1, tilt 41, row height)], source lines, cost lines)
-    T41 = lambda: "not measured"                                           # noqa: E731
-    rows = [
-        (["Doming, lamella tilt"], ["Tilt + drift of the whole lamella"],
-         [("2 mrad", (vals(m1["tilt2"]), False), T41(), 0.29), ("10 mrad", (vals(m1["tilt10"]), False), T41(), 0.29)],
-         ["Guess from holes:", "Naydenova 2020"], ["shared ≈6×"]),
-        (["Local motion"], ["Shifts in 100 to 200 nm patches"],
-         [("1 Å per tilt", ("below 0.01", True), T41(), 0.29), ("6 Å per tilt", (vals(loc["6A_per_tilt"]), True), T41(), 0.29)],
-         ["Lamellae: Kong 2026", "means 1 to 6 Å, up to 20 Å"], ["shared ≈6×"]),
-        (["Initial burst"], ["Larger step in the first frames"],
-         [("first ~4 e/Å²", "in the doming rows", T41(), 0.29)], ["Holes: Russo and Passmore 2014"], ["shared ≈6×"]),
-        (["Water diffusion"], ["Steps that keep the liquid"],
-         [("1.1 Å² per e/Å²", (vals(L["water_within_tilt_stationary_estimate"]), True),
-           (vals(L["same_water_every_tilt"]["tilt_41"]), True), 0.29)], ["Holes: McMullan 2015"], ["shared ≈6×"]),
-        (["Damage"], ["Atom jumps, or envelope multiply"],
-         [("Ne = 4.3 e/Å²", (vals(m1["damage_none"]), False), (vals(L["damage_none_vs_envelope"]["tilt_41"]), True), 0.29)],
-         ["Holes: Grant and Grigorieff 2015"], ["≈6× or ≈1×"]),
-        (["Charging lens"], ["Thin lens φ0 − c r², one phase", "1 Å shift needs 40× this charge"],
-         [("f = 60 mm", ("below 0.001", False), ("below 0.001", True), 0.48)],
-         ["Holes: Russo and Henderson 2018", "Lamellae: may be far more"], ["≈1×"]),
-        (["Charge fluctuations"], ["Bee swarm, not modelled"],
-         [("–", "small at 2 to 4 µm", "not run", 0.29)], ["Holes: Russo and Henderson 2018"], ["–"]),
-    ]
-    widths = [1.65, 2.5, 1.2, 2.6] + [0.58] * 6 + [1.0]
-    x0, y0, head_h = 0.38, 1.85, 0.3
-    nr = 2 + sum(len(r[2]) for r in rows)
-    nc = len(widths)
-    heights = [head_h, head_h] + [h for r in rows for (*_, h) in r[2]]
-    gf = s.shapes.add_table(nr, nc, Inches(x0), Inches(y0), Inches(sum(widths)), Inches(sum(heights)))
-    T = gf.table
-    T.first_row = False
-    T.horz_banding = False
+    heads: {column: text}. groups: one dict per effect, with `merged` {column: lines} for cells that span the group and
+    `rows`, each a dict {column: text} plus "t1" and "t41": ([20 A, 7 A, 3 A], estimate) or (text, estimate), or a
+    plain string for a status in grey."""
+    n = 2 + sum(len(g["rows"]) for g in groups)
+    heights = [head_h] * 2 + [row_h] * (n - 2)
+    T = s.shapes.add_table(n, len(widths), Inches(x0), Inches(y0), Inches(sum(widths)), Inches(sum(heights))).table
+    T.first_row = T.horz_banding = False
     for j, w in enumerate(widths):
         T.columns[j].width = Inches(w)
     for i, h in enumerate(heights):
         T.rows[i].height = Inches(h)
-    HEAD, BAND_A, BAND_B, FAIL = (RGBColor(0xDC, 0xE6, 0xF2), RGBColor(0xFF, 0xFF, 0xFF),
-                                  RGBColor(0xF3, 0xF3, 0xF3), RGBColor(0xFB, 0xD3, 0xBE))
-    C1, C2, CC = 4, 7, 10
-    for j in range(nc):
-        for i in (0, 1):
+    blocks = {"t1": c1, "t41": c1 + 3}
+    for i in (0, 1):
+        for j in range(len(widths)):
             tput(T.cell(i, j), "", fill=HEAD)
-    for j, lab in ((0, "Term"), (1, "Model, each frame"), (2, "Size used"), (3, "Source of the size"), (CC, "Cost")):
-        T.cell(0, j).merge(T.cell(1, j)); tput(T.cell(0, j), lab, 12, True, fill=HEAD)
-    T.cell(0, C1).merge(T.cell(0, C1 + 2)); tput(T.cell(0, C1), "Tilt 1 (3 e/Å²)", 12, True, fill=HEAD)
-    T.cell(0, C2).merge(T.cell(0, C2 + 2)); tput(T.cell(0, C2), "Tilt 41 (120 e/Å²)", 12, True, fill=HEAD)
-    for j, lab in zip(list(range(C1, C1 + 3)) + list(range(C2, C2 + 3)), ("20 Å", "7 Å", "3 Å") * 2):
-        tput(T.cell(1, j), lab, 11, True, fill=HEAD)
+    for j, t in heads.items():
+        T.cell(0, j).merge(T.cell(1, j))
+        tput(T.cell(0, j), t, True, fill=HEAD)
+    for key, t in (("t1", "Tilt 1"), ("t41", "Tilt 41 of 41")):
+        T.cell(0, blocks[key]).merge(T.cell(0, blocks[key] + 2))
+        tput(T.cell(0, blocks[key]), t, True, fill=HEAD)
+        for k, b in enumerate(("20 Å", "7 Å", "3 Å")):
+            tput(T.cell(1, blocks[key] + k), b, True, fill=HEAD)
     i = 2
-    for k, (term, model, subs, src, cost) in enumerate(rows):
-        fill = BAND_A if k % 2 == 0 else BAND_B
-        i0, i1 = i, i + len(subs) - 1
-        for r_ in range(i0, i1 + 1):
-            for j in range(nc):
-                tput(T.cell(r_, j), "", fill=fill)
-        for j, lines_, al in ((0, None, PP_ALIGN.LEFT), (1, model, PP_ALIGN.LEFT), (3, src, PP_ALIGN.LEFT),
-                              (CC, cost, PP_ALIGN.CENTER)):
-            if i1 > i0:
-                T.cell(i0, j).merge(T.cell(i1, j))
-            if j == 0:
-                txt = [(term[0], 11, True, BLACK)] + [g(t, 10, INK2) for t in term[1:]]
-            else:
-                txt = [g(t) for t in lines_]
-            tput(T.cell(i0, j), txt, fill=fill, align=al)
-        for size, c1, c2, _h in subs:
-            tput(T.cell(i, 2), [g(t) for t in size] if isinstance(size, list) else size, fill=fill)
-            for j0, cell in ((C1, c1), (C2, c2)):
-                if isinstance(cell, str) or isinstance(cell[0], str):
+    for gi, g in enumerate(groups):
+        fill, last = BAND[gi % 2], i + len(g["rows"]) - 1
+        for a in range(i, last + 1):
+            for j in range(len(widths)):
+                tput(T.cell(a, j), "", fill=fill)
+        for j, txt in g["merged"].items():
+            if last > i:
+                T.cell(i, j).merge(T.cell(last, j))
+            tput(T.cell(i, j), [(t, j == 0 and k == 0, BLACK if k == 0 else INK2) for k, t in enumerate(txt)], fill=fill,
+                 align=PP_ALIGN.LEFT if j == 0 or j in g.get("left", ()) else PP_ALIGN.CENTER)
+        for r in g["rows"]:
+            for j, t in r.items():
+                if isinstance(j, int):
+                    tput(T.cell(i, j), t, fill=fill, align=PP_ALIGN.LEFT if j in g.get("left", ()) else PP_ALIGN.CENTER)
+            for key, j0 in blocks.items():
+                v = r[key]
+                if isinstance(v, str) or isinstance(v[0], str):
                     T.cell(i, j0).merge(T.cell(i, j0 + 2))
-                    if isinstance(cell, str):
-                        tput(T.cell(i, j0), cell, 10, color=INK2, fill=fill)
-                    else:
-                        tput(T.cell(i, j0), cell[0], 10, italic=cell[1], fill=fill)
+                    grey = isinstance(v, str)
+                    tput(T.cell(i, j0), v if grey else v[0], italic=not grey and v[1], color=INK2 if grey else BLACK, fill=fill)
                 else:
-                    nums, est = cell
-                    for kk, v in enumerate(nums):
-                        tput(T.cell(i, j0 + kk), "<0.01" if v < 0.01 else fmt(v), 10, italic=est,
-                             fill=FAIL if v >= 0.1 else fill)
+                    for k, e in enumerate(v[0]):
+                        tput(T.cell(i, j0 + k), "<0.01" if e < 0.01 else fmt(e), italic=v[1], fill=FAIL if e >= 0.1 else fill)
             i += 1
     return y0 + sum(heights)
 
 
+def ladder_values():
+    L = json.loads((HERE / "beam_ladder.json").read_text())
+    return L, L["measured_tilt1"], lambda d: [d[b] for b in ("20A", "7A", "3A")]
+
+
+def slide_beam_ladder(s):
+    """Backup: model ladder per beam effect, error and cost at the first and last tilt."""
+    L, m1, v = ladder_values()
+    s.shapes.title.text = MAG["ladder_title"]
+    lines(s, MAG["ladder_top"], TOP_Y, size=18)
+    ref = {"t1": "reference", "t41": "reference"}
+    water1 = (v(L["water_within_tilt_stationary_estimate"]), True)       # estimate that keeps the liquid structure
+    SYS, RND = ["systematic", "pass: 10% / N"], ["random", "pass: 10%"]
+    groups = [
+        dict(left=(2,), merged={0: ["Damage", "critical dose at 3 Å:", "4.3 e/Å²"], 1: SYS}, rows=[
+            {2: "None", "t1": (v(m1["damage_none"]), False), "t41": (v(L["damage_none_vs_envelope"]["tilt_41"]), True), 9: "1×", 10: "1"},
+            {2: "Envelope, one multiply", "t1": (v(m1["damage_envelope"]), False), "t41": "not run", 9: "≈1×", 10: "1"},
+            {2: "Atom jumps, 10 frames", **ref, 9: "≈6×", 10: "10"}]),
+        dict(left=(2,), merged={0: ["Water motion", "1.1 Å² per e/Å²", "(mean square, 3D)"], 1: RND}, rows=[
+            {2: "Same every tilt", "t1": water1, "t41": (v(L["same_water_every_tilt"]["tilt_41"]), True), 9: "1×", 10: "1"},
+            {2: "New per tilt, atomic or surrogate", "t1": water1, "t41": water1, 9: "≈3× or ≈1×", 10: "1"},
+            {2: "Water diffusion, 10 frames", **ref, 9: "≈6×", 10: "10"}]),
+        dict(left=(2,), merged={0: ["Lamella motion", "sizes guessed"], 1: SYS}, rows=[
+            {2: "None, 2 mrad tilt per image", "t1": (v(m1["tilt2"]), False), "t41": "not measured", 9: "1×", 10: "1"},
+            {2: "None, 10 mrad tilt per image", "t1": (v(m1["tilt10"]), False), "t41": "not measured", 9: "1×", 10: "1"},
+            {2: "Tilt + drift, 10 frames", **ref, 9: "≈6×", 10: "10"}]),
+        dict(left=(2,), merged={0: ["Charging lens"], 1: SYS[:1]}, rows=[
+            {2: "None, against lens f = 60 mm", "t1": ("below 0.001", False), "t41": ("below 0.001", True), 9: "1×", 10: "1"}]),
+    ]
+    assert max(v(m1["charge"])) < 1e-3
+    y = error_table(s, 0.4, FIG_Y, [1.8, 1.4, 2.8] + [0.72] * 6 + [1.15, 0.9],
+                    {0: "Effect", 1: "Error", 2: "Model", 9: "Cost", 10: "Frames"}, groups, 3, 0.32, 0.32)      # 0.32 in: smallest row Quick Look draws at 12 pt
+    label(s, 0.4, y + 0.1, 12.2, 0.29, MAG["ladder_foot"], 12, INK2)
+    bullets(s, [MAG["ladder_take"]], y=TAKE_Y)
+    notes(s, MAG["ladder_notes"])
+
+
 def slide_beam_motion(s):
+    """Backup: one per-frame model for every beam-induced motion term, with size, error if left out, and cost."""
+    L, m1, v = ladder_values()
+    loc = L["local_motion_linear_drift_estimate"]
+    assert max(v(loc["1A_per_tilt"])) < 0.01 and max(v(m1["charge"])) < 1e-3
     s.shapes.title.text = MAG["bim_title"]
     lines(s, MAG["bim_top"], TOP_Y, size=18)
-    y_end = slide_bim(s)
-    label(s, 0.38, y_end + 0.14, 12.45, 0.3, MAG["bim_key"], 12, color=INK2)
+    nm, shared = "not measured", ["shared ≈6×"]
+    groups = [
+        dict(left=(1,), merged={0: ["Doming, tilt"], 1: ["Tilt + drift of the lamella"], 9: shared}, rows=[
+            {2: "2 mrad (guess, holes)", "t1": (v(m1["tilt2"]), False), "t41": nm},
+            {2: "10 mrad (guess, holes)", "t1": (v(m1["tilt10"]), False), "t41": nm}]),
+        dict(left=(1,), merged={0: ["Local motion"], 1: ["Shifts in 100 to 200 nm patches"], 9: shared}, rows=[
+            {2: "1 Å per tilt (lamellae)", "t1": ("below 0.01", True), "t41": nm},
+            {2: "6 Å per tilt (lamellae)", "t1": (v(loc["6A_per_tilt"]), True), "t41": nm}]),
+        dict(left=(1,), merged={0: ["Water diffusion"], 1: ["Steps that keep the liquid"], 9: shared}, rows=[
+            {2: "1.1 Å² per e/Å² (holes)", "t1": (v(L["water_within_tilt_stationary_estimate"]), True),
+             "t41": (v(L["same_water_every_tilt"]["tilt_41"]), True)}]),
+        dict(left=(1,), merged={0: ["Damage"], 1: ["Atom jumps, or envelope"], 9: ["≈6× or ≈1×"]}, rows=[
+            {2: "critical dose 4.3 e/Å²", "t1": (v(m1["damage_none"]), False),
+             "t41": (v(L["damage_none_vs_envelope"]["tilt_41"]), True)}]),
+        dict(left=(1,), merged={0: ["Charging lens"], 1: ["Thin lens, one phase"], 9: ["≈1×"]}, rows=[
+            {2: "f = 60 mm (holes)", "t1": ("below 0.001", False), "t41": ("below 0.001", True)}]),
+    ]
+    y = error_table(s, 0.7, FIG_Y, [1.6, 2.75, 2.15] + [0.72] * 6 + [1.2],
+                    {0: "Term", 1: "Model, each frame", 2: "Size (measured on)", 9: "Cost"}, groups, 3, 0.32, 0.32)
+    for k, t in enumerate(MAG["bim_foot"]):
+        label(s, 0.7, y + 0.12 + 0.36 * k, 12.2, 0.32, t, 14, INK2)
     bullets(s, [MAG["bim_take"]], y=TAKE_Y)
     notes(s, MAG["bim_notes"])
 
