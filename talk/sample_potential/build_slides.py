@@ -477,8 +477,9 @@ def polyline(slide, pts, rgb, w=2.0, dash=False):
 
 
 GREEN = RGBColor(0x00, 0xA8, 0x84)
-ROW_C = (2.83, 4.07, 5.31)                  # row centres, shared with fig_projection.py
-SK = 0.88                                   # size of one sketch, inches
+PURPLE = RGBColor(0x6A, 0x4C, 0xE2)
+ROW_C = (2.24, 3.30, 4.36, 5.42)            # row centres, shared with fig_projection.py
+SK = 0.74                                   # size of one sketch, inches
 
 
 def mix(rgb, a):
@@ -524,41 +525,42 @@ def beam_panel(s, g, x, yc, rgb, share):
         rect(g, x, y0 + k * hs, x + w, y0 + (k + 1) * hs, mix(rgb, a) if a else SLAB)
     for k in range(4):
         line(g, x, y0 + k * hs, x + w, y0 + k * hs, SLAB_LINE, 1.25)
-    za, b = y0 + hs + 0.09, 0.1
+    za, b = y0 + hs + 0.09 * SK / 0.88, 0.1 * SK / 0.88
     zz = [y0 + SK * i / 80 for i in range(81)]
-    polyline(s, [(x + 0.1 + 0.62 / (1 + ((z - za) / b) ** 2), z) for z in zz], BLACK, 2.0)
+    polyline(s, [(x + 0.1 * SK / 0.88 + 0.62 * SK / 0.88 / (1 + ((z - za) / b) ** 2), z) for z in zz], BLACK, 2.0)
 
 
 def slide_iam(s):
-    """Three ways to build one slice's potential: stamped 2D lookup table, 2D projection by FFT, 3D integration.
-    One row each: sketch in the plane, sketch along the beam, and the chart's row at the same height."""
-    lines(s, [
-        [("The 2D methods project each whole atom along the beam into one slice", "")],
-        [("3D integration splits each atom in depth at the slice faces", "")],
-    ])
-    xs = (2.35, 3.53, 4.71)                  # the three sketches in the plane
-    xb = 5.98
-    label(s, xs[0], 1.98, 3.4, 0.28, "in the plane of the slice", 13, INK2, PP_ALIGN.CENTER)
-    label(s, xb - 0.36, 1.98, SK + 0.72, 0.28, "along the beam", 13, INK2, PP_ALIGN.CENTER)
+    """Four ways to build one slice's potential: stamped 2D lookup table, 2D projection by FFT, 2D integration per atom,
+    3D integration. One row each: sketch in the plane, sketch along the beam, and the chart's row at the same height."""
+    textbox_line = [("2D methods put each whole atom into one slice, 3D integration splits it in depth", "")]
+    lines(s, [textbox_line])
+    xs = (2.45, 3.63, 4.81)                  # the three sketches in the plane
+    xb = 6.02
+    label(s, xs[0], 1.50, 3.1, 0.28, "in the plane of the slice", 13, INK2, PP_ALIGN.CENTER)
+    label(s, xb - 0.36, 1.50, SK + 0.72, 0.28, "along the beam", 13, INK2, PP_ALIGN.CENTER)
     f_q = [("f", "mi"), ("(", "m"), ("q", "mi"), (")", "m")]
+    v_r = [("V", "mi"), ("(", "m"), ("r", "mi"), (")", "m")]
     rows = (
         (BLUE, "2D lookup table", ("patch per element, at", "5 × 5 sub-pixel shifts", "(0.2 pixel steps)"),
          ("atom in its pixel", "nearest shift", "patch added"), "one slice"),
-        (GREEN, "2D FFT", ("one FFT per element", "abTEM: “infinite”", "used in the benchmark"),
+        (GREEN, "2D FFT", ("one FFT per element", "exact atom position", "used in the benchmark"),
          ("atoms as points", [("FFT, × ", "")] + f_q, "potential"), "one slice"),
-        (ORANGE, "3D integration", ("per atom, per slice", "abTEM: “finite”"),
+        (PURPLE, "2D integration", ("per atom, per pixel", "exact atom position", "no FFT"),
+         ([("distance ", ""), ("r", "mi")], [("projected ", "")] + v_r, "added per pixel"), "one slice"),
+        (ORANGE, "3D integration", ("per atom, per pixel,", "per slice", "abTEM: “finite”"),
          ("slice 1", "slice 2", "slice 3"), "all slices it reaches"),
     )
     groups = []
     for (rgb, name, sub, cap, depth), yc in zip(rows, ROW_C):
-        label(s, 0.35, yc - 0.46, 2.0, 0.34, [(name, "b")], 17, rgb)
+        label(s, 0.35, yc - 0.42, 2.1, 0.34, [(name, "b")], 17, rgb)
         for k, t in enumerate(sub):
-            label(s, 0.35, yc - 0.12 + 0.21 * k, 2.0, 0.26, t, 12, INK2)
+            label(s, 0.35, yc - 0.09 + 0.20 * k, 2.1, 0.26, t, 12, INK2)
         for x, t in zip(xs, cap):
-            label(s, x - 0.26, yc + SK / 2 + 0.01, SK + 0.52, 0.26, t, 12, INK2, PP_ALIGN.CENTER)
-        label(s, xb - 0.42, yc + SK / 2 + 0.01, SK + 0.84, 0.26, depth, 12, INK2, PP_ALIGN.CENTER)
+            label(s, x - 0.36, yc + SK / 2, SK + 0.72, 0.25, t, 12, INK2, PP_ALIGN.CENTER)
+        label(s, xb - 0.50, yc + SK / 2, SK + 1.00, 0.25, depth, 12, INK2, PP_ALIGN.CENTER)
         groups.append(s.shapes.add_group_shape())
-    g1, g2, g3 = (type("G", (), dict(shapes=g.shapes))() for g in groups)
+    g1, g2, gi, g3 = (type("G", (), dict(shapes=g.shapes))() for g in groups)
     # 1: the atom's place inside its pixel picks one of 5 x 5 precomputed patches
     y0 = ROW_C[0] - SK / 2
     n, p = 3, SK / 3
@@ -574,42 +576,59 @@ def slide_iam(s):
     rect(g1, xs[1], y0, xs[1] + SK, y0 + SK, RGBColor(255, 255, 255), None, SLAB_LINE, line_w=1.0)
     for i in range(5):
         for j in range(5):
-            cx, cy = xs[1] + (i + 0.5) * t + 0.023 * (i - 2), y0 + (j + 0.5) * t + 0.023 * (j - 2)
-            circle(g1, cx, cy, 0.04, mix(BLUE, 0.4))
-            circle(g1, cx, cy, 0.02, BLUE)
+            cx, cy = xs[1] + (i + 0.5) * t + 0.019 * (i - 2), y0 + (j + 0.5) * t + 0.019 * (j - 2)
+            circle(g1, cx, cy, 0.034, mix(BLUE, 0.4))
+            circle(g1, cx, cy, 0.017, BLUE)
     for k in range(1, 5):
         line(g1, xs[1] + k * t, y0, xs[1] + k * t, y0 + SK, SLAB_LINE, 0.5)
         line(g1, xs[1], y0 + k * t, xs[1] + SK, y0 + k * t, SLAB_LINE, 0.5)
     rect(g1, xs[1] + sx * t, y0 + sy * t, xs[1] + (sx + 1) * t, y0 + (sy + 1) * t, None, None, BLACK, line_w=2.0)
-    at = [(0.5 * SK + 0.03, 0.5 * SK - 0.02)]
+    f = SK / 0.88                            # the sketches were drawn for 0.88 in squares
+    at = [(0.5 * SK + 0.03 * f, 0.5 * SK - 0.02 * f)]
     pixel_grid(g1, xs[2], y0, 9)
-    pixel_blob(g1, xs[2], y0, 9, at, BLUE, width=0.17)
+    pixel_blob(g1, xs[2], y0, 9, at, BLUE, width=0.17 * f)
     beam_panel(s, g1, xb, ROW_C[0], BLUE, (0, 0.75, 0))
     # 2: points, FFT times the scattering factor, potential
     y0 = ROW_C[1] - SK / 2
-    pts = [(0.2, 0.25), (0.62, 0.2), (0.45, 0.6), (0.72, 0.68)]
+    pts = [(0.2 * f, 0.25 * f), (0.62 * f, 0.2 * f), (0.45 * f, 0.6 * f), (0.72 * f, 0.68 * f)]
     pixel_grid(g2, xs[0], y0, 9)
     for ax, ay in pts:
         cross(g2, xs[0] + ax, y0 + ay)
     rect(g2, xs[1], y0, xs[1] + SK, y0 + SK, RGBColor(255, 255, 255), None, SLAB_LINE, line_w=1.0)
     for r, a in ((0.42, 0.15), (0.31, 0.35), (0.2, 0.6), (0.1, 0.95)):
-        circle(g2, xs[1] + SK / 2, y0 + SK / 2, r, mix(GREEN, a))
+        circle(g2, xs[1] + SK / 2, y0 + SK / 2, r * f, mix(GREEN, a))
     pixel_grid(g2, xs[2], y0, 9)
-    pixel_blob(g2, xs[2], y0, 9, pts, GREEN, width=0.13)
+    pixel_blob(g2, xs[2], y0, 9, pts, GREEN, width=0.13 * f)
     beam_panel(s, g2, xb, ROW_C[1], GREEN, (0, 0.75, 0))
-    # 3: the same atom's share of each slice it reaches
+    # 3: distance from the atom to each pixel, the projected profile at that distance, added to the pixel
     y0 = ROW_C[2] - SK / 2
+    pixel_grid(gi, xs[0], y0, 9)
+    ax, ay = xs[0] + at[0][0], y0 + at[0][1]
+    c = SK / 9
+    for i, j in ((7, 1), (7, 4), (6, 7), (2, 7), (1, 3), (3, 1)):
+        px, py = xs[0] + (i + 0.5) * c, y0 + (j + 0.5) * c
+        rect(gi, px - c / 2, py - c / 2, px + c / 2, py + c / 2, mix(PURPLE, 0.45))
+        line(gi, ax, ay, px, py, PURPLE, 1.0)
+    cross(gi, ax, ay)
+    rect(gi, xs[1], y0, xs[1] + SK, y0 + SK, RGBColor(255, 255, 255), None, SLAB_LINE, line_w=1.0)
+    prof = [(u, math.exp(-u / 0.16)) for u in (k / 40 for k in range(41))]
+    polyline(s, [(xs[1] + 0.06 + (SK - 0.12) * u, y0 + SK - 0.07 - (SK - 0.15) * v) for u, v in prof], PURPLE, 2.25)
+    pixel_grid(gi, xs[2], y0, 9)
+    pixel_blob(gi, xs[2], y0, 9, at, PURPLE, width=0.17 * f)
+    beam_panel(s, gi, xb, ROW_C[2], PURPLE, (0, 0.75, 0))
+    # 4: the same atom's share of each slice it reaches
+    y0 = ROW_C[3] - SK / 2
     share = (0.4, 0.75, 0.15)
     for x, a, w in zip(xs, share, (0.2, 0.17, 0.24)):
         pixel_grid(g3, x, y0, 9)
-        pixel_blob(g3, x, y0, 9, at, ORANGE, peak=min(1.0, a / 0.75), width=w)
-    beam_panel(s, g3, xb, ROW_C[2], ORANGE, share)
-    for yc in ROW_C[:2]:
+        pixel_blob(g3, x, y0, 9, at, ORANGE, peak=min(1.0, a / 0.75), width=w * f)
+    beam_panel(s, g3, xb, ROW_C[3], ORANGE, share)
+    for yc in ROW_C[:3]:
         for x in xs[:2]:
-            arrow(s, x + SK + 0.05, yc)
-    for yy in ((ROW_C[0] + ROW_C[1]) / 2, (ROW_C[1] + ROW_C[2]) / 2):
-        line(s, 0.4, yy + 0.1, 6.95, yy + 0.1, GREY_L, 0.75)
-    s.shapes.add_picture(str(FIGS / "fig_projection.png"), emu(7.15), emu(1.88), width=emu(6.0))
+            arrow(s, x + SK + 0.12, yc)
+    for a, b in zip(ROW_C[:-1], ROW_C[1:]):
+        line(s, 0.4, (a + b) / 2 + 0.1, 6.95, (a + b) / 2 + 0.1, GREY_L, 0.75)
+    s.shapes.add_picture(str(FIGS / "fig_projection.png"), emu(7.15), emu(1.40), width=emu(6.0))
     take_home(s, [TAKE_HOME_IAM])
     notes(s, NOTES_IAM)
 
@@ -693,31 +712,37 @@ def slide_charge(s):
     notes(s, NOTES_CHARGE)
 
 
-TAKE_HOME_IAM = "2D is enough: within 1% of the shot noise of one tilt, at least 15× faster than 3D (estimate)"
+TAKE_HOME_IAM = "All 2D methods are within 1% of the shot noise, and lookup and FFT are >15× faster than 3D"
 NOTES_IAM = (
-    "- All three start from isolated neutral atoms, Kirkland scattering factors. Both 2D methods put the whole atom in "
+    "- All four start from isolated neutral atoms, Kirkland scattering factors. The 2D methods put the whole atom in "
     "the slice that holds it; only 3D integration splits it in depth\n"
     "- 2D lookup table: projected potential of each element, band-limited, precomputed as patches of ±3 Å (25 × 25 "
     "pixels at 0.25 Å, 7 × 7 at 1 Å) at 5 × 5 sub-pixel shifts (0.2 pixel); each atom adds the nearest one, no FFT. "
     "The patch edge is tapered and the integral lost with the tail put back, so the mean inner potential is exact\n"
     "- 2D FFT: atoms spread on the grid as points (cubic B-spline), one FFT per element, times the projected scattering "
-    "factor, one FFT back. This is the benchmark's engine, and what abTEM's default projection=\"infinite\" does\n"
-    "- 3D integration: each atom's 3D potential integrated between the faces of every slice it reaches, abTEM's "
+    "factor, one FFT back. This is the benchmark's engine\n"
+    "- 2D integration: each atom's potential integrated along the whole beam direction, then calculated on every pixel "
+    "within 3.2 to 5.1 Å of the exact atom position. The integral along the beam is the same for every atom of an "
+    "element, so it is done once; the time goes into the pixels around each atom\n"
+    "- 3D integration: the same, but integrated between the faces of every slice the atom reaches, abTEM's "
     "projection=\"finite\". The reference here does it in Fourier space, exact along z, atom heights to 0.25 Å; the "
     "time is for the real-space version, with abTEM's cutoffs of 3.2 to 5.1 Å\n"
+    "- abTEM (1.0.8): projection=\"infinite\", its default, integrates each atom in 2D and does it with an FFT (points × "
+    "scattering factor, Van den Broek 2015); projection=\"finite\" integrates in 3D. It has no lookup table of patches\n"
     "- Why 2D is enough: over all slices the 3D parts add back to the same projection, and the wave hardly changes "
     "within the few Å an atom spans\n"
     "- Test: 250 Å crop of the cell around the 20S proteasome, 2.5 Å slices, multislice with absorption, 3 µm "
     "underfocus, 10 mrad, 3 e/Å² (projection_error.py). 1 Å pixels stop short of the 3 Å band\n"
     "- Error at 100 nm, 0.25 Å pixels, % of the shot noise of one tilt for 20 Å shapes / 7 Å helices / 3 Å side "
-    "chains: lookup 0.009 / 0.017 / 0.038, FFT 0.0001 / 0.0001 / 0.0003; mean intensity within 0.1% at both "
-    "thicknesses\n"
-    "- The lookup error is the 0.2 pixel rounding at 0.25 Å pixels; 0.1 pixel shifts cut it 4 to 5× (random atoms). At 1 Å the small "
-    "patch limits it\n"
+    "chains: lookup 0.009 / 0.017 / 0.038, FFT 0.0001 / 0.0001 / 0.0003, 2D integration 0.0005 / 0.0004 / 0.0007; "
+    "mean intensity within 0.1%\n"
+    "- The lookup error is the 0.2 pixel rounding at 0.25 Å pixels; 0.1 pixel shifts cut it 4 to 5× (random atoms). "
+    "At 1 Å the cut at 3 to 5 Å from the atom limits the lookup and 2D integration, the FFT has no cut\n"
     "- GPU time: elastic potential of one 2.5 Å slice of the whole cell, 1000 Å wide, 247,000 atoms, 12 elements. "
     "Estimates for one L40S from the ratio to the benchmark's engine on a second GPU; the range is how well "
-    "adding patches scales, and the spread of three runs\n"
-    "- At 0.25 Å pixels the lookup is about 2× faster than the FFT, at 1 Å they tie\n"
+    "adding patches scales, and the spread of the runs\n"
+    "- 2D integration is about 4× slower than the FFT and about 4× faster than 3D at 0.25 Å pixels. At 0.25 Å the "
+    "lookup is about 2× faster than the FFT, at 1 Å they tie\n"
     "- The benchmark also needs the absorption terms, which come from the same FFTs, so there the lookup saves little "
     "unless they are tabulated too; energy loss is 10 Å wide, too wide for a 3 Å patch")
 TAKE_HOME_CHARGE = "Include both: the bonding factor adds no GPU time, screened charges add 4%"
@@ -754,7 +779,7 @@ NOTES_CHARGE = (
     "density changes 1 to 4 Å maps by 5 to 15% at atoms (IUCrJ 2025), not tested here\n"
     "- Maps: Asp density vanishes with 8 Å data (Yonekura 2015, PNAS); Glu and Asp about 30% weaker than Gln and "
     "Asn at 3.2 Å (Bartesaghi 2014, PNAS). No published value found for this effect on a 3 to 20 Å cryo-ET image\n"
-    "- Same crop and optics as \"Sample: 2D Lookup, 2D FFT, 3D Integration\" (potential_models.py)")
+    "- Same crop and optics as \"Sample: 2D and 3D Atomic Potentials\" (potential_models.py)")
 
 
 # ---------------------------------------------------------------- build
@@ -781,7 +806,7 @@ def main():
     s4.shapes.title.text = "Physics: Coarse Pixels, Absorbed Electrons"
     s5 = prs.slides.add_slide(s1.slide_layout)
     s6 = prs.slides.add_slide(s1.slide_layout)
-    for sl, title in ((s5, "Sample: 2D Lookup, 2D FFT, 3D Integration"),
+    for sl, title in ((s5, "Sample: 2D and 3D Atomic Potentials"),
                       (s6, "Sample: Bonding and Charged Residues")):
         for ph in list(sl.placeholders):
             if ph.placeholder_format.type != 1:

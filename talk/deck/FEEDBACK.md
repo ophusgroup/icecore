@@ -212,3 +212,6 @@ Slide 9, "What a 10% Error Means": "not fully justified, the audience will push 
 - v02 showed the FSC = 0.143 limit moving from 3.00 to 3.03 Å, his idea, but the 3 Å was assumed: "where does no error 3 A come from? this seems unmotivated".
 - v03 starts from a measured average (Tegunov 2021, 17,890 ribosomes in cells, 3.5 Å, B = 86 Å²): 10% model error = 10% more noise = 10% more particles for the same resolution, at any resolution.
 Lesson: start from a measured number, and show the link between the limit and what the audience cares about.
+- v04 and v05 (meaning10_bars.py): "make it much EASIER to understand, rethink it". One picture: Poisson noise bar, model error stacked on top, particles needed below. v05 says power (variance) and SNR as √N, because he asked whether it scales with N or √N.
+
+Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It should be sitting between 2D FFT and 3D integration". Added, with its own error and time (62 to 110 ms per slice, L40S estimate, about 4x slower than the FFT and 4x faster than 3D). New title "2D and 3D Atomic Potentials". He says abTEM does not use an FFT; abTEM 1.0.8 integrals.py does for projection="infinite" (its default), so the slide names abTEM only on the 3D row and the notes give the detail.

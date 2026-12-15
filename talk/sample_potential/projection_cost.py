@@ -1,4 +1,4 @@
-"""Time per 2.5 A slice of the whole benchmark cell for the three slice potentials of projection_methods.py.
+"""Time per 2.5 A slice of the whole benchmark cell for the four slice potentials of projection_methods.py.
 
     py projection_cost.py [--scene-root <snapshot>] [--n 4096 1024] [--device cuda|mps] [--reps 7]
 
@@ -14,6 +14,8 @@ adds and lookups, which may scale like the per-atom part instead, so they get a 
 Every method starts from the slice's atoms on the host and ends with the elastic potential on the grid:
   stamp    2D lookup table, torch index_add_ of one patch per atom
   fft      2D projection by FFT: one B-spline deposit and one FFT per element, one FFT back
+  int2d    2D integration: one radial profile per element, interpolated on every pixel inside the cutoff at the
+           atom's exact position, one slice per atom
   int3d    3D integration in real space, as abTEM's projection="finite": for every slice an atom reaches, the
            radial profile of its potential integrated between the slice faces, interpolated on every pixel
            inside the element's cutoff (abTEM's own cutoffs, 3.2 to 5.1 A)
@@ -41,7 +43,7 @@ from icefwd.potential import BONDING_PRESETS, Grid, SliceBuilder, sync, water_co
 from icefwd.realscene import RealScene
 
 L40S_ENGINE_MS = {4096: 23.95, 1024: 6.04, 512: 5.61}   # V + band-limit absorption, coarse_pixel_mip_timing
-CUTOFF = {1: 3.56, 6: 4.15, 7: 3.63, 8: 3.25, 15: 5.06, 16: 4.54}     # A, abTEM QuadratureProjectionIntegrals, Kirkland
+CUTOFF = P3.CUTOFF
 DZ = 2.5
 
 METAL = """
@@ -144,10 +146,12 @@ def main():
         engine = SliceBuilder(g, 300e3, PM.SPECIES, True, None, bonding=none)
         fft = SliceBuilder(g, 300e3, elements, False, None, bonding=none)
         st = P3.Stamp(n, g.dx, elements, g.antialias, dev)
+        r2 = P3.Radial2D(n, g.dx, elements, g.antialias, dev)
         r3 = Real3D(n, g.dx, elements, dev)
         m = {"engine": lambda s: engine.spectra(data[s][0], data[s][2]),
              "fft": lambda s: fft.real(fft.spectra(data[s][0], data[s][1].astype(np.uint8))["V"]),
              "stamp": lambda s: st.build(data[s][0], data[s][1]),
+             "int2d": lambda s: r2.build(data[s][0], data[s][1]),
              "int3d": lambda s: r3.build(data3[s][0], data3[s][1], data3[s][2], s * DZ, (s + 1) * DZ)}
         if dev == "mps":
             lib = torch.mps.compile_shader(METAL)
@@ -188,13 +192,14 @@ def main():
             est = {k: [v, v] for k, v in med.items()}
         else:
             est = {k: [base[k] / atom_ratio + max(v - base[k], 0.0) / grid_ratio] * 2 for k, v in med.items()}
-            for k in est.keys() & {"stamp", "stamp_metal", "int3d"}:
+            for k in est.keys() & {"stamp", "stamp_metal", "int2d", "int3d"}:
                 est[k][1] = med[k] / atom_ratio
         pairs3 = float(np.mean([sum(int(((data3[s][2] == z) & (data3[s][1] > s * DZ - r3.rc[z])
                                          & (data3[s][1] < (s + 1) * DZ + r3.rc[z])).sum()) * len(r3.off[z][0])
                                     for z in elements) for s in set(slices)]))
+        pairs2 = float(np.mean([sum(int((data[s][1] == z).sum()) * len(r2.off[z][0]) for z in elements) for s in set(slices)]))
         res["cases"].append(dict(n=n, pixel_A=F / n, patch=st.P, ms=med, raw_ms=t, l40s_ms=est,
-                                 adds_per_slice=dict(stamp=atoms * st.P ** 2, fft=atoms * 16, int3d=pairs3)))
+                                 adds_per_slice=dict(stamp=atoms * st.P ** 2, fft=atoms * 16, int2d=pairs2, int3d=pairs3)))
         print(f"n {n}:", {k: round(v, 2) for k, v in med.items()}, "ms; L40S",
               {k: [round(x, 1) for x in v] for k, v in est.items()}, f"adds stamp {atoms * st.P ** 2:.2e} int3d {pairs3:.2e}",
               flush=True)

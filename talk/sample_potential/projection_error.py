@@ -1,4 +1,4 @@
-"""Images from the three slice potentials of projection_methods.py, against 3D integration.
+"""Images from the four slice potentials of projection_methods.py, against 3D integration.
 
     ~/data/icecore/forward/bin/py projection_error.py [--thick 1000 2000] [--n 1024 256] [--device mps]
 
@@ -17,6 +17,7 @@ import argparse
 import json
 import math
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -29,7 +30,7 @@ from icefwd import physics as ph
 from icefwd.optics import Optics
 from icefwd.potential import BONDING_PRESETS, Grid, InelasticModel, SliceBuilder, water_codes
 
-WAVES = ("int3d", "fft", "stamp", "stamp_cut")
+WAVES = ("int3d", "fft", "stamp", "stamp_cut", "int2d")
 ELEMENTS = (1, 6, 7, 8, 11, 12, 15, 16, 17, 19, 20, 25, 26, 30)
 DZ, PAD, SUB, INT = PM.DZ, PM.PAD, PM.SUB, PM.INT_SPECIES
 
@@ -41,7 +42,8 @@ def run(atoms, t_A, n, F, dev):
     sbV = SliceBuilder(g, 300e3, PM.SPECIES, False, None, bonding=none)
     K = torch.as_tensor(PM.zsplit_kernels(g), device=dev)
     st = {"stamp": P3.Stamp(n, g.dx, ELEMENTS, g.antialias, dev),
-          "stamp_cut": P3.Stamp(n, g.dx, ELEMENTS, g.antialias, dev, fix=False)}
+          "stamp_cut": P3.Stamp(n, g.dx, ELEMENTS, g.antialias, dev, fix=False),
+          "int2d": P3.Radial2D(n, g.dx, ELEMENTS, g.antialias, dev)}
     lam = ph.wavelength(300e3)
     prop = g.tensor(np.exp(-1j * math.pi * lam * g.q_full ** 2 * DZ) * g.antialias(g.q_full), dtype=torch.complex64)
     half, ns = t_A / 2, int(round(t_A / DZ))
@@ -127,6 +129,7 @@ def main():
     ap.add_argument("--thick", type=float, nargs="+", default=[1000.0, 2000.0])
     ap.add_argument("--n", type=int, nargs="+", default=[1024, 256])
     ap.add_argument("--device", default="mps")
+    ap.add_argument("--out", default=str(C.SLIDES / "projection_error.json"))
     args = ap.parse_args()
     F = 250.0
     atoms = PM.gather(F, 1000.0)
@@ -141,7 +144,7 @@ def main():
                 print(f"  {w:10s}", {b: f"{v:.2e}" for b, v in e.items()},
                       f"mean I {row['mean_intensity_change_pct'][w]:+.3f}%  mean V {mv[w]:.4f} (int3d {mv['int3d']:.4f})",
                       flush=True)
-            (C.SLIDES / "projection_error.json").write_text(json.dumps(res, indent=1))
+            Path(args.out).write_text(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":
