@@ -230,3 +230,4 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - 13: "bonding correction", with the formula on the slide; 4.48 V for liquid water is Yesibolati et al. (PRL 2020), the shape in q is our approximation.
 - 18 and 19: the same square panels at the same place on both slides; square error charts; contrast against thickness on 18.
 - 33: one-word headings, two plain sentences each, no cards and no bottom line.
+- 34 and 35: bottom lines as plain sentences (patch_v22_lines.py).
