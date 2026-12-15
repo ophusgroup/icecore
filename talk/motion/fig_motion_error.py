@@ -52,6 +52,7 @@ def main():
     ap.add_argument("--run", default=str(full if (full / "compare.json").exists()
                                          else C.CACHE / "mallard" / "cell1000_t1000_first_log"))
     ap.add_argument("--late", default="")
+    ap.add_argument("--local", action="store_true", help="local motion of 1 and 6 Å per tilt instead of lamella tilts")
     ap.add_argument("--out", default="fig_motion_error.png")
     ap.add_argument("--ymin", type=float, default=1e-4)
     ap.add_argument("--ymax", type=float, default=10)
@@ -60,6 +61,11 @@ def main():
     late_f = Path(args.late) / "compare.json" if args.late else None
     late = json.loads(late_f.read_text()) if late_f and late_f.exists() else None
     terms = [t for t in TERMS if t[1] in first["models"]]
+    if args.local:                                     # measured local motion of lamellae (Kong 2026) instead of guessed tilts
+        lad = json.loads((C.HERE / "beam_ladder.json").read_text())
+        for a in (1, 6):
+            first["models"][f"local{a}"] = {"aligned_vs_static": dict(zip(BAND_KEYS, lad['local_motion_linear_drift_estimate'][f'{a}A_per_tilt'].values()))}
+        terms = TERMS[:2] + [("Motion\n1 Å", "local1", "aligned_vs_static"), ("Motion\n6 Å", "local6", "aligned_vs_static")] + [TERMS[4]]
 
     cost_f = C.HERE / "cost_model.json"
     ratio = json.loads(cost_f.read_text())["ratio_frames_to_static"] if cost_f.exists() else 5.7
@@ -88,6 +94,8 @@ def main():
             ax.bar(i, 1 - args.ymin, 3 * w, bottom=args.ymin, color="none", edgecolor="#f47230", lw=1.4, ls="--", zorder=3)
             ax.text(i, 1.3e-2, "lamella\nnot\nknown", ha="center", va="center", fontsize=12.5, color="#c2410c")
             ax.text(i, 6e-4, "thin ice:\n0.03%", ha="center", va="center", fontsize=12, color=C.INK)
+        elif key == "local1":
+            ax.text(i, max(v) * 1.6, "below 1%", ha="center", va="bottom", fontsize=13, color=C.INK)
         elif max(v) < 1e-3:
             ax.text(i, 2.5e-3, "below\n0.001", ha="center", va="bottom", fontsize=13, color=C.INK)
         if key == "water":                                 # independent atom steps break the liquid structure
@@ -114,11 +122,13 @@ def main():
     for t in ticks:
         if abs(np.log10(t) - np.log10(PASS)) > 1e-6:
             ax.axhline(t, color=C.GRID, lw=0.8, zorder=0)
-    ax.set_title("Below the dashed line a static tilt is enough", fontsize=15, pad=8)
+    ax.set_title("First tilt of the series, 3 e/Å²" if args.local else "Below the dashed line a static tilt is enough", fontsize=15, pad=8)
     h, lab = ax.get_legend_handles_labels()                # bands first, then the pass line (columns fill down)
     order = sorted(range(len(lab)), key=lambda i: lab[i].startswith("Pass"))
     ax.legend([h[i] for i in order], [lab[i] for i in order], loc="upper left", fontsize=12.5, ncol=2, columnspacing=1.2, frameon=False)
     C.save(fig, args.out)
+    if args.local:
+        return
     (C.HERE / "motion_error.json").write_text(json.dumps(
         dict(terms=[t[0].replace("\n", " ") for t in terms], bands=list(BAND_KEYS), first=out,
              run=args.run, late=str(late_f) if late else None,

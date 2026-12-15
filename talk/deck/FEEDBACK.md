@@ -275,3 +275,7 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - Colin: new title "Threshold Model Error – 10% of Poisson Error?", no N particles, a better reason for 10%.
 - Model error now counts as lost electrons: 10% is a dose of 2.7 instead of 3 e/Å², next to losses in the experiment (25 nm more lamella 9%, camera 28%, 200 nm lamella 51%).
 - He did not like the lost-dose version or its top sentence. v02: image minus model for one tilt at 1, 10, 100 and 1,000% model error, above the total noise curve (fig_threshold.py); no top sentence.
+
+## Slide 23 (slide23_motion.py, single slide to paste into v27)
+
+- Colin: the 2 and 10 mrad lamella tilts are unreasonable. Replaced with the local motion measured in lamellae, 1 and 6 Å per tilt (Kong et al. 2026).
