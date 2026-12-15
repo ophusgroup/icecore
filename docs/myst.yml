@@ -1,0 +1,51 @@
+# MyST configuration for the icecore documentation site.
+# See: https://mystmd.org/guide/frontmatter
+version: 1
+project:
+  id: icecore-docs
+  title: icecore
+  description: >
+    Forward simulation of cryo electron tomography: an atomic model of a cell
+    lamella, imaging models from the weak phase approximation to absorptive
+    multislice, their errors against shot noise, and their compute cost.
+  keywords:
+    - cryo electron tomography
+    - digital twin
+    - multislice simulation
+    - forward model
+    - vitreous ice
+  github: https://github.com/ophusgroup/icecore
+  exclude:
+    - README.md
+  bibliography:
+    - references.bib
+  abbreviations:
+    CTF: contrast transfer function
+    DFT: density functional theory
+    DQE: detective quantum efficiency
+    MTF: modulation transfer function
+    FFT: fast Fourier transform
+    FIB: focused ion beam
+    PDB: Protein Data Bank
+    POPC: 1-palmitoyl-2-oleoyl-phosphatidylcholine, a common lipid
+    ZLP: zero-loss peak
+  toc:
+    - file: index.md
+site:
+  # book-theme v1.4.1, pinned: v2 (Nov 2026) changed the bundle layout that
+  # scripts/patch_theme.py edits. Update both together.
+  template: https://github.com/myst-templates/book-theme/archive/23f2df5493e23dfb1d9433c8aa64c87beb4232a3.zip
+  title: icecore
+  parts:
+    primary_sidebar_footer: parts/sidebar-footer.md
+  options:
+    style: ./style.css
+    logo_text: icecore
+    folders: true
+    outline_maxdepth: 2
+    hide_footer_links: true
+  nav:
+    - title: Code
+      url: https://github.com/ophusgroup/icecore
+    - title: COLab
+      url: https://colab.stanford.edu/
