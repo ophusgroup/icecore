@@ -39,7 +39,7 @@ For proteins, RNA, and lipids we found no measurement, and use the ratio of wate
 ## How certain is the ice value
 
 - The density of low-density amorphous ice is 0.94 g/cm³ [@mishima1985]. Density explains 0.26 V of the 0.98 V between liquid water and the 1998 ice value.
-- Calculations that include the core electrons agree with the liquid measurement, 4.32 ± 0.20 V at 1 g/cm³ [@remsing2014]. Calculations without core electrons, or at low density, give 3.4 to 3.9 V [@kathmann2011; @leung2010; @sellner2014; @pham2014].
+- Calculations that include the core electrons agree with the liquid measurement, 4.32 ± 0.20 V at 1 g/cm³ [@remsing2014]. Calculations without core electrons, or at low density, give 3.4 to 3.9 V [@kathmann2011; @leung2010; @sellner2014; @pham2014], as compared by @yesibolati2020.
 - The 1998 study also gave 8.5 ± 0.7 V for polystyrene, as quoted by @duninborkowski2019. A recent measurement gives 6.48 ± 0.24 V at 5.3 K [@lu2026], which is 8 to 11% below isolated atoms, depending on the density of the spheres. The scale of the 1998 values is therefore uncertain.
 - The 1998 study is still cited in simulation papers, for example by @hettler2021.
 
