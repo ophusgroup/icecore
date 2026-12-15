@@ -237,3 +237,8 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - Colin: simplify and combine points so there is time for every topic; clarity first.
 - 25 main slides instead of 36. Combined: bonding and charge, slice and pixel size, surrogates, recommendations (plain list). The noise slide now introduces the three bands.
 - In the backup, all linked from one index of 30: ribosome and proteasome noise, error in each band, mean inner potential, full bonding table, hydrogens, band limit, coarse pixels, 30% and 100% pass lines, aperture, both surrogate slides, and the old recommendations charts.
+
+## v23 to v24 (Dec 15, build_v23.py --v24)
+
+- Colin: he likes the old recommendations, hydrogen, beam effects, pixel size and surrogate slides, and wants it closer to v22 because he talks quickly.
+- 33 main slides, as in v22 except: one combined 'Sample: Bonding and Charge', and proteasome noise, the mean inner potential slide, the full bonding table and the 100% pass line in the backup.
