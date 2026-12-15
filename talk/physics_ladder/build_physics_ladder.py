@@ -278,7 +278,12 @@ take_home(s, LADDER_TAKE)
 inel_max = max(max(LS[f"ratio_{b}"]["4"]) for b in BANDS)   # multislice against absorptive multislice
 inel_band = max(BANDS, key=lambda b: max(LS[f"ratio_{b}"]["4"]))
 inel_t = TH[LS[f"ratio_{inel_band}"]["4"].index(max(LS[f"ratio_{inel_band}"]["4"]))]
-inel_400 = max(LS[f"ratio_{b}"]["4"][TH.index(400.0)] for b in BANDS)
+inel_200 = max(LS[f"ratio_{b}"]["4"][TH.index(200.0)] for b in BANDS)
+assert "divided" in LS["ratio_unit"], "ladder_summary.json holds raw error power: rerun fig_ladder_error.py"
+# why the curves fall at 800 nm: growth of the shot noise and of the error power from 400 to 800 nm
+shot_grow = LS["shot_psd_A2"][-1] / LS["shot_psd_A2"][-2]
+err_grow = [shot_grow * LS[f"ratio_{b}"][r][-1] / LS[f"ratio_{b}"][r][-2] for b in BANDS for r in ("1", "2", "3")]
+assert TH[-2:] == [400.0, 800.0] and 1 < min(err_grow) and max(err_grow) < shot_grow
 
 
 def pct_up(x):
@@ -289,7 +294,7 @@ def pct_up(x):
 
 
 INEL_TXT = (f"under {pct_up(inel_max)}% of the shot noise of one tilt (worst case {inel_max:.1e}, "
-            f"{BAND_LABEL[inel_band]} at {inel_t:.0f} nm; {inel_400:.1e} at 400 nm)")
+            f"{BAND_LABEL[inel_band]} at {inel_t:.0f} nm; {inel_200:.1e} at 200 nm)")
 leak_max = max(max(LK[f"ratio_{b}"]) for b in BANDS)
 I4, I5 = LS["mean_I4"][-1], LS["mean_I5"][-1]
 notes(s, bullets_note(
@@ -302,6 +307,10 @@ notes(s, bullets_note(
     "Projections fail first in fine detail (3 Å side chains above "
     f"{min(TMAX['3A'][r][0] for r in (1, 2)):.0f} nm, no depth of field); single scattering fails first for "
     f"20 Å shapes (above {TMAX['20A'][3][0]:.0f} nm)",
+    f"Likely question, why the curves fall at {TH[-1]:.0f} nm: the error still grows, by {min(err_grow):.1f} to "
+    f"{max(err_grow):.1f}× from {TH[-2]:.0f} to {TH[-1]:.0f} nm, but the shot noise grows {shot_grow:.1f}× because "
+    f"the zero-loss beam drops from {100 * LS['mean_I5'][-2]:.0f}% to {100 * I5:.0f}%. Every curve that crosses 10% "
+    "stays above it",
     f"Multislice (black): the zero-loss beam is {100 * I5:.1f}% at 800 nm against {100 * I4:.0f}% without energy "
     f"losses, and the contrast changes by {INEL_TXT}",
     f"Purple (estimate): a 20 eV slit also passes 7.5 to 10 eV losses, once per {LK['lambda_leak_nm'] / 1000:.1f} µm "

@@ -5,8 +5,10 @@
 Reads forward's grid, $ICECORE_DATA/forward/runs/TAG/grid.json (forward/scripts/grid.py), whose
 reference is rung 5 (absorptive multislice), so the curves and t_max match the grid slides. The error
 power of a rung is the power of its contrast image minus the absorptive multislice contrast image,
-averaged over a resolution band (20 Å shape: 16-25 Å, 7 Å helices, sheets: 5.6-8.75 Å, 3 Å side
-chains: 2.4-3.75 Å; talk/deck/CONVENTIONS.md), over the shot noise power of one 3 e/Å² tilt. The
+averaged over a resolution band (20 Å shapes: 16-25 Å, 7 Å helices: 5.6-8.75 Å, 3 Å side
+chains: 2.4-3.75 Å; talk/deck/CONVENTIONS.md), over the shot noise power of one 3 e/Å² tilt: grid.json
+keeps the two apart ("error" in Å² and "shot_psd"), so they are divided here. The curves fall again at
+800 nm because the zero-loss beam is nearly gone and the shot noise grows faster than the error. The
 dashed line is the pass line, 10% of the shot noise power; for an average of N particles it moves to
 10% / N. The full-field error is an upper bound on the error of the target alone.
 
@@ -18,6 +20,7 @@ Wall times per rung come from TAG/cost_table.json, or from COST_TAG (default cos
 """
 import json
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -38,13 +41,46 @@ SHORT = {1: "weak phase", 2: "strong phase", 3: "single scattering", 4: "multisl
 G = json.loads((S.RUNS / TAG / "grid.json").read_text())
 assert G["ref"] == TAG and G["pass_fraction"] == S.PASS and G["dose"] == 3.0, "grid.json is for another run"
 assert np.allclose(G["thicknesses_nm"], t)
-ratio = {b: {r: np.asarray(G["cells"][f"c{r}"][b]["error"]) for r in (1, 2, 3, 4)} for b in S.BAND_KEYS}
+# grid.json's "error" is error power in Å²; the curves are that power over the shot noise power of one tilt
+shot = np.asarray(G["shot_psd"])
+assert np.allclose(shot, [float(A[f"shot_{int(x)}"]) for x in A["thicknesses"]]), "shot noise differs from analysis.npz"
+ratio = {b: {r: np.asarray(G["cells"][f"c{r}"][b]["error"]) / shot for r in (1, 2, 3, 4)} for b in S.BAND_KEYS}
 tmax = {b: {r: [G["cells"][f"c{r}"][b]["t_max_10pct_nm"], G["cells"][f"c{r}"][b]["flag_10pct"]] for r in (1, 2, 3, 4)}
         for b in S.BAND_KEYS}
 
+
+def crossing(y):
+    """First thickness where y crosses the pass line, log interpolation; None if it never does."""
+    i = np.flatnonzero((y[:-1] <= S.PASS) & (y[1:] > S.PASS))
+    if not len(i):
+        return None
+    i = i[0]
+    return float(np.exp(np.interp(np.log(S.PASS), np.log(y[i:i + 2]), np.log(t[i:i + 2]))))
+
+
+# The curves must agree with (1) the spectra in analysis.npz (seed 1 alone, so to 10%; multislice against the
+# reference is r5 there), (2) the recommendations' err_over_shot, and (3) grid.json's own 10% crossing, after
+# which a curve must stay over the line for "above x nm only multislice passes" to hold.
+NUM = json.loads((Path(__file__).resolve().parent.parent / "recommendations/numbers.json").read_text())
+for b in S.BAND_KEYS:
+    for r in (1, 2, 3, 4):
+        y = ratio[b][r]
+        ana = S.band_ratio(A, b, 5 if r == 4 else r)
+        assert np.abs(y / ana - 1).max() < 0.1, ("analysis.npz", r, b, y / ana)
+        if NUM["provenance"]["grid_tag"] == TAG:
+            assert np.allclose(y, NUM["err_over_shot"][f"r{r}"][b], rtol=1e-6), ("numbers.json", r, b)
+        x, (tm, flag) = crossing(y), tmax[b][r]
+        if flag == "":
+            assert x is not None and np.isclose(x, tm, rtol=1e-6), ("crossing", r, b, x, tm)
+            assert (y[t > tm] > S.PASS).all(), ("back under the pass line", r, b)
+        elif flag == ">":
+            assert y.max() <= S.PASS, ("should never fail", r, b)
+print("curves match analysis.npz, numbers.json" if NUM["provenance"]["grid_tag"] == TAG else "curves match analysis.npz",
+      "and the 10% crossings of grid.json")
+
 fig, axs = plt.subplots(1, 3, figsize=(5.45, 4.75), sharey=True)
 for ax, band in zip(axs, S.BAND_KEYS):
-    S.error_axis(ax, 1e-8, 10, label=(band == "20A"), step=2)
+    S.error_axis(ax, 1e-7, 10, label=(band == "20A"), step=2)
     for r in (1, 2, 3, 4):
         ax.plot(t, ratio[band][r], "-o", color=S.RUNG_COLOR[r], ms=4 if r < 4 else 3.5, lw=2.0 if r < 4 else 1.6,
                 label=SHORT[r])
@@ -73,7 +109,8 @@ assert cost["n"] == n_img, f"cost table {cpath} is for {cost['n']}² pixels, the
 row = next(r for r in cost["rows"] if r["thickness_nm"] == COST_NM)
 summary = {"tag": TAG, "cost_tag": cost["tag"], "n": cost["n"], "pixel": cost["pixel"],
            "footprint": cost["footprint"], "device": cost["device"], "thickness_nm": row["thickness_nm"],
-           "thicknesses_nm": t.tolist(), "pass": S.PASS,
+           "thicknesses_nm": t.tolist(), "pass": S.PASS, "shot_psd_A2": shot.tolist(),
+           "ratio_unit": "band error power / shot noise power of one 3 e/Å² tilt (divided)",
            "wall_s": {r: row[f"rung{r}_s"] for r in range(1, 6)},
            "mean_I4": [float(A[f"mean_I4_{int(x)}"]) for x in A["thicknesses"]],
            "mean_I5": [float(A[f"mean_I5_{int(x)}"]) for x in A["thicknesses"]]}
