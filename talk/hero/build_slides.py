@@ -44,7 +44,8 @@ def emu(v):
 
 
 ARIAL = "/System/Library/Fonts/Supplemental/Arial.ttf"
-TAKE_HOME_Y = 6.12                           # one take-home line at the bottom (as the beam piece)
+CONTENT_BOTTOM = 6.12                        # every figure and text box ends above this (deck layout rule)
+TAKE_HOME_Y, TAKE_HOME_H = 6.24, 0.56        # one take-home line, bottom 6.80 in; the Stanford logo starts at 6.97 in
 TEXT_TOP = 1.0                               # text at the top, under the title
 
 
@@ -91,13 +92,13 @@ def textbox(slide, paras, x, y, w, h, name):
 
 def top_text(slide, lines, size=20):
     """Plain lines under the title (no bullets), as in the v05 pieces."""
-    textbox(slide, [(t, size, False, 150000, 0) for t in lines], 0.40, TEXT_TOP, 12.6, LINE * len(lines) + 0.1,
+    textbox(slide, [(t, size, False, 150000, 0) for t in lines], 0.40, TEXT_TOP, 12.6, LINE * len(lines) + 0.04,
             "Top text")
     return TEXT_TOP + LINE * len(lines) + 0.05
 
 
 def take_home(slide, line):
-    textbox(slide, [(line, 20, True, 150000, 0)], 0.35, TAKE_HOME_Y, 12.6, 0.57, "Take-home")
+    textbox(slide, [(line, 20, True, 150000, 0)], 0.35, TAKE_HOME_Y, 12.6, TAKE_HOME_H, "Take-home")
 
 
 def wrap(text, width_in, size):
@@ -115,13 +116,18 @@ def wrap(text, width_in, size):
     return lines
 
 
-def side_text(slide, sentences, x, y, w, size=17):
-    """Sentences beside a figure, each wrapped to the box by hand, a gap between sentences."""
+def side_text(slide, sentences, x, y, w, h=None, size=17):
+    """Sentences beside a figure, each wrapped to the box by hand, a gap between sentences. The box ends at
+    CONTENT_BOTTOM unless h is given; refuses text taller than the box (1.2 em lines at 110%, 12 pt gaps)."""
+    h = CONTENT_BOTTOM - y if h is None else h
+    assert y + h <= CONTENT_BOTTOM + 1e-6, f"side text ends at {y + h:.2f} in, below {CONTENT_BOTTOM} in"
     paras = []
     for k, s in enumerate(sentences):
         for i, line in enumerate(wrap(s, w - 0.16, size)):
             paras.append((line, size, False, 110000, 12 if (i == 0 and k > 0) else 0))
-    textbox(slide, paras, x, y, w, 5.0, "Side text")
+    need = len(paras) * size * 1.2 * 1.10 / 72 + (len(sentences) - 1) * 12 / 72 + 0.04
+    assert need <= h, f"side text needs {need:.2f} in, box is {h:.2f} in"
+    textbox(slide, paras, x, y, w, h, "Side text")
 
 
 def picture(slide, name, x, y, w=None, h=None, shape_name=None):
@@ -136,7 +142,7 @@ def picture(slide, name, x, y, w=None, h=None, shape_name=None):
     return w, h
 
 
-def figure_between(slide, name, y_top, y_bottom=TAKE_HOME_Y - 0.06, max_w=12.6, shape_name=None):
+def figure_between(slide, name, y_top, y_bottom=CONTENT_BOTTOM, max_w=12.6, shape_name=None):
     """Largest centred placement between the top text and the take-home line."""
     w_px, h_px = Image.open(FIGS / name).size
     w = min(max_w, (y_bottom - y_top) * w_px / h_px)
@@ -184,7 +190,7 @@ SIDE = [
 
 
 def slide_target(s, name, fig, home, extra):
-    w, h = picture(s, fig, 0.15, TEXT_TOP + 0.02, h=TAKE_HOME_Y - TEXT_TOP - 0.1, shape_name=f"Noise grid, {name}")
+    w, h = picture(s, fig, 0.15, TEXT_TOP + 0.02, h=CONTENT_BOTTOM - TEXT_TOP - 0.1, shape_name=f"Noise grid, {name}")
     x = 0.15 + w + 0.15
     side_text(s, [t.format(name=name) for t in SIDE], x, TEXT_TOP + 0.6, SLIDE_W - x - 0.2)
     take_home(s, home)
@@ -238,9 +244,9 @@ def slide_aperture(s):
         "No aperture: extra electrons form a flat background that adds to the shot noise of one tilt",
     ])
     shutil.copy2(APERTURE_FIG, FIGS / "fig_aperture.png")
-    w, h = picture(s, "fig_aperture.png", 0.30, y, h=TAKE_HOME_Y - 0.02 - y, shape_name="Aperture figure")
+    w, h = picture(s, "fig_aperture.png", 0.30, y, h=CONTENT_BOTTOM - y, shape_name="Aperture figure")
     x = 0.30 + w + 0.25
-    side_text(s, APERTURE_SIDE, x, y + 0.6, SLIDE_W - x - 0.2)
+    side_text(s, APERTURE_SIDE, x, 2.15, SLIDE_W - x - 0.2, h=3.80)
     take_home(s, "Keep the aperture: without it, SNR (power) per tilt drops to 0.84× at 200 nm and 0.50× at 800 nm")
     notes(s, [
         "Why: electrons past 10 mrad carry no 3 to 20 Å signal; they add counts, so the shot noise of one tilt grows; SNR power per tilt scales as ⟨I_10 mrad⟩ / ⟨I⟩: 0.92, 0.84, 0.71, 0.50 at 100, 200, 400, 800 nm",
