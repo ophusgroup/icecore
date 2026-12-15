@@ -1,6 +1,9 @@
 """Decks v23 and v24 from v22: 25 or 33 main slides instead of 36, for a 20 minute talk (Colin, 15 December).
 
-    /Users/cophus/miniconda3/bin/python3 build_v23.py SRC OUT [--v24]
+    /Users/cophus/miniconda3/bin/python3 build_v23.py SRC OUT [--v24 | --v25]
+
+v25 is v22 with the hydrogen, water and accuracy slides redrawn (fig_v25.py), and proteasome noise and the objective
+aperture in the backup.
 
 v24 stays close to v22: only proteasome noise, the 100% pass line and the two slides behind 'Sample: Bonding and Charge' move
 to the backup; every other slide is as in v22.
@@ -23,7 +26,8 @@ from pptx.util import Inches, Pt
 
 TALK = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET"
 prs = Presentation(sys.argv[1])
-V24 = "--v24" in sys.argv
+V25 = "--v25" in sys.argv
+V24 = V25 or "--v24" in sys.argv
 S = {i: s for i, s in enumerate(prs.slides, 1)}
 assert len(S) == 53
 INK, GREY = RGBColor(0, 0, 0), RGBColor(0x55, 0x55, 0x55)
@@ -144,20 +148,21 @@ if not V24:
     add_note(7, "- Shot noise of one tilt grows as exp(t/L), with thickness t and L = 280 nm for the zero-loss image (10 mrad aperture, 15 eV slit)")
 
 # bonding and charge ---------------------------------------------------------------------------------
-T_BOND = "Bonding and charged residues are small effects, but they matter for averages"
-A = new_slide("Sample: Bonding and Charge", T_BOND,
-              ["- Full slides in the backup: 'Sample: Mean Inner Potential of Ice' and 'Sample: Bonding and Charged Residues'"]
-              + notes_of(13, "- How we use the bonding", "- Citation:", "- Error if left out", "- An average of", "- Screening:", "- Time:"))
-text(A, 0.35, 1.02, 6.2, 0.35, ["Bonding lowers the mean inner potential by 8%"], 18, bold=True, name="Left head", align="ctr")
-text(A, 6.85, 1.02, 6.2, 0.35, ["Error if bonding or charge is left out"], 18, bold=True, name="Right head", align="ctr")
-text(A, 0.35, 1.38, 6.2, 0.3, ["vitreous ice, 0.94 g/cm³"], 14, GREY, name="Left sub", align="ctr")
-text(A, 6.85, 1.38, 6.2, 0.3, ["200 nm lamella, % of the shot noise of one tilt"], 14, GREY, name="Right sub", align="ctr")
-picture(A, str(TALK / "synthesis/v23_mip.png"), 0.4, 1.75, 6.1, 3.35, "Mean inner potential",
-        "Mean inner potential of vitreous ice: isolated atoms 4.59 V, liquid water scaled to ice density 4.22 V, measured ice 3.5 V")
-picture(A, str(TALK / "synthesis/v23_bonding_charge.png"), 6.95, 1.75, 6.1, 3.35, "Error if left out",
-        "Error if bonding or charged residues are left out, in three resolution bands, 200 nm lamella")
-text(A, 0.35, 5.2, 6.2, 0.6, ["We scale f(q) at low q to match liquid water", "No added GPU time; same ratio assumed for protein"], 15, name="Left text", align="ctr")
-text(A, 6.85, 5.2, 6.2, 0.6, ["Water and ions screen the charges", "4% more GPU time (estimate)"], 15, name="Right text", align="ctr")
+if not V25:
+    T_BOND = "Bonding and charged residues are small effects, but they matter for averages"
+    A = new_slide("Sample: Bonding and Charge", T_BOND,
+                  ["- Full slides in the backup: 'Sample: Mean Inner Potential of Ice' and 'Sample: Bonding and Charged Residues'"]
+                  + notes_of(13, "- How we use the bonding", "- Citation:", "- Error if left out", "- An average of", "- Screening:", "- Time:"))
+    text(A, 0.35, 1.02, 6.2, 0.35, ["Bonding lowers the mean inner potential by 8%"], 18, bold=True, name="Left head", align="ctr")
+    text(A, 6.85, 1.02, 6.2, 0.35, ["Error if bonding or charge is left out"], 18, bold=True, name="Right head", align="ctr")
+    text(A, 0.35, 1.38, 6.2, 0.3, ["vitreous ice, 0.94 g/cm³"], 14, GREY, name="Left sub", align="ctr")
+    text(A, 6.85, 1.38, 6.2, 0.3, ["200 nm lamella, % of the shot noise of one tilt"], 14, GREY, name="Right sub", align="ctr")
+    picture(A, str(TALK / "synthesis/v23_mip.png"), 0.4, 1.75, 6.1, 3.35, "Mean inner potential",
+            "Mean inner potential of vitreous ice: isolated atoms 4.59 V, liquid water scaled to ice density 4.22 V, measured ice 3.5 V")
+    picture(A, str(TALK / "synthesis/v23_bonding_charge.png"), 6.95, 1.75, 6.1, 3.35, "Error if left out",
+            "Error if bonding or charged residues are left out, in three resolution bands, 200 nm lamella")
+    text(A, 0.35, 5.2, 6.2, 0.6, ["We scale f(q) at low q to match liquid water", "No added GPU time; same ratio assumed for protein"], 15, name="Left text", align="ctr")
+    text(A, 6.85, 5.2, 6.2, 0.6, ["Water and ions screen the charges", "4% more GPU time (estimate)"], 15, name="Right text", align="ctr")
 
 # slice and pixel size: the results of the two pixel slides in words ------------------------------------
 if not V24:
@@ -240,6 +245,102 @@ if not V24:
                 last = q
         y += 0.42 * len(items) + 0.48
 
+# v25: hydrogen, water, aperture and accuracy -------------------------------------------------------------
+if V25:
+    DECK = str(TALK / "20261215_CZI_cryoET_DigitalTwin_{}.pptx")
+
+    def old_slide(v, title):
+        return next(s for s in Presentation(DECK.format(v)).slides if s.shapes.title.text_frame.text == title)
+
+    def clear(i, keep=()):
+        for sh in list(S[i].shapes):
+            if sh != S[i].shapes.title and sh.name not in keep:
+                sh._element.getparent().remove(sh._element)
+        for e in S[i]._element.findall(qn("p:timing")):
+            S[i]._element.remove(e)
+
+    def sub(sh, pairs):
+        """Replace text inside the runs of a shape, keeping the style of the run."""
+        for a, b in pairs:
+            hit = [r for p in sh.text_frame.paragraphs for r in p.runs if a in r.text]
+            assert len(hit) == 1, (sh.name, a, len(hit))
+            hit[0].text = hit[0].text.replace(a, b)
+
+    # hydrogen: charts over the full width
+    shape(14, "Picture 33")._element.getparent().remove(shape(14, "Picture 33")._element)
+    picture(S[14], str(TALK / "synthesis/v25_hydrogen.png"), 0.3, 2.74, 12.7, 3.45, "Hydrogen charts",
+            "Error of united atoms in one tilt and in an average of 20S proteasomes, and GPU time per slice with explicit H and united atoms")
+    T_H = "Explicit H adds 17% GPU time, and 3 Å averages above 500 particles need it"
+    one_line(shape(14, "TextBox 34"), T_H)
+    note_paragraph(14, "Take home:", "Take home: " + T_H)
+    note_paragraph(14, "- Averages:", "- Averages: the limit for N particles is 10% / N of the shot noise of one tilt; for one 20S proteasome "
+                   "the error of united atoms is 0.0025, 0.014 and 0.018% of the shot noise of one tilt at 20, 7 and 3 Å, so united atoms "
+                   "are good enough up to about 550 particles at 3 Å")
+
+    # water: the layout of v18, with the errors per simulated image
+    o = old_slide("v18", "Sample: Water Representation")
+    clear(15)
+    import io
+    for sh in o.shapes:
+        if sh == o.shapes.title or sh.name == "Picture 13":
+            continue
+        if sh.shape_type == 13:
+            p = S[15].shapes.add_picture(io.BytesIO(sh.image.blob), sh.left, sh.top, sh.width, sh.height)
+            p.name = sh.name
+        else:
+            S[15].shapes._spTree.append(copy.deepcopy(sh._element))
+    for k, sh in enumerate(S[15].shapes):
+        if sh != S[15].shapes.title:
+            sh._element.xpath(".//p:cNvPr")[0].set("id", str(60 + k))
+    picture(S[15], str(TALK / "synthesis/v25_water.png"), 5.2, 1.5, 7.9, 4.0, "Water errors",
+            "Random and systematic error of continuum water against atomic water, per simulated image, against lamella thickness")
+    one_line(shape(15, "TextBox 5"), "Error: difference from atomic water, as a fraction of the shot noise of one tilt (3 e/Å²)")
+    one_line(shape(15, "TextBox 5"), "Solvent noise: random water positions, new in each simulated tilt or dose fraction, so it averages out", 1)
+    one_line(shape(15, "TextBox 11"), "Atomic")
+    shape(15, "TextBox 14").top = Inches(5.5)
+    nt = S[15].notes_slide.notes_text_frame
+    old = o.notes_slide.notes_text_frame.text.split("\n")
+    nt.text = "\n".join(old + ["• Simulated image: one tilt, or one dose fraction of a tilt. Each one has new water positions because the water moves "
+                               "under the beam, so solvent noise averages like shot noise; the contrast error is the same in all of them, so it stays"])
+
+    # aperture: the text of v06, now in the backup
+    o = old_slide("v06", "Beam Effects: Objective Aperture")
+    for nm in ("Top text", "Side text"):
+        el = copy.deepcopy(next(s for s in o.shapes if s.name == nm)._element)
+        cur = shape(27, nm)._element
+        el.nvSpPr.cNvPr.set("id", cur.nvSpPr.cNvPr.get("id"))
+        cur.addprevious(el)
+        cur.getparent().remove(cur)
+    side = shape(27, "Side text").text_frame
+    mac = [p for p in side.paragraphs if "M3 Max" in p.text or "re-imaging" in p.text or p.text.startswith("Cost")]
+    APERTURE_COST = "Cost: one simulation for all three apertures, 6 min on one L40S with the water already made."
+    k0 = next(i for i, p in enumerate(side.paragraphs) if p.text.startswith("Cost"))
+    for p in side.paragraphs[k0 + 1:]:
+        p._p.getparent().remove(p._p)
+    for br in side.paragraphs[k0]._p.findall(qn("a:br")):
+        side.paragraphs[k0]._p.remove(br)
+    side.paragraphs[k0].runs[0].text = APERTURE_COST
+    for r in side.paragraphs[k0].runs[1:]:
+        r._r.getparent().remove(r._r)
+    assert "M3" not in side.text and "Mac" not in side.text
+
+    # accuracy: one chart instead of text
+    S33_TAKE = "We need multislice, atomic water and proteins, radiation damage, and motion"
+    clear(33)
+    text(S[33], 0.35, 0.98, 12.6, 0.36, ["Error of each simpler choice, tested alone, in a 200 nm lamella (* 100 nm)"], 18, name="Definitions")
+    picture(S[33], str(TALK / "synthesis/v25_accuracy.png"), 0.3, 1.38, 12.7, 4.75, "Accuracy chart",
+            "Largest error of each simpler choice over the shot noise of one tilt: physics, sample and beam effects")
+    el = copy.deepcopy(shape(13, "TextBox 58")._element)
+    S[33].shapes._spTree.append(el)
+    el.nvSpPr.cNvPr.set("id", "50")
+    S[33].shapes[-1].name = "Take home"
+    one_line(S[33].shapes[-1], S33_TAKE)
+    note_paragraph(33, "- Physics at 20", "single scattering 29%", "single scattering 28%")
+    nt = S[33].notes_slide.notes_text_frame
+    nt.text = "\n".join(["Take home: " + S33_TAKE] + [p.text for p in nt.paragraphs if p.text.strip() and not p.text.startswith("Take home")]
+                        + ["- Chart: largest error of the 20, 7 and 3 Å bands. Continuum water and united-atom water are random errors, which average out; "
+                           "the others repeat in every copy, so an average of N particles needs them below 10% / N"])
+
 # order, sections and the backup index ---------------------------------------------------------------
 MAIN = [("Opening", [1, 2]), ("Benchmark", [3, 4, 7, 8, 9]), ("Sample", [11, "A", 15, 16]), ("Physics", [17, 18, 19, 20]),
         ("Tradeoffs", [23]), ("Beam effects", [26, 28]), ("Tilt series", [29]), ("Surrogates", ["B"]), ("Golden tests", [32]),
@@ -249,6 +350,9 @@ if V24:
     MAIN = [(n, {"Benchmark": [3, 4, 5, 7, 8, 9, 10], "Sample": [11, "A", 14, 15, 16], "Physics": [17, 18, 19, 20, 21, 22],
                  "Tradeoffs": [23, 24], "Beam effects": [26, 27, 28], "Surrogates": [30, 31],
                  "Take home messages": [33, 34, 35, 36]}.get(n, g)) for n, g in MAIN]
+    if V25:
+        MAIN = [(n, {"Sample": [11, 12, 13, 14, 15, 16], "Tradeoffs": [23, 24, 25], "Beam effects": [26, 28]}.get(n, g))
+                for n, g in MAIN]
     BACKIN = {k for _, g in MAIN for k in g}
     BACK = [k for k in BACK if k not in BACKIN]
 ROWS_PER_COL = (len(BACK) + 1) // 2

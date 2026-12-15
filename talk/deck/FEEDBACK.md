@@ -242,3 +242,11 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 
 - Colin: he likes the old recommendations, hydrogen, beam effects, pixel size and surrogate slides, and wants it closer to v22 because he talks quickly.
 - 33 main slides, as in v22 except: one combined 'Sample: Bonding and Charge', and proteasome noise, the mean inner potential slide, the full bonding table and the 100% pass line in the backup.
+
+## v24 to v25 (Dec 15, build_v23.py --v25, fig_v25.py)
+
+- Ice and bonding slides of v22 are back; the combined one is gone.
+- Hydrogen: three charts over the full width, with the error in an average of 20S proteasomes.
+- Water: layout of v18 again. Errors are per simulated image (one tilt or one dose fraction), never per particle.
+- 100% pass line is back in the main talk. Objective aperture is in the backup, with the fuller text of v06.
+- Accuracy: one chart instead of text. Colin does not want walls of text.
