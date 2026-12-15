@@ -13,6 +13,8 @@ A digital twin of a cryo electron tomography experiment needs a forward model: g
 
 `icecore` is a set of simulation tools and tests that answers this for one example benchmark, an atomic model of a cell from 25 to 800 nm thick. Each step of the forward model is replaced by cheaper versions, and each replacement is scored by its error against the shot noise of one tilt and by its compute time.
 
+**Slides:** [From Atomic Model to Tilt Series: A Tractable Forward Model](https://docs.google.com/presentation/d/1qIdIj_VBZ9iFl9mGi977QE8j_3c7dmYi/edit?usp=sharing&rtpof=true&sd=true), Colin Ophus, Biohub workshop on a digital twin for cryo electron tomography, 15 December 2026.
+
 ```{figure} assets/figures/cell-model.jpg
 :alt: Atomic model of a cell lamella, its projected mass, and slices along the beam
 
