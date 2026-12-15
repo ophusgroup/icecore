@@ -262,3 +262,10 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - The 0.03% was one smooth lens with the charge measured in thin ice over holes. It is now shown as that, and the charge of a lamella as unknown (Beam Effects, Accuracy, Recommendations, the backup slide Sample: Charging).
 - talk/motion/charging_range.py: error against charge. 10% of the shot noise of one tilt needs 20× the thin ice charge (3 Å, 100 nm field), or about 0.14 trapped charges per nm³, 1 per 200 energy losses of a 41-tilt series.
 - All slides proofread: comma splices and colons in the take-home lines of slides 2, 4, 15, 27 to 30, 44, 51; slide 15 now gives N = 500 like the hydrogen slide.
+
+## v26 to v27, focus on the brief (patch_v27.py)
+
+- Colin: edit pass against the organizers' four questions; move slides to the backup if they truly do not help; he does not like "Golden Tests for Correctness Validation".
+- To the backup: Noise on a Ribosome, 2D and 3D Atomic Potentials, Bonding and Charged Residues, the nine-card golden tests slide.
+- New: "Golden Tests: Reference Cases to Share" (one atom, same atoms in two codes, a known protein) and "Surrogates: Which Steps to Replace" (water and proteins yes, multislice and camera no; multislice is differentiable).
+- 32 main slides, 22 in the backup.
