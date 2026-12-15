@@ -1,377 +1,548 @@
 {
- "made": "2026-12-14 19:48",
+ "made": "2026-12-15 06:21",
  "lines": [
   [
    "Forward Model Choices and Compute Cost",
    "Digital twin needs sample model and forward model; evaluate errors and costs from both",
-   "recommendations piece slide 1; v06 slide 2"
+   "v18 slide 2"
   ],
   [
-   "Benchmark: Shot Noise and Pass Line",
-   "Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt",
-   "recommendations piece slide 4; v06 slide 3"
-  ],
-  [
-   "Benchmark: Scoring Each Model",
-   "Proposed pass line: error under 10% of the shot noise of one tilt; 10% / N for an average of N",
-   "recommendations piece slide 3; v06 slide 4"
+   "Physics: From Projection to Multislice",
+   "Each method adds one effect: full phase, depth of field, multiple scattering, energy loss",
+   "v18 slide 3"
   ],
   [
    "Example Benchmark: Atomic Cell Lamella",
    "Atomic model of an 800 nm lamella with water: 800 M atoms, made in 10 min on 32 CPU threads",
-   "scene piece slide 1; v06 slide 5"
+   "v18 slide 4"
   ],
   [
    "Example Benchmark: Thicker Lamellae",
    "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm",
-   "hero piece slide 1; v06 slide 6"
+   "v18 slide 5"
   ],
   [
-   "Sample: Tilt Geometry and Minimum Volume",
-   "800 nm field at ±60°: 11.5 h of absorptive multislice on one L40S, 0.98 Å pixels, 20 and 7 Å bands",
-   "tilt geometry piece slide 1; v06 slide 7"
+   "Benchmark: Shot Noise and Pass Line",
+   "Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt",
+   "v18 slide 6"
+  ],
+  [
+   "Benchmark: Scoring Each Model",
+   "Proposed pass line: error under 10% of the shot noise of one tilt, and 10% / N for an average of N",
+   "v18 slide 7"
   ],
   [
    "Example Benchmark: Noise on a Ribosome",
-   "20 Å shape band: solvent noise is 4% of the shot noise of one tilt at 25 nm, 20% at 200 to 400 nm",
-   "hero piece slide 2; v06 slide 8"
+   "20 Å shape band: solvent noise power is 4% of the shot noise of one tilt at 25 nm, 20% at 200 nm",
+   "v18 slide 8"
   ],
   [
    "Example Benchmark: Noise on a Proteasome",
    "Solvent noise is the same over the proteasome as around it, and grows with lamella thickness",
-   "hero piece slide 3; v06 slide 9"
+   "v18 slide 9"
   ],
   [
-   "Sample: Atomic Potentials and Pixel Size",
-   "At 0.25 Å pixels, f = 0.95 halves L40S GPU time and adds under 0.01% of the shot noise of one tilt",
-   "sample potential piece slide 1; v06 slide 10"
+   "Noise: Poisson, Solvent, and Crowding",
+   "Crowding reaches the shot noise of one tilt at 20 Å in 200–400 nm lamellae, not at 7 or 3 Å",
+   "v18 slide 10"
+  ],
+  [
+   "Physics: Error of Each Method",
+   "Above 155 nm, only multislice stays under 10% of the shot noise of one tilt",
+   "v18 slide 11"
+  ],
+  [
+   "Physics: Slice and Pixel Size Convergence",
+   "80 Å slices stay under 10% of the shot noise of one tilt, 3× faster than 2.5 Å (one L40S)",
+   "v18 slide 12"
+  ],
+  [
+   "Physics: Pixel Size and Band Limit",
+   "0.35 Å pixels at k = 0.95 match 0.25 Å at 2/3: half the GPU time, under 0.01% of the shot noise",
+   "v18 slide 13"
   ],
   [
    "Physics: Coarse Pixels, Absorbed Electrons",
    "With the add-back, 1 Å pixels pass at 20 and 7 Å to 800 nm with 5.6× less GPU time (L40S)",
-   "sample potential piece slide 4; v06 slide 11"
-  ],
-  [
-   "Sample: Explicit or United-Atom Hydrogen",
-   "Explicit H: 17% more GPU time on the L40S (estimate), 1% on the Mac; keep it for averages",
-   "sample potential piece slide 2; v06 slide 12"
+   "v18 slide 14"
   ],
   [
    "Sample: Mean Inner Potential of Ice",
-   "Ice measured once (1998), protein never: measure both by cryo holography at known thickness",
-   "mip piece slide 1; v06 slide 13"
+   "One ice value (1998), none found for protein: measure both by holography at known thickness",
+   "v18 slide 16"
+  ],
+  [
+   "Sample: Bonding and Charged Residues",
+   "Bonding: free, always include; screened charges: +4% GPU time, include for averages",
+   "v18 slide 17"
+  ],
+  [
+   "Sample: Explicit or United-Atom Hydrogen",
+   "Explicit H: 17% more GPU time; keep it for averages",
+   "v18 slide 18"
   ],
   [
    "Sample: Water Representation",
-   "Use atomic water: continuum water misses up to 38% of the shot noise of one tilt; Static atoms: 0.15% of the shot noise of one tilt; Debye-Waller B ≈ 1 Å² should fix averages past 70",
-   "water piece slide 1; v06 slide 14"
+   "Use atomic water: continuum water misses solvent noise, up to 38% of the shot noise of one tilt",
+   "v18 slide 19"
   ],
   [
    "Sample: Protein Representation",
    "Coarse-grained proteins: under 10% of the shot noise of one tilt only at 20 Å; finer needs atoms",
-   "protein piece slide 1; v06 slide 15"
-  ],
-  [
-   "Physics: From Projection to Multislice",
-   "Above 155 nm, only multislice stays under 10% of the shot noise of one tilt",
-   "physics ladder piece slide 1; v06 slide 16"
-  ],
-  [
-   "Physics: Slice and Pixel Size Convergence",
-   "Error reaches 10% of the shot noise of one tilt near 110 Å slices and 0.8 Å pixels",
-   "physics ladder piece slide 3; v06 slide 18"
-  ],
-  [
-   "Noise: Poisson, Solvent, and Crowding",
-   "At 20 Å, crowding reaches the shot noise of one tilt at 200–400 nm; at 7 and 3 Å, below half",
-   "noise piece slide 1; v06 slide 19"
-  ],
-  [
-   "Beam and Detection: Effects by Priority",
-   "Every band: CTF, magnification, tilt geometry; 7 Å: focus through lamella; 3 Å: Cs and astigmatism",
-   "beam and detection piece slide 1; v06 slide 20"
-  ],
-  [
-   "Sample: Beam Induced Motion and Charging",
-   "Water and tilt need 10 frames (2.7× the cost of a static image); damage and charging do not",
-   "motion piece slide 1; v06 slide 21"
-  ],
-  [
-   "Golden Tests for Correctness Validation",
-   "Only measurements find missing physics: compare at the same aperture angle and energy slit",
-   "golden tests piece slide 1; v06 slide 22"
-  ],
-  [
-   "Surrogates: Bulk Water as a Random Field",
-   "Surrogate water: error under 3% of the shot noise of one tilt, 5.6 ms per slice on one L40S",
-   "water piece slide 2; v06 slide 23"
-  ],
-  [
-   "Surrogates: Precomputed Protein Stamps",
-   "Stamps place faster than atoms only up to 2 per molecule: enough for N = 100 at 3 Å, not 10,000",
-   "protein piece slide 2; v06 slide 24"
+   "v18 slide 20"
   ],
   [
    "Tradeoffs: Pass Line at 10% of Shot Noise",
-   "At 10%, only multislice with atomic water passes to 800 nm; the rest fail by 155 nm",
-   "synthesis piece slide 1; v06 slide 25"
+   "With a 10% limit, only multislice with atomic water passes above 155 nm, up to 800 nm",
+   "v18 slide 21"
   ],
   [
    "Tradeoffs: Pass Line at 30% of Shot Noise",
-   "At 30%, single scattering with atomic water passes at 200 nm; no model fails at 25 nm",
-   "synthesis piece slide 2; v06 slide 26"
+   "With a 30% limit, single scattering with atomic water also passes at 200 nm",
+   "v18 slide 22"
   ],
   [
    "Tradeoffs: Pass Line at 100% of Shot Noise",
-   "At 100%, every model passes to 800 nm except the projections at 3 Å",
-   "synthesis piece slide 3; v06 slide 27"
+   "With a 100% limit, only the projections fail, and only for 3 Å side chains",
+   "v18 slide 23"
+  ],
+  [
+   "Beam and Detection: Effects by Priority",
+   "Every band needs the CTF, magnification and tilt; 7 Å adds focus through the lamella, 3 Å Cs and astigmatism",
+   "v18 slide 24"
+  ],
+  [
+   "Beam Effects: Objective Aperture",
+   "Keep the aperture: without it, SNR (power) per tilt drops to 0.84× at 200 nm and 0.50× at 800 nm",
+   "v18 slide 25"
+  ],
+  [
+   "Sample: Beam Induced Motion and Charging",
+   "Water motion and lamella tilt need 10 frames (≈6× a static tilt); damage and charging do not",
+   "v18 slide 26"
+  ],
+  [
+   "Sample: Tilt Geometry and Minimum Volume",
+   "41 tilts of an 800 nm field: 13.9 h on one L40S with 1 Å pixels, for the 20 and 7 Å bands",
+   "v18 slide 27"
+  ],
+  [
+   "Surrogates: Bulk Water as a Random Field",
+   "Surrogate water: error under 3% of the shot noise of one tilt, and no bulk water to make",
+   "v18 slide 28"
+  ],
+  [
+   "Surrogates: Precomputed Protein Stamps",
+   "One stamp places 2× faster than atoms, so 1 or 2 stamps pay: averages of 100 at 3 Å, not 10,000",
+   "v18 slide 29"
+  ],
+  [
+   "Golden Tests for Correctness Validation",
+   "Compare at the same objective aperture and slit width as the data",
+   "v18 slide 32"
   ],
   [
    "Recommendations for the Roadmap",
-   "Accept model and physics errors below 10% of the shot noise of one tilt",
-   "recommendations piece slide 2; v06 slide 30"
+   "Accept errors below 10% of the shot noise of one tilt, and 10% / N for an average of N",
+   "v18 slide 33"
   ]
  ],
  "grids": [
   {
    "pct": "10",
    "title": "Tradeoffs: Pass Line at 10% of Shot Noise",
-   "take": "At 10%, only multislice with atomic water passes to 800 nm; the rest fail by 155 nm",
+   "take": "With a 10% limit, only multislice with atomic water passes above 155 nm, up to 800 nm",
    "notes": "- Cell: thickness up to which the error stays under 10% of the shot noise of one tilt (3 e/Å²)\n- Against absorptive multislice, atomic proteins and water; whole 100 × 100 nm field\n- Green: passes at 200 nm; amber: passes only thinner; red: fails even at 25 nm\n- Times, one L40S GPU: columns, one 200 nm image with atoms already made (est. good to about 2×); rows, 25 to 800 nm with all five models and the water cached (making it adds about 8 min, 32 CPU threads)\n- Source: forward runs/cell1000mip_rowc/grid.json and hpc_times.json"
   },
   {
    "pct": "30",
    "title": "Tradeoffs: Pass Line at 30% of Shot Noise",
-   "take": "At 30%, single scattering with atomic water passes at 200 nm; no model fails at 25 nm",
+   "take": "With a 30% limit, single scattering with atomic water also passes at 200 nm",
    "notes": "- Same grid at 30% of the shot noise of one tilt; cell: thickness up to which the error stays under it (first crossing, as grid.json)\n- From 10%: single scattering with atomic water reaches 210, 320, 348 nm (20, 7, 3 Å); no red cells\n- Multislice with continuum water: past 800 nm at 20 and 7 Å, 104 nm at 3 Å\n- Still under 200 nm: coarse-grained proteins 67 to 157 nm; projections at 7 and 3 Å 56 to 180 nm\n- Source: forward runs/cell1000mip_rowc/grid.json (error / shot_psd), grid_numbers.py t_max at 0.3"
   },
   {
    "pct": "100",
    "title": "Tradeoffs: Pass Line at 100% of Shot Noise",
-   "take": "At 100%, every model passes to 800 nm except the projections at 3 Å",
+   "take": "With a 100% limit, only the projections fail, and only for 3 Å side chains",
    "notes": "- Same grid at 100% of the shot noise of one tilt; cell: thickness up to which the error stays under it\n- Error / shot noise peaks at 200 to 400 nm, then falls: the shot noise grows faster (zero-loss 6% at 800 nm)\n- Over the line at 200 to 400 nm: weak phase at 3 Å; strong phase at 3 Å; all back under it at 800 nm\n- Error / shot noise, 25 to 800 nm, all physics: row (a) 0.06 to 0.67 at 20 Å, 0.11 to 0.67 at 7 Å, 0.14 to 0.51 at 3 Å; row (b) 0.03 to 0.67 at 20 Å, 0.05 to 0.73 at 7 Å, 0.10 to 0.67 at 3 Å\n- Source: forward runs/cell1000mip_rowc/grid.json (t_max_1x_nm, error / shot_psd)"
   }
  ],
  "accuracy": {
   "title": "Take Home Messages: Accuracy",
-  "top": "Pass: error under 10% of the shot noise of one tilt; example 100 × 100 nm cell lamella",
+  "top": "Error = % of the shot noise of one tilt, worst detail shown; 200 nm lamella (* 100 nm)",
   "cards": [
    {
-    "head": "Forward physics",
+    "head": "Physics: how the beam scatters",
     "lines": [
      [
       [
-       "Multislice",
+       "Projection: ",
        "b"
       ],
       [
-       " passes to 800 nm at 10%",
+       "error 110%, 3 Å side chains",
        ""
       ]
      ],
      [
       [
-       "Simpler models fail above 35 to 155 nm",
+       "Single scattering: ",
+       "b"
+      ],
+      [
+       "error 28%, 20 Å shapes",
        ""
       ]
      ],
      [
       [
-       "At 30%: ",
+       "Multislice: ",
        "b"
       ],
       [
-       "single scattering passes at 200 nm",
+       "error under 0.1%, all three details",
        ""
       ]
      ],
      [
       [
-       "At 100%: ",
+       "Reference: ",
        "b"
       ],
       [
-       "all pass but 3 Å projections",
+       "absorptive multislice, atomic water",
        ""
       ]
      ]
     ]
    },
    {
-    "head": "Sample model",
+    "head": "Sample: what is left out",
     "lines": [
      [
       [
-       "Atomic water: ",
+       "Continuum water: ",
        "b"
       ],
       [
-       "solvent noise up to 38%",
+       "error 38%, 3 Å side chains",
        ""
       ]
      ],
      [
       [
-       "Proteins: ",
+       "Coarse-grained proteins*: ",
        "b"
       ],
       [
-       "coarse-grained fail at 7 and 3 Å",
+       "error 17%, 7 Å helices",
        ""
       ]
      ],
      [
       [
-       "Screened charges: ",
+       "No charged residues: ",
        "b"
       ],
       [
-       "5.5% at 20 Å",
+       "error 5.5%, 20 Å shapes",
        ""
       ]
      ],
      [
       [
-       "Bonding: ",
+       "No bonding: ",
        "b"
       ],
       [
-       "0.9%, already in the model",
+       "error 0.9%, 20 Å shapes",
        ""
       ]
      ]
     ]
    },
    {
-    "head": "Averaging N particles",
+    "head": "Two uses, two error limits",
     "lines": [
      [
       [
-       "Shot and solvent noise",
+       "Cell structure, one tomogram: ",
        "b"
       ],
       [
-       " average down",
+       "error under 10%",
        ""
       ]
      ],
      [
       [
-       "Systematic error: ",
+       "Average of N protein copies: ",
        "b"
       ],
       [
-       "keep under 10% / N",
+       "error under 10% / N",
        ""
       ]
      ],
      [
       [
-       "Multislice, 3 Å, 200 nm: N up to 17,000",
+       "Noise differs in every copy, so it averages out",
+       ""
+      ]
+     ],
+     [
+      [
+       "A model error repeats in every copy, so it stays",
        ""
       ]
      ]
     ]
    },
    {
-    "head": "Optics, tilt, and beam",
+    "head": "Beam: over a series of 41 tilts",
     "lines": [
      [
       [
-       "Every band: ",
+       "No damage*: ",
        "b"
       ],
       [
-       "CTF, magnification, tilt",
+       "error 46%, 20 Å shapes, tilt 41",
        ""
       ]
      ],
      [
       [
-       "Damage left out: ",
+       "Same water every tilt*: ",
        "b"
       ],
       [
-       "46% at 20 Å by tilt 41",
+       "error 44%, 3 Å side chains",
        ""
       ]
      ],
      [
       [
-       "Motion: ",
+       "No motion in a tilt*: ",
        "b"
       ],
       [
-       "10 frames for water, lamella tilt",
+       "error 23%, 3 Å side chains",
+       ""
+      ]
+     ],
+     [
+      [
+       "Always include ",
+       "b"
+      ],
+      [
+       "the CTF, magnification, and tilt",
        ""
       ]
      ]
     ]
    }
   ],
-  "take": "Above 155 nm, only multislice with atomic water and proteins stays under 10%",
-  "notes": "- Pass: error under 10% of the shot noise of one tilt (3 e/Å²), against absorptive multislice with atomic proteins and water; example 100 × 100 nm cell lamella, 25 to 800 nm\n- Absorptive term: removes the electrons a zero-loss filter rejects, so it sets the zero-loss dose, for about 10% more GPU time (one L40S, est.); plain multislice also stays under 10% of the shot noise of one tilt; solvent noise: the noise of the water's random atoms\n- Thickest under 10%: projections and single scattering 35 to 155 nm; continuum water 83 nm at 20 Å; coarse-grained proteins 51 nm at 20 Å; continuum water misses up to 38% at 200 nm, 3 Å\n- Sample, 200 nm, 250 Å proteasome crop (Sample: Bonding and Charged Residues): charges screened by 150 mM ions and the water dielectric 5.5%, 2.6%, 0.3% at 20, 7, 3 Å; bonding 0.9%, 0.2%, 0.1%; averaging: noise power falls as 1 / N, a systematic error does not; multislice at 3 Å, 200 nm: 0.0006%, so N up to 17,000\n- Pass lines: at 30%, single scattering with atomic water 210, 320, 348 nm; at 100%, all but the phase projections at 3 Å pass to 800 nm; tilt series of 41 (Beam Effects: Models Over a Tilt Series): damage left out 46%, 25%, 10%, same water every tilt 22%, 27%, 44% at 20, 7, 3 Å by the last tilt"
+  "take": "Above 155 nm, only multislice with atomic water and proteins keeps the error under 10%",
+  "notes": "- Error: error power / shot noise power of one tilt (3 e/Å²), in three bands: 20 Å shapes, 7 Å helices, 3 Å side chains; each line shows the band with the largest error; limits 10% and 10% / N are a proposal\n- Physics at 20 / 7 / 3 Å, 200 nm, against absorptive multislice: weak phase projection 30% / 43% / 110%, strong phase 15% / 37% / 100%, single scattering 28% / 17% / 16%; thickest under 10%: 35 to 155 nm; multislice passes to 800 nm; the absorptive term sets the zero-loss dose\n- Sample at 20 / 7 / 3 Å: continuum water 19% / 21% / 38%; coarse-grained proteins 6.0% / 17% / 10% (100 nm); charged residues left out, screened by ions and water, 5.5% / 2.6% / 0.3%; bonding left out 0.9% / 0.2% / 0.1% (already in the model)\n- Why two limits: averaging N copies divides the noise by N; an error that is the same in every copy stays, so it must be N times smaller; water differs around every copy, so its error averages out; example: multislice, 200 nm, 3 Å side chains, 0.0006%, passes for N up to 17,000\n- Beam, 100 nm, 41 tilts (Beam Effects: Models Over a Tilt Series), at 20 / 7 / 3 Å: no damage 46% / 25% / 9.9% and same water 22% / 27% / 44% at tilt 41; water motion within one tilt 0.5% / 4.0% / 23%; all estimates from saved images; a lamella that tilts 10 mrad during one image would give 16% / 30% / 36%, but nobody has measured it"
  },
  "cost": {
   "title": "Take Home Messages: Computational Cost",
-  "top": "Example times, 100 × 100 nm field: one L40S GPU, 32 CPU threads; ≈ approximate",
-  "cols": [
-   {
-    "head": "Costs",
-    "rows": [
-     {
-      "big": "≈22×",
-      "text": "multislice against a projection"
-     },
-     {
-      "big": "2 min",
-      "text": "making atomic water, 200 nm"
-     },
-     {
-      "big": "≈6×",
-      "text": "10 frames against a static tilt"
-     },
-     {
-      "big": "≈+17%",
-      "text": "explicit H against united atom"
-     },
-     {
-      "big": "≈+4%",
-      "text": "screened charges, one channel"
-     },
-     {
-      "big": "≈3×",
-      "text": "new water every tilt; surrogate ≈1×"
-     }
+  "top": "Each shortcut was tested alone, not combined; 200 nm lamella (* 100 nm); ≈ estimate",
+  "heads": {
+   "name": "Shortcut",
+   "compute": "Compute, one L40S",
+   "err": "Error / shot noise of one tilt",
+   "bands": [
+    [
+     "20 Å",
+     "shapes"
+    ],
+    [
+     "7 Å",
+     "helices"
+    ],
+    [
+     "3 Å",
+     "side chains"
     ]
+   ],
+   "rec": "Recommend the shortcut?",
+   "uses": [
+    [
+     "One tomogram",
+     "under 10%"
+    ],
+    [
+     "Average of N",
+     "under 10% / N"
+    ]
+   ]
+  },
+  "rows": [
+   {
+    "name": "0.35 Å pixels at k = 0.95",
+    "compute": "2× faster",
+    "err": [
+     "<0.01%",
+     "<0.01%",
+     "<0.01%"
+    ],
+    "over": [
+     false,
+     false,
+     false
+    ],
+    "one": "Yes",
+    "avg": "Yes"
    },
    {
-    "head": "Savings, each tested alone",
-    "rows": [
-     {
-      "big": "5.6×",
-      "text": "1 Å pixels with add-back, 20, 7 Å"
-     },
-     {
-      "big": "3×",
-      "text": "80 Å slices, every band passes"
-     },
-     {
-      "big": "2×",
-      "text": "k = 0.95 of Nyquist, 0.35 Å pixels"
-     },
-     {
-      "big": "≈−15%",
-      "text": "GPU time with surrogate water"
-     },
-     {
-      "big": "−2 min",
-      "text": "no water to make, 200 nm"
-     }
-    ]
+    "name": "80 Å slices, not 2.5 Å",
+    "compute": "3× faster",
+    "err": [
+     "0.8%",
+     "1.1%",
+     "5.8%"
+    ],
+    "over": [
+     false,
+     false,
+     false
+    ],
+    "one": "Yes",
+    "avg": "No"
+   },
+   {
+    "name": "Surrogate bulk water",
+    "compute": "≈15% less, −2 min CPU",
+    "err": [
+     "1.5%",
+     "1.2%",
+     "0.2%"
+    ],
+    "over": [
+     false,
+     false,
+     false
+    ],
+    "one": "Yes",
+    "avg": "Not tested"
+   },
+   {
+    "name": "United-atom hydrogen*",
+    "compute": "explicit H: ≈17% more",
+    "err": [
+     "0.2%",
+     "0.8%",
+     "1.3%"
+    ],
+    "over": [
+     false,
+     false,
+     false
+    ],
+    "one": "Yes",
+    "avg": "No"
+   },
+   {
+    "name": "No charged residues",
+    "compute": "charges: ≈4% more",
+    "err": [
+     "5.5%",
+     "2.6%",
+     "0.3%"
+    ],
+    "over": [
+     false,
+     false,
+     false
+    ],
+    "one": "Yes",
+    "avg": "No"
+   },
+   {
+    "name": "1 Å pixels with add-back",
+    "compute": "5.6× faster",
+    "err": [
+     "4.5%",
+     "4.4%",
+     "lost"
+    ],
+    "over": [
+     false,
+     false,
+     true
+    ],
+    "one": "Not side chains",
+    "avg": "No"
+   },
+   {
+    "name": "Static tilt, not 10 frames*",
+    "compute": "≈6× faster",
+    "err": [
+     "0.5%",
+     "4.0%",
+     "23%"
+    ],
+    "over": [
+     false,
+     false,
+     true
+    ],
+    "one": "Not side chains",
+    "avg": "No"
+   },
+   {
+    "name": "Same water every tilt*",
+    "compute": "≈3× faster",
+    "err": [
+     "22%",
+     "27%",
+     "44%"
+    ],
+    "over": [
+     true,
+     true,
+     true
+    ],
+    "one": "No",
+    "avg": "No"
+   },
+   {
+    "name": "Continuum water",
+    "compute": "−2 min CPU",
+    "err": [
+     "19%",
+     "21%",
+     "38%"
+    ],
+    "over": [
+     true,
+     true,
+     true
+    ],
+    "one": "No",
+    "avg": "No"
+   },
+   {
+    "name": "Projection, not multislice",
+    "compute": "≈22× faster",
+    "err": [
+     "30%",
+     "43%",
+     "110%"
+    ],
+    "over": [
+     true,
+     true,
+     true
+    ],
+    "one": "No",
+    "avg": "No"
    }
   ],
-  "take": "Each saving was tested one at a time, not combined",
-  "notes": "- ≈: estimate or rounded. One 200 nm image, 4096² pixels of 0.244 Å, 2.5 Å slices, atoms already made, one L40S GPU: weak phase 1.4 s, strong phase 1.3 s, single scattering 9 s, multislice 31 s (estimates, good to about 2×), absorptive multislice 34 s (potential 23 s, binning atoms 3 s, transmission and propagation 8 s); the absorptive potential adds 10% to multislice (estimate); explicit H 17% more per slice (Sample: Explicit or United-Atom Hydrogen, estimate); charges per atom type, one more channel, about 4% (Sample: Bonding and Charged Residues, estimate)\n- Runs, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water 350 s, continuum water 324 s, coarse-grained proteins 630 s (261 s turning beads into the potential); once made, atomic water adds 8% to a run over continuum water; whole run 6 min with the water cached, about 14 min with it made (8 min)\n- Savings measured one at a time, not combined: surrogate water, no water to make (2 min per 200 nm on 32 CPU threads, once per tilt series) and about 29 against 34 s of GPU time per 200 nm image (estimate), error under 3% of the shot noise of one tilt (Surrogates: Bulk Water as a Random Field); 80 Å slices 4.5 against 14 s per 200 nm image, water only, 102 × 102 nm field; worst error 5.8% at 3 Å; 160 Å slices pass only 20 and 7 Å (21% at 3 Å); full cell about 4× (estimate) (Physics: Slice and Pixel Size Convergence)\n- 1 Å pixels with the add-back (Physics: Coarse Pixels, Absorbed Electrons): GPU time 22 against 123 s, under 10% of the shot noise of one tilt at 20 and 7 Å to 800 nm (7.6% at worst); band limit at 95% of Nyquist instead of 2/3, 27 mrad: 15.5 against 30.5 s, multislice 25 to 200 nm (Sample: Atomic Potentials and Pixel Size)\n- Motion: atoms made once per tilt series (about 90 s, 32 CPU threads) and read once per tilt (16 s); potential and multislice per frame (18 s, one L40S): 10 frames 193 s against 34 s static, 5.7× (Sample: Beam Induced Motion and Charging); new atomic water every tilt (90 + 18) / 34 s = 3.2×, surrogate draw 2.2 s per tilt, 1.07×"
+  "take": "Worth it for one tomogram, each alone: 0.35 Å pixels, 80 Å slices, surrogate water",
+  "notes": "- Error power / shot noise power (3 e/Å² per tilt). One tomogram: yes if under 10% in every band; average of N copies: under 10% / N, yes only if it passes for N of 1,000 or more; 80 Å slices and missing charges fail from 2 copies, 1 Å pixels from 3, united-atom H in proteins from 43\n- Yes rows: k, fraction of Nyquist kept, 0.95 with 0.35 Å pixels, 15.5 against 30.5 s, N up to 1,800; 80 Å slices 4.5 against 14 s, water with one ubiquitin, worst 5.8% up to 800 nm; surrogate water about 29 against 34 s, no atomic water to make (2 min, 32 CPU threads, once per series), worst 2.7%, pure water only, border with proteins not tested\n- Added up, the five yes rows give 8.1% / 5.7% / 7.7% at 20 / 7 / 3 Å, still under 10% if errors simply add (hydrogen at 100 nm, slices at 192 nm), but nobody ran them together; hydrogen: 17% more GPU time, error for water, the larger part; charges: 4% more GPU time for 5.5% of error, cheap to keep\n- 1 Å pixels: 22 against 123 s, worst 7.6% up to 800 nm; they cannot hold 3 Å detail; static tilt: 34 against 193 s for 10 frames, error from water motion only; a lamella tilt of 10 mrad per image (a guess, not measured) would fail every band\n- No rows: same water, error at tilt 41; new atomic water every tilt (90 + 18) / 34 s = 3.2×, surrogate water gives new water at 1.07×; continuum water saves 8% of a run once atomic water is made; weak phase projection 1.4 s, multislice 31 s (estimates, about 2×), strong phase 15% / 37% / 100%"
  }
 }

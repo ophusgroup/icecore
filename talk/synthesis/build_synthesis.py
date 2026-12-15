@@ -20,9 +20,9 @@ from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.dml.color import RGBColor
-from pptx.util import Pt
+from pptx.util import Inches, Pt
 
-from pptx_helpers import (ARROW_RED, BLACK, BLUE, CARDINAL, GREY, INK2, PROTEIN, STATUS, WATER, bullet_para, label,
+from pptx_helpers import (ARROW_RED, BLACK, BLUE, CARDINAL, GREY, INK2, PROTEIN, STATUS, WATER, add_runs, bullet_para, label,
                           line, notes, oval, poly, rect, textbox)
 
 HERE = Path(__file__).resolve().parent
@@ -35,7 +35,7 @@ TH = json.loads((HERE / "take_home.json").read_text())
 
 PASS = G["pass_line"]
 BANDS = ["20A", "7A", "3A"]
-BAND_LABEL = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}   # short forms of slide 3
+BAND_LABEL = {"20A": "20 Å shapes", "7A": "7 Å helices", "3A": "3 Å side chains"}   # short forms of slide 3
 
 
 # ---------------------------------------------------------------- number formats and status
@@ -373,10 +373,10 @@ def accuracy_slide(s, spec):
         x, y = xs[k % 2], ys[k // 2]
         rect(s, x, y, w, h, TINT, line=EDGE, line_w=0.75, name=f"Card {k + 1}")
         label(s, x + 0.15, y + 0.1, w - 0.3, 0.4, [(c["head"], "b")], 18, BLACK, name=f"Card {k + 1} head")
-        tb = textbox(s, x + 0.35, y + 0.55, w - 0.5, h - 0.6, name=f"Card {k + 1} lines")   # bullets inside the card
+        tb = textbox(s, x + 0.2, y + 0.55, w - 0.25, h - 0.6, name=f"Card {k + 1} lines")   # bullets inside the card
         for i, runs in enumerate(c["lines"]):
             par = tb.text_frame.paragraphs[0] if i == 0 else tb.text_frame.add_paragraph()
-            bullet_para(par, [tuple(r) for r in runs], 16)
+            bullet_para(par, [tuple(r) for r in runs], 15)
             pPr = par._p.get_or_add_pPr()
             pPr.set("marL", "182880")
             pPr.set("indent", "-182880")
@@ -385,23 +385,64 @@ def accuracy_slide(s, spec):
     notes(s, spec["notes"])
 
 
+HEAD = RGBColor(0xE2, 0xE2, 0xE2)
+REC = {"Yes": "adequate", "Not side chains": "marginal", "No": "fails", "Not tested": "not run"}
+
+
+def cell(c, lines, bold=False, align=PP_ALIGN.CENTER, color=BLACK, fill=None, size=14):
+    """One table cell, 14 pt, one paragraph per line."""
+    c.vertical_anchor = MSO_ANCHOR.MIDDLE
+    c.margin_top = c.margin_bottom = Inches(0.02)
+    c.margin_left = c.margin_right = Inches(0.07)
+    tf = c.text_frame
+    tf.word_wrap = True
+    for k, txt in enumerate([lines] if isinstance(lines, str) else lines):
+        par = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
+        par.alignment, par.line_spacing = align, 1.0
+        par.space_before = par.space_after = Pt(0)
+        add_runs(par, [(txt, "b" if bold else "")], size, color)
+    c.fill.solid()
+    c.fill.fore_color.rgb = fill or RGBColor(0xFF, 0xFF, 0xFF)
+
+
 def cost_slide(s, spec):
-    """Costs on the left, savings on the right; each row a big number and one short line."""
+    """One table: each shortcut, what it saves, the error it makes in three bands, and whether to take it."""
     clear(s)
     s.shapes.title.text = spec["title"]
     label(s, 0.3, 1.0, 12.6, 0.42, spec["top"], 20, BLACK, name="Top line")
-    xs, w, y_head, y0, pitch, bw = (0.35, 6.75), 6.25, 1.5, 1.98, 0.68, 1.4
-    for j, col in enumerate(spec["cols"]):
-        x = xs[j]
-        label(s, x, y_head, w, 0.4, [(col["head"], "b")], 18, BLACK, anchor=MSO_ANCHOR.MIDDLE, name=f"Column {j + 1} head")
-        for i, r in enumerate(col["rows"]):
-            y = y0 + i * pitch
-            rect(s, x, y, w, pitch - 0.08, TINT, name=f"Row {j + 1}.{i + 1}")
-            label(s, x + 0.05, y, bw, pitch - 0.08, [(r["big"], "b")], 22, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE,
-                  name=f"Row {j + 1}.{i + 1} number")
-            label(s, x + bw + 0.15, y, w - bw - 0.2, pitch - 0.08, r["text"], 16, BLACK, anchor=MSO_ANCHOR.MIDDLE,
-                  name=f"Row {j + 1}.{i + 1} text")
-        assert y0 + len(col["rows"]) * pitch - 0.08 <= CONTENT_MAX
+    W, y0, hh, rh = [2.65, 2.5, 1.1, 1.15, 1.5, 1.95, 1.75], 1.56, (0.34, 0.54), 0.362
+    n, H = len(spec["rows"]) + 2, spec["heads"]
+    assert y0 + sum(hh) + rh * len(spec["rows"]) <= CONTENT_MAX, y0 + sum(hh) + rh * len(spec["rows"])
+    fr = s.shapes.add_table(n, len(W), Inches(0.35), Inches(y0), Inches(sum(W)), Inches(sum(hh) + rh * (n - 2)))
+    fr.name = "Shortcut table"
+    T_ = fr.table
+    T_.first_row = T_.horz_banding = False
+    for j, w in enumerate(W):
+        T_.columns[j].width = Inches(w)
+    for i in range(n):
+        T_.rows[i].height = Inches(hh[i] if i < 2 else rh)
+    for i in (0, 1):
+        for j in range(len(W)):
+            T_.cell(i, j).fill.solid()
+            T_.cell(i, j).fill.fore_color.rgb = HEAD
+    for j, key in ((0, "name"), (1, "compute")):
+        T_.cell(0, j).merge(T_.cell(1, j))
+        cell(T_.cell(0, j), H[key], True, PP_ALIGN.LEFT, fill=HEAD)
+    T_.cell(0, 2).merge(T_.cell(0, 4))
+    cell(T_.cell(0, 2), H["err"], True, fill=HEAD)
+    T_.cell(0, 5).merge(T_.cell(0, 6))
+    cell(T_.cell(0, 5), H["rec"], True, fill=HEAD)
+    for j, txt in enumerate(H["bands"] + H["uses"]):
+        cell(T_.cell(1, 2 + j), txt, True, fill=HEAD)
+    for i, r in enumerate(spec["rows"], 2):
+        band = None if i % 2 else TINT
+        cell(T_.cell(i, 0), r["name"], align=PP_ALIGN.LEFT, fill=band)
+        cell(T_.cell(i, 1), r["compute"], align=PP_ALIGN.LEFT, fill=band)
+        for j, (txt, over) in enumerate(zip(r["err"], r["over"])):
+            cell(T_.cell(i, 2 + j), txt, bold=over, fill=band)
+        for j, key in ((5, "one"), (6, "avg")):
+            f, _, tc = STATUS[REC[r[key]]]
+            cell(T_.cell(i, j), r[key], True, color=tc, fill=f)
     take_line(s, spec["take"])
     notes(s, spec["notes"])
 

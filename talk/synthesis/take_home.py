@@ -143,12 +143,11 @@ cg30 = [t for kk in grid_keys if kk[0] == "a" for t in slow30[kk]]
 pj30 = [TA["30"][kk][b]["t"] for kk in ("b1", "b2", "c1", "c2") for b in ("7A", "3A")]
 assert all(not ok("30", kk, b) for kk in ("b1", "b2", "c1", "c2") for b in ("7A", "3A"))
 
+assert only_phase and fail_bands == ["3A"]
 TAKE = {
-    "10": f"At 10%, only multislice with atomic water passes to 800 nm; the rest fail by {rest10:.0f} nm",
-    "30": "At 30%, single scattering with atomic water passes at 200 nm; no model fails at 25 nm",
-    "100": (f"At 100%, every model passes to 800 nm except the projections at "
-            f"{' and '.join(b[:-1] for b in fail_bands)} Å" if only_phase
-            else f"At 100%, {len(full_fail)} of {3 * len(TM) - 3} cells exceed it"),
+    "10": f"With a 10% limit, only multislice with atomic water passes above {rest10:.0f} nm, up to 800 nm",
+    "30": "With a 30% limit, single scattering with atomic water also passes at 200 nm",
+    "100": "With a 100% limit, only the projections fail, and only for 3 Å side chains",
 }
 
 # ------------------------------------------------------------------ the two take-home slides
@@ -212,122 +211,187 @@ CHARGE_COST_PCT = round(100 * _ps["potential_ms_per_slice"] / (16 + 2) / _ps["al
 q_over_bond = sum(q / b for q, b in zip(born20, bond20)) / len(born20)              # 7.5 at 100 nm, 6.4 at 200 nm
 assert round(h_more) == 17 and round(100 * min(born20)) == 3 and round(100 * max(born20)) == 6
 assert round(q_over_bond) == 7 and CHARGE_COST_PCT == 4
-# v18 structure (Colin: "keep the lessons from 17"): Accuracy as four theme cards, Cost as costs against savings,
-# one big number and one short line per row; short phrases, no full sentences
-BLJ = json.loads((Path.home() / "repos/icecore/talk/motion/beam_ladder.json").read_text())   # motion piece, tilt series
-dmg41 = BLJ["damage_none_vs_envelope"]["tilt_41"]               # damage left out, against the envelope, last tilt
-same41 = BLJ["same_water_every_tilt"]["tilt_41"]
+# v19 (Colin on v18): every percentage on the Accuracy slide reads as an error; the Cost slide says for each shortcut what
+# it saves, the error it makes, and whether to take it, for one tomogram (10%) and for an average of N copies (10% / N).
+BLJ = json.loads((Path.home() / "repos/icecore/talk/motion/beam_ladder.json").read_text())   # motion piece, 100 nm lamella
+LADDER_TITLE = json.loads((Path.home() / "repos/icecore/talk/motion/magnitudes.json").read_text())["ladder_title"]
+PNJ = json.loads((DATA / "talk/protein/numbers.json").read_text())["rep"]["lamella"]         # protein piece, 100 nm lamella
+HYJ = json.loads((Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/sample_potential"
+                  / "hydrogen_summary.json").read_text())                                    # sample potential piece
+SUJ = json.loads((DATA / "talk/water/surrogate_summary_L512.json").read_text())["errors"]     # water piece, pure water
 r200 = next(r for r in PMJ["rows"] if r["thickness_nm"] == 200.0)  # as the Bonding and Charged Residues table
-q200, b200 = r200["error_over_shot"]["q_born"], r200["error_over_shot"]["bonding"]
-new_water = (MV["made_s"] + MV["frame_s"]) / MV["static_s"]       # atoms made every tilt against read: 3.2x
-sur_tilt = (MV["static_s"] + w_sur * 400) / MV["static_s"]         # surrogate draw for 400 slices of 2.5 A: 1.07x
-assert round(new_water) == 3 and round(sur_tilt) == 1 and round(100 * dmg41["20A"]) == 46
-assert round(1000 * q200["20A"]) == 55 and round(1000 * b200["20A"]) == 9
+BL = {"20A": "20 Å shapes", "7A": "7 Å helices", "3A": "3 Å side chains"}                      # deck rule: never a bare band
+i200 = cp1 and G["coarse_pixel"]["thickness_nm"].index(T)
+_tsl = CVS["thickness_A_slice"]
+i192 = min(range(len(_tsl)), key=lambda i: abs(_tsl[i] - 10 * T))
+assert aa_fast["thickness_nm"][-1] == T and abs(_tsl[i192] - 1920) < 1, _tsl
+
+ERR = {                                                                # error / shot noise of one tilt, per band
+    "projection": C["c1"]["total_t"], "strong": C["c2"]["total_t"], "single": C["c3"]["total_t"], "ms": C["c4"]["total_t"],
+    "continuum": C["b5"]["total_t"],
+    "beads": {b: PNJ[f"{b}_beads"] for b in B},                         # 100 nm
+    "charges": r200["error_over_shot"]["q_born"], "bonding": r200["error_over_shot"]["bonding"],
+    "damage": BLJ["damage_none_vs_envelope"]["tilt_41"],                # 100 nm, last tilt of 41
+    "same water": BLJ["same_water_every_tilt"]["tilt_41"],              # 100 nm, last tilt of 41
+    "static": BLJ["water_within_tilt_stationary_estimate"],             # 100 nm, water motion within one tilt
+    "ua": {b: HYJ["water_100nm"][f"{b[:-1]} Å"] for b in B},            # 100 nm, water (the larger part)
+    "coarse": {"20A": e20[i200], "7A": e7[i200], "3A": None},           # 1 A pixels cannot hold the 3 A band
+    "slices": {b: CVSL[DZ_ALL][b][i192] for b in B},                    # 192 nm
+    "k": {b: aa_fast["band"][b][-1] for b in B},
+    "surrogate": {b: SUJ["2000"][b]["correlated"] for b in B},
+}
+
+
+def worst(k_):
+    """The detail with the largest error: '110%, 3 Å side chains'."""
+    b = max((b for b in B if ERR[k_][b] is not None), key=lambda b: ERR[k_][b])
+    return f"error {pe(ERR[k_][b])}, {BL[b]}"
+
+
+def pe(x):
+    """Percent for the two take-home slides: 110%, 38%, 5.5%, <0.01%."""
+    if x is None:
+        return "lost"
+    v = 100 * x
+    return f"{round(v, -1):.0f}%" if v >= 100 else f"{v:.0f}%" if v >= 10 else f"{v:.1f}%" if v >= 0.05 else "<0.01%" if v < 0.01 else "<0.1%"
 
 
 def p1(x):
     return f"{100 * x:.1f}%"
 
 
+def n_max(k_):
+    return 0.1 / max(v for v in ERR[k_].values() if v is not None)
+
+
+def three(k_):
+    return " / ".join(pe(ERR[k_][b]) for b in B)
+
+
+TILT10 = BLJ["measured_tilt1"]["tilt10"]                         # lamella tilt 10 mrad in one image: a guessed size
+sur_worst = max(SUJ[t][b]["correlated"] for t in SUJ for b in B)
+assert all(v >= 0.1 for v in TILT10.values())
+ua_prot = max(HYJ["macromolecules_100nm"].values())               # united-atom H in proteins and RNA alone, 100 nm
+assert math.floor(n_max("slices")) == math.floor(n_max("charges")) == 1
+new_water = (MV["made_s"] + MV["frame_s"]) / MV["static_s"]       # atoms made every tilt against read: 3.2x
+sur_tilt = (MV["static_s"] + w_sur * 400) / MV["static_s"]         # surrogate draw for 400 slices of 2.5 A: 1.07x
+assert round(new_water) == 3 and round(sur_tilt) == 1 and max(ERR["ms"].values()) < 1e-3
+
 ACC = dict(
     title="Take Home Messages: Accuracy",
-    top=f"Pass: error under 10% {SN}; example 100 × 100 nm cell lamella",
+    top="Error = % of the shot noise of one tilt, worst detail shown; 200 nm lamella (* 100 nm)",
     cards=[
-        dict(head="Forward physics", lines=[
-            [("Multislice", "b"), (" passes to 800 nm at 10%", "")],
-            [(f"Simpler models fail above {min(proj):.0f} to {max(proj):.0f} nm", "")],
-            [("At 30%: ", "b"), ("single scattering passes at 200 nm", "")],
-            [("At 100%: ", "b"), ("all pass but 3 Å projections", "")],
+        dict(head="Physics: how the beam scatters", lines=[
+            [("Projection: ", "b"), (worst("projection"), "")],
+            [("Single scattering: ", "b"), (worst("single"), "")],
+            [("Multislice: ", "b"), ("error under 0.1%, all three details", "")],
+            [("Reference: ", "b"), ("absorptive multislice, atomic water", "")],
         ]),
-        dict(head="Sample model", lines=[
-            [("Atomic water: ", "b"), (f"solvent noise up to {pct(solv_max)}", "")],
-            [("Proteins: ", "b"), ("coarse-grained fail at 7 and 3 Å", "")],
-            [("Screened charges: ", "b"), (f"{p1(q200['20A'])} at 20 Å", "")],
-            [("Bonding: ", "b"), (f"{p1(b200['20A'])}, already in the model", "")],
+        dict(head="Sample: what is left out", lines=[
+            [("Continuum water: ", "b"), (worst("continuum"), "")],
+            [("Coarse-grained proteins*: ", "b"), (worst("beads"), "")],
+            [("No charged residues: ", "b"), (worst("charges"), "")],
+            [("No bonding: ", "b"), (worst("bonding"), "")],
         ]),
-        dict(head="Averaging N particles", lines=[
-            [("Shot and solvent noise", "b"), (" average down", "")],
-            [("Systematic error: ", "b"), ("keep under 10% / N", "")],
-            [(f"Multislice, 3 Å, {T:.0f} nm: N up to {rnd(n3)}", "")],
+        dict(head="Two uses, two error limits", lines=[
+            [("Cell structure, one tomogram: ", "b"), ("error under 10%", "")],
+            [("Average of N protein copies: ", "b"), ("error under 10% / N", "")],
+            [("Noise differs in every copy, so it averages out", "")],
+            [("A model error repeats in every copy, so it stays", "")],
         ]),
-        dict(head="Optics, tilt, and beam", lines=[
-            [("Every band: ", "b"), ("CTF, magnification, tilt", "")],
-            [("Damage left out: ", "b"), (f"{100 * dmg41['20A']:.0f}% at 20 Å by tilt 41", "")],
-            [("Motion: ", "b"), ("10 frames for water, lamella tilt", "")],
+        dict(head="Beam: over a series of 41 tilts", lines=[
+            [("No damage*: ", "b"), (f"{worst('damage')}, tilt 41", "")],
+            [("Same water every tilt*: ", "b"), (worst("same water"), "")],
+            [("No motion in a tilt*: ", "b"), (worst("static"), "")],
+            [("Always include ", "b"), ("the CTF, magnification, and tilt", "")],
         ]),
     ],
-    take=f"Above {max(proj):.0f} nm, only multislice with atomic water and proteins stays under 10%",
+    take=f"Above {max(proj):.0f} nm, only multislice with atomic water and proteins keeps the error under 10%",
     notes="\n".join([
-        f"- Pass: error under 10% {SN} (3 e/Å²), against absorptive multislice with atomic proteins and water; "
-        "example 100 × 100 nm cell lamella, 25 to 800 nm",
-        f"- Absorptive term: removes the electrons a zero-loss filter rejects, so it sets the zero-loss dose, for "
-        f"about {r_abs:.0%} more GPU time (one L40S{EST}); plain multislice also stays under 10% {SN}; solvent noise: "
-        "the noise of the water's random atoms",
-        f"- Thickest under 10%: projections and single scattering {min(proj):.0f} to {max(proj):.0f} nm; continuum "
-        f"water {tmax('b5', '20A')} at 20 Å; coarse-grained proteins {a20:.0f} nm at 20 Å; continuum water misses "
-        f"up to {pct(solv_max)} at {T:.0f} nm, 3 Å",
-        f"- Sample, 200 nm, 250 Å proteasome crop (Sample: Bonding and Charged Residues): charges screened by 150 mM "
-        f"ions and the water dielectric {', '.join(p1(q200[b]) for b in B)} at 20, 7, 3 Å; bonding "
-        f"{', '.join(p1(b200[b]) for b in B)}; averaging: noise power falls as 1 / N, a systematic error does not; "
-        f"multislice at 3 Å, {T:.0f} nm: {exact(C['c4']['sys_t']['3A'])}, so N up to {rnd(n3)}",
-        f"- Pass lines: at 30%, single scattering with atomic water {', '.join(tt('30', 'c3', b) for b in B)} nm; at "
-        "100%, all but the phase projections at 3 Å pass to 800 nm; tilt series of 41 ("
-        f"{json.loads((Path.home() / 'repos/icecore/talk/motion/magnitudes.json').read_text())['ladder_title']}): damage left out {', '.join(f'{100 * dmg41[b]:.0f}%' for b in B)}, same water every tilt "
-        f"{', '.join(f'{100 * same41[b]:.0f}%' for b in B)} at 20, 7, 3 Å by the last tilt",
+        f"- Error: error power / shot noise power of one tilt (3 e/Å²), in three bands: 20 Å shapes, 7 Å helices, 3 Å side "
+        "chains; each line shows the band with the largest error; limits 10% and 10% / N are a proposal",
+        f"- Physics at 20 / 7 / 3 Å, {T:.0f} nm, against absorptive multislice: weak phase projection {three('projection')}, "
+        f"strong phase {three('strong')}, single scattering {three('single')}; thickest under 10%: "
+        f"{min(proj):.0f} to {max(proj):.0f} nm; multislice passes to 800 nm; the absorptive term sets the zero-loss dose",
+        f"- Sample at 20 / 7 / 3 Å: continuum water {three('continuum')}; coarse-grained proteins {three('beads')} (100 nm); "
+        f"charged residues left out, screened by ions and water, {three('charges')}; bonding left out {three('bonding')} "
+        "(already in the model)",
+        f"- Why two limits: averaging N copies divides the noise by N; an error that is the same in every copy stays, so it must "
+        f"be N times smaller; water differs around every copy, so its error averages out; example: multislice, {T:.0f} nm, "
+        f"3 Å side chains, {exact(C['c4']['sys_t']['3A'])}, passes for N up to {rnd(n3)}",
+        f"- Beam, 100 nm, 41 tilts ({LADDER_TITLE}), at 20 / 7 / 3 Å: no damage {three('damage')} and same water "
+        f"{three('same water')} at tilt 41; water motion within one tilt {three('static')}; all estimates from saved images; "
+        f"a lamella that tilts 10 mrad during one image would give {' / '.join(pe(TILT10[b]) for b in B)}, but nobody has measured it",
     ]),
 )
+
+# ---- shortcuts: recommend from the numbers. One tomogram: every band under 10%. Average: an error that repeats in every
+# copy must be under 10% / N, so only a shortcut with N of 1,000 or more is a yes.
+YES, NO = "Yes", "No"
+PART = "Not side chains"
+
+
+def rec1(k_):
+    """One tomogram: yes if all bands pass, 'not side chains' if only 3 Å fails or is lost, else no."""
+    good = {b: ERR[k_][b] is not None and ERR[k_][b] < 0.1 for b in B}
+    return YES if all(good.values()) else PART if good["20A"] and good["7A"] and not good["3A"] else NO
+
+
+def rec_n(k_):
+    return YES if n_max(k_) >= 1000 else NO
+
+
+SHORT = [   # key, shortcut, compute saved (one L40S), recommendation for an average if not from the rule
+    ("k", "0.35 Å pixels at k = 0.95", f"{aa_r:.0f}× faster", None),
+    ("slices", f"{DZ_ALL:g} Å slices, not 2.5 Å", f"{sl25 / sl80:.0f}× faster", None),
+    ("surrogate", "Surrogate bulk water", f"≈{sur_save:.0%} less, −{water_200 / 60:.0f} min CPU", "Not tested"),
+    ("ua", "United-atom hydrogen*", f"explicit H: ≈{h_more:.0f}% more", None),
+    ("charges", "No charged residues", f"charges: ≈{CHARGE_COST_PCT}% more", None),
+    ("coarse", "1 Å pixels with add-back", f"{cpx:.1f}× faster", None),
+    ("static", "Static tilt, not 10 frames*", f"≈{G['motion']['frames_cost']:.0f}× faster", None),
+    ("same water", "Same water every tilt*", f"≈{new_water:.0f}× faster", None),
+    ("continuum", "Continuum water", f"−{water_200 / 60:.0f} min CPU", None),
+    ("projection", "Projection, not multislice", f"≈{r_ms:.0f}× faster", None),
+]
+ROWS_ = [dict(name=nm, compute=cm, err=[pe(ERR[k_][b]) for b in B], over=[ERR[k_][b] is None or ERR[k_][b] >= 0.1 for b in B],
+              one=rec1(k_), avg=an or rec_n(k_)) for k_, nm, cm, an in SHORT]
+assert [r["one"] for r in ROWS_] == [YES] * 5 + [PART] * 2 + [NO] * 3 and ROWS_[0]["avg"] == YES, ROWS_
+assert all(r["avg"] == NO for r in ROWS_[3:]) and ROWS_[1]["avg"] == NO
+all_yes = {b: sum(ERR[k_][b] for k_, *_ in SHORT[:5]) for b in B}        # if the five errors simply add (not tested)
+assert max(all_yes.values()) < 0.1
+CVM = {b: max(CVSL[DZ_ALL][b]) for b in B}
+
 COST = dict(
     title="Take Home Messages: Computational Cost",
-    top="Example times, 100 × 100 nm field: one L40S GPU, 32 CPU threads; ≈ approximate",
-    cols=[
-        dict(head="Costs", rows=[
-            dict(big=f"≈{r_ms:.0f}×", text="multislice against a projection"),
-            dict(big=f"{water_200 / 60:.0f} min", text=f"making atomic water, {T:.0f} nm"),
-            dict(big=f"≈{G['motion']['frames_cost']:.0f}×", text="10 frames against a static tilt"),
-            dict(big=f"≈+{h_more:.0f}%", text="explicit H against united atom"),
-            dict(big=f"≈+{CHARGE_COST_PCT}%", text="screened charges, one channel"),
-            dict(big=f"≈{new_water:.0f}×", text=f"new water every tilt; surrogate ≈{sur_tilt:.0f}×"),
-        ]),
-        dict(head="Savings, each tested alone", rows=[
-            dict(big=f"{cpx:.1f}×", text="1 Å pixels with add-back, 20, 7 Å"),
-            dict(big=f"{sl25 / sl80:.0f}×", text=f"{DZ_ALL:g} Å slices, every band passes"),
-            dict(big=f"{aa_r:.0f}×", text="k = 0.95 of Nyquist, 0.35 Å pixels"),
-            dict(big=f"≈−{sur_save:.0%}", text="GPU time with surrogate water"),
-            dict(big=f"−{water_200 / 60:.0f} min", text=f"no water to make, {T:.0f} nm"),
-        ]),
-    ],
-    take="Each saving was tested one at a time, not combined",
+    top="Each shortcut was tested alone, not combined; 200 nm lamella (* 100 nm); ≈ estimate",
+    heads=dict(name="Shortcut", compute="Compute, one L40S", err="Error / shot noise of one tilt",
+               bands=[["20 Å", "shapes"], ["7 Å", "helices"], ["3 Å", "side chains"]], rec="Recommend the shortcut?",
+               uses=[["One tomogram", "under 10%"], ["Average of N", "under 10% / N"]]),
+    rows=ROWS_,
+    take=f"Worth it for one tomogram, each alone: 0.35 Å pixels, {DZ_ALL:g} Å slices, surrogate water",
     notes="\n".join([
-        f"- ≈: estimate or rounded. One {T:.0f} nm image, 4096² pixels of 0.244 Å, 2.5 Å slices, atoms already made, one L40S GPU: "
-        + ", ".join(f"{nm} " + (f"{cols[r]['s']:.1f} s" if cols[r]["s"] < 5 else f"{cols[r]['s']:.0f} s")
-                    for r, nm in zip("1234", ("weak phase", "strong phase", "single scattering", "multislice")))
-        + f" (estimates, good to about 2×), absorptive multislice {cols['5']['s']:.0f} s (potential "
-        f"{HP['stages']['potential_s']:.0f} s, binning atoms {HP['stages']['binning_atoms_s']:.0f} s, transmission "
-        f"and propagation {HP['stages']['transmission_s'] + HP['stages']['propagation_s']:.0f} s); the absorptive potential "
-        f"adds {r_abs:.0%} to multislice (estimate); explicit H {h_more:.0f}% more per slice (Sample: Explicit or "
-        f"United-Atom Hydrogen, estimate); charges per atom type, one more channel, about {CHARGE_COST_PCT}% (Sample: "
-        "Bonding and Charged Residues, estimate)",
-        f"- Runs, 25 to 800 nm, all five models, one L40S alone, water already made: atomic water "
-        f"{RC['c']['wall_s']:.0f} s, continuum water {RC['b']['wall_s']:.0f} s, coarse-grained proteins "
-        f"{RC['a']['wall_s']:.0f} s ({RC['a']['potential_s']:.0f} s turning beads into the potential); once made, atomic water adds "
-        f"{RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} to a run over continuum water; whole run {cached_min:.0f} min "
-        f"with the water cached, about {pass_min:.0f} min with it made ({make_min:.0f} min)",
-        f"- Savings measured one at a time, not combined: surrogate water, no water to make ({water_200 / 60:.0f} min "
-        f"per {T:.0f} nm on 32 CPU threads, once per tilt series) and about {sur_img:.0f} against {rung5:.0f} s of GPU "
-        f"time per {T:.0f} nm image (estimate), error under 3% {SN} (Surrogates: Bulk Water as a Random Field); "
-        f"80 Å slices {sl80:.1f} against {sl25:.0f} s per 200 nm image, water only, 102 × 102 nm field; worst error "
-        f"{pct(max(dz_err.values()))} at 3 Å; {dz_next:g} Å slices pass only 20 and 7 Å ({pct(max(CVSL[dz_next]['3A']))} "
-        "at 3 Å); full cell about 4× (estimate) (Physics: Slice and Pixel Size Convergence)",
-        f"- 1 Å pixels with the add-back (Physics: Coarse Pixels, Absorbed Electrons): GPU time {ct['1024']:.0f} against {ct['4096']:.0f} s, under 10% {SN} at 20 "
-        f"and 7 Å to 800 nm ({pct(max(e20))} at worst); band limit at 95% of Nyquist instead of 2/3, {aa_fast['theta_max_mrad']:.0f} mrad: "
-        f"{aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, multislice 25 to 200 nm (Sample: Atomic Potentials and Pixel Size)",
-        f"- Motion: atoms made once per tilt series (about {MV['made_s']:.0f} s, 32 CPU threads) and read once per "
-        f"tilt ({MV['atoms_s']:.0f} s); potential and multislice per frame ({MV['frame_s']:.0f} s, one L40S): 10 frames "
-        f"{MV['frames_s']:.0f} s against {MV['static_s']:.0f} s static, {G['motion']['frames_cost']:.1f}× (Sample: Beam "
-        "Induced Motion and Charging); new atomic water every tilt (90 + 18) / 34 s = "
-        f"{new_water:.1f}×, surrogate draw {w_sur * 400:.1f} s per tilt, {sur_tilt:.2f}×",
+        "- Error power / shot noise power (3 e/Å² per tilt). One tomogram: yes if under 10% in every band; average of N copies: "
+        "under 10% / N, yes only if it passes for N of 1,000 or more; "
+        f"{DZ_ALL:g} Å slices and missing charges fail from {math.floor(n_max('slices')) + 1} copies, 1 Å pixels from "
+        f"{math.floor(n_max('coarse')) + 1}, united-atom H in proteins from {math.floor(0.1 / ua_prot) + 1}",
+        f"- Yes rows: k, fraction of Nyquist kept, 0.95 with 0.35 Å pixels, {aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, N up to "
+        f"{rnd(n_max('k'))}; {DZ_ALL:g} Å slices {sl80:.1f} against {sl25:.0f} s, water with one ubiquitin, worst "
+        f"{pct(max(CVM.values()))} up to 800 nm; surrogate water about {sur_img:.0f} against {rung5:.0f} s, no atomic water to "
+        f"make ({water_200 / 60:.0f} min, 32 CPU threads, once per series), worst {p1(sur_worst)}, pure water only, border with proteins not "
+        "tested",
+        f"- Added up, the five yes rows give {' / '.join(p1(all_yes[b]) for b in B)} at 20 / 7 / 3 Å, still under 10% if errors "
+        f"simply add (hydrogen at 100 nm, slices at 192 nm), but nobody ran them together; hydrogen: {h_more:.0f}% more GPU time, error for water, the larger part; "
+        f"charges: {CHARGE_COST_PCT}% more GPU time for {p1(ERR['charges']['20A'])} of error, cheap to keep",
+        f"- 1 Å pixels: {ct['1024']:.0f} against {ct['4096']:.0f} s, worst {pct(max(e20))} up to 800 nm; they cannot hold 3 Å "
+        f"detail; static tilt: {MV['static_s']:.0f} against {MV['frames_s']:.0f} s for 10 frames, error from water motion "
+        "only; a lamella tilt of 10 mrad per image (a guess, not measured) would fail every band",
+        f"- No rows: same water, error at tilt 41; new atomic water every tilt (90 + 18) / 34 s = {new_water:.1f}×, surrogate "
+        f"water gives new water at {sur_tilt:.2f}×; continuum water saves {RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} of a run "
+        f"once atomic water is made; weak phase projection {cols['1']['s']:.1f} s, multislice {cols['4']['s']:.0f} s (estimates, "
+        "about 2×), strong phase " + three("strong"),
     ]),
 )
+
 
 NOTES_GRID = "\n".join([
     f"- Cell: thickness up to which the error stays under 10% {SN} (3 e/Å²)",
@@ -365,11 +429,12 @@ NOTES_GRID100 = "\n".join([
 # ------------------------------------------------------------------ one entry per main-line slide: its own bottom line
 DL = json.loads((HERE / "deck_lines.json").read_text())           # deck_lines.py, from the assembled deck
 by_title = {d["title"]: d for d in DL["lines"]}
-for p_ in TAKE:                                                   # this piece's grid lines must be what the deck shows
-    d = by_title.get(TITLE[p_])
-    assert d is None or d["line"] == TAKE[p_], (TITLE[p_], d and d["line"], TAKE[p_])
-LINES = [(d["title"], d["line"], f"{d['piece']} piece slide {d['piece_slide']}; {DL['version']} slide {d['slide']}")
-         for d in DL["lines"]]
+for p_ in TAKE:                                                   # this piece's grid lines: newer here than in the deck
+    if TITLE[p_] in by_title:
+        by_title[TITLE[p_]]["line"] = TAKE[p_]
+REDO = {"Sample: Potential Lookup or Integration"}                # being redone by the sample potential piece (v19)
+LINES = [(d["title"], d["line"], f"{DL['version']} slide {d['slide']}")
+         for d in DL["lines"] if d["title"] not in REDO]
 assert all(" [" not in t for _, t, _ in LINES)                   # assemble.py cuts the fragment at " ["
 
 GRIDS = [dict(pct=p_, title=TITLE[p_], take=TAKE[p_], notes=n_)
@@ -394,8 +459,9 @@ for c in ACC["cards"]:
     md += [f"*{c['head']}*"] + ["- " + "".join(t for t, _ in ln) for ln in c["lines"]]
 md += [f"Bottom line: {ACC['take']}"]
 md += ["", f"## {COST['title']}", "", f"Top line: {COST['top']}", ""]
-for c in COST["cols"]:
-    md += [f"*{c['head']}*"] + [f"- {r['big']}: {r['text']}" for r in c["rows"]]
+md += ["| Shortcut | Compute, one L40S | " + " | ".join(f"Error, {BL[b]}" for b in B) + " | One tomogram | Average of N copies |",
+       "|" + "---|" * 7]
+md += [f"| {r['name']} | {r['compute']} | " + " | ".join(r["err"]) + f" | {r['one']} | {r['avg']} |" for r in COST["rows"]] + [""]
 md += [f"Bottom line: {COST['take']}"]
 (HERE / "take_home.md").write_text("\n".join(md) + "\n")
 print("\n".join(md))

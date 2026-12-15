@@ -1,188 +1,156 @@
 {
- "deck": "/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/20261215_CZI_cryoET_DigitalTwin_v06.pptx",
- "version": "v06",
+ "deck": "20261215_CZI_cryoET_DigitalTwin_v18.pptx",
+ "version": "v18",
  "lines": [
   {
    "slide": 2,
    "title": "Forward Model Choices and Compute Cost",
-   "line": "Digital twin needs sample model and forward model; evaluate errors and costs from both",
-   "piece": "recommendations",
-   "piece_slide": 1
+   "line": "Digital twin needs sample model and forward model; evaluate errors and costs from both"
   },
   {
    "slide": 3,
-   "title": "Benchmark: Shot Noise and Pass Line",
-   "line": "Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt",
-   "piece": "recommendations",
-   "piece_slide": 4
+   "title": "Physics: From Projection to Multislice",
+   "line": "Each method adds one effect: full phase, depth of field, multiple scattering, energy loss"
   },
   {
    "slide": 4,
-   "title": "Benchmark: Scoring Each Model",
-   "line": "Proposed pass line: error under 10% of the shot noise of one tilt; 10% / N for an average of N",
-   "piece": "recommendations",
-   "piece_slide": 3
+   "title": "Example Benchmark: Atomic Cell Lamella",
+   "line": "Atomic model of an 800 nm lamella with water: 800 M atoms, made in 10 min on 32 CPU threads"
   },
   {
    "slide": 5,
-   "title": "Example Benchmark: Atomic Cell Lamella",
-   "line": "Atomic model of an 800 nm lamella with water: 800 M atoms, made in 10 min on 32 CPU threads",
-   "piece": "scene",
-   "piece_slide": 1
+   "title": "Example Benchmark: Thicker Lamellae",
+   "line": "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
   },
   {
    "slide": 6,
-   "title": "Example Benchmark: Thicker Lamellae",
-   "line": "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm",
-   "piece": "hero",
-   "piece_slide": 1
+   "title": "Benchmark: Shot Noise and Pass Line",
+   "line": "Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt"
   },
   {
    "slide": 7,
-   "title": "Sample: Tilt Geometry and Minimum Volume",
-   "line": "800 nm field at ±60°: 11.5 h of absorptive multislice on one L40S, 0.98 Å pixels, 20 and 7 Å bands",
-   "piece": "tilt geometry",
-   "piece_slide": 1
+   "title": "Benchmark: Scoring Each Model",
+   "line": "Proposed pass line: error under 10% of the shot noise of one tilt, and 10% / N for an average of N"
   },
   {
    "slide": 8,
    "title": "Example Benchmark: Noise on a Ribosome",
-   "line": "20 Å shape band: solvent noise is 4% of the shot noise of one tilt at 25 nm, 20% at 200 to 400 nm",
-   "piece": "hero",
-   "piece_slide": 2
+   "line": "20 Å shape band: solvent noise power is 4% of the shot noise of one tilt at 25 nm, 20% at 200 nm"
   },
   {
    "slide": 9,
    "title": "Example Benchmark: Noise on a Proteasome",
-   "line": "Solvent noise is the same over the proteasome as around it, and grows with lamella thickness",
-   "piece": "hero",
-   "piece_slide": 3
+   "line": "Solvent noise is the same over the proteasome as around it, and grows with lamella thickness"
   },
   {
    "slide": 10,
-   "title": "Sample: Atomic Potentials and Pixel Size",
-   "line": "At 0.25 Å pixels, f = 0.95 halves L40S GPU time and adds under 0.01% of the shot noise of one tilt",
-   "piece": "sample potential",
-   "piece_slide": 1
+   "title": "Noise: Poisson, Solvent, and Crowding",
+   "line": "Crowding reaches the shot noise of one tilt at 20 Å in 200–400 nm lamellae, not at 7 or 3 Å"
   },
   {
    "slide": 11,
-   "title": "Physics: Coarse Pixels, Absorbed Electrons",
-   "line": "With the add-back, 1 Å pixels pass at 20 and 7 Å to 800 nm with 5.6× less GPU time (L40S)",
-   "piece": "sample potential",
-   "piece_slide": 4
+   "title": "Physics: Error of Each Method",
+   "line": "Above 155 nm, only multislice stays under 10% of the shot noise of one tilt"
   },
   {
    "slide": 12,
-   "title": "Sample: Explicit or United-Atom Hydrogen",
-   "line": "Explicit H: 17% more GPU time on the L40S (estimate), 1% on the Mac; keep it for averages",
-   "piece": "sample potential",
-   "piece_slide": 2
+   "title": "Physics: Slice and Pixel Size Convergence",
+   "line": "80 Å slices stay under 10% of the shot noise of one tilt, 3× faster than 2.5 Å (one L40S)"
   },
   {
    "slide": 13,
-   "title": "Sample: Mean Inner Potential of Ice",
-   "line": "Ice measured once (1998), protein never: measure both by cryo holography at known thickness",
-   "piece": "mip",
-   "piece_slide": 1
+   "title": "Physics: Pixel Size and Band Limit",
+   "line": "0.35 Å pixels at k = 0.95 match 0.25 Å at 2/3: half the GPU time, under 0.01% of the shot noise"
   },
   {
    "slide": 14,
-   "title": "Sample: Water Representation",
-   "line": "Use atomic water: continuum water misses up to 38% of the shot noise of one tilt; Static atoms: 0.15% of the shot noise of one tilt; Debye-Waller B ≈ 1 Å² should fix averages past 70",
-   "piece": "water",
-   "piece_slide": 1
+   "title": "Physics: Coarse Pixels, Absorbed Electrons",
+   "line": "With the add-back, 1 Å pixels pass at 20 and 7 Å to 800 nm with 5.6× less GPU time (L40S)"
   },
   {
    "slide": 15,
-   "title": "Sample: Protein Representation",
-   "line": "Coarse-grained proteins: under 10% of the shot noise of one tilt only at 20 Å; finer needs atoms",
-   "piece": "protein",
-   "piece_slide": 1
+   "title": "Sample: Potential Lookup or Integration",
+   "line": "Lookup matches slice integration to 10⁻⁵ of the shot noise of one tilt; integration costs 5× the time"
   },
   {
    "slide": 16,
-   "title": "Physics: From Projection to Multislice",
-   "line": "Above 155 nm, only multislice stays under 10% of the shot noise of one tilt",
-   "piece": "physics ladder",
-   "piece_slide": 1
+   "title": "Sample: Mean Inner Potential of Ice",
+   "line": "One ice value (1998), none found for protein: measure both by holography at known thickness"
+  },
+  {
+   "slide": 17,
+   "title": "Sample: Bonding and Charged Residues",
+   "line": "Bonding: free, always include; screened charges: +4% GPU time, include for averages"
   },
   {
    "slide": 18,
-   "title": "Physics: Slice and Pixel Size Convergence",
-   "line": "Error reaches 10% of the shot noise of one tilt near 110 Å slices and 0.8 Å pixels",
-   "piece": "physics ladder",
-   "piece_slide": 3
+   "title": "Sample: Explicit or United-Atom Hydrogen",
+   "line": "Explicit H: 17% more GPU time; keep it for averages"
   },
   {
    "slide": 19,
-   "title": "Noise: Poisson, Solvent, and Crowding",
-   "line": "At 20 Å, crowding reaches the shot noise of one tilt at 200–400 nm; at 7 and 3 Å, below half",
-   "piece": "noise",
-   "piece_slide": 1
+   "title": "Sample: Water Representation",
+   "line": "Use atomic water: continuum water misses solvent noise, up to 38% of the shot noise of one tilt"
   },
   {
    "slide": 20,
-   "title": "Beam and Detection: Effects by Priority",
-   "line": "Every band: CTF, magnification, tilt geometry; 7 Å: focus through lamella; 3 Å: Cs and astigmatism",
-   "piece": "beam and detection",
-   "piece_slide": 1
+   "title": "Sample: Protein Representation",
+   "line": "Coarse-grained proteins: under 10% of the shot noise of one tilt only at 20 Å; finer needs atoms"
   },
   {
    "slide": 21,
-   "title": "Sample: Beam Induced Motion and Charging",
-   "line": "Water and tilt need 10 frames (2.7× the cost of a static image); damage and charging do not",
-   "piece": "motion",
-   "piece_slide": 1
+   "title": "Tradeoffs: Pass Line at 10% of Shot Noise",
+   "line": "At 10%, only multislice with atomic water passes to 800 nm; the rest fail by 155 nm"
   },
   {
    "slide": 22,
-   "title": "Golden Tests for Correctness Validation",
-   "line": "Only measurements find missing physics: compare at the same aperture angle and energy slit",
-   "piece": "golden tests",
-   "piece_slide": 1
+   "title": "Tradeoffs: Pass Line at 30% of Shot Noise",
+   "line": "At 30%, single scattering with atomic water passes at 200 nm; no model fails at 25 nm"
   },
   {
    "slide": 23,
-   "title": "Surrogates: Bulk Water as a Random Field",
-   "line": "Surrogate water: error under 3% of the shot noise of one tilt, 5.6 ms per slice on one L40S",
-   "piece": "water",
-   "piece_slide": 2
+   "title": "Tradeoffs: Pass Line at 100% of Shot Noise",
+   "line": "At 100%, every model passes to 800 nm except the projections at 3 Å"
   },
   {
    "slide": 24,
-   "title": "Surrogates: Precomputed Protein Stamps",
-   "line": "Stamps place faster than atoms only up to 2 per molecule: enough for N = 100 at 3 Å, not 10,000",
-   "piece": "protein",
-   "piece_slide": 2
+   "title": "Beam and Detection: Effects by Priority",
+   "line": "Every band needs the CTF, magnification and tilt; 7 Å adds focus through the lamella, 3 Å Cs and astigmatism"
   },
   {
    "slide": 25,
-   "title": "Tradeoffs: Pass Line at 10% of Shot Noise",
-   "line": "At 10%, only multislice with atomic water passes to 800 nm; the rest fail by 155 nm",
-   "piece": "synthesis",
-   "piece_slide": 1
+   "title": "Beam Effects: Objective Aperture",
+   "line": "Keep the aperture: without it, SNR (power) per tilt drops to 0.84× at 200 nm and 0.50× at 800 nm"
   },
   {
    "slide": 26,
-   "title": "Tradeoffs: Pass Line at 30% of Shot Noise",
-   "line": "At 30%, single scattering with atomic water passes at 200 nm; no model fails at 25 nm",
-   "piece": "synthesis",
-   "piece_slide": 2
+   "title": "Sample: Beam Induced Motion and Charging",
+   "line": "Water motion and lamella tilt need 10 frames (≈6× a static tilt); damage and charging do not"
   },
   {
    "slide": 27,
-   "title": "Tradeoffs: Pass Line at 100% of Shot Noise",
-   "line": "At 100%, every model passes to 800 nm except the projections at 3 Å",
-   "piece": "synthesis",
-   "piece_slide": 3
+   "title": "Sample: Tilt Geometry and Minimum Volume",
+   "line": "41 tilts of an 800 nm field: 13.9 h on one L40S with 1 Å pixels, for the 20 and 7 Å bands"
   },
   {
-   "slide": 30,
+   "slide": 28,
+   "title": "Surrogates: Bulk Water as a Random Field",
+   "line": "Surrogate water: error under 3% of the shot noise of one tilt, and no bulk water to make"
+  },
+  {
+   "slide": 29,
+   "title": "Surrogates: Precomputed Protein Stamps",
+   "line": "One stamp places 2× faster than atoms, so 1 or 2 stamps pay: averages of 100 at 3 Å, not 10,000"
+  },
+  {
+   "slide": 32,
+   "title": "Golden Tests for Correctness Validation",
+   "line": "Compare at the same objective aperture and slit width as the data"
+  },
+  {
+   "slide": 33,
    "title": "Recommendations for the Roadmap",
-   "line": "Accept model and physics errors below 10% of the shot noise of one tilt",
-   "piece": "recommendations",
-   "piece_slide": 2
+   "line": "Accept errors below 10% of the shot noise of one tilt, and 10% / N for an average of N"
   }
  ]
 }
