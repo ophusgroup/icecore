@@ -42,7 +42,7 @@ ratio = {b: {r: np.asarray(G["cells"][f"c{r}"][b]["error"]) for r in (1, 2, 3, 4
 tmax = {b: {r: [G["cells"][f"c{r}"][b]["t_max_10pct_nm"], G["cells"][f"c{r}"][b]["flag_10pct"]] for r in (1, 2, 3, 4)}
         for b in S.BAND_KEYS}
 
-fig, axs = plt.subplots(1, 3, figsize=(6.7, 4.6), sharey=True)
+fig, axs = plt.subplots(1, 3, figsize=(5.45, 4.75), sharey=True)
 for ax, band in zip(axs, S.BAND_KEYS):
     S.error_axis(ax, 1e-8, 10, label=(band == "20A"), step=2)
     for r in (1, 2, 3, 4):
@@ -55,12 +55,12 @@ for ax, band in zip(axs, S.BAND_KEYS):
     ax.set_xticklabels(["25", "100", "400"])
     ax.set_title(S.BAND_LABEL[band], fontsize=12.5, pad=5)
 axs[1].set_xlabel("Lamella thickness (nm)")
-axs[0].text(22, S.PASS * 1.25, "10%", fontsize=11, color=S.INK, va="bottom")
+axs[0].text(22, S.PASS * 1.25, S.PASS_LABEL_3, fontsize=10, color=S.INK, va="bottom", linespacing=1.0)
 h, lab = axs[0].get_legend_handles_labels()
 # one legend under the panels, clear of every line
-fig.legend(h, lab, loc="lower center", bbox_to_anchor=(0.55, 0.0), ncol=3, fontsize=11, handlelength=1.6,
+fig.legend(h, lab, loc="lower center", bbox_to_anchor=(0.55, 0.0), ncol=2, fontsize=11, handlelength=1.6,
            labelspacing=0.35, columnspacing=1.2, frameon=False)
-fig.subplots_adjust(wspace=0.07, left=0.115, right=0.99, bottom=0.3, top=0.93)
+fig.subplots_adjust(wspace=0.07, left=0.14, right=0.99, bottom=0.29, top=0.943)
 fig.savefig(S.OUT / "ladder_error.png")
 
 # compute cost per rung for the sketch labels

@@ -115,7 +115,10 @@ def _para_xml(segs, size, color, align, spacing):
     body = []
     for sg in segs:
         if sg[0] == "m":
-            body.append(_math(sg[1], size, color))
+            # a lone operator is a symbol being defined ("⊗: convolution"), not a binary operator: no spaces
+            lone = len(sg[1]) == 1 and isinstance(sg[1][0], str)
+            body.append(_math(sg[1], size, color).replace(f"> {sg[1][0]} <", f">{sg[1][0]}<") if lone
+                        else _math(sg[1], size, color))
         else:
             kw = sg[2]
             sp = ' xml:space="preserve"' if sg[1] != sg[1].strip() else ""

@@ -29,7 +29,7 @@ KEEP = [7, 8, 19, 20, 21, 22]
 RUNG = {1: "257DE0", 2: "F47230", 3: "00B894", 4: "191919", 5: "6A4CE2"}
 GRAY, GRAY2, BLACK = "595959", "8C8C8C", "000000"
 BANDS = ("20A", "7A", "3A")
-BAND_LABEL = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}   # as slide_style.py
+BAND_LABEL = {"20A": "20 Å shapes", "7A": "7 Å helices", "3A": "3 Å side chains"}   # as slide_style.py
 BAND_TXT = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
 
 LS = json.loads((FIG / "ladder_summary.json").read_text())
@@ -70,6 +70,7 @@ def duplicate_after(src):
 
 
 s7b = duplicate_after(s7)
+img = duplicate_after(b4)   # at the end of the piece; in the deck it goes right before the error slide
 
 
 def retitle(s, title):
@@ -240,8 +241,8 @@ for i in range(1, 6):
     eq_box(s, x0, y + 0.4, w_panel, 0.36, [FORMULA[i]], size=18, align="c", name=f"rung{i} phase shift")
     text(s, x0, y + 0.84, w_panel, 0.3, line1, size=15, align="c", name=f"rung{i} assumption")
     text(s, x0, y + 1.2, w_panel, 0.28, rung_time(i), size=13, color=GRAY, align="c", name=f"rung{i} time")
-text(s, 0.25, SBY + SBH + 1.66, 12.75, 0.28, "One NVIDIA L40S GPU, atoms already placed.   ≈: estimate, good to about 2×",
-     size=13, color=GRAY, align="c", name="Times")
+text(s, 0.25, SBY + SBH + 1.66, 12.75, 0.28, "One NVIDIA L40S GPU, atoms already placed.   "
+     "≈: estimated time, the real one could be up to 2× shorter or longer", size=13, color=GRAY, align="c", name="Times")
 take_home(s, "Each method adds one effect: full phase, depth of field, multiple scattering, energy loss")
 notes(s, bullets_note(
     "Weak phase: projection, first-order term of the phase (small phase); all scattering in one plane at one "
@@ -256,7 +257,7 @@ notes(s, bullets_note(
     f"benchmark run: potential {HPC_ST['potential_s']:.0f} s, binning the atoms {HPC_ST['binning_atoms_s']:.0f} s, "
     f"transmission and propagation {HPC_ST['transmission_s'] + HPC_ST['propagation_s']:.0f} s, "
     f"{HPC_PS['all_in_ms']:.0f} ms per slice. The others (≈) are scaled from it by the time ratios of an earlier "
-    "test run on another GPU, good to about 2×",
+    "test run on another GPU; the real times could be up to 2× shorter or longer",
     f"Strong phase (≈ {hpc(2)}) and weak phase (≈ {hpc(1)}) do the same work: the same projected potential and "
     "the same FFTs, differing only in one element-wise step (exp(iσV) against 1 + iσV); the difference is timing "
     "noise",
@@ -265,11 +266,13 @@ notes(s, bullets_note(
 # ---------------------------------------------------------------- slide 7b: error of each method
 s = s7b
 retitle(s, "Physics: Error of Each Method")
-text(s, 0.25, 1.05, 6.1, 0.3, "Each image minus absorptive multislice", size=15, align="c", name="Images show")
-pic(s, FIG / "ladder_diff.png", (0.25, 1.42, 6.1, 4.6), "Differences by method", halign="c", valign="t")
-text(s, 6.45, 1.05, 6.7, 0.3, "Error against absorptive multislice, over the shot noise of one tilt", size=14,
-     align="c", name="Chart shows")
-pic(s, FIG / "ladder_error.png", (6.45, 1.42, 6.7, 4.6), "Error vs thickness", halign="c", valign="t")
+# both grids are drawn in true inches and placed at the same point, so the images of the slide before turn into
+# their differences when the slide flips
+GRID_X, GRID_Y, GRID_H = 0.25, 1.33, 4.75
+text(s, 0.67, 1.0, 5.99, 0.3, "Each image minus absorptive multislice", size=15, align="c", name="Images show")
+pic(s, FIG / "ladder_diff.png", (GRID_X, GRID_Y, 9.0, GRID_H), "Differences by method", halign="l", valign="t")
+text(s, 7.65, 1.0, 5.45, 0.3, "Error against absorptive multislice", size=15, align="c", name="Chart shows")
+pic(s, FIG / "ladder_error.png", (7.65, GRID_Y, 5.45, GRID_H), "Error vs thickness", halign="c", valign="t")
 take_home(s, LADDER_TAKE)
 
 inel_max = max(max(LS[f"ratio_{b}"]["4"]) for b in BANDS)   # multislice against absorptive multislice
@@ -292,12 +295,13 @@ I4, I5 = LS["mean_I4"][-1], LS["mean_I5"][-1]
 notes(s, bullets_note(
     "Left: each method's image minus the absorptive multislice image, ±3 rms of the reference image in that row; "
     "white is no error; 3 µm underfocus at the lamella mid-plane, no shot noise, low-pass about 7 Å for display",
-    "Right: error power in the band (20 Å shape 16–25 Å, 7 Å helices, sheets 5.6–8.75 Å, 3 Å side chains "
+    "Same region, scale and panel positions as 'Physics: Images from Each Method'",
+    "Right: error power in the band (20 Å shapes 16–25 Å, 7 Å helices and sheets 5.6–8.75 Å, 3 Å side chains "
     "2.4–3.75 Å) over the shot noise power of one 3 e/Å² tilt, zero-loss image, from forward's grid; pass line 10%, "
     "for an average of N particles 10% / N; full field, so one particle can only do better",
-    "Projections fail first in fine detail (3 Å above "
-    f"{min(TMAX['3A'][r][0] for r in (1, 2)):.0f} nm, no depth of field); single scattering fails first at 20 Å "
-    f"(above {TMAX['20A'][3][0]:.0f} nm)",
+    "Projections fail first in fine detail (3 Å side chains above "
+    f"{min(TMAX['3A'][r][0] for r in (1, 2)):.0f} nm, no depth of field); single scattering fails first for "
+    f"20 Å shapes (above {TMAX['20A'][3][0]:.0f} nm)",
     f"Multislice (black): the zero-loss beam is {100 * I5:.1f}% at 800 nm against {100 * I4:.0f}% without energy "
     f"losses, and the contrast changes by {INEL_TXT}",
     f"Purple (estimate): a 20 eV slit also passes 7.5 to 10 eV losses, once per {LK['lambda_leak_nm'] / 1000:.1f} µm "
@@ -478,7 +482,7 @@ backup(b1, [
     note=bullets_note(
         "Weak phase: first-order term of exp(iσVₚ) only, so one contrast transfer function (CTF) and a linear image",
         "Left: rms of σVₚ inside the 10 mrad aperture, from the projected potentials of the run",
-        "Right: 20 Å shape (16–25 Å), 7 Å helices, sheets (5.6–8.75 Å), 3 Å side chains (2.4–3.75 Å); "
+        "Right: 20 Å shapes (16–25 Å), 7 Å helices and sheets (5.6–8.75 Å), 3 Å side chains (2.4–3.75 Å); "
         "against absorptive multislice the 3 Å band fails much earlier (grid), from the missing depth of field",
         "Same size as single scattering against multislice: both leave out the terms beyond first order",
         RUN + (" (STAND-IN)" if STANDIN else ""),
@@ -508,17 +512,17 @@ backup(b2, [
       Tx(": spatial frequency")),
 ], paras(
     "The full phase, but all scattering in one plane at one defocus.",
-    f"Side-chain contrast (3 Å) is gone at {fz['3A']:.0f} nm, helix and sheet contrast (7 Å) at {sig2(fz['7A']):g} nm.",
+    f"3 Å side chains vanish at {fz['3A']:.0f} nm, 7 Å helices at {sig2(fz['7A']):g} nm.",
     cost_line(2),
 ), "backup_strong_phase.png",
     "Contrast transfer of scatterers spread evenly through the lamella, against a projection (orange)",
-    f"For side chains (3 Å), a 50 nm lamella keeps only {100 * envelope(3, 50):.0f}% of the contrast a projection gives",
+    f"For 3 Å side chains, a 50 nm lamella keeps only {100 * envelope(3, 50):.0f}% of the contrast a projection gives",
     note=bullets_note(
         "Strong phase: full phase grating with absorption, all in one plane, one contrast transfer function (CTF); "
         "no depth of field",
         "Envelope: CTF averaged over defocus spread evenly through thickness t, sinc(λq²t/2)",
-        f"First zeros: 3 Å side chains at {fz['3A']:.0f} nm, 7 Å helices, sheets at {sig2(fz['7A']):g} nm, "
-        f"20 Å shape at {fz['20A'] / 1000:.1f} µm",
+        f"First zeros: 3 Å side chains at {fz['3A']:.0f} nm, 7 Å helices at {sig2(fz['7A']):g} nm, "
+        f"20 Å shapes at {fz['20A'] / 1000:.1f} µm",
         "Single scattering puts each slab at its own defocus and fixes this",
     ))
 
@@ -633,6 +637,40 @@ notes(s, bullets_note(
     f"20 eV slit against the absorptive model (estimate): 7.5 to 10 eV losses once per {LK['lambda_leak_nm'] / 1000:.1f} µm = 1/(1/395 − 1/435 nm); "
     f"Cc 2.7 mm, Lorentzian angles cut at 5 mrad, both assumed; error below {sci_up(leak_max)} of shot noise; "
     "the leak rate is a difference of two measurements, so its error scales as its square",
+))
+
+# ====================================================================== last slide of the piece: the images
+# themselves, for the place right before "Physics: Error of Each Method"
+IM = json.loads((FIG / "ladder_images.json").read_text())
+assert IM["tag"] == LS["tag"], "ladder_images.json is for another run"
+i_rms, i_dif, i_cor = IM["rms_over_ref"], IM["rms_diff_over_ref"], IM["correlation"]
+# the take-home is what the images show: check it against the numbers
+assert min(i_cor[f"r{r}_25nm"] for r in range(1, 5)) > 0.98 and max(i_dif[f"r{r}_25nm"] for r in range(1, 5)) < 0.2
+assert all(round(i_rms[f"r{r}_800nm"]) == 2 for r in (1, 3)) and all(abs(i_rms[f"r{r}_800nm"] - 1) < 0.05 for r in (2, 4))
+s = img
+retitle(s, "Physics: Images from Each Method")
+pic(s, FIG / "ladder_images.png", (GRID_X, GRID_Y, 9.0, GRID_H), "Images by method", halign="l", valign="t")
+text(s, 0.67, 1.0, 7.5, 0.3, "3 µm underfocus at the lamella mid-plane, no shot noise", size=15, align="c",
+     name="Images show")
+text(s, 9.4, 1.6, 3.75, 0.9, [
+    {"text": f"Same {IM['crop_A']:g} Å region in all panels", "bullet": True},
+    {"text": "One gray scale per row", "bullet": True},
+], size=16, name="Beside images")
+take_home(s, "All alike at 25 nm; at 800 nm weak phase and single scattering have 2× the contrast of multislice")
+notes(s, bullets_note(
+    f"Contrast images (intensity over its mean, minus 1) of the same {IM['crop_A']:g} Å region of the benchmark cell, "
+    "low-pass about 7 Å for display; 25, 200 and 800 nm lamellae about the same mid-plane",
+    "Gray scale: each row uses ±3 rms of its absorptive multislice image, so contrast compares along a row, not "
+    "between rows",
+    f"25 nm: every method correlates with absorptive multislice at {min(i_cor[f'r{r}_25nm'] for r in range(1, 5)):.2f} or "
+    "better in this region",
+    f"800 nm: rms contrast against absorptive multislice is {i_rms['r1_800nm']:.1f}× for weak phase, "
+    f"{i_rms['r3_800nm']:.1f}× for single scattering, {i_rms['r2_800nm']:.1f}× for strong phase and "
+    f"{i_rms['r4_800nm']:.1f}× for multislice. Those two are first order, so scattering never depletes their "
+    "unscattered beam and the contrast keeps growing with thickness",
+    f"Strong phase looks similar at 800 nm, but its fine detail is wrong: correlation {i_cor['r2_800nm']:.2f}, difference "
+    f"{i_dif['r2_800nm']:.2f} of the image rms; the next slide, 'Physics: Error of Each Method', shows it",
+    f"Run: {RUN}; Cs 2.7 mm, 10 mrad aperture" + (" (STAND-IN, not the benchmark)" if STANDIN else ""),
 ))
 
 prs.save(str(OUT))

@@ -141,7 +141,7 @@ for ax, data, xlabel, chosen in ((axs[0], slc, "Slice thickness (Å)", 2.5), (ax
     ax.set_xlabel(xlabel)
     # the grey band marks the benchmark setting (2.5 Å slices, 0.244 Å pixels)
     ax.text(chosen, 2.0, "benchmark", ha="center", va="bottom", fontsize=11, color=S.INK2)
-axs[0].text(1.0, S.PASS * 1.3, "10%", fontsize=12, color=S.INK, va="bottom")
+axs[0].text(3.15, S.PASS * 1.3, S.PASS_LABEL, fontsize=11, color=S.INK, va="bottom")
 dz = sorted(slc)
 axs[0].set_xticks(dz)
 axs[0].set_xticklabels([f"{d:g}" for d in dz])
@@ -164,7 +164,8 @@ if not cost_slice:
         axs[0].text(x, 1.02, f"{int(2000 / x)}", ha="center", va="bottom", fontsize=12, color=S.INK2,
                     transform=axs[0].get_xaxis_transform())
     axs[0].texts[-len(dz) - 1].set_text("slices per 200 nm image")
-axs[1].legend(loc="lower right", fontsize=12, handlelength=1.6, borderaxespad=0.2, labelspacing=0.3)
+# in the slice panel: lower right there covers neither a line nor the grey band (Colin, v18 review)
+axs[0].legend(loc="lower right", fontsize=12, handlelength=1.6, borderaxespad=0.2, labelspacing=0.3)
 fig.subplots_adjust(wspace=0.08, left=0.1, right=0.99, bottom=0.15, top=0.85)
 fig.savefig(S.OUT / "convergence.png")
 for name, data in (("slice", slc), ("pixel", pix)):

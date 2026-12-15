@@ -5,8 +5,8 @@
 Reads the noise-free contrast images $ICECORE_DATA/forward/runs/TAG/images/r{rung}_t{A}.npy
 written by forward/scripts/run_ladder.py, centers them on the reference target, low-pass
 filters them with a Gaussian of 1/e^0.5 radius 0.15 1/Å (about 7 Å) and shows each row on
-the gray scale of its multislice image (±3 standard deviations). Below the panels: the defocus
-(3 um underfocus, measured at the lamella mid-plane). The images have no shot noise.
+the gray scale of its absorptive multislice image (±3 standard deviations in the crop). The images are
+taken at 3 um underfocus, measured at the lamella mid-plane, and have no shot noise.
 SHIFT (default 0.3) moves the crop toward the lower left of the displayed panel by that fraction
 of its width (Colin, v04 review: take in more of the round and membrane structures).
 fig_ladder_diff.py uses the same grid and crop, so the two figures line up when the slide flips.
@@ -27,8 +27,8 @@ from icefwd.optics import Optics  # noqa: E402  (the forward runs use the defaul
 
 OPT = Optics()
 # Defocus is referenced to the lamella mid-plane (icefwd/optics.py): the exit wave is propagated
-# back to the mid-plane before the transfer function is applied.
-DEFOCUS_LABEL = f"{OPT.defocus_A / 1e4:g} µm underfocus at the lamella mid-plane, no shot noise"
+# back to the mid-plane before the transfer function is applied. The slide text quotes 3 µm.
+assert OPT.defocus_A == 3e4, OPT.defocus_A
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else "standin_F256_px0.25_dz2.5"
 CROP = float(sys.argv[2]) if len(sys.argv) > 2 else 200.0
@@ -69,49 +69,71 @@ def reference(t):
     return ref, 3 * crop(ref).std()
 
 
-def grid_figure(titles):
-    """3 thickness rows x 4 image columns plus a colorbar strip, shared by both figures."""
-    fig = plt.figure(figsize=(5.35, 3.4))
-    gs = fig.add_gridspec(len(THICK), 5, width_ratios=[1, 1, 1, 1, 0.07], wspace=0.04, hspace=0.04,
-                          left=0.065, right=0.86, bottom=0.085, top=0.92)
-    axs = [[fig.add_subplot(gs[i, j]) for j in range(4)] for i in range(len(THICK))]
+# Panel geometry in inches, shared by both figures: placed at the same point of their slides, the first four
+# columns land on the same spot, so the images turn into their differences when the slide flips.
+P, GAP, X0, TOP = 1.46, 0.05, 0.42, 0.27     # panel, gap, row label strip, column name strip
+CB_GAP, CB_W, CB_LAB = 0.12, 0.13, 0.68      # colorbar
+COLUMN = {1: "Weak phase", 2: "Strong phase", 3: "Single scattering", 4: "Multislice", 5: "Absorptive multislice"}
+
+
+def grid_figure(rungs):
+    """3 thickness rows x len(rungs) image columns plus a colorbar strip, shared by both figures."""
+    n, m = len(rungs), len(THICK)
+    w = X0 + n * P + (n - 1) * GAP + CB_GAP + CB_W + CB_LAB
+    h = TOP + m * P + (m - 1) * GAP
+    fig = plt.figure(figsize=(w, h))
+
+    def box(x, y, bw, bh):      # inches from the top left
+        return fig.add_axes([x / w, 1 - (y + bh) / h, bw / w, bh / h])
+
+    axs = [[box(X0 + j * (P + GAP), TOP + i * (P + GAP), P, P) for j in range(n)] for i in range(m)]
     for i, t in enumerate(THICK):
-        for j, (title, color) in enumerate(titles):
+        for j, r in enumerate(rungs):
             ax = axs[i][j]
             ax.set_xticks([])
             ax.set_yticks([])
             ax.grid(False)
             for sp in ax.spines.values():
+                sp.set_visible(True)
                 sp.set_color("#cfcfcf")
                 sp.set_linewidth(0.6)
             if i == 0:
-                ax.set_title(title, fontsize=11, color=color, pad=3, fontweight="bold")
+                ax.set_title(COLUMN[r], fontsize=12.5, color=S.RUNG_COLOR[r], pad=4, fontweight="bold")
             if j == 0:
-                ax.set_ylabel(f"{t // 10} nm", fontsize=13)
-    fig.text(0.065 + 0.5 * (0.86 - 0.065) * 4 / 4.07, 0.035, DEFOCUS_LABEL, ha="center", va="center", fontsize=10,
-             color=S.INK2)
-    return fig, axs, fig.add_subplot(gs[:, 4])
+                ax.set_ylabel(f"{t // 10} nm", fontsize=15, labelpad=5)
+    cax = box(X0 + n * P + (n - 1) * GAP + CB_GAP, TOP, CB_W, h - TOP)
+    cax.grid(False)
+    return fig, axs, cax
 
 
 def colorbar(fig, cax, cmap, label):
     cb = fig.colorbar(ScalarMappable(Normalize(-1, 1), cmap), cax=cax, orientation="vertical")
     cb.set_ticks([-1, 0, 1])
     cb.set_ticklabels(["−3", "0", "+3"])
-    cb.ax.tick_params(labelsize=10, length=2, pad=1)
+    cb.ax.tick_params(labelsize=12, length=2, pad=2)
+    for lab, va in zip(cb.ax.get_yticklabels(), ("bottom", "center", "top")):
+        lab.set_verticalalignment(va)
     cb.outline.set_visible(False)
-    cb.set_label(label, fontsize=10, color=S.INK2, labelpad=4, linespacing=1.1)
+    cb.set_label(label, fontsize=12, color=S.INK2, labelpad=0, linespacing=1.1)
     return cb
 
 
 if __name__ == "__main__":
-    rungs = (1, 2, 3, 5)
-    short = {1: "Weak phase", 2: "Strong phase", 3: "Single scatt.", 5: "Abs. multislice"}
-    fig, axs, cax = grid_figure([(short[r], S.RUNG_COLOR[r]) for r in rungs])
+    rungs = (1, 2, 3, 4, 5)
+    fig, axs, cax = grid_figure(rungs)
+    stats = {"tag": TAG, "crop_A": CROP, "rms_over_ref": {}, "rms_diff_over_ref": {}, "correlation": {}}
     for i, t in enumerate(THICK):
         ref, vmax = reference(t)
         for j, r in enumerate(rungs):
             img = ref if r == 5 else lowpass(centred(np.load(root / "images" / f"r{r}_t{t}.npy")))
             axs[i][j].imshow(crop(img).T / vmax, cmap="gray", vmin=-1, vmax=1, origin="lower", interpolation="lanczos")
-    colorbar(fig, cax, "gray", "contrast, in rms of the\nabsorptive multislice image")
+            c, c0 = crop(img), crop(ref)
+            key = f"r{r}_{t // 10}nm"
+            stats["rms_over_ref"][key] = float(c.std() / c0.std())
+            stats["rms_diff_over_ref"][key] = float((c - c0).std() / c0.std())
+            stats["correlation"][key] = float(np.corrcoef(c.ravel(), c0.ravel())[0, 1])
+            print(key, *(f"{k} {stats[k][key]:.3f}" for k in ("rms_over_ref", "rms_diff_over_ref", "correlation")))
+    colorbar(fig, cax, "gray", "contrast / rms of absorptive multislice")
     fig.savefig(S.OUT / "ladder_images.png")
-    print("crop", CROP, "A, dx", dx)
+    (S.OUT / "ladder_images.json").write_text(json.dumps(stats, indent=1))
+    print("crop", CROP, "A, dx", dx, "figure", fig.get_size_inches())

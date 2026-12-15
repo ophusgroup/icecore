@@ -28,8 +28,8 @@ BAND_KEYS = ("20A", "7A", "3A")
 BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
 BAND_SHORT = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
 BANDS_TXT = {"20A": "16–25 Å", "7A": "5.6–8.75 Å", "3A": "2.4–3.75 Å"}
-# band names as on the deck's scoring slide (slide 3)
-BAND_WHAT = {"20A": "shape", "7A": "helices, sheets", "3A": "side chains"}
+# band names as on the rest of the deck: never a bare "20 Å" on a slide
+BAND_WHAT = {"20A": "shapes", "7A": "helices", "3A": "side chains"}
 BAND_LABEL = {b: f"{BAND_SHORT[b]} {BAND_WHAT[b]}" for b in BAND_SHORT}
 BAND_NAME = {b: f"{BAND_LABEL[b]} ({BANDS_TXT[b]})" for b in BAND_SHORT}
 # bands drawn as lines on one axis: greys from light to dark, so they never clash with rung colors
@@ -37,6 +37,8 @@ BAND_COLOR = {"20A": "#a6a6a6", "7A": "#6b6b6b", "3A": "#191919"}
 BAND_MARKER = {"20A": "o", "7A": "s", "3A": "^"}
 PASS = 0.1                    # proposed pass line: error power below 10% of the shot noise power of one tilt
 ERR_LABEL = "error / shot noise of one tilt"
+PASS_LABEL = f"{100 * PASS:.0f}% of the shot noise of one tilt"      # next to the pass line, never a bare percent
+PASS_LABEL_3 = f"{100 * PASS:.0f}% of the\nshot noise\nof one tilt"  # where the line is short
 
 
 def band_mean(y, q, lo, hi):

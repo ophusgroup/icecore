@@ -85,7 +85,7 @@ for b in S.BAND_KEYS:
     ax.plot(t_nm, nl[b], "-", marker=S.BAND_MARKER[b], color=S.BAND_COLOR[b], ms=5,
             label=S.BAND_NAME[b])
 S.thickness_axis(ax)
-ax.text(22, S.PASS * 1.3, "10%", fontsize=11, color=S.INK, va="bottom")
+ax.text(22, S.PASS * 1.25, S.PASS_LABEL_3, fontsize=10, color=S.INK, va="bottom", linespacing=1.0)
 ax.set_title("Weak phase against strong phase", fontsize=13, pad=4)
 ax.set_xlabel("Lamella thickness (nm)")
 ax.legend(loc="lower right", fontsize=11, handlelength=1.6, labelspacing=0.3)
@@ -165,7 +165,7 @@ for b in S.BAND_KEYS:
     ax.plot(LEAK["thickness_nm"], LEAK[f"ratio_{b}"], "-", marker=S.BAND_MARKER[b], color=S.BAND_COLOR[b], ms=5,
             label=S.BAND_LABEL[b])
 S.thickness_axis(ax)
-ax.text(22, S.PASS * 1.3, "10%", fontsize=11, color=S.INK, va="bottom")
+ax.text(22, S.PASS * 1.2, S.PASS_LABEL, fontsize=11, color=S.INK, va="bottom")
 ax.set_xlabel("Lamella thickness (nm)")
 ax.set_title("20 eV slit against the\nabsorptive model (estimate)", fontsize=12.5, pad=4, linespacing=1.05)
 ax.legend(loc="lower right", fontsize=11, handlelength=1.6, labelspacing=0.3)
