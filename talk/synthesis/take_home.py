@@ -434,9 +434,8 @@ by_title = {d["title"]: d for d in DL["lines"]}
 for p_ in TAKE:                                                   # this piece's grid lines: newer here than in the deck
     if TITLE[p_] in by_title:
         by_title[TITLE[p_]]["line"] = TAKE[p_]
-REDO = {"Sample: Potential Lookup or Integration"}                # being redone by the sample potential piece (v19)
 LINES = [(d["title"], d["line"], f"{DL['version']} slide {d['slide']}")
-         for d in DL["lines"] if d["title"] not in REDO]
+         for d in DL["lines"]]
 assert all(" [" not in t for _, t, _ in LINES)                   # assemble.py cuts the fragment at " ["
 
 GRIDS = [dict(pct=p_, title=TITLE[p_], take=TAKE[p_], notes=n_)
