@@ -156,7 +156,42 @@ def fig_charge():
                         for w in ("bonding", "q_bare", "q_debye", "q_born", "pq_bare", "pq_debye", "pq_born")})
 
 
+def fig_charge_small():
+    """Decision-table companion: 200 nm, bonding and screened charges per band, in % of the shot noise of one
+    tilt, with the pass lines of one particle (10%) and of an average of 10 (10% / 10)."""
+    d = load()
+    R = rows(d)
+    bands = list(C.BANDS)
+    fig, ax = C.plt.subplots(1, 1, figsize=(3.6, 4.6))
+    x = np.arange(len(bands))
+    w = 0.34
+    for i, (wv, col, lab) in enumerate((("bonding", C.GREY, "Bonding"),
+                                         ("q_born", C.BLUE, "Charges, screened"))):
+        y = np.array([100 * R[200]["error_over_shot"][wv][KEY[b]] for b in bands])
+        ax.bar(x + (i - 0.5) * w, y - 0.01, bottom=0.01, width=0.9 * w, color=col, edgecolor="white", lw=0.8,
+               zorder=3, label=lab)
+    for yv, txt, ls in ((10.0, "N = 1", "-"), (1.0, "N = 10", "--")):
+        ax.axhline(yv, color=C.INK, lw=1.5, ls=ls, zorder=2)
+        ax.text(2.52, yv * 1.12, txt, ha="right", va="bottom", fontsize=14, color=C.INK)
+    ax.set_xticks(x)
+    ax.set_xticklabels([b for b in bands])
+    ax.tick_params(axis="x", colors=C.INK, labelsize=16, length=0)
+    ax.set_yscale("log")
+    ax.set_ylim(0.05, 100)
+    ax.set_yticks([0.1, 1, 10])
+    ax.set_yticklabels(["0.1%", "1%", "10%"])
+    ax.set_xlim(-0.55, 2.55)
+    ax.grid(axis="x", visible=False)
+    ax.spines["bottom"].set_visible(False)
+    ax.set_title("Change at 200 nm", fontsize=16)
+    ax.legend(handles=[Patch(facecolor=C.GREY), Patch(facecolor=C.BLUE)], labels=["Bonding", "Charges,\nscreened"],
+              loc="upper left", fontsize=13, handlelength=1.0,
+              borderaxespad=0.1, framealpha=0.95, edgecolor="none", labelspacing=0.25)
+    C.save(fig, "fig_charge_small.png")
+
+
 if __name__ == "__main__":
     C.apply()
     fig_iam()
     fig_charge()
+    fig_charge_small()
