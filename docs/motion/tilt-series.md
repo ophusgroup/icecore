@@ -5,7 +5,7 @@ description: Damage and water motion grow with dose. Which models hold up to the
 
 Dose accumulates over a tilt series, so an effect that is small in the first tilt can dominate the last. This table compares models for each effect, for a 100 nm lamella and 41 tilts of 3 e/Å².
 
-| Effect | Model | Tilt 1: 20 / 7 / 3 Å | Tilt 41: 20 / 7 / 3 Å | Cost |
+| Effect | Model | Tilt 1: shapes / helices / side chains | Tilt 41: shapes / helices / side chains | Cost |
 |---|---|---|---|---|
 | Damage | none | 1.1 / 2.9 / 2.7% | **46 / 25** / 9.9% | 1× |
 | | envelope, one multiplication | 1.1 / 2.7 / 3.2% | not run | ≈ 1× |

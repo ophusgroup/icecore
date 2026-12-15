@@ -28,7 +28,7 @@ Each term moves the atoms, so one pass over the atoms per frame can hold all of 
 | Local motion in patches of 100 to 200 nm | 1 Å per tilt, lamellae (estimate) | < 1% | < 1% | < 1% |
 | | 6 Å per tilt, lamellae (estimate) | < 1% | 13% | 35% |
 | Water diffusion | 1.1 Å² per e/Å², holes (estimate) | < 1% | 4.0% | 23% |
-| Radiation damage, first tilt | critical dose 4.3 e/Å² at 3 Å | 1.1% | 2.9% | 2.7% |
+| Radiation damage, first tilt | critical dose 4.3 e/Å² for 3 Å side chains | 1.1% | 2.9% | 2.7% |
 | Charging lens | focal length 60 mm, holes | < 0.1% | < 0.1% | < 0.1% |
 
 Values are the error of a static first tilt without the term, in % of the shot noise of one tilt.

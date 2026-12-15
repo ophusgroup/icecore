@@ -5,11 +5,11 @@ description: What damage does to ice and to protein over a tilt series, and how 
 
 Damage is not in the benchmark images, and it is large by the end of a tilt series. By tilt 41 of a series at 3 e/Å² per tilt, ignoring it costs 46% of the shot noise of one tilt for 20 Å shapes and 25% for 7 Å helices.
 
-The standard model multiplies the signal amplitude by $\exp(-N/2N_e)$, where $N$ is the dose so far and $N_e$ is the critical dose. @grant2015 measured 39, 9.1, and 4.3 e/Å² at 20, 7, and 3 Å. It is one multiplication per tilt.
+The standard model multiplies the signal amplitude by $\exp(-N/2N_e)$, where $N$ is the dose so far and $N_e$ is the critical dose. @grant2015 measured 39, 9.1, and 4.3 e/Å² for details of 20, 7, and 3 Å. It is one multiplication per tilt.
 
 ## Protein
 
-| Effect left out | Tilt 1: 20 / 7 / 3 Å | Tilt 41: 20 / 7 / 3 Å | Cost of including it |
+| Effect left out | Tilt 1: shapes / helices / side chains | Tilt 41: shapes / helices / side chains | Cost of including it |
 |---|---|---|---|
 | Damage envelope | 0.03 / 0.2 / 0.2% | **46 / 25** / 9.9% | ≈ 1× |
 | Atom jumps in each frame | 1.1 / 2.7 / 3.2% | not run | ≈ 6× |
@@ -17,7 +17,7 @@ The standard model multiplies the signal amplitude by $\exp(-N/2N_e)$, where $N$
 
 ## Ice
 
-| Effect left out | Tilt 1: 20 / 7 / 3 Å | Tilt 41: 20 / 7 / 3 Å | Cost of including it |
+| Effect left out | Tilt 1: shapes / helices / side chains | Tilt 41: shapes / helices / side chains | Cost of including it |
 |---|---|---|---|
 | Thinning (estimate) | 0.02 / 0.03 / 0.05% | 0.9 / 1.0 / 2.1% | ≈ 1× |
 | Hydrogen bubbles | 0% | visible if reached | ≈ 3×, or ≈ 1× with continuum water |

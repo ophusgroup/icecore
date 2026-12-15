@@ -10,22 +10,27 @@ In the equations, $\sigma$ is the interaction constant, so that $\sigma V$ is a 
 ::::{grid} 1 2 3 3
 :::{card}
 ![Weak phase](../assets/figures/method-1-weak-phase.png)
+
 Small phase, one plane. 1.4 s (estimate)
 :::
 :::{card}
 ![Strong phase](../assets/figures/method-2-strong-phase.png)
+
 Full phase, one plane. 1.3 s (estimate)
 :::
 :::{card}
 ![Single scattering](../assets/figures/method-3-single-scattering.png)
+
 One event, at its own depth. 9 s (estimate)
 :::
 :::{card}
 ![Multislice](../assets/figures/method-4-multislice.png)
+
 Every elastic path, slice by slice. 31 s (estimate)
 :::
 :::{card}
 ![Absorptive multislice](../assets/figures/method-5-absorptive-multislice.png)
+
 Multislice, and removes energy losses. 34 s
 :::
 ::::
