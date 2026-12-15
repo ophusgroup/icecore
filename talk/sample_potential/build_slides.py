@@ -309,8 +309,8 @@ def slide_potential(s):
     notes(s, NOTES_8)
 
 
-TAKE_HOME_8 = [("0.35 Å pixels at ", "")] + FF + [(" = 0.95 match 0.25 Å at 2/3: half the GPU time, under 0.01% of the "
-                                                  "shot noise", "")]
+TAKE_HOME_8 = [("0.35 Å at ", "")] + FF + [(" = 0.95 matches 0.25 Å at 2/3: half the time, within 0.01% of one "
+                                                  "tilt’s shot noise", "")]
 NOTES_8 = (
     "- Take-home: 0.35 Å at k = 0.95 and 0.25 Å at k = 2/3 both band-limit at θmax = 27 mrad, so the coarser grid gives the same physics on 2880² instead of 4096²; k alone at a fixed pixel size changes neither grid nor time\n- θmax = kλ/(2Δx), k = fraction of Nyquist kept: k = 2/3 round with a cosine taper (abTEM, Kirkland's book); "
     "k = 1/2 square (PRISM, Prismatic: S-matrix 4× smaller, Ophus 2017); k = 1, no band limit (Parakeet default; MULTEM band-limits as an option)\n"
@@ -321,7 +321,7 @@ NOTES_8 = (
     "30.5 s of GPU time; error at most 0.008% of the shot noise of one tilt, near the 0.003% of rerunning the "
     "reference grid; k = 0.79 (3456²) takes 23.6 s, 0.004%\n"
     "- At θmax = 13 mrad (0.49 Å, k = 2/3 against 0.69 Å, k = 0.95): 8.7 against 6.7 s, since building the "
-    "potential dominates; error at 200 nm 0.46% against 0.49% (20 Å) and 0.66% against 0.74% (3 Å) of the shot "
+    "potential dominates; error at 200 nm 0.46% against 0.49% (20 Å shapes) and 0.66% against 0.74% (3 Å side chains) of the shot "
     "noise of one tilt, both set by the band limit\n"
     "- At 1 Å pixels θmax is 4.9, 6.6, 9.8 mrad for k = 1/2, 2/3, 1; reaching the 10 mrad aperture needs "
     "Δx ≤ 0.66 Å at k = 2/3\n"
@@ -411,7 +411,7 @@ def slide_mip(s):
 
 
 LOSS_025 = {50: 1.2, 200: 5.2, 800: 22}     # % removed by the absorptive term at 0.244 A (cell1000mip_rowc, seed 1)
-TAKE_HOME_9 = "With the add-back, 1 Å pixels pass at 20 and 7 Å to 800 nm"
+TAKE_HOME_9 = "With the add-back, 1 Å pixels are good enough for 20/7 Å structures to 800 nm"
 SPEEDUP_9 = 5.6                             # GPU time, 0.244 A / 0.98 A with add-back (coarse_pixel_mip_timing, L40S)
 
 
@@ -419,8 +419,8 @@ def slide_coarse(s):
     """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
     l50, l200, l800 = (LOSS_025[t] for t in (50, 200, 800))
     lines(s, [
-        [("At 0.25 Å pixels, e⁻ past ", "")] + TMAX + [(f" = 26 mrad are absorbed: {l50:g}, {l200:g}, {l800:g}% "
-                                                       f"at 50, 200, 800 nm", "")],
+        [(f"0.25 Å pixels absorb {l50:g}, {l200:g}, {l800:g}% of the e⁻ at 50, 200, 800 nm: those past ", "")] + TMAX +
+        [(" = 26 mrad", "")],
         [("The aperture blocks them anyway; coarser pixels bring ", "")] + TMAX_EQ + [(" below 10 mrad", "")],
     ])
     y_end = kplane_zones(s, cx=2.0, cy=3.6, h=0.95)
@@ -429,17 +429,19 @@ def slide_coarse(s):
     legend_row(s, 0.45, y + dy, ORANGE_L, None, TMAX + [(" to 10 mrad: absorbed, added back blurred", "")], 14)
     legend_row(s, 0.45, y + 2 * dy, GREY_L, None, "Outside the aperture: absorbed and blocked", 14)
     picture(s, "fig_coarse_pixel.png", y=2.0, h=4.0)
-    take_home(s, [TAKE_HOME_9 + (f" with {SPEEDUP_9:g}× less GPU time (L40S)" if SPEEDUP_9 else "")])
+    take_home(s, [TAKE_HOME_9 + (f", {SPEEDUP_9:g}× faster" if SPEEDUP_9 else "")])
     notes(s, NOTES_9)
 
 
 NOTES_9 = (
+    "- Take-home: 20 Å shapes and 7 Å helices and sheets pass the 10% line at 1 Å pixels up to 800 nm; 5.6× less GPU "
+    "time than 0.25 Å pixels, one L40S, six lamellae of 25 to 800 nm; 3 Å side chains need finer pixels\n"
     "- Lost at 0.25 Å: scattered past θmax = 26 mrad (26.9 on the 0.244 Å grid), outside the aperture anyway; with energy losses as well "
     "(absorptive multislice), 91% are gone at 800 nm and the zero-loss image keeps 5.7%\n"
     "- θmax = kλ/(2Δx) with k = 2/3: 10 mrad at Δx = 0.66 Å; 1 Å pixels keep 6.7 mrad, so they cannot reach the 3 Å band\n"
     "- Add-back: absorbed intensity binned by depth; the part inside the aperture is added as an incoherent "
     "background, blurred by the defocus at that depth; it does not scatter again\n"
-    "- Largest error at 400 nm: 0.98 Å 7.6% (20 Å) and 7.5% (7 Å) of the shot noise of one tilt with the add-back, "
+    "- Largest error at 400 nm: 0.98 Å pixels 7.6% (20 Å shapes) and 7.5% (7 Å helices) of the shot noise of one tilt with the add-back, "
     "10.2% and 8.5% absorption only; 1.95 Å fails at 400 nm (11.4% with the add-back), passes to about 330 nm\n"
     "- Left plot, missing points: the band lies past the grid's band limit (0.98 Å pixels reach 3.0 Å, 1.95 Å "
     "reach 6.0 Å)\n"
@@ -453,7 +455,7 @@ NOTES_9 = (
     "- GPU time for the 25-800 nm stack, one L40S, each pixel size alone (nvidia-smi: no other process): 123 s at "
     "0.24 Å, 37 s at 0.49 Å, 22 s at 0.98 Å with the add-back, 20 s at 1.95 Å; repeats within 0.2%; coarse grids are "
     "potential-bound (19 of 22 s), and reading the scene on the CPU then takes longer than the GPU\n"
-    "- Slide 17 gives 3.7× for 0.25 to 1 Å pixels: also L40S, but one 200 nm image of water only, 1024 Å field, "
+    "- \"Physics: Slice and Pixel Size Convergence\" gives 3.7× for 0.25 to 1 Å pixels: also L40S, but one 200 nm image of water only, 1024 Å field, "
     "potential, transmission and propagation (13.9 against 3.8 s); the cell adds protein and RNA species, which "
     "cost more at 0.25 Å, and here the count is all six lamellae with images and the add-back\n"
     "- Reference: multislice at 0.24 Å, same water (bonding-corrected, L40S); 3 µm underfocus at the lamella "
@@ -474,47 +476,140 @@ def polyline(slide, pts, rgb, w=2.0, dash=False):
     return shp
 
 
-def profile_panel(s, px, y0, hs, za, split, title, size=15):
-    """Side view of three slices (beam down) and the potential V(z) of one atom along the beam, centred at za
-    just below the face of slices 1 and 2: the lookup table gives all of it to slice 2, integration splits it."""
-    W = 1.5
-    rect(s, px, y0, px + W, y0 + 3 * hs, SLAB)
-    xb, w, A = px + 0.15, 0.2, 1.15
-    zf = y0 + hs
-    v = lambda z: A * (1.0 / (1.0 + ((z - za) / w) ** 2) - 0.06) / 0.94      # noqa: E731
-    lo, hi = za - 3.6 * w, za + 3.6 * w
+GREEN = RGBColor(0x00, 0xA8, 0x84)
+ROW_C = (2.83, 4.07, 5.31)                  # row centres, shared with fig_projection.py
+SK = 0.88                                   # size of one sketch, inches
 
-    def part(z1, z2, rgb, alpha):
-        n = 40
-        zz = [z1 + (z2 - z1) * i / n for i in range(n + 1)]
-        pts = [(xb + max(v(z), 0.0), z) for z in zz] + [(xb, z2), (xb, z1)]
-        poly(s, pts, rgb, alpha)
-    if split:
-        part(lo, zf, ORANGE, 0.55)
-        part(zf, hi, BLUE, 0.5)
-    else:
-        part(lo, hi, BLUE, 0.5)
+
+def mix(rgb, a):
+    """rgb at opacity a on white, as a solid color."""
+    return RGBColor(*(int(round(255 + a * (c - 255))) for c in rgb))
+
+
+def cross(g, x, y, r=0.055, rgb=BLACK, w=1.75):
+    line(g, x - r, y, x + r, y, rgb, w)
+    line(g, x, y - r, x, y + r, rgb, w)
+
+
+def pixel_grid(g, x, y, n):
+    """White square of n x n pixels with its top left corner at (x, y)."""
+    rect(g, x, y, x + SK, y + SK, RGBColor(255, 255, 255), None, SLAB_LINE, line_w=1.0)
+    for k in range(1, n):
+        line(g, x + k * SK / n, y, x + k * SK / n, y + SK, SLAB_LINE, 0.5)
+        line(g, x, y + k * SK / n, x + SK, y + k * SK / n, SLAB_LINE, 0.5)
+
+
+def pixel_blob(g, x, y, n, atoms, rgb, peak=1.0, width=0.11):
+    """Pixels shaded by the sum of one blurred peak per atom, atoms in inches from the corner."""
+    p = SK / n
+    for i in range(n):
+        for j in range(n):
+            v = sum(math.exp(-((i + 0.5) * p - ax) ** 2 / width ** 2 - ((j + 0.5) * p - ay) ** 2 / width ** 2)
+                    for ax, ay in atoms)
+            if v * peak > 0.04:
+                rect(g, x + i * p, y + j * p, x + (i + 1) * p, y + (j + 1) * p, mix(rgb, min(v * peak, 1.0)))
+
+
+def arrow(g, x, y, w=0.2):
+    a = g.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, emu(x), emu(y - 0.07), emu(w), emu(0.14))
+    fill(a, GREY)
+
+
+def beam_panel(s, g, x, yc, rgb, share):
+    """Three slices from the side (beam down), tinted by the share of the atom's potential each one gets, with the
+    potential V(z) of one atom, centred in the middle slice just below its upper face. The curve goes on the slide
+    itself: drawn inside the group it rendered as a dot (Quick Look)."""
+    y0, hs, w = yc - SK / 2, SK / 3, SK
+    for k, a in enumerate(share):
+        rect(g, x, y0 + k * hs, x + w, y0 + (k + 1) * hs, mix(rgb, a) if a else SLAB)
     for k in range(4):
-        line(s, px, y0 + k * hs, px + W, y0 + k * hs, SLAB_LINE, 1.25, dash=True)
-    line(s, xb, y0 - 0.05, xb, y0 + 3 * hs + 0.05, INK2, 1.0)
-    label(s, px - 0.1, y0 - 0.45, W + 0.2, 0.36, title, 17, BLACK, PP_ALIGN.CENTER)
+        line(g, x, y0 + k * hs, x + w, y0 + k * hs, SLAB_LINE, 1.25)
+    za, b = y0 + hs + 0.09, 0.1
+    zz = [y0 + SK * i / 80 for i in range(81)]
+    polyline(s, [(x + 0.1 + 0.62 / (1 + ((z - za) / b) ** 2), z) for z in zz], BLACK, 2.0)
 
 
 def slide_iam(s):
-    """Atomic potentials: lookup table (infinite projection of each atom into one slice) against integration of
-    each atom's 3D potential over every slice it reaches, and the real-space table; error and GPU time."""
+    """Three ways to build one slice's potential: stamped 2D lookup table, 2D projection by FFT, 3D integration.
+    One row each: sketch in the plane, sketch along the beam, and the chart's row at the same height."""
     lines(s, [
-        [("Independent atom model: neutral isolated atoms, Kirkland scattering factors", "")],
-        [("The lookup table puts each atom in one slice; integration splits it at the slice faces", "")],
+        [("The 2D methods project each whole atom along the beam into one slice", "")],
+        [("3D integration splits each atom in depth at the slice faces", "")],
     ])
-    y0, hs = 2.75, 0.8
-    za = y0 + hs + 0.16
-    profile_panel(s, 0.4, y0, hs, za, False, "Lookup table")
-    profile_panel(s, 2.15, y0, hs, za, True, "Integration")
-    label(s, 0.3, y0 + 3 * hs + 0.1, 3.6, 0.3, [("V", "mi"), ("(", "m"), ("z", "mi"),
-                                                ("): one atom's potential along", "")], 13, INK2)
-    label(s, 0.3, y0 + 3 * hs + 0.38, 3.6, 0.3, "the beam, three 2.5 Å slices", 13, INK2)
-    picture(s, "fig_iam.png", y=1.95, h=4.1)
+    xs = (2.35, 3.53, 4.71)                  # the three sketches in the plane
+    xb = 5.98
+    label(s, xs[0], 1.98, 3.4, 0.28, "in the plane of the slice", 13, INK2, PP_ALIGN.CENTER)
+    label(s, xb - 0.36, 1.98, SK + 0.72, 0.28, "along the beam", 13, INK2, PP_ALIGN.CENTER)
+    f_q = [("f", "mi"), ("(", "m"), ("q", "mi"), (")", "m")]
+    rows = (
+        (BLUE, "2D lookup table", ("patch per element, at", "5 × 5 sub-pixel shifts", "(0.2 pixel steps)"),
+         ("atom in its pixel", "nearest shift", "patch added"), "one slice"),
+        (GREEN, "2D FFT", ("one FFT per element", "abTEM: “infinite”", "used in the benchmark"),
+         ("atoms as points", [("FFT, × ", "")] + f_q, "potential"), "one slice"),
+        (ORANGE, "3D integration", ("per atom, per slice", "abTEM: “finite”"),
+         ("slice 1", "slice 2", "slice 3"), "all slices it reaches"),
+    )
+    groups = []
+    for (rgb, name, sub, cap, depth), yc in zip(rows, ROW_C):
+        label(s, 0.35, yc - 0.46, 2.0, 0.34, [(name, "b")], 17, rgb)
+        for k, t in enumerate(sub):
+            label(s, 0.35, yc - 0.12 + 0.21 * k, 2.0, 0.26, t, 12, INK2)
+        for x, t in zip(xs, cap):
+            label(s, x - 0.26, yc + SK / 2 + 0.01, SK + 0.52, 0.26, t, 12, INK2, PP_ALIGN.CENTER)
+        label(s, xb - 0.42, yc + SK / 2 + 0.01, SK + 0.84, 0.26, depth, 12, INK2, PP_ALIGN.CENTER)
+        groups.append(s.shapes.add_group_shape())
+    g1, g2, g3 = (type("G", (), dict(shapes=g.shapes))() for g in groups)
+    # 1: the atom's place inside its pixel picks one of 5 x 5 precomputed patches
+    y0 = ROW_C[0] - SK / 2
+    n, p = 3, SK / 3
+    pixel_grid(g1, xs[0], y0, n)
+    sx, sy = 3, 1                            # the picked shift, 0 to 4
+    q = p / 5
+    rect(g1, xs[0] + p + sx * q, y0 + p + sy * q, xs[0] + p + (sx + 1) * q, y0 + p + (sy + 1) * q, BLUE_L)
+    for k in range(1, 5):
+        line(g1, xs[0] + p + k * q, y0 + p, xs[0] + p + k * q, y0 + 2 * p, SLAB_LINE, 0.5)
+        line(g1, xs[0] + p, y0 + p + k * q, xs[0] + 2 * p, y0 + p + k * q, SLAB_LINE, 0.5)
+    cross(g1, xs[0] + p + (sx + 0.6) * q, y0 + p + (sy + 0.4) * q)
+    t = SK / 5
+    rect(g1, xs[1], y0, xs[1] + SK, y0 + SK, RGBColor(255, 255, 255), None, SLAB_LINE, line_w=1.0)
+    for i in range(5):
+        for j in range(5):
+            cx, cy = xs[1] + (i + 0.5) * t + 0.023 * (i - 2), y0 + (j + 0.5) * t + 0.023 * (j - 2)
+            circle(g1, cx, cy, 0.04, mix(BLUE, 0.4))
+            circle(g1, cx, cy, 0.02, BLUE)
+    for k in range(1, 5):
+        line(g1, xs[1] + k * t, y0, xs[1] + k * t, y0 + SK, SLAB_LINE, 0.5)
+        line(g1, xs[1], y0 + k * t, xs[1] + SK, y0 + k * t, SLAB_LINE, 0.5)
+    rect(g1, xs[1] + sx * t, y0 + sy * t, xs[1] + (sx + 1) * t, y0 + (sy + 1) * t, None, None, BLACK, line_w=2.0)
+    at = [(0.5 * SK + 0.03, 0.5 * SK - 0.02)]
+    pixel_grid(g1, xs[2], y0, 9)
+    pixel_blob(g1, xs[2], y0, 9, at, BLUE, width=0.17)
+    beam_panel(s, g1, xb, ROW_C[0], BLUE, (0, 0.75, 0))
+    # 2: points, FFT times the scattering factor, potential
+    y0 = ROW_C[1] - SK / 2
+    pts = [(0.2, 0.25), (0.62, 0.2), (0.45, 0.6), (0.72, 0.68)]
+    pixel_grid(g2, xs[0], y0, 9)
+    for ax, ay in pts:
+        cross(g2, xs[0] + ax, y0 + ay)
+    rect(g2, xs[1], y0, xs[1] + SK, y0 + SK, RGBColor(255, 255, 255), None, SLAB_LINE, line_w=1.0)
+    for r, a in ((0.42, 0.15), (0.31, 0.35), (0.2, 0.6), (0.1, 0.95)):
+        circle(g2, xs[1] + SK / 2, y0 + SK / 2, r, mix(GREEN, a))
+    pixel_grid(g2, xs[2], y0, 9)
+    pixel_blob(g2, xs[2], y0, 9, pts, GREEN, width=0.13)
+    beam_panel(s, g2, xb, ROW_C[1], GREEN, (0, 0.75, 0))
+    # 3: the same atom's share of each slice it reaches
+    y0 = ROW_C[2] - SK / 2
+    share = (0.4, 0.75, 0.15)
+    for x, a, w in zip(xs, share, (0.2, 0.17, 0.24)):
+        pixel_grid(g3, x, y0, 9)
+        pixel_blob(g3, x, y0, 9, at, ORANGE, peak=min(1.0, a / 0.75), width=w)
+    beam_panel(s, g3, xb, ROW_C[2], ORANGE, share)
+    for yc in ROW_C[:2]:
+        for x in xs[:2]:
+            arrow(s, x + SK + 0.05, yc)
+    for yy in ((ROW_C[0] + ROW_C[1]) / 2, (ROW_C[1] + ROW_C[2]) / 2):
+        line(s, 0.4, yy + 0.1, 6.95, yy + 0.1, GREY_L, 0.75)
+    s.shapes.add_picture(str(FIGS / "fig_projection.png"), emu(7.15), emu(1.88), width=emu(6.0))
     take_home(s, [TAKE_HOME_IAM])
     notes(s, NOTES_IAM)
 
@@ -547,22 +642,24 @@ def charge_sketch(s, ox, oy, W, H, size=13):
     label(s, ox - 0.05, oy - H - 0.42, 2.4, 0.3, "potential of one charge", 13, INK2)
 
 
-CHARGE_COLS = (2.45, 1.75, 1.15, 1.9, 1.9)          # inches: effect, change, N, added time, include
-CHARGE_HEAD = (("Effect", ""), ("Change at", "20 / 7 / 3 Å"), ("Fails", "for"), ("Added", "time"),
-               ("Include?", ""))
+CHARGE_COLS = (2.45, 2.45, 1.0, 1.85, 1.4)          # inches: effect, error, N, added time, include
+CHARGE_HEAD = (("Effect", ""), ("Error if left out: 20 Å shapes", "/ 7 Å helices / 3 Å side chains"),
+               ("Fails for an", "average of"), ("Added GPU time", "per slice"), ("Include?", ""))
 CHARGE_ROWS = (
-    (GREY, ("Bonding", "mean inner potential 8% lower"), ("0.9 / 0.2 / 0.1%", ""), ("N ≥ 12", ""),
-     ("none", ""), ("yes, always", "in the benchmark")),
-    (BLUE, ("Charged residues", "screened by ions and water"), ("5.5 / 2.6 / 0.3%", ""), ("N ≥ 2", ""),
-     ("+4%", "estimate"), ("yes, for averages", "")),
-    (None, ("Poisson-Boltzmann", "screening map per structure"), ("not run", ""), ("–", ""),
-     ("minutes per", "structure, estimate"), ("to test", "the screening")),
-    (None, ("Full DFT", "density functional theory"), ("not run", ""), ("–", ""),
-     ("2,500 core-hours", "per 12,000 atoms"), ("no", "low q already covered")),
+    (GREY, ("Bonding factor", "mean inner potential 8% lower"),
+     ("0.9 / 0.2 / 0.1%", "of the shot noise of one tilt"), ("N ≥ 12", "particles"),
+     ("none", "correction to f(q)"), ("yes, always", "in the benchmark")),
+    (BLUE, ("Charged residues", "screened by ions and water"),
+     ("5.5 / 2.6 / 0.3%", "of the shot noise of one tilt"), ("N ≥ 2", "particles"),
+     ("+4%", "estimate"), ("yes", "for averages")),
+    (None, ("Poisson-Boltzmann", "computed charge screening"), ("not run", ""), ("–", ""),
+     ("not timed", "CPU, once per protein"), ("to test", "the screening")),
+    (None, ("Real bonding", "density functional theory"), ("not run", ""), ("–", ""),
+     ("2,500 core-hours", "12,000-atom protein"), ("no", "low q covered")),
 )
 CHARGE_FOOT = (
-    "Change: 200 nm lamella, % of the shot noise of one tilt; an average of N particles fails above 10% / N, at 20 Å",
-    "Unscreened charges: 73× the shot noise at 20 Å, an upper bound; in vitreous ice, frozen water dipoles screen them",
+    "200 nm lamella. An average of N particles fails when the error passes 10% / N; 20 Å shapes fail first",
+    "Unscreened charges: error 73× the shot noise for 20 Å shapes, an upper bound; frozen water dipoles screen them",
     "Yesibolati 2020 (water); Yonekura 2015, Bartesaghi 2014 (charges in maps); Vulović 2013; Gavini 2023 (DFT)",
 )
 
@@ -574,9 +671,9 @@ def slide_charge(s):
     xs = [x0 + 0.25 + sum(CHARGE_COLS[:k]) for k in range(len(CHARGE_COLS))]
     x_end = x0 + 0.25 + sum(CHARGE_COLS)
     for x, w, (a, b) in zip(xs, CHARGE_COLS, CHARGE_HEAD):
-        label(s, x, y0, w - 0.08, 0.3, a, 14, INK2)
+        label(s, x, y0, w - 0.02, 0.3, a, 12, INK2)
         if b:
-            label(s, x, y0 + 0.25, w - 0.08, 0.3, b, 14, INK2)
+            label(s, x, y0 + 0.23, w - 0.02, 0.3, b, 12, INK2)
     yr = y0 + 0.6
     line(s, x0, yr, x_end, yr, INK2, 1.25)
     for k, (rgb, *cells) in enumerate(CHARGE_ROWS):
@@ -584,9 +681,9 @@ def slide_charge(s):
         if rgb is not None:
             rect(s, x0, y + 0.13, x0 + 0.17, y + 0.30, rgb)
         for x, w, (a, b) in zip(xs, CHARGE_COLS, cells):
-            label(s, x, y + 0.04, w - 0.08, 0.34, a, 16)
+            label(s, x, y + 0.04, w - 0.02, 0.34, a, 16)
             if b:
-                label(s, x, y + 0.37, w - 0.08, 0.28, b, 12, INK2)
+                label(s, x, y + 0.37, w - 0.02, 0.28, b, 12, INK2)
         line(s, x0, y + dy, x_end, y + dy, GREY_L if k < len(CHARGE_ROWS) - 1 else INK2, 0.75)
     yf = yr + len(CHARGE_ROWS) * dy + 0.1
     for k, txt in enumerate(CHARGE_FOOT):
@@ -596,52 +693,68 @@ def slide_charge(s):
     notes(s, NOTES_CHARGE)
 
 
-TAKE_HOME_IAM = "Lookup matches slice integration to 10⁻⁵ of the shot noise of one tilt; integration costs 5× the time"
+TAKE_HOME_IAM = "2D is enough: within 1% of the shot noise of one tilt, at least 15× faster than 3D (estimate)"
 NOTES_IAM = (
-    "- Independent atom model: isolated neutral atoms, Kirkland scattering factors, as in the benchmark\n"
-    "- Lookup: each atom's infinite projection, B-spline deposit, one FFT per species times the tabulated v(q); "
-    "all of it goes to the slice that holds the atom\n"
-    "- Integration: each atom's 3D potential integrated over every slice it reaches, analytic along z "
-    "(Lorentzian terms exp(−2πQ|z|), Gaussian terms erf), atom heights to 0.25 Å; sums back to the lookup to 3e-7\n"
-    "- Test: 250 Å crop of the cell around the 20S proteasome, 100 and 200 nm, 0.244 Å pixels, 2.5 Å slices, "
-    "multislice with absorption, 3 µm underfocus, 10 mrad, 3 e/Å² (potential_models.py)\n"
-    "- Integration against lookup: at most 3e-6 (100 nm) and 5e-6 (200 nm) of the shot noise of one tilt\n"
-    "- Real-space table, 3 Å cutoff as in real-space codes: 0.1 to 0.2% of the shot noise, and mean intensity "
-    "+1.6% (100 nm), +3.2% (200 nm), from aliasing the sharp core and cutting the tail\n"
-    "- GPU time: lookup measured on one L40S, whole cell, 4096², 247k atoms per slice, with absorptive terms "
-    "(29 ms); the rest are estimates: L40S lookup × (1 + ratio measured on the same atoms on a second GPU), "
-    "integration 3.7, real-space table 4.2; direct quadrature 19× the table per atom (16-point Gauss-Legendre)")
-TAKE_HOME_CHARGE = "Bonding: free, always include; screened charges: +4% GPU time, include for averages"
+    "- All three start from isolated neutral atoms, Kirkland scattering factors. Both 2D methods put the whole atom in "
+    "the slice that holds it; only 3D integration splits it in depth\n"
+    "- 2D lookup table: projected potential of each element, band-limited, precomputed as patches of ±3 Å (25 × 25 "
+    "pixels at 0.25 Å, 7 × 7 at 1 Å) at 5 × 5 sub-pixel shifts (0.2 pixel); each atom adds the nearest one, no FFT. "
+    "The patch edge is tapered and the integral lost with the tail put back, so the mean inner potential is exact\n"
+    "- 2D FFT: atoms spread on the grid as points (cubic B-spline), one FFT per element, times the projected scattering "
+    "factor, one FFT back. This is the benchmark's engine, and what abTEM's default projection=\"infinite\" does\n"
+    "- 3D integration: each atom's 3D potential integrated between the faces of every slice it reaches, abTEM's "
+    "projection=\"finite\". The reference here does it in Fourier space, exact along z, atom heights to 0.25 Å; the "
+    "time is for the real-space version, with abTEM's cutoffs of 3.2 to 5.1 Å\n"
+    "- Why 2D is enough: over all slices the 3D parts add back to the same projection, and the wave hardly changes "
+    "within the few Å an atom spans\n"
+    "- Test: 250 Å crop of the cell around the 20S proteasome, 2.5 Å slices, multislice with absorption, 3 µm "
+    "underfocus, 10 mrad, 3 e/Å² (projection_error.py). 1 Å pixels stop short of the 3 Å band\n"
+    "- Error at 100 nm, 0.25 Å pixels, % of the shot noise of one tilt for 20 Å shapes / 7 Å helices / 3 Å side "
+    "chains: lookup 0.009 / 0.017 / 0.038, FFT 0.0001 / 0.0001 / 0.0003; mean intensity within 0.1% at both "
+    "thicknesses\n"
+    "- The lookup error is the 0.2 pixel rounding at 0.25 Å pixels; 0.1 pixel shifts cut it 4 to 5× (random atoms). At 1 Å the small "
+    "patch limits it\n"
+    "- GPU time: elastic potential of one 2.5 Å slice of the whole cell, 1000 Å wide, 247,000 atoms, 12 elements. "
+    "Estimates for one L40S from the ratio to the benchmark's engine on a second GPU; the range is how well "
+    "adding patches scales, and the spread of three runs\n"
+    "- At 0.25 Å pixels the lookup is about 2× faster than the FFT, at 1 Å they tie\n"
+    "- The benchmark also needs the absorption terms, which come from the same FFTs, so there the lookup saves little "
+    "unless they are tabulated too; energy loss is 10 Å wide, too wide for a 3 Å patch")
+TAKE_HOME_CHARGE = "Bonding factor: no added GPU time, always include; screened charges: +4%, for averages"
 NOTES_CHARGE = (
     "- Question: do we need bonding and charged residues, and what do they cost\n"
-    "- Change against neutral isolated atoms, % of the shot noise of one tilt (3 e/Å²), 20 / 7 / 3 Å bands. "
+    "- No added time means this simple approximation: one low-q correction factor multiplies the tabulated "
+    "scattering factor before the run. Real bonding (the density moved between atoms) needs DFT, the last row\n"
+    "- Error if left out: change against neutral isolated atoms, % of the shot noise of one tilt (3 e/Å²), for 20 Å "
+    "shapes / 7 Å helices / 3 Å side chains. "
     "200 nm: bonding 0.87 / 0.23 / 0.12, screened charges 5.5 / 2.6 / 0.33. 100 nm: bonding 0.40 / 0.17 / 0.08, "
     "screened charges 2.9 / 1.8 / 0.14\n"
-    "- An average of N particles fails when the change passes 10% / N. At 20 Å, 200 nm: bonding fails for N ≥ 12, "
+    "- An average of N particles fails when the change passes 10% / N. 20 Å shapes, 200 nm: bonding fails for N ≥ 12, "
     "screened charges for N ≥ 2. At 100 nm: N ≥ 26 and N ≥ 4\n"
     "- Bonding: f(q) × (1 − 0.079 exp(−(q/0.42 Å⁻¹)²)) on water and organic atoms (ICEFWD_BONDING=all, on in the "
     "benchmark); 0.079 from liquid water, 4.48 measured against 4.87 V for isolated atoms (Yesibolati 2020); "
-    "no added time\n"
+    "no added GPU time\n"
     "- Charges: Mott-Bethe, Δf = 0.023934 ΔQ / s² Å with s = q/2, so ±0.096 / q² Å per charge: 38 Å at 20 Å, "
     "4.7 Å at 7 Å, 0.86 Å at 3 Å, against 2.0 to 2.5 Å for a neutral C, N or O; + and − mostly cancel over 20 Å\n"
     "- Screening: in vitreous ice the water dipoles freeze in the arrangement they had around each charge, so the "
     "beam sees the screened potential. Neutral-atom water in the model has no dipoles, so the screening is added: "
     "bare within 3 Å (first water shell), ÷80 and Debye length 8 Å (150 mM ions) beyond\n"
-    "- Other cases, 200 nm: unscreened 7,300 / 120 / 110% (73× the shot noise at 20 Å), upper bound, not physical; "
-    "ions only 230 / 26 / 26%\n"
+    "- Other cases, 200 nm: unscreened 7,300 / 120 / 110% of the shot noise of one tilt (73× for 20 Å shapes), upper bound, not physical; "
+    "ions only 230 / 26 / 26% of it\n"
     "- Formal charges at pH 7 from the heavy-atom bonds: Asp, Glu, C termini −1; Lys, N termini, Arg, choline +1; "
     "phosphates −1; His neutral. 200 nm crop: 19,660 carboxylates, 13,826 amines, 6,593 Arg, 11,708 phosphates, "
     "net −8,225 e. AMBER ff14SB backbone partial charges on top change little (5.6 / 3.1 / 0.6% at 200 nm)\n"
-    "- Time: charges per atom type are one more deposit and FFT per slice; lookup 29 ms over 16 species and 2 "
+    "- Time: charges per atom type are one more deposit and FFT per slice; the potential takes 29 ms over 16 species and 2 "
     "inverse FFTs, about 1.6 ms per channel, about 4% of the 43 ms L40S slice (forward hpc_times.json), estimate\n"
-    "- Poisson-Boltzmann: once per structure on a CPU, minutes (estimate), then the same one channel. InSilicoTEM "
+    "- Poisson-Boltzmann: not run, not timed. It would be solved once per protein on a CPU and reused for every copy, "
+    "not for the whole cell; then the same one channel per slice. InSilicoTEM "
     "uses it; it changed the total potential by under 10% (Vulović 2013, JSB)\n"
     "- Full DFT: BigDFT, 12,000-atom protein, about 2,500 core-hours per snapshot (Gavini 2023); 100,000 atoms "
     "about 20,000, before any ice (extrapolated). The bonding correction covers the low-q mean; aspherical bonding "
     "density changes 1 to 4 Å maps by 5 to 15% at atoms (IUCrJ 2025), not tested here\n"
     "- Maps: Asp density vanishes with 8 Å data (Yonekura 2015, PNAS); Glu and Asp about 30% weaker than Gln and "
     "Asn at 3.2 Å (Bartesaghi 2014, PNAS). No published value found for this effect on a 3 to 20 Å cryo-ET image\n"
-    "- Same crop and optics as \"Sample: Potential Lookup or Integration\" (potential_models.py)")
+    "- Same crop and optics as \"Sample: 2D Lookup, 2D FFT, 3D Integration\" (potential_models.py)")
 
 
 # ---------------------------------------------------------------- build
@@ -668,7 +781,7 @@ def main():
     s4.shapes.title.text = "Physics: Coarse Pixels, Absorbed Electrons"
     s5 = prs.slides.add_slide(s1.slide_layout)
     s6 = prs.slides.add_slide(s1.slide_layout)
-    for sl, title in ((s5, "Sample: Potential Lookup or Integration"),
+    for sl, title in ((s5, "Sample: 2D Lookup, 2D FFT, 3D Integration"),
                       (s6, "Sample: Bonding and Charged Residues")):
         for ph in list(sl.placeholders):
             if ph.placeholder_format.type != 1:

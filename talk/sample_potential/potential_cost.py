@@ -1,11 +1,13 @@
-"""Cost of building one slice potential two ways, on the CPU: a lookup table against direct integration.
+"""Cost of building one slice potential two ways, on the CPU: 2D projection by FFT against direct integration.
+Called "lookup" in the code and the JSON, after its tabulated scattering factors; the 2D lookup table of stamped
+patches is in projection_methods.py.
 
     python potential_cost.py [--device cpu|mps|cuda] [--threads 4] [--footprint 256] [--dx 0.25]
 
 Both build the same thing: the projected potential of a 2.5 A slab of water (0.94 g/cm^3, O and H as
 separate atoms, as forward/scripts/slice_cost.py), each atom wholly in its slice (infinite projection).
 
-  lookup table          icefwd.potential.SliceBuilder: each atom spread onto the grid with a cubic
+  2D FFT ("lookup")     icefwd.potential.SliceBuilder: each atom spread onto the grid with a cubic
                         B-spline (16 adds), one FFT per species, times the tabulated v_Z(q) / W(q).
                         The atom's shape is computed once per species, not once per atom.
   direct integration    every atom on every pixel within r_c = 3 A: the Kirkland 3D potential V(r)
@@ -18,7 +20,7 @@ The check at the start compares one O atom from each method (after the same band
 closed form, 2 K0 Yukawa terms plus Gaussians. Timing: the methods alternate rep by rep on the same
 atoms with torch on --device (default cpu, `--threads` threads; device syncs on a GPU), so a busy
 machine slows them alike. The direct and real-space methods are timed on the 256 A slab (direct on a
-subset of atoms) and scaled by atom count; the lookup table is also timed at the 1024 A footprint.
+subset of atoms) and scaled by atom count; the 2D FFT is also timed at the 1024 A footprint.
 Writes potential_cost_<device>.json in the slide folder.
 """
 from __future__ import annotations
@@ -208,7 +210,7 @@ def main():
     tab_s = float(np.median(t_tab))
     dir_per_atom = float(np.median(t_dir)) / len(Zs)
     dir_s = dir_per_atom * len(Z)
-    # the lookup table at the benchmark footprint, 1024 A (slice_cost_F1024 on the GPU)
+    # the 2D FFT at the benchmark footprint, 1024 A (slice_cost_F1024 on the GPU)
     F2 = 1024.0
     n2 = int(round(F2 / dx))
     xy2, Z2 = water_slab(F2)

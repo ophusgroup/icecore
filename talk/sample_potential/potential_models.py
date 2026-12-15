@@ -1,5 +1,5 @@
-"""Atomic potential models against the lookup table, for the v07 slides "Sample: Atomic Potentials,
-Lookup Table or Integration" and "Sample: Bonding and Charged Residues".
+"""Atomic potential models against the benchmark's engine, for the slide "Sample: Bonding and Charged Residues".
+The three ways to build the potential of neutral atoms are compared in projection_error.py.
 
     ~/data/icecore/forward/bin/py potential_models.py [--thick 1000 2000] [--device mps]
 
@@ -8,19 +8,20 @@ reference 20S proteasome, lamellae of 100 and 200 nm centred on the benchmark mi
 1024^2 grid, 0.244 A pixels as in the benchmark, 2.5 A slices, 300 kV. Every variant runs the same
 multislice with the band-limit and inelastic absorption terms (rung 5 of the benchmark) and is imaged
 with the benchmark optics (3 um underfocus, Cs 2.7 mm, 10 mrad aperture). Each contrast image is
-compared with the lookup table's: power of the difference in the 20, 7 and 3 A bands over the shot
-noise power of one tilt, 1/(3 <I>), with <I> the mean zero-loss intensity of the lookup image.
+compared with the engine's: power of the difference in the 20, 7 and 3 A bands over the shot
+noise power of one tilt, 1/(3 <I>), with <I> the mean zero-loss intensity of the engine's image.
 Two slices of vacuum above and below the lamella hold the potential tails of the integrated variant;
 every variant runs through them, so the exit planes match.
 
 Variants (isolated neutral atoms, Kirkland factors, unless named):
-  lookup     reference: icefwd SliceBuilder, each atom's infinite projection in the slice that holds
+  lookup     reference: icefwd SliceBuilder, a 2D projection by FFT and not a lookup table (the name is kept
+             for the files already written), each atom's infinite projection in the slice that holds
              it (bonding none)
   integrate  each atom's 3D potential integrated over the part of every slice it reaches. In the mixed
              (q, z) form the Lorentzian terms a / (q^2 + b) fall as exp(-2 pi Q |z|), Q^2 = q^2 + b,
              and the Gaussian terms as exp(-pi^2 z^2 / d), so each slice integral is analytic. Atom
              heights to 0.25 A (10 sub-slices per slice); tails past two slices go to the second.
-             Ions and metals stay in their own slice. Absorptive terms as lookup.
+             Ions and metals stay in their own slice. Absorptive terms as the engine.
   rstable    real-space table: every atom on every pixel within 3 A, from a radial table of its
              projected potential (0.002 A steps), as real-space codes do (potential_cost.Direct),
              then band-limited as the lookup
