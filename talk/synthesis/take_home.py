@@ -346,18 +346,21 @@ SHORT = [   # key, shortcut, compute saved (one L40S), recommendation for an ave
     ("slices", f"{DZ_ALL:g} Å slices, not 2.5 Å", f"{sl25 / sl80:.0f}× faster", None),
     ("surrogate", "Surrogate bulk water", f"≈{sur_save:.0%} less, −{water_200 / 60:.0f} min CPU", "Not tested"),
     ("ua", "United-atom hydrogen*", f"explicit H: ≈{h_more:.0f}% more", None),
-    ("charges", "No charged residues", f"charges: ≈{CHARGE_COST_PCT}% more", None),
     ("coarse", "1 Å pixels with add-back", f"{cpx:.1f}× faster", None),
     ("static", "Static tilt, not 10 frames*", f"≈{G['motion']['frames_cost']:.0f}× faster", None),
+    ("charges", "No charged residues", f"charges: ≈{CHARGE_COST_PCT}% more", None),
     ("same water", "Same water every tilt*", f"≈{new_water:.0f}× faster", None),
     ("continuum", "Continuum water", f"−{water_200 / 60:.0f} min CPU", None),
     ("projection", "Projection, not multislice", f"≈{r_ms:.0f}× faster", None),
 ]
+# passes the 10% rule but is not worth it: about 4% of GPU time for over half of the error limit (Colin's question)
+WORTH = {"charges": f"No, saves ≈{CHARGE_COST_PCT}%"}
+assert 0.05 < max(ERR["charges"].values()) < 0.1 and CHARGE_COST_PCT < 5
 ROWS_ = [dict(name=nm, compute=cm, err=[pe(ERR[k_][b]) for b in B], over=[ERR[k_][b] is None or ERR[k_][b] >= 0.1 for b in B],
-              one=rec1(k_), avg=an or rec_n(k_)) for k_, nm, cm, an in SHORT]
-assert [r["one"] for r in ROWS_] == [YES] * 5 + [PART] * 2 + [NO] * 3 and ROWS_[0]["avg"] == YES, ROWS_
+              one=WORTH.get(k_) or rec1(k_), avg=an or rec_n(k_)) for k_, nm, cm, an in SHORT]
+assert [r["one"] for r in ROWS_] == [YES] * 4 + [PART] * 2 + [WORTH["charges"]] + [NO] * 3 and ROWS_[0]["avg"] == YES, ROWS_
 assert all(r["avg"] == NO for r in ROWS_[3:]) and ROWS_[1]["avg"] == NO
-all_yes = {b: sum(ERR[k_][b] for k_, *_ in SHORT[:5]) for b in B}        # if the five errors simply add (not tested)
+all_yes = {b: sum(ERR[k_][b] for k_, *_ in SHORT[:4]) for b in B}        # if the four errors simply add (not tested)
 assert max(all_yes.values()) < 0.1
 CVM = {b: max(CVSL[DZ_ALL][b]) for b in B}
 
@@ -370,25 +373,24 @@ COST = dict(
     rows=ROWS_,
     take=f"Worth it for one tomogram, each alone: 0.35 Å pixels, {DZ_ALL:g} Å slices, surrogate water",
     notes="\n".join([
-        "- Error power / shot noise power (3 e/Å² per tilt). One tomogram: yes if under 10% in every band; average of N copies: "
-        "under 10% / N, yes only if it passes for N of 1,000 or more; "
-        f"{DZ_ALL:g} Å slices and missing charges fail from {math.floor(n_max('slices')) + 1} copies, 1 Å pixels from "
-        f"{math.floor(n_max('coarse')) + 1}, united-atom H in proteins from {math.floor(0.1 / ua_prot) + 1}",
-        f"- Yes rows: k, fraction of Nyquist kept, 0.95 with 0.35 Å pixels, {aa_fast['forward_s']:.1f} against {aa_ref['forward_s']:.1f} s, N up to "
-        f"{rnd(n_max('k'))}; {DZ_ALL:g} Å slices {sl80:.1f} against {sl25:.0f} s, water with one ubiquitin, worst "
-        f"{pct(max(CVM.values()))} up to 800 nm; surrogate water about {sur_img:.0f} against {rung5:.0f} s, no atomic water to "
-        f"make ({water_200 / 60:.0f} min, 32 CPU threads, once per series), worst {p1(sur_worst)}, pure water only, border with proteins not "
-        "tested",
-        f"- Added up, the five yes rows give {' / '.join(p1(all_yes[b]) for b in B)} at 20 / 7 / 3 Å, still under 10% if errors "
-        f"simply add (hydrogen at 100 nm, slices at 192 nm), but nobody ran them together; hydrogen: {h_more:.0f}% more GPU time, error for water, the larger part; "
-        f"charges: {CHARGE_COST_PCT}% more GPU time for {p1(ERR['charges']['20A'])} of error, cheap to keep",
-        f"- 1 Å pixels: {ct['1024']:.0f} against {ct['4096']:.0f} s, worst {pct(max(e20))} up to 800 nm; they cannot hold 3 Å "
-        f"detail; static tilt: {MV['static_s']:.0f} against {MV['frames_s']:.0f} s for 10 frames, error from water motion "
-        "only; a lamella tilt of 10 mrad per image (a guess, not measured) would fail every band",
-        f"- No rows: same water, error at tilt 41; new atomic water every tilt (90 + 18) / 34 s = {new_water:.1f}×, surrogate "
-        f"water gives new water at {sur_tilt:.2f}×; continuum water saves {RC['c']['wall_s'] / RC['b']['wall_s'] - 1:.0%} of a run "
-        f"once atomic water is made; weak phase projection {cols['1']['s']:.1f} s, multislice {cols['4']['s']:.0f} s (estimates, "
-        "about 2×), strong phase " + three("strong"),
+        "- Error power / shot noise power (3 e/Å² per tilt). One tomogram: yes if under 10% in every band and the saving is worth "
+        f"it; charged residues: no, {CHARGE_COST_PCT}% of GPU time for {p1(ERR['charges']['20A'])} of error, over half the limit; "
+        "average of N copies: under 10% / N, yes only if N of 1,000 or more passes",
+        f"- Times, one L40S: k (fraction of Nyquist kept) 0.95 with 0.35 Å pixels {aa_fast['forward_s']:.1f} against "
+        f"{aa_ref['forward_s']:.1f} s; {DZ_ALL:g} Å slices {sl80:.1f} against {sl25:.0f} s (water with one ubiquitin, worst "
+        f"{pct(max(CVM.values()))} to 800 nm); surrogate water about {sur_img:.0f} against {rung5:.0f} s, no atomic water to make "
+        f"({water_200 / 60:.0f} min, 32 CPU threads, once per series); 1 Å pixels {ct['1024']:.0f} against {ct['4096']:.0f} s (worst "
+        f"{pct(max(e20))} to 800 nm, cannot hold 3 Å detail); static tilt {MV['static_s']:.0f} against {MV['frames_s']:.0f} s; new "
+        f"atomic water every tilt (90 + 18) / 34 s = {new_water:.1f}×, new surrogate water {sur_tilt:.2f}×; weak phase projection "
+        f"{cols['1']['s']:.1f} s, multislice {cols['4']['s']:.0f} s (estimates, about 2×)",
+        f"- Likely question, can you use all four yes rows together? Not run; if the errors simply add, "
+        f"{' / '.join(p1(all_yes[b]) for b in B)} at 20 / 7 / 3 Å (hydrogen at 100 nm, slices at 192 nm), under 10%",
+        "- Likely question, is a static tilt enough for shapes and helices? Only for water motion; a lamella that tilts 10 mrad in "
+        f"one image (a guess, nobody has measured it) gives {' / '.join(pe(TILT10[b]) for b in B)}, so then 10 frames; and surrogate "
+        f"water next to proteins? Pure water only so far (worst {p1(sur_worst)}), the border with proteins is not tested",
+        f"- Likely question, what about small averages? United-atom hydrogen in proteins passes up to {math.floor(0.1 / ua_prot)} "
+        f"copies; 1 Å pixels up to {math.floor(n_max('coarse'))}; {DZ_ALL:g} Å slices fail from {math.floor(n_max('slices')) + 1}; "
+        f"0.35 Å pixels pass up to {rnd(n_max('k'))}",
     ]),
 )
 

@@ -1,5 +1,5 @@
 {
- "made": "2026-12-15 06:21",
+ "made": "2026-12-15 06:22",
  "lines": [
   [
    "Forward Model Choices and Compute Cost",
@@ -446,22 +446,6 @@
     "avg": "No"
    },
    {
-    "name": "No charged residues",
-    "compute": "charges: ≈4% more",
-    "err": [
-     "5.5%",
-     "2.6%",
-     "0.3%"
-    ],
-    "over": [
-     false,
-     false,
-     false
-    ],
-    "one": "Yes",
-    "avg": "No"
-   },
-   {
     "name": "1 Å pixels with add-back",
     "compute": "5.6× faster",
     "err": [
@@ -491,6 +475,22 @@
      true
     ],
     "one": "Not side chains",
+    "avg": "No"
+   },
+   {
+    "name": "No charged residues",
+    "compute": "charges: ≈4% more",
+    "err": [
+     "5.5%",
+     "2.6%",
+     "0.3%"
+    ],
+    "over": [
+     false,
+     false,
+     false
+    ],
+    "one": "No, saves ≈4%",
     "avg": "No"
    },
    {
@@ -543,6 +543,6 @@
    }
   ],
   "take": "Worth it for one tomogram, each alone: 0.35 Å pixels, 80 Å slices, surrogate water",
-  "notes": "- Error power / shot noise power (3 e/Å² per tilt). One tomogram: yes if under 10% in every band; average of N copies: under 10% / N, yes only if it passes for N of 1,000 or more; 80 Å slices and missing charges fail from 2 copies, 1 Å pixels from 3, united-atom H in proteins from 43\n- Yes rows: k, fraction of Nyquist kept, 0.95 with 0.35 Å pixels, 15.5 against 30.5 s, N up to 1,800; 80 Å slices 4.5 against 14 s, water with one ubiquitin, worst 5.8% up to 800 nm; surrogate water about 29 against 34 s, no atomic water to make (2 min, 32 CPU threads, once per series), worst 2.7%, pure water only, border with proteins not tested\n- Added up, the five yes rows give 8.1% / 5.7% / 7.7% at 20 / 7 / 3 Å, still under 10% if errors simply add (hydrogen at 100 nm, slices at 192 nm), but nobody ran them together; hydrogen: 17% more GPU time, error for water, the larger part; charges: 4% more GPU time for 5.5% of error, cheap to keep\n- 1 Å pixels: 22 against 123 s, worst 7.6% up to 800 nm; they cannot hold 3 Å detail; static tilt: 34 against 193 s for 10 frames, error from water motion only; a lamella tilt of 10 mrad per image (a guess, not measured) would fail every band\n- No rows: same water, error at tilt 41; new atomic water every tilt (90 + 18) / 34 s = 3.2×, surrogate water gives new water at 1.07×; continuum water saves 8% of a run once atomic water is made; weak phase projection 1.4 s, multislice 31 s (estimates, about 2×), strong phase 15% / 37% / 100%"
+  "notes": "- Error power / shot noise power (3 e/Å² per tilt). One tomogram: yes if under 10% in every band and the saving is worth it; charged residues: no, 4% of GPU time for 5.5% of error, over half the limit; average of N copies: under 10% / N, yes only if N of 1,000 or more passes\n- Times, one L40S: k (fraction of Nyquist kept) 0.95 with 0.35 Å pixels 15.5 against 30.5 s; 80 Å slices 4.5 against 14 s (water with one ubiquitin, worst 5.8% to 800 nm); surrogate water about 29 against 34 s, no atomic water to make (2 min, 32 CPU threads, once per series); 1 Å pixels 22 against 123 s (worst 7.6% to 800 nm, cannot hold 3 Å detail); static tilt 34 against 193 s; new atomic water every tilt (90 + 18) / 34 s = 3.2×, new surrogate water 1.07×; weak phase projection 1.4 s, multislice 31 s (estimates, about 2×)\n- Likely question, can you use all four yes rows together? Not run; if the errors simply add, 2.5% / 3.1% / 7.3% at 20 / 7 / 3 Å (hydrogen at 100 nm, slices at 192 nm), under 10%\n- Likely question, is a static tilt enough for shapes and helices? Only for water motion; a lamella that tilts 10 mrad in one image (a guess, nobody has measured it) gives 16% / 30% / 36%, so then 10 frames; and surrogate water next to proteins? Pure water only so far (worst 2.7%), the border with proteins is not tested\n- Likely question, what about small averages? United-atom hydrogen in proteins passes up to 42 copies; 1 Å pixels up to 2; 80 Å slices fail from 2; 0.35 Å pixels pass up to 1,800"
  }
 }

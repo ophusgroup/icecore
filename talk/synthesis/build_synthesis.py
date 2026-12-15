@@ -441,7 +441,7 @@ def cost_slide(s, spec):
         for j, (txt, over) in enumerate(zip(r["err"], r["over"])):
             cell(T_.cell(i, 2 + j), txt, bold=over, fill=band)
         for j, key in ((5, "one"), (6, "avg")):
-            f, _, tc = STATUS[REC[r[key]]]
+            f, _, tc = STATUS[REC[r[key].split(",")[0]]]
             cell(T_.cell(i, j), r[key], True, color=tc, fill=f)
     take_line(s, spec["take"])
     notes(s, spec["notes"])

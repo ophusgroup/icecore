@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-15 06:21 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v18 deck (`20261215_CZI_cryoET_DigitalTwin_v18.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-15 06:22 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v18 deck (`20261215_CZI_cryoET_DigitalTwin_v18.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
 
 - **Forward Model Choices and Compute Cost**: Digital twin needs sample model and forward model; evaluate errors and costs from both [v18 slide 2]
 - **Physics: From Projection to Multislice**: Each method adds one effect: full phase, depth of field, multiple scattering, energy loss [v18 slide 3]
@@ -68,9 +68,9 @@ Top line: Each shortcut was tested alone, not combined; 200 nm lamella (* 100 nm
 | 80 Å slices, not 2.5 Å | 3× faster | 0.8% | 1.1% | 5.8% | Yes | No |
 | Surrogate bulk water | ≈15% less, −2 min CPU | 1.5% | 1.2% | 0.2% | Yes | Not tested |
 | United-atom hydrogen* | explicit H: ≈17% more | 0.2% | 0.8% | 1.3% | Yes | No |
-| No charged residues | charges: ≈4% more | 5.5% | 2.6% | 0.3% | Yes | No |
 | 1 Å pixels with add-back | 5.6× faster | 4.5% | 4.4% | lost | Not side chains | No |
 | Static tilt, not 10 frames* | ≈6× faster | 0.5% | 4.0% | 23% | Not side chains | No |
+| No charged residues | charges: ≈4% more | 5.5% | 2.6% | 0.3% | No, saves ≈4% | No |
 | Same water every tilt* | ≈3× faster | 22% | 27% | 44% | No | No |
 | Continuum water | −2 min CPU | 19% | 21% | 38% | No | No |
 | Projection, not multislice | ≈22× faster | 30% | 43% | 110% | No | No |
