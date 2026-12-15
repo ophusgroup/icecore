@@ -46,7 +46,11 @@ SOLUTE = RGBColor(0xF4, 0x72, 0x30)
 
 FIG_Y = 1.12
 TEXT_Y = 5.5
-TAKE_Y = 6.35                            # the one take-home line at the bottom
+# One take-home line in a bar at top 6.24 in, height 0.56 in, as in the assembled deck (v17); all other content stays
+# above 6.12 in so nothing reaches the Stanford logo at 6.97 in (CONVENTIONS, Dec 14). check_layout.py checks this.
+TAKE_Y, TAKE_H = 6.24, 0.56
+TAKE_BG, TAKE_LINE, TAKE_RED, TAKE_INK = (RGBColor(0xF6, 0xF4, 0xF2), RGBColor(0xDF, 0xDA, 0xD4),
+                                          RGBColor(0x8C, 0x15, 0x15), RGBColor(0x1F, 0x1F, 0x1F))
 
 # Per 2.5 A slice of the 1000 x 1000 A benchmark footprint (cell1000, 800 nm lamella, 3200 slices):
 # atoms from runs/cell1000m_rowc and cell1000s_rowb summary.json (identical atom counts in both runs).
@@ -187,13 +191,40 @@ def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, an
 
 
 def lines_box(slide, x, y, w, items, align=PP_ALIGN.LEFT):
-    """items: list of (runs, size, color), one paragraph each."""
+    """items: list of (runs, size, color) or (runs, size, color, space before in pt), one paragraph each."""
     tb = textbox(slide, x, y, w, 0.3 * len(items) + 0.1, align)
     tf = tb.text_frame
-    for i, (runs, size, color) in enumerate(items):
+    for i, item in enumerate(items):
+        runs, size, color = item[:3]
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
+        if len(item) > 3:
+            p.space_before = Pt(item[3])
         add_runs(p, runs, size, color)
+    return tb
+
+
+def no_effects(shape):
+    """No theme shadow on a shape (an empty effect list, as in the assembled deck)."""
+    spPr = shape._element.spPr
+    for e in spPr.findall(qn("a:effectLst")):
+        spPr.remove(e)
+    etree.SubElement(spPr, qn("a:effectLst"))
+    return shape
+
+
+def takeaway(slide, text):
+    """The take-home bar of the assembled deck: framed light bar, red accent strip, 'Takeaway:' then one line, 15 pt."""
+    bg = no_effects(rect(slide, 0.35, TAKE_Y, 12.98, TAKE_Y + TAKE_H, TAKE_BG, None, TAKE_LINE, line_w=0.75))
+    bg.name = "Takeaway BG"
+    acc = no_effects(rect(slide, 0.35, TAKE_Y, 0.43, TAKE_Y + TAKE_H, TAKE_RED, None, None))
+    acc.name = "Takeaway Accent"
+    tb = textbox(slide, 0.55, TAKE_Y + 0.02, 12.3, TAKE_H - 0.04, anchor=MSO_ANCHOR.MIDDLE)
+    tb.name = "Takeaway Text"
+    tf = tb.text_frame
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    add_runs(tf.paragraphs[0], [("Takeaway: ", "b")], 15, TAKE_RED)
+    add_runs(tf.paragraphs[0], text, 15, TAKE_INK)
     return tb
 
 
@@ -270,12 +301,13 @@ def slide_water(s):
     label(s, x0 - 0.05, y0 + 3 * step - 0.06, 4.2, 0.3, "Projected potential at 3 Å, enolase in water", 13, INK2)
     fy, fh = 1.64, 3.7
     pic = picture(s, "fig_continuum.png", h=fh, y=fy)
-    label(s, pic.left / 914400, fy + fh + 0.02, 7.9, 0.3,
-          "Water: random network at 0.94 g/cm³, no hydration shells; 3 µm underfocus", 13, INK2)
-    bullets(s, [f"Use atomic water: continuum water leaves out solvent noise, up to {100 * CE['solvent_max']:.0f}% of "
-                "the shot noise of one tilt",
-                f"Static atoms miss vibration: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; "
-                "Debye-Waller should fix it (untested)"], y=TAKE_Y - 0.43)
+    # caption under the figure; the vibration line is 7.9 in at 13 pt, so the box starts 0.25 in left of the figure
+    lines_box(s, pic.left / 914400 - 0.25, fy + fh + 0.02, 13.28 - (pic.left / 914400 - 0.25), [
+        ("Water: random network at 0.94 g/cm³, no hydration shells; 3 µm underfocus", 13, INK2),
+        (f"Static atoms miss vibration: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; "
+         "Debye-Waller should fix it (untested)", 13, INK2)])
+    takeaway(s, f"Use atomic water: continuum water leaves out solvent noise, up to {100 * CE['solvent_max']:.0f}% "
+                "of the shot noise of one tilt")
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
     hi = CE["contrast_too_high"]
     frag = [
@@ -358,27 +390,31 @@ def slide_surrogate(s):
     cont3 = E[str(t_fig)]["3A"]["uniform"]
     ce3 = CE["solvent_over_shot"]["3A"][CE["thicknesses_A"].index(t_fig)]
     fy, fh = 1.7, 3.65
-    err = picture(s, "fig_surrogate.png", h=fh, y=fy, right=10.2)
+    err = picture(s, "fig_surrogate.png", h=fh, y=fy, right=10.1)
     label(s, err.left / 914400, fy + fh + 0.03, 6.0, 0.3,
           f"{L / 10:.0f} × {L / 10:.0f} nm field, two draws each; the benchmark lamella is "
           f"{100 * WATER_FRAC:.0f}% water", 13, INK2)
     # one 200 nm image on one L40S GPU and 32 CPU threads (forward HPC times). Surrogate water (estimate): rung 5
     # minus the water share of the potential (hydrogen study proportions) plus the surrogate draw (time_water), minus
     # binning the water atoms. Shell water and the CPU time to read the water are not counted.
-    cx = 10.35
     assert T, "time_water.json is needed"
     hs_ex = {k: HS[k]["potential_s"]["ex"] for k in ("water_1000", "macromolecules_1000")}
     w_pot = HPC["per_slice"]["potential_ms_per_slice"] / 1e3 * hs_ex["water_1000"] / sum(hs_ex.values())
     bin_w = WATER_ATOMS_PER_SLICE * HPC_SLICES * HPC["per_slice"]["binning_ns_per_atom"] * 1e-9
     sur_s = RUNG5_S - HPC_SLICES * (w_pot - T["surrogate"]) - bin_w
     take = f"Surrogate water: error under {100 * worst:.0f}% of the shot noise of one tilt, and no bulk water to make"
-    rows = [("One 200 nm image", 18, BLACK), ("100 × 100 nm field, 4096² pixels", 14, INK2), ("", 6, INK2),
-            ("Making atomic water", 16, BLACK), (f"about {WATER_MAKE_S / 60:.0f} min, 32 CPU threads", 14, INK2),
-            ("once per tilt series", 14, INK2), ("", 6, INK2),
-            ("Absorptive multislice", 16, BLACK), (f"atomic water: {RUNG5_S:.0f} s, one L40S", 14, INK2),
-            (f"surrogate water: about {sur_s:.0f} s", 14, BLUE), ("estimate, one L40S", 14, INK2)]
-    lines_box(s, cx, fy + 0.05, 2.95, rows)
-    bullets(s, [take], y=TAKE_Y)
+    rows = [("One 200 nm image", 15, BLACK), ("100 × 100 nm field, 4096² pixels", 13, INK2),
+            ("Making atomic water", 15, BLACK, 9), (f"about {WATER_MAKE_S / 60:.0f} min, 32 CPU threads", 13, INK2),
+            ("once per tilt series", 13, INK2),
+            ("Absorptive multislice", 15, BLACK, 9), (f"atomic water: {RUNG5_S:.0f} s, one L40S", 13, INK2),
+            (f"surrogate water: about {sur_s:.0f} s", 13, BLUE), ("estimate, one L40S", 13, INK2)]
+    # frame: the assembled deck's light box; height from the lines (1.2 x size per line, plus space before)
+    text_h = sum(1.2 * r[1] / 72 + (r[3] / 72 if len(r) > 3 else 0) for r in rows) + 0.04
+    bx0, bx1, by0 = 10.2, 13.12, fy + 0.05
+    no_effects(rect(s, bx0, by0, bx1, by0 + text_h + 0.24, TAKE_BG, None, TAKE_LINE, line_w=0.8,
+                    shape=MSO_SHAPE.ROUNDED_RECTANGLE)).adjustments[0] = 0.05
+    lines_box(s, bx0 + 0.07, by0 + 0.12, bx1 - bx0 - 0.14, rows)
+    takeaway(s, take)
     frag = [
         "Surrogate slice: Gaussian random field with the power spectrum and neighbor-slice correlation (−0.17) "
         "measured on atomic water, plus its mean potential (11.5 V·Å per 2.5 Å slice); nothing is learned; one "

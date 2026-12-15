@@ -81,3 +81,9 @@ HPC times (14 Dec): both slides now take their times from forward/hpc_times.json
 - Our own time_water measurement gives 85 s to make the water for the benchmark cell, against forward's 120 s from wall-time differences.
 
 Take-home 2 on slide 14 (14 Dec, fresh review): "Static atoms miss vibration: 0.15% of the shot noise of one tilt; Debye-Waller should fix it (untested)". "B-factor" is gone from the slide because the sketch slide uses B for the image B-factor, a different quantity. The notes give the Debye-Waller B = 8π²u² values (1.1 Å² for O, 2.0 Å² for H) and say they are not the image B-factor. The full form "a Debye-Waller factor (B = 1 to 2 Å²)" does not fit on one line at 20 pt (about 2 in too wide, estimated from the character count).
+
+PowerPoint for Mac layout fixes (14 Dec), to match the assembled v17 deck:
+- Take-home: one line per slide, in the deck's take-home bar. The bar is at top 6.24 in and 0.56 in high, with a light fill, a red accent strip and "Takeaway:" in 15 pt. It clears the Stanford logo at 6.97 in.
+- Water slide: the vibration caveat is now the second caption line under the figure. The caption box starts 0.25 in left of the figure so the line fits at 13 pt.
+- Surrogate slide: the time box is framed like the deck's cost box. Paragraph spacing replaces the 6 pt spacer lines, and the text is now 13 to 15 pt.
+- check_layout.py measures every paragraph with the real fonts. It flags wraps, text under 12.5 pt, content below 6.12 in, and a misplaced take-home bar. check_text.py only measures bullets.
