@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-14 13:29 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-14 18:15 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
 
 - **Forward Model Choices and Compute Cost**: Digital twin needs sample model and forward model; evaluate errors and costs from both [recommendations piece slide 1; v06 slide 2]
 - **Benchmark: Shot Noise and Pass Line**: Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt [recommendations piece slide 4; v06 slide 3]

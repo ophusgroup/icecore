@@ -82,7 +82,8 @@ def clear(slide):
 X0, CW, CG = 5.42, 1.50, 0.08           # first cell x, column pitch, gap
 XR, WR = 0.05, 2.5                      # row names: x, width
 XA = 2.62                               # sample axis (between row names and band names)
-Y0, RH, RG, BG = 2.60, 0.32, 0.03, 0.10  # first row y, row height, gap in a block, gap between blocks
+Y0, RH, RG, BG = 2.60, 0.31, 0.03, 0.10  # first row y, row height, gap in a block, gap between blocks
+CONTENT_MAX, TAKE_TOP, TAKE_H = 6.12, 6.24, 0.56   # deck CONVENTIONS: content above 6.12 in, take-home 6.24 to 6.80 in
 DY = 0.18                               # header rows shifted down to make room for the legend row
 COLS = [1, 2, 3, 4, 5]
 COL_NAME = {1: ["weak phase", "projection"], 2: ["strong phase", "projection"], 3: ["single", "scattering"],
@@ -136,8 +137,8 @@ def grid_slide(s, g):
     for st, word in items:
         ww = 0.11 * len(word) + 0.3
         f, l, _ = STATUS[st]
-        rect(s, lx, 1.42, 0.22, 0.22, f, line=l, line_w=1.25, name=f"Legend {st}")
-        label(s, lx + 0.27, 1.33, ww, 0.4, word, 16, BLACK, name=f"Legend {st} text")
+        rect(s, lx, 1.38, 0.22, 0.22, f, line=l, line_w=1.25, name=f"Legend {st}")          # centre 1.49 in
+        label(s, lx + 0.27, 1.33, ww, 0.32, word, 16, BLACK, anchor=MSO_ANCHOR.MIDDLE, name=f"Legend {st} text")
         lx += 0.27 + ww + 0.25
 
     # axes, as on the v02 slide (red arrows, physics across, sample down)
@@ -200,14 +201,15 @@ def grid_slide(s, g):
 
     # motion: not on the benchmark; its cost is known
     m = G.get("motion", {})
-    ym = y_end + 0.08
+    ym = y_end + 0.06
+    assert ym + 0.28 <= CONTENT_MAX + 1e-9, ym + 0.28
     txt = "beam-induced motion: not run on the benchmark"
     if "frames_cost" in m:
         txt += f"; 10 frames per tilt cost about {m['frames_cost']:.0f}× a static tilt (L40S, 32 CPU threads)"
     tile(s, XA + 0.1, ym, X0 + 5 * CW - CG - XA - 0.1, 0.28, "not run", [(txt, "")], 13, "Row d")
 
     # what to take from it
-    tb = textbox(s, 0.35, 6.35, 12.6, 0.5, name="Take-away")      # bottom-line position of the other slides
+    tb = textbox(s, 0.35, TAKE_TOP, 12.6, TAKE_H, anchor=MSO_ANCHOR.MIDDLE, name="Take-away")
     bullet_para(tb.text_frame.paragraphs[0], g["take"], 20)
     pPr = tb.text_frame.paragraphs[0]._p.get_or_add_pPr()     # same indent as the water slide's bottom line
     pPr.set("marL", "228600")

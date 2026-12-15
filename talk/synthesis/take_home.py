@@ -205,15 +205,17 @@ pm_t = [r["thickness_nm"] for r in PMJ["rows"]]
 HJ = json.loads((Path.home() / "repos/icecore/forward/hpc_times.json").read_text())["explicit_h_vs_united_atom"]
 h_more = HJ["l40s_more_pct"]                                               # 17%, estimate (forward HPC table)
 import re
-CHARGE_COST_PCT = int(re.search(r"one more channel, \+(\d+)%",                  # sample potential piece, estimate
-                                (Path.home() / "repos/icecore/talk/sample_potential/build_slides.py").read_text()).group(1))
+# charges per atom type: one more deposit and FFT channel per slice; the lookup potential is 29 ms over 16 species and
+# 2 inverse FFTs (Sample: Bonding and Charged Residues notes), against the 43 ms L40S slice (forward hpc_times.json)
+_ps = json.loads((Path.home() / "repos/icecore/forward/hpc_times.json").read_text())["per_slice"]
+CHARGE_COST_PCT = round(100 * _ps["potential_ms_per_slice"] / (16 + 2) / _ps["all_in_ms"])       # estimate
 q_over_bond = sum(q / b for q, b in zip(born20, bond20)) / len(born20)              # 7.5 at 100 nm, 6.4 at 200 nm
 assert round(h_more) == 17 and round(100 * min(born20)) == 3 and round(100 * max(born20)) == 6
 assert round(q_over_bond) == 7 and CHARGE_COST_PCT == 4
 ACC = dict(
     title="Take Home Messages: Accuracy",
     top=f"Pass: error under 10% {SN}; numbers from the example benchmark",
-    size=20, y0=1.55, pitch=0.64, sz=0.52,
+    size=20, y0=1.5, pitch=0.57, sz=0.48,
     msgs=[
         dict(icon="tomogram", lead="Physics: ",
              text=f"use absorptive multislice; simpler models fail above {min(proj):.0f} to {max(proj):.0f} nm"),
@@ -249,7 +251,7 @@ ACC = dict(
 COST = dict(
     title="Take Home Messages: Computational Cost",
     top="Example times for a 100 × 100 nm field, GPU not shared",
-    size=20, y0=1.55, pitch=0.53, sz=0.45,
+    size=20, y0=1.5, pitch=0.51, sz=0.42,
     msgs=[
         dict(icon="bars", lead="Physics: ",
              text=f"single scattering costs {r_ss:.0f}× a projection, multislice {r_ms:.0f}× (one L40S{EST})"),

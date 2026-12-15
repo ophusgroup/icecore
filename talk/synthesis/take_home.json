@@ -1,5 +1,5 @@
 {
- "made": "2026-12-14 13:29",
+ "made": "2026-12-14 18:15",
  "lines": [
   [
    "Forward Model Choices and Compute Cost",
@@ -156,9 +156,9 @@
   "title": "Take Home Messages: Accuracy",
   "top": "Pass: error under 10% of the shot noise of one tilt; numbers from the example benchmark",
   "size": 20,
-  "y0": 1.55,
-  "pitch": 0.64,
-  "sz": 0.52,
+  "y0": 1.5,
+  "pitch": 0.57,
+  "sz": 0.48,
   "msgs": [
    {
     "icon": "tomogram",
@@ -207,9 +207,9 @@
   "title": "Take Home Messages: Computational Cost",
   "top": "Example times for a 100 × 100 nm field, GPU not shared",
   "size": 20,
-  "y0": 1.55,
-  "pitch": 0.53,
-  "sz": 0.45,
+  "y0": 1.5,
+  "pitch": 0.51,
+  "sz": 0.42,
   "msgs": [
    {
     "icon": "bars",
