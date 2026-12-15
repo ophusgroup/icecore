@@ -250,3 +250,8 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - Water: layout of v18 again. Errors are per simulated image (one tilt or one dose fraction), never per particle.
 - 100% pass line is back in the main talk. Objective aperture is in the backup, with the fuller text of v06.
 - Accuracy: one chart instead of text. Colin does not want walls of text.
+
+## v25 to v26 (Dec 15, patch_v26.py, fig_v26.py)
+
+- Colin asked if slide 31 covers everything in the talk. Added: optics (CTF, magnification, thickness at 60° tilt, detector blur), charging, 2D potentials, and the 10% / N limit for averages.
+- Corrected the note on aspherical bonding density (Kulik et al. 2025).
