@@ -155,7 +155,7 @@ def notes(slide, lines):
 
 
 FILTER = "20 Å Gaussian filter, for display only"
-ZERO_LOSS = "Zero-loss electrons inside the 10 mrad aperture: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
+ZERO_LOSS = "Incident electrons left in the zero-loss image: 91% at 25 nm, 49% at 200 nm, 6% at 800 nm"
 # costs from forward/README.md, "HPC times" (one L40S, 32 CPU threads): a full 25 to 800 nm run (all five models,
 # one water arrangement) takes 6 min with the water cached and about 14 min with the water made in the run (480 s)
 APERTURE_NOTE = ("Aperture in cryoET papers 2021 to 2026 that state it: about 19 at 70 µm, 23 at 100 µm (Klumpe 2021, "
@@ -172,7 +172,7 @@ def slide_sweep(s):
     figure_between(s, "fig_sweep.png", y, shape_name="Sweep figure")
     take_home(s, ZERO_LOSS)
     notes(s, [
-        "Example only, not compared with experiment; 100 nm benchmark cell, water seed 1; 300 kV, 3 µm underfocus at the mid-plane, C_s 2.7 mm",
+        "Example only, not compared with experiment; 100 nm benchmark cell, bonding-corrected run, water seed 1; 300 kV, 3 µm underfocus at the mid-plane, C_s 2.7 mm",
         "Absorptive multislice: removes the electrons the energy filter rejects; 0.244 Å pixels, 2.5 Å slices; one run gives every thickness, 790 M atoms at 800 nm",
         "Run: one water arrangement, all five models, every thickness to 800 nm (forward's HPC table); filter: without it a 3 e/Å² image shows mostly noise, scores use unfiltered images",
         APERTURE_NOTE,
@@ -225,8 +225,8 @@ def slide_movie(s):
     figure_between(s, "hero_sweep_still.png", y, shape_name="Movie still: replace with hero/hero_sweep.mp4")
     take_home(s, ZERO_LOSS)
     notes(s, [
-        "Alternative to the thicker lamellae slide; same settings; side view to scale, beam from the top",
-        "Absorptive multislice, 300 kV, zero-loss filter, 3 µm underfocus at the mid-plane",
+        "Alternative to the thicker lamellae slide; side view to scale, beam from the top; absorptive multislice, 300 kV, zero-loss filter, 3 µm underfocus at the mid-plane",
+        "Isolated atoms, before the bonding correction; contrast 5 to 8% lower in the corrected run up to 400 nm",
         "Cost from the mallard log: 382 s wall, water read from disk; 227 s of it on the GPU (multislice 114 s)",
         OPTICS_NOTE,
         "Movie: hero/hero_sweep.mp4, not embedded; insert over the still at the same size",

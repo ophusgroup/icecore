@@ -1,10 +1,11 @@
 #!/bin/zsh
 # Rebuild every hero figure, the movie and the pptx piece.
-#   HOLD=0.3 ./make_all.sh                       # sweep and movie from cell1000_movie (31 thicknesses, default)
-#   ./make_all.sh cell1000s_rowc 20              # another run folder or tag for the sweep, scale bar 20 nm
+#   HOLD=0.3 ./make_all.sh                       # movie from cell1000_movie (31 thicknesses, isolated atoms, default)
+#   ./make_all.sh cell1000s_rowc 20              # another run folder or tag for the movie, sweep scale bar 20 nm
+#   SWEEP_TAG=<rendered tag> ./make_all.sh       # another rendered tag for the sweep (default <NOISE_RUN>_s1)
 #   NOISE_RUN=<run> ./make_all.sh                # noise grids from water seeds 1 and 2 of <run> (default cell1000mip_rowc)
 #   ONLY=noise ./make_all.sh                     # noise grids and the pptx only; sweep and movie files untouched
-# Sweep and movie: images rendered from <RUN>/seed1 here, or (no run folder here) rendered on mallard and copied
+# Movie: images rendered from <RUN>/seed1 here, or (no run folder here) rendered on mallard and copied
 #   to $ICECORE_DATA/talk/hero/<RUN>.
 # Noise grids (one per target): seeds 1 and 2 of NOISE_RUN rendered here to <NOISE_RUN>_s1 and _s2; both seeds
 #   must come from one run on one machine. SCENE_ROOT is the local copy of the scene snapshot that run used.
@@ -43,7 +44,7 @@ done
 $PY target_models.py ${NTAG}_s1 --scene-root $SCENE_ROOT
 $PY fig_targets.py --a ${NTAG}_s1 --b ${NTAG}_s2
 if [[ $ONLY != noise ]]; then
-  $PY fig_sweep.py $TAG --bar $BAR --out $FIGS/fig_sweep.png
+  $PY fig_sweep.py ${SWEEP_TAG:-${NTAG}_s1} --bar $BAR --out $FIGS/fig_sweep.png
   $PY make_movie.py $TAG --out $FIGS/hero_sweep.mp4 ${HOLD:+--hold} ${HOLD:+$HOLD}
 fi
 $PPTX_PY build_slides.py v01
