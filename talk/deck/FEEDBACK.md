@@ -198,3 +198,8 @@ New backup slides: energy filter (slit width and artifacts), one model for all m
 assemble.py also puts every take-home in the same box and sets lines over 11.5 in slightly smaller (18 pt or more), since PowerPoint for Mac wraps early.
 
 Not yet checked in PowerPoint.
+
+## v18 review (15 December, 06:00) for v19
+
+2 grid without sketches; 3 say what "2×" means; 6 split into "What a 10% Error Means" and "One Tomogram or an Average" (talk/deck/pass_line.py); 11 images from each method on the slide before the differences; 12 legend on the center chart; 14 "good enough for 20 and 7 Å structures"; 15 redone: 2D lookup table (5 x 5 sub-pixel shifts) against abTEM's infinite (2D) and finite (3D) projections; 17 bonding is a correction factor, Poisson-Boltzmann per protein; 19 plain words for systematic and random; 30 units on every percent; 31 a recommend column.
+Found while making it: the slide 11 chart plotted raw error, not error / shot noise; slides 8 and 9 still used the run from before the bonding correction.

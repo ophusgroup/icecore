@@ -55,3 +55,12 @@ The talk deck is assembled from the pieces by `assemble.py`. A quantity should h
 - Equations: plain Unicode (σ, V, ψ, λ, Δ) in Cambria Math runs, italic where needed, sub- and superscripts by the baseline attribute. Never Unicode math italic codepoints (U+1D400 to U+1D7FF): PowerPoint for Mac drops them inside OMML.
 - Subscripts cover the whole token (I_det, P_noise, P_shot), not only its first letter.
 - Check a finished deck by exporting it from PowerPoint, not Keynote or Quick Look.
+
+## Units on the slide face (Colin's v18 review, 15 Dec)
+
+- Never a bare "at 20 Å": write 20 Å shapes, 7 Å helices, 3 Å side chains.
+- Never a bare percent: write error (or noise), % of the shot noise of one tilt.
+- The pass rule, one wording: model error under a tenth of the noise that is left. One tomogram (cell structure, N = 1): 10% of the shot noise of one tilt. Subtomogram average of N copies: 10% / N.
+- Not "random" and "systematic": "different in every particle, averages out" and "the same in every particle, stays in the average".
+- Show the images before their difference.
+- forward's grid.json stores raw error power; divide by its shot_psd before calling it error / shot noise.

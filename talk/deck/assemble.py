@@ -1,6 +1,6 @@
 """Assemble the talk deck from the slide pieces built by the topic sessions.
 
-    python3 assemble.py            # writes OUT (20261215_CZI_cryoET_DigitalTwin_v18.pptx) next to v02
+    python3 assemble.py            # writes OUT (20261215_CZI_cryoET_DigitalTwin_v19.pptx) next to v02
 
 Starts from v02 (title slide, acknowledgements, masters and layouts), copies each piece's slides in
 the order of ORDER below, adds title-only placeholders for slides that do not exist yet, and drops
@@ -22,7 +22,7 @@ from pptx.oxml.ns import qn
 
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 BASE = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
-OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v18.pptx"
+OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v19.pptx"
 
 
 def piece(name: str) -> Path:
@@ -46,6 +46,7 @@ SRC = {
     "synthesis": piece("synthesis_v01"),
     "recommend": piece("recommendations_v01"),
     "acks": piece("acks_v01"),
+    "passline": piece("pass_line_v01"),        # talk/deck/pass_line.py
 }
 
 # Each entry: ("v02", slide number in v02), (source key, slide number in that piece, fallback title),
@@ -59,14 +60,16 @@ MAIN = [
     # The benchmark and how it is scored
     (("scene", 1, "Example Benchmark: Atomic Model of a Cell Lamella"), ""),
     (("hero", 1, "Benchmark: Images of Thicker Lamellae"), ""),
-    (("recommend", 4, "Benchmark: Shot Noise and Pass Line"), ""),
+    (("passline", 1, "Benchmark: What a 10% Error Means"), ""),
+    (("passline", 2, "Benchmark: One Tomogram or an Average"), ""),
     (("recommend", 3, "Benchmark: Scoring Each Model"), ""),
     # Noise
     (("hero", 2, "Example Benchmark: Noise on a Ribosome"), ""),
     (("hero", 3, "Example Benchmark: Noise on a Proteasome"), ""),
     (("noise", 1, "Noise: Poisson, Solvent, and Crowding"), ""),
     # Forward model numerics
-    (("ladder", 2, "Physics: From Projection to Multislice"), ""),
+    (("ladder", 8, "Physics: Images from Each Method"), ""),
+    (("ladder", 2, "Physics: Error of Each Method"), ""),
     (("ladder", 3, "Physics: Slice and Pixel Size Convergence"), ""),
     (("potential", 1, "Sample: Atomic Potentials and Pixel Size"), ""),
     (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons"), ""),
@@ -114,6 +117,20 @@ BACKUP = [
     (("motion", 4, "Beam Effects: Models Over a Tilt Series"), ""),
     (("protein", 3, "Sample: Radiation Damage, Ice and Protein"), ""),
 ]
+
+# Take-home lines reworded here (Colin, v18 review: "20 what? be clearer"); the pieces keep their own text.
+REWORD = {
+    "Crowding reaches the shot noise of one tilt at 20 Å in 200–400 nm lamellae, not at 7 or 3 Å":
+        "For 20 Å shapes, crowding reaches the shot noise of one tilt at 200 to 400 nm; not for finer detail",
+    "Coarse-grained proteins: under 10% of the shot noise of one tilt only at 20 Å; finer needs atoms":
+        "Coarse-grained proteins are good enough only for 20 Å shapes; helices and side chains need atoms",
+    "Every band needs the CTF, magnification and tilt; 7 Å adds focus through the lamella, 3 Å Cs and astigmatism":
+        "Always CTF, magnification, tilt; for 7 Å helices focus through the lamella; for 3 Å Cs, astigmatism",
+    "41 tilts of an 800 nm field: 13.9 h on one L40S with 1 Å pixels, for the 20 and 7 Å bands":
+        "41 tilts of an 800 nm field: 13.9 h on one L40S with 1 Å pixels, good enough for 20 and 7 Å structures",
+    "One stamp places 2× faster than atoms, so 1 or 2 stamps pay: averages of 100 at 3 Å, not 10,000":
+        "1 or 2 stamps per molecule pay off: good enough for 3 Å averages of 100 particles, not 10,000",
+}
 
 TAKE_HOME = Path.home() / "repos/icecore/talk/synthesis/take_home.md"
 
@@ -250,6 +267,8 @@ def main():
     for entry, flag in BACKUP:
         build(entry, flag)
 
+    reword(prs, order)
+
     # Put each main-line slide's own bottom line (the take-home, top 5.7 to 6.6 in) at the top of its notes.
     by_sid = {sl.slide_id: sl for sl in prs.slides}
     EMU = 914400
@@ -298,6 +317,24 @@ def main():
         print(f"{i:2d}  {key:9s} {n:<2d} {t}{'   [cut?]' if flag == 'CUT' else ''}")
     print(f"wrote {out} ({os.path.getsize(out) / 1e6:.1f} MB, {len(order)} slides)")
     powerpoint_checks(out)
+
+
+def reword(prs, order):
+    """Apply REWORD to the take-home boxes of the slides in `order`; report any line that no longer matches."""
+    left = dict(REWORD)
+    for sl in prs.slides:
+        if sl.slide_id not in order:
+            continue
+        for sh in sl.shapes:
+            if not sh.has_text_frame:
+                continue
+            for p in sh.text_frame.paragraphs:
+                t = " ".join(p.text.split())
+                if t in left and p.runs:
+                    p.runs[0].text = left.pop(t)
+                    for r in p.runs[1:]:
+                        r._r.getparent().remove(r._r)
+    print(f"reworded {len(REWORD) - len(left)} take-home lines; not found: {list(left) or 'none'}")
 
 
 def fit_one_line(sh, max_in):
