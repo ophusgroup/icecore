@@ -408,3 +408,12 @@ div.article.footer.myst-primary-sidebar-footer {
   a[aria-label="Link to this Section"],
   a[aria-label="Link to References"] { display: none; }
 }
+
+/* The theme shrinks any image in a paragraph to one line of text. Keep an
+   image that stands alone at full size. The theme's rule only bites where no
+   image converter is installed, as on the GitHub runner. */
+.article p > img:only-child {
+  display: block;
+  width: 100%;
+  max-height: none;
+}
