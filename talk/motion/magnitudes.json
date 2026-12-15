@@ -1,7 +1,7 @@
 {
  "main_notes": [
   "cell1000, 100 nm, 4096² pixels of 0.244 Å, 2.5 Å slices, absorptive multislice, 3 µm underfocus at the mid-plane; 3 e/Å² per tilt in 10 frames, each aligned by one shift; damage bar against static × damage envelope (Grant and Grigorieff 2015)",
-  "Damage 0.01 to 0.03 (diffuse part the envelope leaves out); charging below 0.001; water 0.04, 0.10, 0.22 at 20, 7, 3 Å, from 1.1 Å² per e/Å² in 3D, 0.37 per axis (McMullan 2015)",
+  "Damage 0.01 to 0.03 (diffuse part the envelope leaves out); charging below 0.001; water 0.04, 0.10, 0.22 at 20, 7, 3 Å, from 1.1 Å² per e/Å² in 3D, 0.37 per axis (McMullan 2015); independent atom steps break the liquid structure, so 20 and 7 Å are upper bounds; the estimate that keeps the liquid gives 0.005, 0.04, 0.23",
   "Lamella tilt during one image: alignment removes the drift, not the shift that grows with depth (±5 Å at the faces for 10 mrad); sizes guessed from domes in holes (Naydenova 2020), none measured on lamellae",
   "Per frame, timed on one L40S: move atoms 3.7 s (CPU), potential 9.9 s, transmission 2.5 s, multislice 1.6 s; atoms made once per series 90 s (estimate, 32 CPU threads), read per tilt 16 s (timed); ratio (atoms + 10 × 18 s) / (atoms + 18 s): 5.7× read, 2.5× if made every tilt",
   "≈1×: damage envelope, lens phase, image shift are one multiply or FFT each, about 10 ms (one slice step) against 34 s; not timed; first tilt only"
@@ -45,15 +45,29 @@
  "fraction_take": "Each frame needs its own potential and multislice, so 10 frames cost about 6× a static tilt",
  "ladder_title": "Beam Effects: Models Over a Tilt Series",
  "ladder_top": [
-  "Error / shot noise of one tilt against the most detailed model: 100 nm lamella, 41 tilts of 3 e/Å²",
-  "Orange: 10% of the shot noise of one tilt or more; italic: estimate; cost: × a 34 s static tilt (one L40S)"
+  "Error / shot noise of one tilt, 100 nm lamella; systematic: same in every particle; random: averages out",
+  "Orange: 10% or more; italic: estimate; cost: × a 34 s static tilt (one L40S); N: particles averaged"
  ],
- "ladder_take": "Add the damage envelope (≈1×) and new water per tilt (≈3×); 3 Å also needs 10 frames (≈6×)",
+ "ladder_take": "Damage envelope, any N (≈1×); new water per tilt (≈3×, surrogate ≈1×); 3 Å: 10 frames (≈6×)",
  "ladder_notes": [
   "100 nm lamella (cell1000, corrected water, water seeds 1 and 2), 4096² pixels of 0.244 Å, absorptive multislice, 3 µm underfocus at the mid-plane; 41 tilts of 3 e/Å², 10 frames each; tilt 1 measured in the motion run (one L40S), tilt 41 estimated from saved images (beam_ladder.py)",
-  "Damage: Grant and Grigorieff 2015, critical dose Ne = 0.245 q^-1.665 + 2.81 e/Å² (39, 9.1, 4.3 e/Å² at 20, 7, 3 Å), amplitude exp(−N / 2Ne); none against envelope on the signal both water seeds share; over 10% from tilt 12 (20 Å) and tilt 7 (7 Å); at 3 Å the whole signal is 0.10; systematic, so an average of N passes only under 10% / N; envelope against atom jumps at tilt 41 not run",
-  "Water: 0.37 Å² per e/Å² per axis (McMullan 2015); texture correlation exp(−2π² q² 0.37 N) falls to 1/e at 55, 6.7, 1.2 e/Å² (20, 7, 3 Å); same water over 10% from tilt 10 (20 Å), tilt 2 (7 Å), tilt 1 (3 Å); random between particles, so it averages out; per-atom run above the liquid estimate at 20, 7 Å (0.04, 0.10 against 0.005, 0.04)",
+  "Damage: Grant and Grigorieff 2015, critical dose Ne = 0.245 q^-1.665 + 2.81 e/Å² (39, 9.1, 4.3 e/Å² at 20, 7, 3 Å), amplitude exp(−D / 2Ne); none against envelope on the signal both water seeds share; over 10% from tilt 12 (20 Å) and tilt 7 (7 Å); at 3 Å the whole signal is 0.10; systematic, so an average of N passes only under 10% / N: at 3 Å damage is 0.03 by tilt 3, which fails for N of 4 or more; envelope against atom jumps at tilt 41 not run",
+  "Water: 0.37 Å² per e/Å² per axis (McMullan 2015); texture correlation exp(−2π² q² 0.37 D) falls to 1/e at 55, 6.7, 1.2 e/Å² (20, 7, 3 Å); same water over 10% from tilt 10 (20 Å), tilt 2 (7 Å), tilt 1 (3 Å); random between particles, so judged against 10% of one tilt; water rows show the estimate that keeps the liquid (0.005, 0.04, 0.23), the per-atom run is 0.04, 0.10, 0.22; surrogate water (random field, water slides): error under 3% of the shot noise of one tilt, new draw per tilt ≈1×, border with proteins untested",
   "Lamella: tilt sizes guessed from domes in holes (Naydenova 2020), nothing measured on lamellae after the first exposure; a rigid shift per frame gives the same numbers after alignment; charging held at the measured lens (Russo and Henderson 2018); bee swarm small at 2 to 4 µm (Ultramicroscopy 187:56); specific damage (Asp, Glu decarboxylation, disulfide breaks, H loss, bubbling) not modelled, sizes not checked",
   "Cost per tilt, one L40S: static 34 s (atoms read 16 s, 18 s per frame); 10 frames 193 s; new water per tilt adds 90 s making water on 32 CPU threads (estimate); envelope and lens one multiply each (≈1×, not timed)"
+ ],
+ "bim_title": "Beam Effects: One Model for All Motion",
+ "bim_top": [
+  "Each frame: move every atom by all terms (4 s, CPU), then potential and multislice (14 s, one L40S)",
+  "So 10 frames cost ≈6× a static tilt (34 s) for any number of terms; a charge lens is one multiply (≈1×)"
+ ],
+ "bim_key": "Error: a static tilt without the term, / shot noise of one tilt (100 nm lamella); orange: 10% or more; italic: estimate; D: dose; Ne: critical dose at 3 Å",
+ "bim_take": "All motion terms in one move per frame (10 frames ≈6×); lamella doming, charge unmeasured",
+ "bim_notes": [
+  "Per frame, one L40S: move atoms 3.7 s (CPU), potential 9.9 s, transmission 2.5 s, multislice 1.6 s; atoms read once per tilt 16 s; 10 frames 193 s against 34 s static (5.7×); every motion term is one more displacement added in the same move pass (not timed term by term); lens and envelope are one multiply each (about 10 ms, not timed)",
+  "Doming and burst: domes of 10 to 50 Å per 30 e/Å² in 2 µm holes, abrupt jump in the first ~4 e/Å² (Naydenova 2020); fastest in the first ~4 e/Å² (Russo and Passmore 2014); slope 2H/R gives 2 to 10 mrad (our calc); the doming runs put most of the tilt and a 10 Å drift in the first 2 e/Å², so the burst is inside those rows; no lamella measurement of doming",
+  "Local motion: Kong, Zottig, Elferich and Grigorieff 2026, eLife 14:RP109119, lamellae, up to 20 Å after full-frame alignment, per-image means from below 1 to above 6 Å (0.6 e/Å² per frame, whole exposures); estimate: a patch drifts in a straight line over one tilt, static tilt aligned to its mean, whole image of the 100 nm lamella; 20 Å per tilt gives 0.41, 0.35, 0.38; patch alignment removes most of it",
+  "Water: 1.1 Å² per e/Å² in 3D (McMullan 2015); tilt 1 is the estimate that keeps the liquid (per-atom run 0.04, 0.10, 0.22, an upper bound at 20 and 7 Å); tilt 41 is the same water at every tilt. Damage: Grant and Grigorieff 2015; tilt 1 measured against atom jumps, tilt 41 none against envelope (analytic)",
+  "Charging: lens of −60 mm in holes (Russo and Henderson 2018, Ultramicroscopy 187:43), 9e-6 e/Å² net charge by our calc, 1 Å shift needs 40×; bee swarm 7% at 2.35 Å at 10 µm, negligible at 2 to 4 µm (187:56); no charge measured on lamellae; Pt coat cut lamella motion about 100× at high tilt, blamed on charging (Wang 2023, Sci Rep 13:5879), so the lens size could be far off for lamellae"
  ]
 }

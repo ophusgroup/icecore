@@ -89,6 +89,16 @@ def main():
     centers = {"20A": 1 / 20, "7A": 1 / 7, "3A": 1 / 3}
     one_over_e = {b: 1 / (2 * math.pi ** 2 * k ** 2 * S_AXIS) for b, k in centers.items()}
 
+    # local in-plane motion (Kong et al. 2026, lamellae, after full-frame alignment): a smooth field, so within one
+    # patch of 100 to 200 nm everything (protein and water) shifts together. Estimate: the patch drifts A in a
+    # straight line over the 10 frames of a tilt, random direction; a static tilt aligned to the mean position.
+    th = np.linspace(0, math.pi, 64, endpoint=False)
+    def local_drift(A):
+        u = A * ((np.arange(FRAMES) + 0.5) / FRAMES - 0.5)
+        ph = np.exp(2j * math.pi * q[:, None, None] * np.cos(th)[None, :, None] * u[None, None, :]).mean(axis=2)
+        return ref * (np.abs(ph - 1) ** 2).mean(axis=1)
+    local_motion = {f"{A}A_per_tilt": band(local_drift(A)) for A in (1, 2, 6, 20)}
+
     cmp = json.loads(Path(args.compare).read_text())
     M = cmp["models"]
     cost = json.loads((C.HERE / "cost_model.json").read_text())
@@ -109,6 +119,7 @@ def main():
         tilt1_water_vs_tilt_n_water_2draw_form=two_draws_decorrelation,
         water_dose_to_1_over_e=one_over_e,
         water_within_tilt_stationary_estimate=band(within),
+        local_motion_linear_drift_estimate=local_motion,
         cost_s=dict(static=cost["one_tilt_s"]["static"], frames=cost["one_tilt_s"]["10 frames"],
                     make_water=cost["atoms_s"]["made_once_per_series_estimate"], per_frame=cost["per_frame_s"]["total"]),
     )

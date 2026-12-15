@@ -86,6 +86,8 @@ def main():
         v = values(first, key, ref)
         if max(v) < 1e-3:
             ax.text(i, 2.5e-3, "below\n0.001", ha="center", va="bottom", fontsize=13, color=C.INK)
+        if key == "water":                                 # independent atom steps break the liquid structure
+            ax.text(i, 0.36, "upper bound at 20, 7 Å", ha="center", va="bottom", fontsize=12, color=C.INK)
     ax.set_yscale("log")
     ax.set_ylim(args.ymin, args.ymax)
     ax.minorticks_off()
