@@ -488,6 +488,76 @@ def slide_detector(s):
     ]))
 
 
+def slide_energy_filter(s):
+    """Slit width sweep (energy_filter.py) and filter artifacts, 200 nm unless stated."""
+    ef = {t: json.loads((DATA / f"energy_filter_t{t}.json").read_text()) for t in (1000, 2000, 4000)}
+    sl, sh = ef[2000]["slits"], ef[2000]["shifts"]
+    top = lambda e: max(e.values())
+    worst = max(top(ef[t]["slits"][w]["err"]) for t in ef for w in ("20", "15", "10"))
+    nf = sl["none"]["err"]
+    r = table()["rows"]
+    c = cost()
+    top_lines(s, [
+        f"Cost: one image per passed loss energy, {c['fft_ms']:.0f} ms at 4096² on one L40S GPU; artifacts need "
+        "calibration",
+        f"A 20 eV slit costs {top(sl['20']['err']):.1%} of the shot noise of one tilt at 200 nm; no filter costs "
+        f"{min(nf.values()):.0%} to {max(nf.values()):.0%}",
+    ])
+    picture(s, "fig_energy_filter.png", x=0.3, y=1.95, h=3.95)
+    # artifacts: three aligned columns
+    x0, xs, ws, y0, rh, fs = 6.95, (6.95, 8.95, 11.45), (2.0, 2.5, 1.8), 2.0, 0.34, 13
+    rows = [("Artifact", "Size (source)", "Error, 200 nm"),
+            ("Non-isochromaticity", "0.3 to 1 eV (datasheet)", f"{fmt(top(sh['20_1']['err_vs_centred']))} (20 eV slit)"),
+            ("ZLP drift", "±1.5 eV per day (datasheet)", f"{fmt(top(sh['20_1.5']['err_vs_centred']))} (20 eV slit)"),
+            ("5 eV slit clips the ZLP", "drift over 1.5 eV", "dose loss only"),
+            ("Geometric distortion", "in the 0.5% magnification", f"{fmt(r['mag_particle']['2000']['3A'])} at 3 Å, aligned")]
+    for i, row in enumerate(rows):
+        for x, w, txt in zip(xs, ws, row):
+            label(s, x, y0 + i * rh, w, rh, [(txt, "b" if i == 0 else "")], fs, INK2 if i == 0 else BLACK)
+    line(s, x0, y0 + rh - 0.01, 13.1, y0 + rh - 0.01, GREY, 0.75)
+    lines_box(s, x0 - 0.05, y0 + 5 * rh + 0.2, 6.2, [
+        mx("Error: largest of the three bands, over the shot noise of one tilt", False),
+        mx("ZLP zero-loss peak, 0.7 eV wide; the slit is centered on it", False),
+        mx("*C*_c chromatic aberration 2.7 mm: a loss Δ*E* shifts focus by *C*_c Δ*E* / *E*", False),
+        mx("non-isochromaticity: change of the ZLP energy across the field", False),
+        mx("*L*_in inelastic mean free path: 395, 435 nm at 15, 20 eV (Rice 2018)", False),
+        mx("Loss spectrum: Drude peak 21 eV, onset 7.5 eV, fit to *L*_in (estimate)", False),
+    ], size=14, color=INK2, spacing=1.25)
+    take_home(s, f"Slits of 10 to 20 eV cost under {math.ceil(worst * 1000) / 10:.1f}% of the shot noise of one tilt "
+              "to 400 nm; 5 eV slits clip with drift")
+    sw = ef[2000]
+    s30 = sl["30"]
+    nf4 = ef[4000]["slits"]["none"]["err"]
+    l20 = ef[2000]["slits"]["20"]["err"]
+    notes(s, fragments([
+        "Slit centered on the ZLP passes losses up to half its width; Rice's L_in (395 nm at 15 eV, 435 nm at "
+        f"20 eV) puts {sw['rice_fraction_7p5_10']:.1%} of losses between 7.5 and 10 eV",
+        f"Loss spectrum: one Drude peak at 21 eV, width {sw['drude_width_eV']:.0f} eV fitted to Rice, sharp onset "
+        f"at 7.5 eV (estimate); a 30 eV slit then passes {s30['fraction_of_losses_passed']:.0%} of losses, "
+        f"L_in {sw['L_in_nm']['30']:.0f} nm",
+        "Passed electrons keep the elastic contrast (physics ladder model): chromatic defocus 0.11 µm per 10 eV, "
+        "angular spread cut at 5 mrad, depth spread; three or more losses flat; error likely a lower bound "
+        "for no filter",
+        f"Error / shot noise of one tilt, 200 nm: no filter {' / '.join(fmt(v) for v in nf.values())}, 30 eV "
+        f"{' / '.join(fmt(v) for v in s30['err'].values())}, 20 eV {' / '.join(fmt(v) for v in l20.values())} "
+        f"(physics ladder 0.0011 / 0.0009 / 0.0010); 400 nm no filter {' / '.join(fmt(v) for v in nf4.values())}",
+        f"Signal / shot noise power, 200 nm: zero-loss {' / '.join(f'{v:.2f}' for v in sw['snr_zero_loss'].values())}, "
+        f"no filter {' / '.join(f'{v:.2f}' for v in sl['none']['snr'].values())}",
+        "15 eV and narrower pass no losses here by construction; the 15 eV row of Beam and Detection: Effects by "
+        "Priority uses 3% of plasmon losses as a flat background (Himes and Grigorieff 2021), 0.0003 at 20 Å",
+        "Non-isochromaticity under 0.3 eV (Selectris X), under 1.0 eV (Selectris), slit drift under ±1.5 eV per "
+        "24 h: datasheet DS0352 as quoted in a search, not read; GIF Quantum 1.5 to 2.75 eV, secondary source",
+        "Shifts applied to the whole field, an upper bound; 2.5 eV costs at most 0.4% of the shot noise of one "
+        "tilt at 400 nm",
+        f"ZLP 0.7 eV FWHM (Nakane 2020): a 5 eV slit loses {sh['5_1.5']['zlp_clipped']:.2%} at 1.5 eV drift, "
+        f"{sh['5_2.5']['zlp_clipped']:.0%} at 2.5 eV; a 10 eV slit neither clips nor passes losses up to 2.5 eV",
+        "Distortion: the filter's share of the 0.5% magnification is unknown; map it per instrument, one "
+        "resampling; after per-particle alignment "
+        f"{' / '.join(fmt(v) for v in r['mag_particle']['2000'].values())} (20 / 7 / 3 Å)",
+        "Cost: 12 loss energies here; calibration is ZLP centering, isochromaticity tuning and a distortion map",
+    ]))
+
+
 # ---------------------------------------------------------------- build
 def main():
     prs = Presentation(str(SRC))
@@ -504,6 +574,13 @@ def main():
     slide_tilt(sl[3])
     if (FIGS / "fig_detector.png").exists():
         slide_detector(sl[4])
+    # new slide 6: energy filter, on the layout of the backup slides
+    s6 = prs.slides.add_slide(sl[1].slide_layout)
+    for ph in list(s6.placeholders):
+        if ph.placeholder_format.type != 1 and ph.placeholder_format.idx != 0:   # keep the title only
+            ph._element.getparent().remove(ph._element)
+    s6.shapes.title.text = "Beam Effects: Energy Filter"
+    slide_energy_filter(s6)
     prs.save(str(OUT))
     print("wrote", OUT)
 

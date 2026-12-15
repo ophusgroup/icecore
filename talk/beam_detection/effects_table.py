@@ -92,6 +92,12 @@ def main():
         bs = cm.SLIT_INELASTIC_FRACTION * t / cm.INEL_MFP_A
         fs = (bs / (1 + bs)) ** 2
         put("slit", lambda b: fs * ps_sig[b] / pc)
+        # slit sweep of energy_filter.py (not in the ranked chart): a 20 eV slit and no filter against the 15 eV model
+        ef = cm.CACHE / f"energy_filter_t{t}.json"
+        if ef.exists():
+            sl = json.loads(ef.read_text())["slits"]
+            put("slit_20eV", lambda b: sl["20"]["err"][b])
+            put("no_filter", lambda b: sl["none"]["err"][b])
         b = bs
         rows.setdefault("_meta", {})[str(t)] = {"P_count": pc, "P_sig": r["P_sig"], "mean_I": r["mean_I"],
                                                 "aperture_B_over_I": B / r["I_ap"], "slit_B_over_I": b}
