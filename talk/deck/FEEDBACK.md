@@ -182,3 +182,19 @@ Done:
 - Independent review fixes: definitions, run vs pass, f renamed k for the Nyquist fraction, surrogate saving about 15% GPU time (not 26×), golden-test sources.
 - Notes take-home now copied from each slide's own bottom line (take_home.md no longer read).
 Open: nothing checked in PowerPoint.
+
+## v18 (14 December, evening)
+
+Rebuilt from the pieces (Colin: "Rebuild as v18", "but keep the lessons from 17"). v17 was an edit of v07 by another agent, checked in PowerPoint for Mac.
+
+Kept from v17:
+- PowerPoint for Mac fixes: plain Cambria Math equations, whole-token subscripts, take-homes clear of the logo, overflow and label fixes. Rules in CONVENTIONS.md, checks in assemble.py.
+- Structure: Accuracy as four themes, Cost as costs against savings, golden tests as three tiers, a backup index (each title links to its slide; a backup title links back).
+
+Not kept: the "Takeaway:" banner with an edge stripe, the footer progress bar (9.5 pt), the longer sentences, and the claim that the savings combined make a full tilt series practical (never tested together).
+
+New backup slides: energy filter (slit width and artifacts), one model for all motion, beam effects over a tilt series, radiation damage in ice and protein. The bonding slide is now a decision table.
+
+assemble.py also puts every take-home in the same box and sets lines over 11.5 in slightly smaller (18 pt or more), since PowerPoint for Mac wraps early.
+
+Not yet checked in PowerPoint.

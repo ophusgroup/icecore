@@ -1,6 +1,6 @@
 """Assemble the talk deck from the slide pieces built by the topic sessions.
 
-    python3 assemble.py            # writes 20261215_CZI_cryoET_DigitalTwin_v03.pptx next to v02
+    python3 assemble.py            # writes OUT (20261215_CZI_cryoET_DigitalTwin_v18.pptx) next to v02
 
 Starts from v02 (title slide, acknowledgements, masters and layouts), copies each piece's slides in
 the order of ORDER below, adds title-only placeholders for slides that do not exist yet, and drops
@@ -22,7 +22,7 @@ from pptx.oxml.ns import qn
 
 TALK = Path("/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET")
 BASE = TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx"
-OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v07.pptx"
+OUT = TALK / "20261215_CZI_cryoET_DigitalTwin_v18.pptx"
 
 
 def piece(name: str) -> Path:
@@ -105,10 +105,14 @@ BACKUP = [
     (("ladder", 7, "Physics: Absorptive Multislice"), ""),
     (("beam", 2, "Beam Effects: Coherent Wave Aberrations"), ""),
     (("beam", 3, "Beam Effects: Incoherence and CTF Variation"), ""),
+    (("beam", 6, "Beam Effects: Energy Filter"), ""),
     (("tilt", 2, "Sample: Scan and Tilt Geometry", ("beam", 4)), ""),
     (("beam", 5, "Detection: Detector Response Function"), ""),
-    (("motion", 2, "Sample: Charging"), ""),
     (("motion", 3, "Detection: Dose Fractionation"), ""),
+    (("motion", 2, "Sample: Charging"), ""),
+    (("motion", 5, "Beam Effects: One Model for All Motion"), ""),
+    (("motion", 4, "Beam Effects: Models Over a Tilt Series"), ""),
+    (("protein", 3, "Sample: Radiation Damage, Ice and Protein"), ""),
 ]
 
 TAKE_HOME = Path.home() / "repos/icecore/talk/synthesis/take_home.md"
@@ -279,6 +283,9 @@ def main():
         if sid not in order:
             prs.part.drop_rel(by_id[sid].get(qn("r:id")))
 
+    backup_index(prs)
+    align_take_homes(prs)
+
     # Slide numbers on the "Title and Content" layout clip at the right edge in PowerPoint for Mac (v07 check).
     for lay in prs.slide_layouts:
         for sh in lay.shapes:
@@ -291,6 +298,90 @@ def main():
         print(f"{i:2d}  {key:9s} {n:<2d} {t}{'   [cut?]' if flag == 'CUT' else ''}")
     print(f"wrote {out} ({os.path.getsize(out) / 1e6:.1f} MB, {len(order)} slides)")
     powerpoint_checks(out)
+
+
+def fit_one_line(sh, max_in):
+    """Scale a one-line text box's font (20 pt, not under 18) so the line keeps spare width: PowerPoint for Mac
+    wraps earlier than Arial metrics predict. Returns 1 if it changed the size."""
+    from PIL import ImageFont
+    from pptx.util import Pt
+    runs = [r for p in sh.text_frame.paragraphs for r in p.runs]
+    base = max((r.font.size.pt for r in runs if r.font.size is not None), default=20.0)
+    width = 0.0
+    for r in runs:
+        size = r.font.size.pt if r.font.size is not None else base
+        bold = "Bold" if r.font.bold else ""
+        f = ImageFont.truetype(f"/System/Library/Fonts/Supplemental/Arial{' ' + bold if bold else ''}.ttf", 200)
+        width += f.getlength(r.text) / 200 * size / 72
+    if width <= max_in:
+        return 0
+    scale = max(max_in / width, 18.0 / base)
+    for r in runs:
+        size = r.font.size.pt if r.font.size is not None else base
+        r.font.size = Pt(round(size * scale * 2) / 2 if size * scale >= 18 else 18)
+    return 1
+
+
+def align_take_homes(prs):
+    """Put every one-line take-home in the same box: top 6.24 in, height 0.56 in, same bullet edge (CONVENTIONS.md)."""
+    E = 914400
+    moved, two, fitted = 0, [], 0
+    for i, sl in enumerate(prs.slides, 1):
+        cands = [sh for sh in sl.shapes
+                 if sh.has_text_frame and sh.top is not None and 5.7 * E < sh.top < 6.7 * E
+                 and sh.text_frame.text.strip() and sh.width > 6 * E]
+        if not cands:
+            continue
+        sh = max(cands, key=lambda x: x.top)
+        if len([p for p in sh.text_frame.paragraphs if p.text.strip()]) > 1:
+            two.append(i)
+            continue
+        fitted += fit_one_line(sh, 11.5)
+        sh.top, sh.height = int(6.24 * E), int(0.56 * E)
+        body = sh.text_frame._txBody.bodyPr
+        body.set("anchor", "ctr")
+        if sh.left < E:
+            sh.left, sh.width = int(0.35 * E), int(12.6 * E)
+            body.set("lIns", "45720")
+        moved += 1
+    print(f"take-homes aligned: {moved}; with two lines, not moved: {two or 'none'}; set smaller to fit: {fitted}")
+
+
+def backup_index(prs):
+    """List the backup slides on the "Backup Slides" divider, each title a link to its slide (from v17)."""
+    from pptx.dml.color import RGBColor
+    from pptx.util import Inches, Pt
+    slides = list(prs.slides)
+    k = next(i for i, sl in enumerate(slides)
+             if sl.shapes.title is not None and sl.shapes.title.text_frame.text.strip() == "Backup Slides")
+    div, backups = slides[k], slides[k + 1:]
+    if len(backups) > 20:
+        raise SystemExit(f"backup index holds 20 slides, got {len(backups)}")
+    rows = (len(backups) + 1) // 2
+    step = min(0.46, 4.6 / max(rows, 1))
+    for j, sl in enumerate(backups):
+        t = " ".join(sl.shapes.title.text_frame.text.split()) if sl.shapes.title is not None else f"Backup {j + 1}"
+        col, row = divmod(j, rows)
+        box = div.shapes.add_textbox(Inches(0.55 + 6.3 * col), Inches(1.30 + step * row), Inches(6.2), Inches(0.42))
+        box.name = f"Backup link {j + 1}"
+        tf = box.text_frame
+        tf.word_wrap = False
+        para = tf.paragraphs[0]
+        for txt, bold, color in ((f"B{j + 1:02d}   ", True, RGBColor(0x8C, 0x15, 0x15)), (t, False, RGBColor(0, 0, 0))):
+            r = para.add_run()
+            r.text = txt
+            r.font.size, r.font.bold, r.font.name = Pt(16), bold, "Arial"
+            r.font.color.rgb = color
+        box.click_action.target_slide = sl
+        if sl.shapes.title is not None:
+            sl.shapes.title.click_action.target_slide = div   # click a backup title to return to the index
+    note = div.shapes.add_textbox(Inches(0.55), Inches(0.92), Inches(12.0), Inches(0.36))
+    note.name = "Backup index note"
+    r = note.text_frame.paragraphs[0].add_run()
+    r.text = "Click a title to jump to it"
+    r.font.size, r.font.name = Pt(16), "Arial"
+    r.font.color.rgb = RGBColor(0x59, 0x59, 0x59)
+    print(f"backup index: {len(backups)} links")
 
 
 def powerpoint_checks(path):
