@@ -60,6 +60,23 @@ Rules 11 to 20 of `talk/deck/FEEDBACK.md` and the v06 accuracy review: plain sen
 
 v07 (Colin on v06: no undefined terms, less text, HPC estimates, his voice): "20S proteasome" at every use; table columns cut to size and build time on one L40S (estimate), with the definitions in the size column ("1 per residue", "heavy atoms, H merged") and one caption line for map at d; three caption lines under the table; the stamp slide has two lines at the top and no laptop times; "N" is defined where it is used.
 
+## Radiation damage backup slide (14 Dec)
+
+Piece slide 3, "Sample: Radiation Damage, Ice and Protein". `damage_numbers.py` writes `damage.json`; nothing is simulated. Errors are in % of the shot noise of one tilt, at tilt 1 (3 e/Å²) and tilt 41 (120 e/Å²), at 20, 7 and 3 Å.
+
+| Row | Tilt 1 | Tilt 41 | Cost | Source |
+|---|---|---|---|---|
+| Ice thinning | 0.02, 0.03, 0.05 | 0.9, 1.0, 2.1 | about 1× | estimate: layer lost / 1000 Å × water texture power |
+| Hydrogen bubbles | 0 | visible if reached | about 3× (1× continuum water) | onset scaled from 100 and 120 keV, estimate |
+| Damage envelope | 0.03, 0.2, 0.2 | 46, 25, 9.9 | about 1× | talk/motion `beam_ladder.json` |
+| Atom jumps | 1.1, 2.7, 3.2 | not run | about 6× | talk/motion, measured at tilt 1 |
+| Carboxyl and sulfur loss | 0, 0.07, 0.02 | 0, 0, 0 | about 1× | estimate |
+
+- Weak points. The carboxyl dose constant (50 e/Å², range 30 to 100) is our reading of three residues in Bartesaghi et al. 2014, not a published fit. No cryo-EM dose was found for sulfur loss, so it gets the same constant. The measured envelope already contains some carboxyl loss, so that row partly counts it twice. At tilt 41 the row is 0 because the envelope has already removed the 7 and 3 Å signal. At 20 Å only the coherent loss is counted.
+- Bubbles: the 1/β² scaling to 300 kV is an approximation, and neither source is a lamella of a cell; no onset for lamellae was found. The series passes the lowest onset (about 90 e/Å²) near tilt 30.
+- Mass loss of the protein before bubbling: no number found. Tying it to the bubbles is our assumption, from Leapman and Sun 1995.
+- Sources read: Bartesaghi 2014, Cheng 2014, Leapman and Sun 1995, and the ice passage of McMullan 2015. Wright 2006 is quoted through McMullan 2015. Only the abstract of Hattne 2018 was seen. All seven DOIs were matched to their titles on Crossref.
+
 ## Not done
 
 - No water around the target. The representation errors (slide 1) use the scene orientation only; the stamps use 200 directions.

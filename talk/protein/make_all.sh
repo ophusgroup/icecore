@@ -24,6 +24,7 @@ $PY lamella_errors.py --device $DEV   # ROWA=<tag> ROWB=<tag> pick the bead and 
 $PY fig_representation.py
 $PY fig_stamp.py
 $PY slide_numbers.py > /dev/null
+$PY damage_numbers.py > /dev/null     # backup slide: radiation damage, analytic estimates
 unset PYTHONPATH
 /Users/cophus/miniconda3/bin/python3 build_slides.py ${VERSION:-v01}
 /Users/cophus/miniconda3/bin/python3 ~/Library/CloudStorage/Dropbox/Talks/2026_ACOM_Covalent/check_text.py \

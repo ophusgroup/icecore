@@ -43,7 +43,7 @@ BODY_LINE = RGBColor(0x9A, 0xA5, 0xB1)
 SLICE = RGBColor(0x9A, 0xA5, 0xB1)
 
 FIG_Y, FIG_H = 1.1, 4.45
-TEXT_Y = 6.2           # one take-home line: the only text at the bottom (FEEDBACK rule 11, v06)
+TEXT_Y = 6.24          # one take-home line: the only text at the bottom (FEEDBACK rule 11, v06)
 LEDE_Y = 1.0           # plain sentences under the title (what is shown, definitions, cost)
 
 
@@ -126,7 +126,7 @@ def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, an
 
 
 def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6):
-    tb = textbox(slide, x, y, w, 0.47 * len(items) + 0.1)
+    tb = textbox(slide, x, y, w, 0.56 * len(items))       # CONVENTIONS: top 6.24 in, height 0.56 in
     tf = tb.text_frame
     for i, runs in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
@@ -287,6 +287,128 @@ def slide_stamp(s):
     notes(s, N["notes_stamp"])
 
 
+# ---------------------------------------------------------------- slide 3 (backup): radiation damage
+ORANGE = RGBColor(0xE0, 0x6A, 0x1F)
+DMG = json.loads((Path.home() / "data/icecore/talk/protein/damage.json").read_text())
+BANDS3 = ("20A", "7A", "3A")
+
+
+def err_txt(v):
+    """Error in % of the shot noise of one tilt: 0 under 0.01%, one significant figure under 1%, else two."""
+    v = 100 * v
+    if v < 0.01:
+        return "0"
+    if v < 1:
+        return sig1(v)
+    return f"{round(v, 1 - int(math.floor(math.log10(v)))):.{0 if v >= 10 else 1}f}"
+
+
+def ladder(s, x0, title, rows, size=13):
+    """One half of the damage slide: rung name, tilt 1 and tilt 41 in three bands, cost against a static tilt.
+    rows: (name runs, tilt-1 values or text, tilt-41 values or text, cost, estimate?)."""
+    wn, wc, wcost = 2.05, 0.6, 0.5
+    xs1 = [x0 + wn + i * wc for i in range(3)]
+    xs41 = [x0 + wn + 3 * wc + 0.1 + i * wc for i in range(3)]
+    xc = x0 + wn + 6 * wc + 0.1
+    y0 = 1.85
+    label(s, x0, y0, wn, 0.34, title, 16, BLACK)
+    label(s, xs1[0], y0, 3 * wc, 0.3, "Tilt 1", size, INK2, PP_ALIGN.CENTER)
+    label(s, xs41[0], y0, 3 * wc, 0.3, "Tilt 41", size, INK2, PP_ALIGN.CENTER)
+    label(s, xc - 0.1, y0, wcost + 0.15, 0.3, "Cost", size, INK2, PP_ALIGN.RIGHT)
+    for xs in (xs1, xs41):
+        for x, b in zip(xs, ("20 Å", "7 Å", "3 Å")):
+            label(s, x - 0.1, y0 + 0.28, wc + 0.1, 0.3, b, size, INK2, PP_ALIGN.RIGHT)
+    line(s, x0 + 0.05, y0 + 0.64, xc + wcost + 0.02, y0 + 0.64, RULE, 1.0)
+    dy = 0.4
+    for i, (name, t1, t41, cost, est) in enumerate(rows):
+        y = y0 + 0.72 + i * dy
+        label(s, x0, y, wn, 0.34, name, size, BLACK)
+        for xs, v in ((xs1, t1), (xs41, t41)):
+            if v is None:
+                continue
+            if isinstance(v, str):
+                tb = label(s, xs[0] - 0.05, y, 3 * wc + 0.1, 0.34, v, size, INK2, PP_ALIGN.RIGHT)
+                tb.text_frame.paragraphs[0].runs[0].font.italic = est
+                continue
+            for x, b in zip(xs, BANDS3):
+                tb = label(s, x - 0.15, y, wc + 0.15, 0.34, err_txt(v[b]), size, ORANGE if v[b] >= 0.1 else BLACK,
+                           PP_ALIGN.RIGHT)
+                tb.text_frame.paragraphs[0].runs[0].font.italic = est
+        label(s, xc - 0.1, y, wcost + 0.15, 0.34, cost, size, BLACK, PP_ALIGN.RIGHT)
+    yb = y0 + 0.72 + len(rows) * dy
+    line(s, x0 + 0.05, yb - 0.04, xc + wcost + 0.02, yb - 0.04, RULE, 1.0)
+    return yb
+
+
+def slide_damage(s):
+    D = DMG
+    s.shapes.title.text = "Sample: Radiation Damage, Ice and Protein"
+    nv, ej, sp, th, bu = D["none_vs_env"], D["env_vs_jumps_tilt1"], D["specific"], D["thinning"], D["bubbles"]
+    c = D["cost"]
+    # claims checked against the numbers
+    assert max(th["tilt_41"][b] for b in BANDS3) < 0.1, "ice thinning under 10% at tilt 41"
+    assert max(sp["tilt_1"][b] for b in BANDS3) < 1e-3 and max(sp["tilt_41"][b] for b in BANDS3) < 1e-3, "specific small"
+    assert min(nv["tilt_1"][b] for b in BANDS3) > 0.1 / 1000 and max(nv["tilt_1"][b] for b in BANDS3) > 0.1 / 50, \
+        "envelope needed for averages over 50 (10% / N at tilt 1)"
+    assert 80 < bu["t7_onset_300kv"] < 100 and 150 < bu["leapman_onset_300kv"] < 250 and D["disulfides"] == 0
+    assert 3 <= round(c["water_x"]) <= 4 and round(c["frames_x"]) == 6 and abs(c["static_s"] - 34) < 1
+    lede(s, ["Error in % of the shot noise of one tilt from leaving each effect out: 100 nm lamella, one 20S "
+             "proteasome, 41 tilts of 3 e/Å²",
+             "Cost: × a static tilt, 34 s on one L40S GPU; italic: estimate; orange: 10% or more; 0: under 0.01%"])
+    ne = [("Envelope exp(−N / 2N", ""), ("e", "s"), (")", "")]
+    ice = [("No damage", None, None, "1", False),
+           ("Thinning", th["tilt_1"], th["tilt_41"], "≈1", True),
+           ([("H", ""), ("2", "s"), (" bubbles", "")], "0", "visible if reached", "≈3", True),
+           ("Radiolysis chemistry", None, "not modeled", "", False)]
+    prot = [("No damage", None, None, "1", False),
+            (ne, nv["tilt_1"], nv["tilt_41"], "≈1", False),
+            ("Atom jumps, per frame", ej, "not run", "≈6", False),
+            ("Carboxyl, S loss", sp["tilt_1"], sp["tilt_41"], "≈1", True),
+            ([("Mass loss, H", ""), ("2", "s")], "0", "with bubbles", "≈1", True)]
+    yb = ladder(s, 0.3, "Ice", ice)
+    defs_ice = ["Thinning: 100 Å per 170 e/Å² at 300 kV (Wright 2006), 71 Å by 120 e/Å²",
+                f"Bubbles: from about {round(bu['t7_onset_300kv'], -1):.0f} to {round(bu['leapman_onset_300kv'], -2):.0f} e/Å² "
+                "at 300 kV (estimate); far more in pure ice",
+                "Bubble cost: ≈3× with atomic water, ≈1× with continuum water"]
+    yp = ladder(s, 6.8, "Protein", prot)
+    defs_prot = [[("N: dose so far; N", ""), ("e", "s"), (": critical dose, 39, 9.1, 4.3 e/Å² at 20, 7, 3 Å", "")],
+                 [("Carboxyl: Asp/Glu lose CO", ""), ("2", "s"), (" over about 50 e/Å² (estimate); no S–S bonds", "")],
+                 [("Mass loss: H", ""), ("2", "s"), (" gathers in bubbles, so it starts with them", "")]]
+    yd = max(yb, yp) + 0.05
+    for x, defs in ((0.3, defs_ice), (6.8, defs_prot)):
+        for i, t in enumerate(defs):
+            label(s, x, yd + i * 0.29, 6.3, 0.3, t, 13, BLACK)
+    bullets(s, ["Protein: add the damage envelope (≈1×); ice: thinning is small, bubbles start near "
+                f"{round(bu['t7_onset_300kv'], -1):.0f} e/Å²"])
+    notes(s, notes_damage(D))
+
+
+def notes_damage(D):
+    sp, bu = D["specific"], D["bubbles"]
+    sh = D["share"]
+    return "\n".join([
+        "- Reused from the motion run (one L40S): 20S proteasome signal 0.71, 0.25, 0.099; no damage against the "
+        "envelope; atom jumps against the envelope at tilt 1 (tilt 41 not run). The envelope is the same in every copy "
+        "(an average of N needs 10% / N); jumps differ between copies and average out",
+        "- Envelope: Grant and Grigorieff 2015, eLife 4:e06980, doi 10.7554/eLife.06980. Asp/Glu: Bartesaghi et al. "
+        "2014, PNAS, doi 10.1073/pnas.1402809111, three residues lost 10, 22, 26% of their density from 10 to 30 e/Å², "
+        "so a dose constant of about 50 e/Å² (30 to 100, estimate); Hattne et al. 2018, Structure 26:759, doi 10.1016/j.str.2018.03.021 (abstract only); "
+        "S loss: no cryo-EM dose found, given the same constant",
+        f"- Specific damage (estimate): {D['n_asp'] + D['n_glu']} Asp/Glu lose C + 2 O, {D['n_met'] + D['n_cys']} "
+        f"Met/Cys lose S, at random with p = 1 − exp(−N / {D['dc_carboxyl']:.0f}); "
+        f"{100 * sh['carboxyl']['3A']['power_share']:.1f}% and {100 * sh['sulfur']['3A']['power_share']:.1f}% of the "
+        f"scattering power at 3 Å; same in every copy at tilt 1: {100 * sp['tilt_1']['7A_systematic']:.3f}% at 7 Å, under "
+        f"10% / N up to about {round(0.1 / sp['tilt_1']['7A_systematic'], -2):,.0f} copies",
+        "- Thinning: Wright et al. 2006, J Struct Biol 153:241, doi 10.1016/j.jsb.2005.12.003, as cited by McMullan "
+        "et al. 2015, Ultramicroscopy 158:26, doi 10.1016/j.ultramic.2015.05.017; error = thinning / 1000 Å × water "
+        "texture power",
+        f"- Bubbles: {bu['t7_onset_120kev']:.0f} e/Å² at 120 keV in T7 phage cores, 3× later with 10 min gaps (Cheng "
+        "et al. 2014, J Struct Biol, doi 10.1016/j.jsb.2013.12.004); about 10⁴ e/nm² at 100 keV in hydrated liver "
+        "and BSA, much higher in pure water (Leapman and Sun 1995, Ultramicroscopy 59:71, doi 10.1016/0304-3991(95)00019-W); "
+        "scaled to 300 kV by 1/β², a 40 nm bubble is visible in the image",
+    ])
+
+
 def main():
     prs = Presentation(str(SRC))
     ids = prs.slides._sldIdLst
@@ -301,6 +423,11 @@ def main():
     assert s2.shapes.title.text.startswith("Learned Surrogates: Coarse Graining"), s2.shapes.title.text   # source deck
     slide_representation(s1)
     slide_stamp(s2)
+    s3 = prs.slides.add_slide(s1.slide_layout)                 # backup: radiation damage, same layout as slide 1
+    for ph in list(s3.placeholders):
+        if ph.placeholder_format.idx != 0:                      # keep the title only
+            ph._element.getparent().remove(ph._element)
+    slide_damage(s3)
     prs.save(str(OUT))
     print("wrote", OUT)
 
