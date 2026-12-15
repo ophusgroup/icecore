@@ -189,30 +189,32 @@ SIDE = [
 ]
 
 
-def slide_target(s, name, fig, home, extra):
+def slide_target(s, name, fig, home, extra, grey, resid):
     w, h = picture(s, fig, 0.15, TEXT_TOP + 0.02, h=CONTENT_BOTTOM - TEXT_TOP - 0.1, shape_name=f"Noise grid, {name}")
     x = 0.15 + w + 0.15
     side_text(s, [t.format(name=name) for t in SIDE], x, TEXT_TOP + 0.6, SLIDE_W - x - 0.2)
     take_home(s, home)
     notes(s, extra + [
-        "Water seeds 1 and 2 of one run (100 nm benchmark cell, mallard), proteins identical; one run gives all six thicknesses",
+        "Water seeds 1 and 2 of the bonding-corrected run (100 nm benchmark cell), proteins identical; one run gives all six thicknesses",
         "Residual 'solvent noise' holds both water arrangements: twice the solvent noise power of the noise slide",
-        "Absorptive multislice, 300 kV, zero-loss filter, 10 mrad aperture; scales: grey ±0.50 contrast, residual ±0.36 (99.5th percentile, pooled)",
+        f"Absorptive multislice, 300 kV, zero-loss filter, 10 mrad aperture; scales: grey ±{grey} contrast, residual ±{resid} (99.5th percentile, pooled)",
     ])
 
 
 def slide_ribosome(s):
     slide_target(s, "ribosome", "fig_targets_ribosome.png",
-                 "20 Å shape band: solvent noise power is 4% of the shot noise of one tilt at 25 nm, 20% at 200 nm",
+                 "For 20 Å shapes, solvent noise is 4% of the shot noise of one tilt at 25 nm, 17% at 200 nm",
                  ["80S ribosome (PDB 6QZP) centered on the mid-plane",
-                  "20 Å shape band, solvent noise power over the shot noise power of one tilt: 0.04, 0.08, 0.14, 0.20, 0.21, 0.10 (25 to 800 nm)"])
+                  "For 20 Å shapes (16 to 25 Å), solvent noise power over the shot noise power of one tilt: 0.036, 0.067, 0.12, 0.17, 0.19, 0.092 at 25, 50, 100, 200, 400, 800 nm"],
+                 "0.48", "0.37")
 
 
 def slide_proteasome(s):
     slide_target(s, "proteasome", "fig_targets_proteasome.png",
                  "Solvent noise is the same over the proteasome as around it, and grows with lamella thickness",
                  ["20S proteasome (PDB 5LE5) centered on the mid-plane",
-                  "Solvent residual rms inside the outline over outside: 0.92 to 1.08, 25 to 800 nm"])
+                  "Solvent residual rms inside the outline over outside: 0.92 to 1.08, 25 to 800 nm"],
+                 "0.49", "0.36")
 
 
 def slide_movie(s):

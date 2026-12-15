@@ -1,6 +1,6 @@
 """Noise sources at one reference target, for every lamella thickness (one figure per target).
 
-    python fig_targets.py [--a cell1000m_rowc_s1] [--b cell1000m_rowc_s2] [--target ribosome_80S] [--out PNG]
+    python fig_targets.py [--a cell1000mip_rowc_s1] [--b cell1000mip_rowc_s2] [--target ribosome_80S] [--out PNG]
 
 Columns: the projected model of the target alone (target_models.py; no optics, no water), then the
 thickness series. Top block, images on one grey scale:
@@ -83,7 +83,7 @@ def draw(a, b, name, dose=C.TILT_DOSE, lowpass=20.0, panel=0.84, out=None):
     # column headers
     yh = H - head
     fig.text((x_img[0] + x_end) / 2 / W, (H - 0.02) / H, f"lamella thickness, {focus} at the mid-plane; {lowpass:g} Å Gaussian filter, for display only",
-             ha="center", va="top", fontsize=12, color=C.INK2)
+             ha="center", va="top", fontsize=12.5, color=C.INK2)
     for j, t in enumerate(th):
         fig.text((x_img[j] + panel / 2) / W, (yh + 0.05) / H, f"{t / 10:g} nm", ha="center", va="bottom",
                  fontsize=14)
@@ -107,7 +107,9 @@ def draw(a, b, name, dose=C.TILT_DOSE, lowpass=20.0, panel=0.84, out=None):
             pm = mod["proj"]
             ax.imshow(pm.T, cmap="gray_r", vmin=0, vmax=np.percentile(pm, 99.7), origin="lower",
                       interpolation="lanczos", extent=[0, size, 0, size])
-            C.scale_bar(ax, size, 1.0, Z.BAR.get(name, 10), size=10, color=C.INK)
+            bar = Z.BAR.get(name, 10)
+            C.scale_bar(ax, size, 1.0, bar, label=False, color=C.INK)
+            ax.text(0.95 * size, -0.01 * size, f"{bar:g} nm", ha="right", va="top", fontsize=12.5, color=C.INK)
         for j, img in enumerate(row):
             ax = add(x_img[j], y)
             ax.imshow(img.T, cmap="gray", vmin=-v_img, vmax=v_img, origin="lower", interpolation="lanczos",
@@ -121,8 +123,8 @@ def draw(a, b, name, dose=C.TILT_DOSE, lowpass=20.0, panel=0.84, out=None):
     cax = add(x_end + cb_gap, y_bot_img + 0.15 * (y_top_img - y_bot_img), cb_w, 0.7 * (y_top_img - y_bot_img))
     cb = fig.colorbar(plt.cm.ScalarMappable(cmap="gray", norm=plt.Normalize(-v_img, v_img)), cax=cax,
                       ticks=[-v_img, 0, v_img])
-    cb.ax.set_yticklabels([f"{-v_img:.2f}", "0", f"{v_img:.2f}"], fontsize=11)
-    cb.set_label("contrast", fontsize=12, labelpad=2)
+    cb.ax.set_yticklabels([f"{-v_img:.2f}", "0", f"{v_img:.2f}"], fontsize=12.5)
+    cb.set_label("contrast", fontsize=12.5, labelpad=2)
     cb.outline.set_visible(False)
 
     # residual block
@@ -143,8 +145,8 @@ def draw(a, b, name, dose=C.TILT_DOSE, lowpass=20.0, panel=0.84, out=None):
     cax = add(x_end + cb_gap, y_bot_res + 0.05 * (y_top_res - y_bot_res), cb_w, 0.9 * (y_top_res - y_bot_res))
     cb = fig.colorbar(plt.cm.ScalarMappable(cmap=cmap_r, norm=plt.Normalize(-v_res, v_res)), cax=cax,
                       ticks=[-v_res, 0, v_res])
-    cb.ax.set_yticklabels([f"{-v_res:.2f}", "0", f"{v_res:.2f}"], fontsize=11)
-    cb.set_label("contrast\ndifference", fontsize=12, labelpad=2, linespacing=1.1)
+    cb.ax.set_yticklabels([f"{-v_res:.2f}", "0", f"{v_res:.2f}"], fontsize=12.5)
+    cb.set_label("contrast\ndifference", fontsize=12.5, labelpad=2, linespacing=1.1)
     cb.outline.set_visible(False)
 
     out = out or C.FIGS / f"fig_targets_{Z.NAMES.get(name, name)}.png"
@@ -154,8 +156,8 @@ def draw(a, b, name, dose=C.TILT_DOSE, lowpass=20.0, panel=0.84, out=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--a", default="cell1000m_rowc_s1", help="rendered tag, water arrangement A (no noise)")
-    ap.add_argument("--b", default="cell1000m_rowc_s2", help="rendered tag, water arrangement B, same run")
+    ap.add_argument("--a", default="cell1000mip_rowc_s1", help="rendered tag, water arrangement A (no noise)")
+    ap.add_argument("--b", default="cell1000mip_rowc_s2", help="rendered tag, water arrangement B, same run")
     ap.add_argument("--target", nargs="+", default=["ribosome_80S", "proteasome_20S"])
     ap.add_argument("--lowpass", type=float, default=20.0)
     ap.add_argument("--panel", type=float, default=0.84)
