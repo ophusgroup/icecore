@@ -191,6 +191,7 @@ header.myst-fm-authors-affiliations {
 }
 html.dark .msc-search input {
   background: rgb(55, 65, 81);
+  color: rgb(243, 244, 246);   /* the bar passes down black in dark mode */
   border-color: rgb(75, 85, 99);
 }
 .msc-search input::-webkit-search-cancel-button {
