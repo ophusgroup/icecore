@@ -20,6 +20,7 @@ mc = M["monte_carlo_at_limit"]
 
 NOTE = "\n".join([
     "Take home: At the resolution limit, a model with 10% error is still closer to the true structure than the data",
+    "- Noise on this slide is Poisson (shot) noise only: electron counting, averaged over enough copies for a 3 Å limit. No detector noise, motion or alignment error. Model error is given as a fraction of this Poisson noise power",
     "- The question: how wrong may a model be before it is worse than the data we compare it to",
     "- Everyone accepts FSC = 0.143 as the resolution limit. It means the map correlates 0.50 with the true structure there (Rosenthal and Henderson 2003), so signal power is 2 × 0.143 / (1 − 0.143) = 33% of the noise left",
     "- 10% error is a third of that weakest signal, and the model correlates 0.88 with the truth. 30% error is as large as the signal. At 100% the model is as wrong as the data",
@@ -38,15 +39,15 @@ NOTE = "\n".join([
 
 def slide(prs):
     s = P.new(prs, "Benchmark: Meaning of 10% Error", NOTE)
-    text(s, 0.35, 1.08, 5.75, 0.34, [[("Accuracy of the model and the data", "b")]], size=18, align=C)
+    text(s, 0.35, 1.08, 5.75, 0.34, [[("Accuracy limited by Poisson (shot) noise", "b")]], size=18, align=C)
     p = s.shapes.add_picture(str(FIG / "meaning10.png"), E(0.30), E(1.46), width=E(5.80))
     p._element.nvPicPr.cNvPr.set("descr", "correlation with the true structure against resolution, for the data and for models with 10, 30 and 100% error")
     text(s, 0.35, 5.80, 5.75, 0.28, [[("Average of simulated 20S proteasomes, 3 Å limit", "g")]], size=13, align=C)
 
-    xl, wl, x0, w = 6.45, 2.75, 9.28, 1.22
+    xl, wl, x0, w = 6.45, 3.05, 9.46, 1.16
     text(s, xl, 1.08, 6.5, 0.34, [[("At the resolution limit, FSC = 0.143", "b")]], size=18)
-    text(s, xl, 1.46, 6.5, 0.30, ["Signal power is only 33% of the noise left"], size=16)
-    text(s, xl, 2.02, wl, 0.40, [[("Model error / noise left", "b")]], size=16)
+    text(s, xl, 1.46, 6.5, 0.30, ["Signal power is only 33% of the Poisson noise power"], size=16)
+    text(s, xl, 2.02, wl, 0.40, [[("Model error / Poisson noise", "b")]], size=15)
     cols = (("0.1", "10%", P.GREEN), ("0.3", "30%", P.RGBColor(0xC9, 0x6A, 0x00)), ("1", "100%", P.RED))
     ys = (2.60, 3.28)
     for i, (k, lab, rgb) in enumerate(cols):
@@ -60,10 +61,10 @@ def slide(prs):
     for y in (2.50, 3.19, 3.87):
         rule(s, xl, x0 + 3 * w, y)
     text(s, xl, 4.02, 6.5, 0.56, ["We do not know the water positions, which change",
-                                  f"one 200 nm tilt by {water[0]:.0f} to {water[2]:.0f}% of its shot noise"], size=16)
+                                  f"one 200 nm tilt by {water[0]:.0f} to {water[2]:.0f}% of its Poisson noise"], size=16)
     text(s, xl, 4.74, 6.5, 0.56, ["Multislice with atomic proteins and water passes all three,",
                                   "so the limit only affects which approximations we can use"], size=16)
-    text(s, xl, 5.55, 6.5, 0.50, [[("Noise left: shot noise of one tilt / ", "g"), ("N", "mg"), (" for an average of ", "g"), ("N", "mg")],
+    text(s, xl, 5.55, 6.5, 0.50, [[("Poisson noise: one tilt / ", "g"), ("N", "mg"), (" for an average of ", "g"), ("N", "mg")],
                                   [("Rosenthal and Henderson, J. Mol. Biol. 2003", "g")]], size=13)
     P.take_home(s, [("At the resolution limit, a model with 10% error is still closer to the true structure than the data", "")])
 
