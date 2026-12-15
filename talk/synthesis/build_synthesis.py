@@ -351,6 +351,61 @@ def takehome_slide(s, spec):
         y += pitch
 
 
+TINT, EDGE = RGBColor(0xF4, 0xF4, 0xF4), RGBColor(0xD0, 0xD0, 0xD0)   # subtle grey boxes, no colour bars
+
+
+def take_line(s, text):
+    """The one square-bullet take-home line, 6.24 to 6.80 in, as on the grid slides."""
+    tb = textbox(s, 0.35, TAKE_TOP, 12.6, TAKE_H, anchor=MSO_ANCHOR.MIDDLE, name="Take-away")
+    bullet_para(tb.text_frame.paragraphs[0], text, 20)
+    pPr = tb.text_frame.paragraphs[0]._p.get_or_add_pPr()
+    pPr.set("marL", "228600")
+    pPr.set("indent", "-228600")
+
+
+def accuracy_slide(s, spec):
+    """Four theme cards in a 2 x 2 grid, square-bullet short phrases, then the take-home line."""
+    clear(s)
+    s.shapes.title.text = spec["title"]
+    label(s, 0.3, 1.0, 12.6, 0.42, spec["top"], 20, BLACK, name="Top line")
+    xs, ys, w, h = (0.35, 6.75), (1.55, 3.86), 6.25, 2.2
+    for k, c in enumerate(spec["cards"]):
+        x, y = xs[k % 2], ys[k // 2]
+        rect(s, x, y, w, h, TINT, line=EDGE, line_w=0.75, name=f"Card {k + 1}")
+        label(s, x + 0.15, y + 0.1, w - 0.3, 0.4, [(c["head"], "b")], 18, BLACK, name=f"Card {k + 1} head")
+        tb = textbox(s, x + 0.35, y + 0.55, w - 0.5, h - 0.6, name=f"Card {k + 1} lines")   # bullets inside the card
+        for i, runs in enumerate(c["lines"]):
+            par = tb.text_frame.paragraphs[0] if i == 0 else tb.text_frame.add_paragraph()
+            bullet_para(par, [tuple(r) for r in runs], 16)
+            pPr = par._p.get_or_add_pPr()
+            pPr.set("marL", "182880")
+            pPr.set("indent", "-182880")
+    assert ys[-1] + h <= CONTENT_MAX
+    take_line(s, spec["take"])
+    notes(s, spec["notes"])
+
+
+def cost_slide(s, spec):
+    """Costs on the left, savings on the right; each row a big number and one short line."""
+    clear(s)
+    s.shapes.title.text = spec["title"]
+    label(s, 0.3, 1.0, 12.6, 0.42, spec["top"], 20, BLACK, name="Top line")
+    xs, w, y_head, y0, pitch, bw = (0.35, 6.75), 6.25, 1.5, 1.98, 0.68, 1.4
+    for j, col in enumerate(spec["cols"]):
+        x = xs[j]
+        label(s, x, y_head, w, 0.4, [(col["head"], "b")], 18, BLACK, anchor=MSO_ANCHOR.MIDDLE, name=f"Column {j + 1} head")
+        for i, r in enumerate(col["rows"]):
+            y = y0 + i * pitch
+            rect(s, x, y, w, pitch - 0.08, TINT, name=f"Row {j + 1}.{i + 1}")
+            label(s, x + 0.05, y, bw, pitch - 0.08, [(r["big"], "b")], 22, BLACK, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE,
+                  name=f"Row {j + 1}.{i + 1} number")
+            label(s, x + bw + 0.15, y, w - bw - 0.2, pitch - 0.08, r["text"], 16, BLACK, anchor=MSO_ANCHOR.MIDDLE,
+                  name=f"Row {j + 1}.{i + 1} text")
+        assert y0 + len(col["rows"]) * pitch - 0.08 <= CONTENT_MAX
+    take_line(s, spec["take"])
+    notes(s, spec["notes"])
+
+
 def main():
     shutil.copy(V02, OUT)
     prs = Presentation(OUT)
@@ -365,8 +420,8 @@ def main():
     for sl, g in zip(grids, TH["grids"]):
         grid_slide(sl, g)
         notes(sl, g["notes"])
-    takehome_slide(s_acc, TH["accuracy"])
-    takehome_slide(s_cost, TH["cost"])
+    accuracy_slide(s_acc, TH["accuracy"])
+    cost_slide(s_cost, TH["cost"])
     notes(s_acc, TH["accuracy"]["notes"])
     notes(s_cost, TH["cost"]["notes"])
     prs.save(OUT)

@@ -1,6 +1,6 @@
 # Take-home messages, one per main-line slide
 
-Updated 2026-12-14 18:15 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
+Updated 2026-12-14 19:48 by the synthesis session from `talk/synthesis/take_home.py`. Each entry is a main-line slide of the assembled v06 deck (`20261215_CZI_cryoET_DigitalTwin_v06.pptx`), keyed by its title, with its own bottom take-home line word for word (`deck_lines.py`; two bottom lines are joined by "; "). Slides without a bottom line (title, take-home and acknowledgement slides) are left out, and a repeated title keeps its first slide. The two take-home slides of the synthesis piece follow. Text in [brackets] is provenance, not part of the fragment.
 
 - **Forward Model Choices and Compute Cost**: Digital twin needs sample model and forward model; evaluate errors and costs from both [recommendations piece slide 1; v06 slide 2]
 - **Benchmark: Shot Noise and Pass Line**: Model errors do not average out: N particles need them under 10% / N of the shot noise of one tilt [recommendations piece slide 4; v06 slide 3]
@@ -31,27 +31,43 @@ Updated 2026-12-14 18:15 by the synthesis session from `talk/synthesis/take_home
 
 ## Take Home Messages: Accuracy
 
-Top line: Pass: error under 10% of the shot noise of one tilt; numbers from the example benchmark
+Top line: Pass: error under 10% of the shot noise of one tilt; example 100 × 100 nm cell lamella
 
-- Physics: use absorptive multislice; simpler models fail above 35 to 155 nm
-- Water: continuum water leaves out solvent noise, up to 38% of the shot noise of one tilt
-- Proteins: use atomic models; coarse-grained proteins fail at 7 and 3 Å
-- Charges screened by ions and water: 3 to 6% at 20 Å, 7× bonding; include for averages
-- Averaging N particles: keep the systematic error under 10% / N
-- Pass line: at 10% only multislice; at 30% single scattering too; at 100% all but 3 Å projections
-- Beam: CTF, magnification, and tilt geometry matter in every band
-- Motion: water motion and lamella tilt need 10 frames per tilt
+*Forward physics*
+- Multislice passes to 800 nm at 10%
+- Simpler models fail above 35 to 155 nm
+- At 30%: single scattering passes at 200 nm
+- At 100%: all pass but 3 Å projections
+*Sample model*
+- Atomic water: solvent noise up to 38%
+- Proteins: coarse-grained fail at 7 and 3 Å
+- Screened charges: 5.5% at 20 Å
+- Bonding: 0.9%, already in the model
+*Averaging N particles*
+- Shot and solvent noise average down
+- Systematic error: keep under 10% / N
+- Multislice, 3 Å, 200 nm: N up to 17,000
+*Optics, tilt, and beam*
+- Every band: CTF, magnification, tilt
+- Damage left out: 46% at 20 Å by tilt 41
+- Motion: 10 frames for water, lamella tilt
+Bottom line: Above 155 nm, only multislice with atomic water and proteins stays under 10%
 
 ## Take Home Messages: Computational Cost
 
-Top line: Example times for a 100 × 100 nm field, GPU not shared
+Top line: Example times, 100 × 100 nm field: one L40S GPU, 32 CPU threads; ≈ approximate
 
-- Physics: single scattering costs 6× a projection, multislice 22× (one L40S, est.)
-- Hydrogen, charges: explicit H 17% more GPU time; charges per atom type about 4% (est.)
-- Water: making atomic water takes about 8 of the 14 min per run (32 CPU threads)
-- Motion: 10 frames cost about 6× a static tilt; atoms read once, potential per frame
-*Savings shown in this talk*
-- Bulk water: a random-field surrogate skips making water and cuts GPU time about 15% (est.)
-- Slices: 80 Å slices pass every band and run 3× faster than 2.5 Å (one L40S)
-- Pixels: 1 Å pixels run 5.6× faster than 0.25 Å, for 20 and 7 Å work (one L40S)
-- Band limit: 95% of Nyquist instead of 2/3, with coarser pixels, halves GPU time (one L40S)
+*Costs*
+- ≈22×: multislice against a projection
+- 2 min: making atomic water, 200 nm
+- ≈6×: 10 frames against a static tilt
+- ≈+17%: explicit H against united atom
+- ≈+4%: screened charges, one channel
+- ≈3×: new water every tilt; surrogate ≈1×
+*Savings, each tested alone*
+- 5.6×: 1 Å pixels with add-back, 20, 7 Å
+- 3×: 80 Å slices, every band passes
+- 2×: k = 0.95 of Nyquist, 0.35 Å pixels
+- ≈−15%: GPU time with surrogate water
+- −2 min: no water to make, 200 nm
+Bottom line: Each saving was tested one at a time, not combined
