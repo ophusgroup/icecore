@@ -36,7 +36,7 @@ Values are the error of a static first tilt without the term, in % of the shot n
 - **Lamella tilt.** Aligning the frames removes the drift. It cannot remove the shift that grows with depth, ±5 Å at the faces of a 100 nm lamella for 10 mrad.
 - **Local motion.** @kong2026 measured shifts in lamellae of up to 20 Å after full-frame alignment, with means per image from below 1 to above 6 Å. Aligning patches removes most of it.
 - **Water diffusion.** The size is that of @mcmullan2015, 0.37 Å² per e/Å² along each axis. The values keep the liquid structure. Moving each atom on its own gives 4%, 10%, and 22%, an upper bound for the two coarser bands.
-- **First electrons.** Much of the motion falls in the first 4 e/Å² [@russo2014; @naydenova2020]. That burst is inside the lamella rows.
+- **First electrons.** Much of the motion falls at the start of the exposure [@brilot2012], in the first 4 e/Å² [@russo2014; @naydenova2020]. That burst is inside the lamella rows.
 
 ## Cost
 

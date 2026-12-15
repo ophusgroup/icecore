@@ -319,7 +319,7 @@ def slice_split():
     fig, axes = plt.subplots(1, 2, figsize=(6.4, 3.1))
     z = np.linspace(0, 3, 400)                          # in slices, beam down
     v = 1 / (1 + ((z - 1.35) / 0.33) ** 2)
-    for ax, title, share in ((axes[0], "2D lookup table and 2D FFT", (0, 0.5, 0)), (axes[1], "3D integration", (0.28, 0.5, 0.1))):
+    for ax, title, share in ((axes[0], "2D methods", (0, 0.5, 0)), (axes[1], "3D integration", (0.28, 0.5, 0.1))):
         for k, a in enumerate(share):
             ax.add_patch(Rectangle((-0.15, k), 1.3, 1, fc="white", ec=GREY, lw=1.2))
             ax.add_patch(Rectangle((-0.15, k), 1.3, 1, fc=METHOD[1][1], alpha=a, lw=0))

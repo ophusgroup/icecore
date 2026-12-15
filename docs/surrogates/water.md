@@ -11,7 +11,7 @@ description: A Gaussian random field with the spectrum of atomic water replaces 
 Error against atomic water, in % of the shot noise of one tilt, for 200 nm of pure water: continuum water, surrogate water, and a second draw of atomic water. 51 × 51 nm field, two random draws each.
 ```
 
-Away from proteins, only the statistics of the water matter. Surrogate water has no atoms. Each slice is a Gaussian random field that has the power spectrum of atomic water, plus its mean potential. Neighboring slices are correlated by −0.17, as in the atomic water. Nothing is learned: both numbers are measured once on atomic water.
+Away from proteins, only the statistics of the water matter. Surrogate water has no atoms. Each slice is a Gaussian random field that has the power spectrum of atomic water, plus its mean potential. Neighboring slices are correlated by −0.17, as in the atomic water. Nothing is learned: both numbers are measured once on atomic water. A Gaussian random field model of ice is also part of Parakeet [@parkhurst2024].
 
 | | Atomic water | Surrogate water |
 |---|---|---|

@@ -4,8 +4,8 @@
 
 Every figure of the site that is not drawn by make_figures.py is one line in
 FIGURES below: source path, site name, width in pixels, and how to compress
-it. "chart" is a PNG with a 256 color palette, "photo" a JPEG for greyscale
-image panels. Sources that start with "repo:" come from this repository, the
+it. "chart" is a PNG with a 256 color palette, "trim" the same with its white
+margins cut off, "photo" a JPEG for greyscale image panels. Sources that start with "repo:" come from this repository, the
 rest from the deck folder (also read from $ICECORE_DECK).
 
 Rerun it after a figure changes, look at `git diff --stat`, and rebuild. A
@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "docs" / "assets" / "figures"
@@ -41,6 +41,7 @@ FIGURES = [
     ("physics_ladder/methods/method_5_absorptive_multislice_named.png", "method-5-absorptive-multislice.png", 810, "chart"),
     ("physics_ladder/ladder_images.png", "method-images.jpg", 1605, "photo"),
     ("physics_ladder/ladder_diff.png", "method-differences.jpg", 1605, "photo"),
+    ("physics_ladder/ladder_contrast.png", "method-contrast.png", 1000, "trim"),
     ("physics_ladder/convergence.png", "convergence.png", 1800, "chart"),
     ("physics_ladder/backup_weak_phase.png", "weak-phase.png", 1800, "chart"),
     ("physics_ladder/backup_strong_phase.png", "strong-phase.png", 1600, "chart"),
@@ -92,7 +93,7 @@ MONTAGES = {
 
 
 def projection_chart(deck, name="potential-methods.png", strip=330):
-    """Chart of the three ways to build a slice potential, with the row names that the slide gives beside its sketches."""
+    """Chart of the four ways to build a slice potential, with the row names that the slide gives beside its sketches."""
     from matplotlib import font_manager
     from PIL import ImageDraw, ImageFont
     src = flat(deck / "sample_potential/fig_projection.png", 1800)
@@ -100,7 +101,8 @@ def projection_chart(deck, name="potential-methods.png", strip=330):
     im.paste(src, (strip, 0))
     draw = ImageDraw.Draw(im)
     font = ImageFont.truetype(font_manager.findfont(font_manager.FontProperties(family="Arial", weight="bold")), 46)
-    for y, text, rgb in ((0.228, "2D lookup\ntable", (34, 122, 224)), (0.525, "2D FFT", (0, 168, 132)), (0.79, "3D\nintegration", (245, 116, 48))):
+    for y, text, rgb in ((0.195, "2D lookup\ntable", (34, 122, 224)), (0.42, "2D FFT", (0, 168, 132)),
+                         (0.65, "2D\nintegration", (107, 74, 226)), (0.87, "3D\nintegration", (245, 116, 48))):
         draw.multiline_text((10, y * im.height), text, font=font, fill=rgb, anchor="lm", spacing=10)
     im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(OUT / name, optimize=True)
 
@@ -140,7 +142,12 @@ def convert(src, dst, width, kind):
                         "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                         str(dst)], check=True)
         return
-    im = flat(src, width)
+    im = flat(src, 10**6 if kind == "trim" else width)
+    if kind == "trim":
+        box = ImageChops.difference(im, Image.new("RGB", im.size, "white")).getbbox()
+        im = im.crop((max(box[0] - 20, 0), max(box[1] - 20, 0), min(box[2] + 20, im.width), min(box[3] + 20, im.height)))
+        if im.width > width:
+            im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
     if kind == "photo":
         im.save(dst, quality=84, optimize=True, progressive=True)
     else:

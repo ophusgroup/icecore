@@ -28,7 +28,7 @@ $$
 \langle I \rangle = e^{-t/L}, \qquad \frac{1}{L} = \frac{1}{L_\mathrm{in}} + \frac{1}{L_\mathrm{out}},
 $$
 
-where $L$ is the decay length of the zero-loss image, $L_\mathrm{in}$ is the mean distance between energy losses that the filter removes, and $L_\mathrm{out}$ is the mean distance between elastic scattering events outside the aperture. The benchmark uses $L_\mathrm{in}$ = 395 nm, measured by @rice2018 for a 15 eV slit, and gives $L$ = 280 nm.
+where $L$ is the decay length of the zero-loss image, $L_\mathrm{in}$ is the mean distance between energy losses that the filter removes, and $L_\mathrm{out}$ is the mean distance between elastic scattering events outside the aperture. The benchmark uses $L_\mathrm{in}$ = 395 nm, measured by @rice2018 for a 15 eV slit, and gives $L$ = 280 nm. The intensity of an image can be used in reverse, to measure the thickness of the ice [@rice2018; @brown2022].
 
 | Lamella thickness (nm) | 25 | 50 | 100 | 200 | 400 | 800 |
 |---|---|---|---|---|---|---|

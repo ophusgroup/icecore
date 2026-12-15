@@ -8,7 +8,7 @@ description: What each part of the forward model costs, and which shortcuts are 
 
 Each shortcut was tested alone, for a 200 nm lamella, or 100 nm where marked *. They were not tested together. Errors are in % of the shot noise of one tilt, and bold is over 10%. ≈ marks an estimate. $k$ is the fraction of the Nyquist frequency that is kept. An average is marked Yes if the shortcut passes for 1,000 particles or more.
 
-Three shortcuts are worth it for one tomogram: 0.35 Å pixels, 80 Å slices, and surrogate water.
+For one tomogram, we can use 0.35 Å pixels, 80 Å slices, or surrogate water. For an average of 1,000 particles, the 0.35 Å pixels still pass, the 80 Å slices fail, and surrogate water is not tested.
 
 ## Where the time goes
 

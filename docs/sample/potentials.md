@@ -16,15 +16,18 @@ Each element carries the electron scattering factor of an isolated neutral atom,
 
 The cost per slice is one Fourier transform per element, plus a small cost per atom. For the benchmark cell this is the largest part of the simulation: 23 of the 34 s of one 200 nm image on one L40S GPU.
 
-The potential of one oxygen atom on the grid agrees with the tabulated factor to 2 × 10⁻⁴ below half the band limit. Our tables match those of abTEM [@madsen2021]. See [](../golden-tests.md).
+The potential of one oxygen atom on the grid agrees with the tabulated factor to 0.02% below half the band limit. Our tables match those of abTEM [@madsen2021]. See [](../golden-tests.md).
 
-## Three ways to fill a slice
+## Four ways to fill a slice
 
-The atoms of one slice can be turned into a potential in three ways:
+The atoms of one slice can be turned into a potential in four ways. The first three are 2D methods, which put each whole atom into one slice:
 
-- **2D lookup table.** The projected potential of each element is computed once, as small patches of ±3 Å at 5 × 5 sub-pixel shifts. Each atom adds the patch with the nearest shift. There is no Fourier transform.
-- **2D FFT.** The steps above. The benchmark uses this one. It corresponds to `projection="infinite"` in abTEM [@madsen2021].
-- **3D integration.** The potential of each atom is integrated along the beam over every slice it reaches. It corresponds to `projection="finite"` in abTEM.
+- **2D lookup table.** The projected potential of each element is computed once, as small patches of ±3 Å at 5 × 5 sub-pixel shifts. Each atom adds the patch with the nearest shift. There is no Fourier transform of the whole field.
+- **2D FFT.** The steps above, with one Fourier transform per element. Each atom sits at its exact position. The benchmark uses this one.
+- **2D integration.** The potential of each atom is integrated along the whole beam, and the result is calculated on every pixel within 3.2 to 5.1 Å of the exact atom position. There is no Fourier transform.
+- **3D integration.** The potential of each atom is integrated along the beam over every slice it reaches, so an atom is split between slices.
+
+abTEM integrates in 2D or in 3D [@madsen2021]. Its default, `projection="infinite"`, integrates each atom over the whole beam and does the sum with Fourier transforms, as in @vandenbroek2015. `projection="finite"` is the 3D integration. abTEM has no lookup table of patches. Our own code, tempest, uses the 2D FFT with a lookup table.
 
 ```{figure} ../assets/figures/potential-slices.png
 :label: fig-potential-slices
@@ -36,7 +39,7 @@ A sketch of one atom near the face of a slice. The curve is its potential along 
 
 ```{figure} ../assets/figures/potential-methods.png
 :label: fig-potential-methods
-:alt: Error of the 2D lookup table and the 2D FFT against 3D integration, and GPU time per slice of all three methods
+:alt: Error of the 2D lookup table, the 2D FFT and 2D integration against 3D integration, and GPU time per slice of all four methods
 
 Left: error against 3D integration, for a 200 nm lamella. Right: GPU time to build one 2.5 Å slice of the benchmark cell, with 247,000 atoms. The times are estimates.
 ```
@@ -47,18 +50,20 @@ Left: error against 3D integration, for a 200 nm lamella. Right: GPU time to bui
 | | 1 Å | 0.6% | 1.0% | past the band limit | 4 to 5 ms |
 | 2D FFT | 0.25 Å | 0.0003% | 0.0003% | 0.0005% | 15 to 19 ms |
 | | 1 Å | 0.00004% | 0.00009% | past the band limit | 4 to 5 ms |
-| 3D integration | 0.25 Å | reference | reference | reference | 260 to 480 ms |
+| 2D integration | 0.25 Å | 0.001% | 0.001% | 0.002% | 62 to 110 ms |
+| | 1 Å | 0.5% | 0.7% | past the band limit | 32 to 38 ms |
+| 3D integration | 0.25 Å | reference | reference | reference | 260 to 490 ms |
 | | 1 Å | reference | reference | past the band limit | 140 to 220 ms |
 
 Errors are in % of the shot noise of one tilt, for a 250 Å region around one proteasome in a 200 nm lamella.
 
-2D is enough. Both 2D methods stay within about 1% of the shot noise of one tilt, and take at least 15× less time than 3D integration in the same run (estimate). The parts of an atom in neighboring slices add up to the same projection, and the wave hardly changes over the few Å that one atom spans.
+2D is enough. All 2D methods stay within about 1% of the shot noise of one tilt. The lookup table and the FFT take at least 15× less time than 3D integration in the same run (estimate). 2D integration is about 4× faster than 3D integration at 0.25 Å pixels, and about 4× slower than the FFT. The parts of an atom in neighboring slices add up to the same projection, and the wave hardly changes over the few Å that one atom spans.
 
-The error of the lookup table comes from rounding to 0.2 pixel. It is about 2× faster than the Fourier method at 0.25 Å pixels, and no faster at 1 Å. The absorptive terms use the same Fourier transforms, so in a full run it saves little unless they are tabulated too.
+The error of the lookup table comes from rounding to 0.2 pixel. The table is about 2× faster than the FFT at 0.25 Å pixels, and no faster at 1 Å. The absorptive terms use the same Fourier transforms, so in a full run it saves little unless they are tabulated too.
 
 ```{admonition} Estimated times
 :class: note
-These times were not measured on an L40S. They are scaled from the ratios between the methods on another GPU. The range covers three runs and how well adding patches scales.
+These times were not measured on an L40S. They are scaled from the ratios between the methods on another GPU. The range covers several runs and how well adding patches scales.
 ```
 
 ## What the pixel size leaves out

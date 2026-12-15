@@ -7,16 +7,24 @@ description: Images of the five imaging models side by side, their differences, 
 :label: fig-method-images
 :alt: Images of five imaging models for lamellae of 25, 200 and 800 nm
 
-The same cell imaged with each model, for lamellae of 25, 200, and 800 nm. No shot noise, 3 µm underfocus at the mid-plane. Filtered for display only.
+The same 300 × 300 Å region of the cell imaged with each model, for lamellae of 25, 200, and 800 nm. Each row has one gray scale. No shot noise, 3 µm underfocus at the mid-plane. Filtered for display only.
 ```
 
-At 25 nm the five images look alike. At 800 nm the weak phase and single scattering images have 1.9× the contrast of absorptive multislice, because neither removes the scattered electrons from the unscattered beam. The strong phase image has the right contrast, and its fine detail is wrong.
+At 25 nm the five images look alike. At 800 nm the weak phase and single scattering images have about 2× the contrast of absorptive multislice, because neither removes the scattered electrons from the unscattered beam. The strong phase image has the right contrast, and its fine detail is wrong: its correlation with absorptive multislice is 0.55 at 800 nm.
+
+```{figure} ../assets/figures/method-contrast.png
+:label: fig-method-contrast
+:alt: Image contrast of four imaging models over the contrast of absorptive multislice, against lamella thickness
+:width: 60%
+
+Root mean square contrast of each model over that of absorptive multislice, in the same region. Weak phase and single scattering give 1.1× at 200 nm, 1.3× at 400 nm, and 2.0× at 800 nm. Strong phase and multislice stay at 1.0×.
+```
 
 ```{figure} ../assets/figures/method-differences.jpg
 :label: fig-method-diff
 :alt: Difference of each method from absorptive multislice
 
-The images above minus the absorptive multislice image. White is no error.
+Each image of {numref}`fig-method-images` minus the absorptive multislice image of the same thickness. White is no difference.
 ```
 
 ## Error against thickness

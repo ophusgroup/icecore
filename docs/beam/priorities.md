@@ -22,7 +22,7 @@ Most effects are cheap. Each is one multiplication in Fourier space, 4 ms or les
 
 ## Shifts count as errors
 
-The score compares images pixel by pixel, so it counts rigid shifts. A 0.5% difference in magnification between two directions moves features by up to 18 Å at the corners of a 1 µm field. Aligning each 30 nm particle removes the shift and leaves 0.70%, 2.2%, and 11% of the shot noise of one tilt for 20 Å shapes, 7 Å helices, and 3 Å side chains. Such distortions can be measured and corrected [@grant2015mag].
+The score compares images pixel by pixel, so it counts rigid shifts. A 0.5% difference in magnification between two directions moves features by up to 18 Å at the corners of a 1 µm field. Aligning each 30 nm particle removes the shift and leaves 0.70%, 2.2%, and 11% of the shot noise of one tilt for 20 Å shapes, 7 Å helices, and 3 Å side chains. Such distortions can be measured and corrected [@grant2015mag; @zivanov2020].
 
 ## Details
 

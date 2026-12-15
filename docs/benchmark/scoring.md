@@ -16,7 +16,7 @@ For each approximation we simulate the image, subtract the reference image, and 
 
 The reference is absorptive multislice of atomic proteins in atomic water, our most complete model. It is not experiment.
 
-Each band spans a factor of 1.25 on either side of its name. The features are those described by @pintilie2021 and @casanal2019.
+Each band spans a factor of 1.25 on either side of its name. The features are those described by @pintilie2021, @casanal2019, and @baker2007.
 
 | Band | Range | What it shows |
 |---|---|---|
@@ -40,15 +40,19 @@ Left: error spectra of four imaging models for a 200 nm lamella. Right: the same
 One 200 nm tilt of the benchmark cell, 50 nm wide, with the shot noise of 3 e/Å², and the same image with a model error of 10%, 30%, and 100% of that shot noise. White noise stands in for the model error. Low-pass filtered at 10 Å for display.
 ```
 
-We propose a pass line at 10% of the shot noise of one tilt. It is a proposal, and the results on this site are also given at 30% and 100%. If the error acts like added noise, it has the same effect as a lower dose or a thicker lamella:
+We propose a pass line at 10% of the shot noise of one tilt. It is a proposal, and the results on this site are also given at 30% and 100%.
+
+If the error acts like added noise, its power adds to the power of the shot noise. Averaging $N$ particles lowers the noise power as 1 / $N$, so the signal-to-noise ratio grows as √$N$. With a model error of 10% of the shot noise, we need 10% more particles to reach the same resolution. For one tomogram, the same error is like a 9% lower dose:
 
 | Error, % of the shot noise of one tilt | 10% | 30% | 100% |
 |---|---|---|---|
+| particles needed for the same resolution | 1.1× | 1.3× | 2× |
 | same as a dose cut of | 9% | 23% | 50% |
 | same as a thicker lamella, by | 27 nm | 73 nm | 194 nm |
 | an average that reached 3 Å now reaches | 3.03 Å | 3.07 Å | 3.21 Å |
+| 17,890 ribosomes in cells at 3.5 Å now reach | 3.55 Å | 3.64 Å | 3.91 Å |
 
-The last row uses the particle number law of @rosenthal2003 with an assumed image B-factor of 100 Å².
+The last two rows use the particle number law of @rosenthal2003. The first of them assumes an image B-factor of 100 Å². The second starts from the ribosome average of @tegunov2021, with 17,890 particles, 3.5 Å, and a B-factor of 86 Å².
 
 ## One tomogram or an average
 
@@ -59,7 +63,7 @@ The last row uses the particle number law of @rosenthal2003 with an assumed imag
 Top: a 20S proteasome as one image, and as an average of 100 and 10,000, with the shot noise of one tilt behind 100 nm of ice. Bottom: the same images minus an approximate model with one bead per residue, each on its own gray scale. For one particle the model error is hidden in the noise. In the average the noise is gone and the model error is left.
 ```
 
-An error either differs in every particle and averages out, or is the same in every particle and stays in the average. Shot noise and solvent noise are of the first kind. Most errors of a model are of the second kind. Both uses follow one rule: the model error must stay under a tenth of the noise that is left.
+An error either differs in every particle and averages out, or is the same in every particle and stays in the average. Shot noise and solvent noise are of the first kind. Most errors of a model are of the second kind. Both uses follow one rule: model errors should be less than 10% of the noise that is left.
 
 | Use | Noise that is left | Pass line |
 |---|---|---|
