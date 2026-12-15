@@ -223,3 +223,10 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - Titles: "Error of Each Forward Model" was on two slides; the one that defines the bands is "Benchmark: Error in Each Resolution Band". Motion and tilt geometry are no longer "Sample".
 - Golden tests: three rows of three with a small picture each (talk/golden_tests/fig_cards.py). "remove crap like no seeding-lattice spots": never put our own past errors on a slide.
 - Protein slide: "helices and side chains need atoms" was not what the chart shows (3 and 7 Å maps pass for one tilt), now "3 Å averages need atoms".
+
+## v22, edits in place (Dec 15, patch_v22.py)
+
+- Colin: what is the bonding factor and is there a citation; image and error panels on 18 and 19 not aligned and not square; slide 33 too busy, no headings with a colon and a description.
+- 13: "bonding correction", with the formula on the slide; 4.48 V for liquid water is Yesibolati et al. (PRL 2020), the shape in q is our approximation.
+- 18 and 19: the same square panels at the same place on both slides; square error charts; contrast against thickness on 18.
+- 33: one-word headings, two plain sentences each, no cards and no bottom line.

@@ -2,8 +2,7 @@
 
     ~/data/icecore/env/scene/bin/python fig_ladder_diff.py [TAG] [CROP_A] [SHIFT]
 
-Same low-pass filter, column names, rows and left edge as fig_ladder_images.py, whose panels run further to the
-right. Each panel is the method's contrast image minus the
+Same low-pass filter, region, column names and panel positions as fig_ladder_images.py. Each panel is the method's contrast image minus the
 absorptive multislice contrast image (rung 5, the grid's reference), on RdBu_r with zero error exactly
 white. Each row uses the scale of its reference image (±3 standard deviations), so a saturated pixel means
 an error as large as the image contrast itself. The 20 eV slit estimate (inelastic_leak.py) is in the

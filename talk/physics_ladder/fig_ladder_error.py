@@ -78,25 +78,39 @@ for b in S.BAND_KEYS:
 print("curves match analysis.npz, numbers.json" if NUM["provenance"]["grid_tag"] == TAG else "curves match analysis.npz",
       "and the 10% crossings of grid.json")
 
-fig, axs = plt.subplots(1, 3, figsize=(5.45, 4.75), sharey=True)
-for ax, band in zip(axs, S.BAND_KEYS):
-    S.error_axis(ax, 1e-7, 10, label=(band == "20A"), step=2)
+# Three square panels and the legend in a 2 x 2 block; the top is level with the images beside it, whose
+# grid (fig_ladder_images.grid_figure) starts 0.27 inch below the figure top (Colin, v22: square and aligned).
+FW, FH, SIDE, LEFT, TOP, DX, DY = 5.45, 4.75, 1.72, 0.95, 0.27, 0.42, 0.54
+fig = plt.figure(figsize=(FW, FH))
+
+
+def cell(i, j):
+    return fig.add_axes([(LEFT + j * (SIDE + DX)) / FW, 1 - (TOP + SIDE + i * (SIDE + DY)) / FH, SIDE / FW, SIDE / FH])
+
+
+for (i, j), band in zip(((0, 0), (0, 1), (1, 0)), S.BAND_KEYS):
+    ax = cell(i, j)
+    S.error_axis(ax, 1e-7, 10, label=False, step=2)
     for r in (1, 2, 3, 4):
         ax.plot(t, ratio[band][r], "-o", color=S.RUNG_COLOR[r], ms=4 if r < 4 else 3.5, lw=2.0 if r < 4 else 1.6,
                 label=SHORT[r])
     ax.plot(LEAK["thickness_nm"], LEAK[f"ratio_{band}"], ":o", color=S.RUNG_COLOR[5], ms=4, lw=2.0, mfc="white",
-            label="20 eV slit against the\nabsorptive model (estimate)")
+            label="20 eV slit (estimate)")
     S.thickness_axis(ax)
     ax.set_xticks([25, 100, 400])
     ax.set_xticklabels(["25", "100", "400"])
-    ax.set_title(S.BAND_LABEL[band], fontsize=12.5, pad=5)
-axs[1].set_xlabel("Lamella thickness (nm)")
-axs[0].text(22, S.PASS * 1.25, S.PASS_LABEL_3, fontsize=10, color=S.INK, va="bottom", linespacing=1.0)
-h, lab = axs[0].get_legend_handles_labels()
-# one legend under the panels, clear of every line
-fig.legend(h, lab, loc="lower center", bbox_to_anchor=(0.55, 0.0), ncol=2, fontsize=11, handlelength=1.6,
-           labelspacing=0.35, columnspacing=1.2, frameon=False)
-fig.subplots_adjust(wspace=0.07, left=0.14, right=0.99, bottom=0.29, top=0.943)
+    ax.tick_params(labelsize=12)
+    if j == 1:
+        ax.set_yticklabels([])
+    ax.set_title(S.BAND_LABEL[band], fontsize=13, pad=4)
+    if band == "3A":
+        ax.set_xlabel("Lamella thickness (nm)", fontsize=12.5, labelpad=2)
+fig.text(0.13 / FW, 1 - (TOP + SIDE + DY / 2) / FH, S.ERR_LABEL, rotation=90, va="center", ha="center", fontsize=13)
+h, lab = ax.get_legend_handles_labels()
+h.append(plt.Line2D([], [], color=S.INK, lw=1.4, ls=(0, (5, 3))))
+lab.append("10% of the shot\nnoise of one tilt")
+fig.legend(h, lab, loc="upper left", bbox_to_anchor=((LEFT + SIDE + DX - 0.12) / FW, 1 - (TOP + SIDE + DY) / FH),
+           fontsize=12.5, handlelength=1.7, labelspacing=0.42, borderaxespad=0, borderpad=0, frameon=False)
 fig.savefig(S.OUT / "ladder_error.png")
 
 # compute cost per rung for the sketch labels
