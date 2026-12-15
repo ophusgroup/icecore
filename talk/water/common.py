@@ -39,8 +39,8 @@ RAMP = ["#b6d5f8", "#84b9f3", "#519ced", "#257de0", "#1b64be", "#0e3d7e"]
 BANDS = {"20A": (1 / 25.0, 1 / 16.0), "7A": (1 / 8.75, 1 / 5.6), "3A": (1 / 3.75, 1 / 2.4)}
 BAND_COLOR = {"20A": "#b6d5f8", "7A": "#6aaaf0", "3A": "#257de0"}
 BAND_NAME = {"20A": "20 Å", "7A": "7 Å", "3A": "3 Å"}
-# legend labels, as on the scoring slide (v06)
-BAND_LABEL = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}
+# legend labels (v18 review: never a bare "20 Å" on a slide face)
+BAND_LABEL = {"20A": "20 Å shapes", "7A": "7 Å helices", "3A": "3 Å side chains"}
 PASS = 0.1          # proposed pass line: error power below 10% of the shot noise power of one tilt
 
 

@@ -46,7 +46,7 @@ SOLUTE = RGBColor(0xF4, 0x72, 0x30)
 
 FIG_Y = 1.12
 TEXT_Y = 5.5
-# One take-home line in a bar at top 6.24 in, height 0.56 in, as in the assembled deck (v17); all other content stays
+# One take-home line at top 6.24 in, height 0.56 in; all other content stays
 # above 6.12 in so nothing reaches the Stanford logo at 6.97 in (CONVENTIONS, Dec 14). check_layout.py checks this.
 TAKE_Y, TAKE_H = 6.24, 0.56
 BOX_BG, BOX_LINE = RGBColor(0xF6, 0xF4, 0xF2), RGBColor(0xDF, 0xDA, 0xD4)   # the deck's framed cost box (v17)
@@ -277,56 +277,66 @@ def top_text(slide, lines, size=16, y=1.0, x=0.35, w=12.6):
 
 
 def slide_water(s):
-    w_k = WATER_ATOMS_PER_SLICE / 1000
-    t_step = TIMING["per_slice_s"]["step"] if TIMING else 0.0
-    # explicit H against united atom on one L40S (estimate): GPU time per slice, potential + multislice step
-    cost_u = [f"explicit H: {_EH['l40s_more_pct']:.0f}% more GPU time"]   # Colin approved this wording; slide 12 uses 17%
     ua_err = json.loads((DATA / "talk" / "water" / "ua_water_check.json").read_text())
     ua_max = max(v[f"err_over_shot_{b}"] for v in ua_err.values() for b in ("20A", "7A", "3A"))
-    # making explicit water for one benchmark slice: water molecules per slice / clean making rate (estimate)
-    make_s = (WATER_ATOMS_PER_SLICE / 3) / TIMING["make_molecules_per_s"] if TIMING else None
-    cost_e = f"about {WATER_MAKE_S / 60:.0f} min per 200 nm to make (CPU)"
     bias200 = PHONON["rows"][200]["bias_over_shot"]
     n_lo, n_hi = min(PHONON["break_even"].values()), max(PHONON["break_even"].values())
     c_lo, c_hi = (n * PHONON["config_s"] / PHONON["static_s"] for n in (n_lo, n_hi))
     b_dw = {k: 8 * math.pi ** 2 * u ** 2 for k, u in (("heavy", PHONON["u"]), ("H", PHONON["u_h"]))}   # 1.1, 2.0 A^2
     n_bias = round(0.1 / max(bias200.values()), -1)                         # 10% / N passes up to N about 70
+    hi = CE["contrast_too_high"]
     top_text(s, [
-        "Error: difference from explicit water, as a fraction of the shot noise of one tilt (3 e/Å²)",
-        "Solvent noise: contrast from the water arrangement, different around each particle, so it averages out",
+        "Continuum water is a uniform potential with no molecules, so the image is wrong in two ways",
+        "Error: difference from atomic water, as a fraction of the shot noise of one tilt (3 e/Å²)",
     ])
-    tiles = [("tile_continuum.png", "Continuum", ["no water atoms", "uniform potential", "needs only a solvent mask"]),
-             ("tile_united.png", "United atom (water)", ["one scatterer per H₂O", "proteins keep all atoms"] + cost_u),
-             ("tile_explicit.png", "Explicit", ["every O and H", f"{w_k:.0f}k atoms per slice", cost_e])]
-    x0, size, y0, step = 0.35, 1.06, 1.62, 1.24
-    for i, (f, name, ls) in enumerate(tiles):
+    # left column: the two water models, what the small tiles are, the colors of both plots
+    x0, size, y0, step = 0.35, 1.08, 1.68, 1.2
+    for i, (f, name, ls) in enumerate([
+            ("tile_continuum.png", "Continuum", ["no molecules", "uniform potential"]),
+            ("tile_explicit.png", "Atomic", ["every O and H", f"about {WATER_MAKE_S / 60:.0f} min (CPU)", "to make 200 nm"])]):
         y = y0 + i * step
         s.shapes.add_picture(str(FIGS / f), emu(x0), emu(y), width=emu(size), height=emu(size))
-        lines_box(s, x0 + size + 0.1, y - 0.02, 3.6, [(name, 17, BLACK)] + [(l, 14, INK2) for l in ls if l])
-    label(s, x0 - 0.05, y0 + 3 * step - 0.06, 4.2, 0.3, "Projected potential at 3 Å, enolase in water", 13, INK2)
-    fy, fh = 1.64, 3.7
-    pic = picture(s, "fig_continuum.png", h=fh, y=fy)
-    # caption under the figure; the vibration line is 7.9 in at 13 pt, so the box starts 0.25 in left of the figure
-    lines_box(s, pic.left / 914400 - 0.25, fy + fh + 0.02, 13.28 - (pic.left / 914400 - 0.25), [
-        ("Water: random network at 0.94 g/cm³, no hydration shells; 3 µm underfocus", 13, INK2),
-        (f"Static atoms miss vibration: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; "
-         "Debye-Waller should fix it (untested)", 13, INK2)])
+        lines_box(s, x0 + size + 0.08, y - 0.02, 2.2, [(name, 17, BLACK)] + [(l, 14, INK2) for l in ls])
+    lines_box(s, x0 - 0.05, y0 + 2 * step - 0.06, 3.3, [
+        ("Enolase, projected potential at 3 Å", 13, INK2),
+        ("Error tiles: continuum minus atomic", 13, INK2, 5), ("water (sketch)", 13, INK2)])
+    for i, (b, text) in enumerate((("B6D5F8", "20 Å shapes"), ("6AAAF0", "7 Å helices"), ("257DE0", "3 Å side chains"))):
+        legend_row(s, x0, 5.02 + 0.32 * i, RGBColor.from_string(b), None, text, 14)
+    # two columns, one per error: what it is, the error in two particles and in an average, the plot
+    w_fig, h_fig, tile, gap = 4.6, 2.42, 1.08, 0.13
+    for x, head, ls, tiles, fig in (
+            (3.72, "Different in every particle: averages out",
+             ["Solvent noise, the water speckle, is missing", "It falls as 1 / N in an average, like shot noise"],
+             ("err_speckle_1.png", "err_speckle_2.png", "err_speckle_avg.png"), "fig_err_different.png"),
+            (8.45, "Same in every particle: stays in the average",
+             [f"Protein contrast is {100 * hi['1000']:.0f}% too high at 100 nm,",
+              f"{100 * hi['8000']:.0f}% at 800 nm; averaging never removes it"],
+             ("err_contrast.png",) * 3, "fig_err_same.png")):
+        lines_box(s, x, 1.62, 4.7, [([(head, "b")], 15, BLACK)] + [(l, 14, INK2) for l in ls])
+        xt = x + 0.215 * w_fig                                        # tiles start at the plot's left axis
+        for k, (f, name) in enumerate(zip(tiles, ("particle 1", "particle 2", "average of 100"))):
+            xk = xt + k * (tile + gap)
+            s.shapes.add_picture(str(FIGS / f), emu(xk), emu(2.42), width=emu(tile), height=emu(tile))
+            label(s, xk - 0.25, 3.49, tile + 0.5, 0.24, name, 12.5, INK2, align=PP_ALIGN.CENTER)
+        s.shapes.add_picture(str(FIGS / fig), emu(x), emu(3.69), width=emu(w_fig), height=emu(h_fig))
     take_home(s, f"Use atomic water: continuum water misses solvent noise, up to {100 * CE['solvent_max']:.0f}% "
                 "of the shot noise of one tilt")
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
-    hi = CE["contrast_too_high"]
+    sys20 = dict(zip(CE["thicknesses_A"], CE["sys1_over_shot"]["20A"]))      # the worst band for the contrast error
+    cp = json.loads((DATA / "talk" / "water" / "contrast_physics.json").read_text())["800"]
     frag = [
-        f"Rows {CE['rowb']} (continuum water) and {CE['rowc']} (atomic water, 2 seeds); 300 kV absorptive "
-        "multislice, 3 µm underfocus, mean inner potential corrected (ice 4.22 V); water frozen, beam motion "
-        "(1.8 Å rms per tilt) not simulated",
-        f"Solvent noise, 25 to 800 nm: 20 Å {rng['20A']}, 7 Å {rng['7A']}, 3 Å {rng['3A']} of the shot noise of one tilt",
-        f"Systematic: continuum water makes protein contrast {100 * hi['1000']:.0f}% too high at 100 nm, "
-        f"{100 * hi['8000']:.0f}% at 800 nm; passes 10% / N to N ≈ {sig2(CE['n_pass_7A']['1000'])} (7 Å) at 100 nm, "
-        f"{sig2(CE['n_pass_7A']['8000'])} at 800 nm",
-        f"United atom: water only; error under {100 * ua_max:.1f}% of the shot noise of one tilt; explicit H "
-        f"{_EH['l40s_more_pct_vs_full_slice']:.0f} to {_EH['l40s_more_pct']:.0f}% more GPU time per slice on one "
-        f"L40S, estimate (forward HPC times); making explicit water about {WATER_MAKE_S / 60:.0f} min per 200 nm on "
-        f"32 CPU threads (time_water measured {make_s * HPC_SLICES / 60:.1f} min)",
+        f"Different in every particle: speckle power falls as 1 / N, shot noise too, so the ratio holds for any N; "
+        f"25 to 800 nm: 20 Å {rng['20A']}, 7 Å {rng['7A']}, 3 Å {rng['3A']} of the shot noise of one tilt",
+        f"Same in every particle: one contrast factor in all three bands, {100 * hi['1000']:.0f}% too high at 100 nm, "
+        f"{100 * hi['8000']:.0f}% at 800 nm; 20 Å shapes pass 10% / N to N ≈ {sig2(0.1 / sys20[1000])} at 100 nm, "
+        f"{sig2(0.1 / sys20[8000])} at 800 nm",
+        "Why too high: contrast is the protein wave interfering with the undeflected beam; water molecules scatter "
+        f"electrons out of that beam, uniform water does not; at 800 nm the beam is {cp['beam_ratio']:.1f}× too strong, "
+        f"the mean image {cp['mean_intensity_ratio']:.2f}×, contrast {cp['expected']:.2f}×",
+        f"Rows {CE['rowb']} and {CE['rowc']} (2 water seeds): 300 kV absorptive multislice, 3 µm underfocus; water is a "
+        "random network at 0.94 g/cm³, no hydration shells, no beam motion; united atom water (one scatterer per H₂O) "
+        f"is under {100 * ua_max:.1f}% of the shot noise of one tilt from explicit; explicit H {_EH['l40s_more_pct']:.0f}% "
+        "more GPU time (estimate)",
         f"Vibration: {PHONON['u']:g} Å rms O, {PHONON['u_h']:g} Å H at 100 K (Herrero & Ramírez 2011); static atoms "
         f"off by {100 * bias200['3A']:.2f}% at 3 Å, 200 nm, so they pass 10% / N to N ≈ {n_bias:.0f}; frozen phonons "
         f"beat static atoms past {n_lo:.0f} (200 nm) to {n_hi:.0f} (100 nm) configurations, {c_lo:.0f} to "

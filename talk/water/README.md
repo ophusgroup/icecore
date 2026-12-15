@@ -11,6 +11,8 @@ Python: the forward session's environment for everything with torch (`/Users/cop
 | `make_water_box.py` | Pure water boxes with the scene's own (frozen) water generator |
 | `surrogate_test.py` | Gaussian slice-potential surrogate (independent or neighbour-correlated slices) against explicit water in multislice |
 | `fig_continuum.py`, `fig_surrogate.py`, `fig_tiles.py` | Slide figures |
+| `fig_error_tiles.py` | Sketch tiles: the two errors of continuum water in particle 1, particle 2 and an average of 100 |
+| `contrast_physics.py` | Why protein contrast is too high in continuum water: undeflected beam power in rows (b) and (c) |
 | `time_water.py` | Per-slice compute time: making atomic water, its potential, united atom, a surrogate draw, a multislice step |
 | `build_slides.py`, `one_slide.py` | The pptx piece from a copy of the v02 deck; one-slide copies for Quick Look |
 | `RUN_PLAN.md` | Heavy runs not yet done |
@@ -89,3 +91,21 @@ PowerPoint for Mac layout fixes (14 Dec), to match the assembled v17 deck:
 - check_layout.py measures every paragraph with the real fonts. It flags wraps, text under 12.5 pt, content below 6.12 in, and a misplaced take-home bar. check_text.py only measures bullets.
 
 Take-home back to the standard line (14 Dec, later): the v17 "Takeaway:" bar is gone. Each slide has one square-bullet line at 20 pt with no fill and no label, the same as the other pieces (talk/mip take_home). The box is at top 6.24 in and 0.56 in high, and the shape is named "Take home". The framed time box keeps the light fill and frame (BOX_BG, BOX_LINE). check_layout.py now counts the bullet indent when it measures a line, and it flags a slide that does not have exactly one take-home line. The water take-home says "misses" in place of "leaves out", because PowerPoint for Mac wraps earlier than the PIL measurement: 11.69 in of the 12.15 in available (it was 12.09 in).
+
+Water slide rebuilt around the two errors (15 Dec). The slide no longer says "random" and "systematic":
+- Left, "Different in every particle: averages out": the solvent noise (water speckle) that continuum water leaves out. Its power falls as 1 / N in an average, like the shot noise, so one pass line holds for any N (`fig_err_different.png`).
+- Right, "Same in every particle: stays in the average": protein contrast is too high, 4% at 100 nm and 47% at 800 nm. The pass lines are for one tilt and for averages of 100 and 1,000 (`fig_err_same.png`).
+- The small tiles are a sketch from projected potentials (one enolase in 120 Å of water, 3 Å), not multislice images. The speckle falls from 67 to 6.8 V·Å rms in the average of 100. The contrast tiles use the 800 nm factor. All have one grey scale.
+- Moved from the slide to the notes: the united-atom row (with "explicit H: 17% more GPU time"), the water model caption and the vibration caveat.
+- Band names on slide faces are now "20 Å shapes", "7 Å helices" and "3 Å side chains".
+
+Why the contrast is too high (`contrast_physics.py`): protein contrast is the interference of the protein wave with the undeflected beam. Water molecules scatter electrons out of that beam; a uniform potential scatters none, so in continuum water the beam is too strong. Contrast is the image over its mean, so the expected ratio is (beam / mean intensity) in continuum water over the same in atomic water:
+
+| Thickness (nm) | 25 | 50 | 100 | 200 | 400 | 800 |
+|---|---|---|---|---|---|---|
+| Undeflected beam, continuum / atomic | 1.023 | 1.047 | 1.098 | 1.206 | 1.463 | 2.112 |
+| Mean intensity, continuum / atomic | 1.011 | 1.023 | 1.046 | 1.095 | 1.200 | 1.434 |
+| Contrast, expected from the two rows above | 1.012 | 1.024 | 1.049 | 1.101 | 1.220 | 1.473 |
+| Contrast, measured (1/H, 20 / 7 / 3 Å) | 1.011 / 1.006 / 1.010 | 1.019 / 1.014 / 1.020 | 1.032 / 1.034 / 1.044 | 1.089 / 1.080 / 1.095 | 1.186 / 1.178 / 1.207 | 1.450 / 1.445 / 1.467 |
+
+`fig_surrogate.py` now defaults to 200 nm, the thickness on the slide (it used to default to the thickest, 800 nm).

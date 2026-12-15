@@ -34,7 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--L", default=None, help="box size in the file names (512 if present, else 128)")
     ap.add_argument("--n", default=None)
-    ap.add_argument("--t", type=int, default=None, help="thickness in A (default: the largest)")
+    ap.add_argument("--t", type=int, default=2000, help="thickness in A (the slide shows 200 nm)")
     ap.add_argument("--rowc", default="cell1000m_rowc")
     a = ap.parse_args()
     C.apply()
