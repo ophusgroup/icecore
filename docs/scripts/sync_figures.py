@@ -91,6 +91,20 @@ MONTAGES = {
 }
 
 
+def projection_chart(deck, name="potential-methods.png", strip=330):
+    """Chart of the three ways to build a slice potential, with the row names that the slide gives beside its sketches."""
+    from matplotlib import font_manager
+    from PIL import ImageDraw, ImageFont
+    src = flat(deck / "sample_potential/fig_projection.png", 1800)
+    im = Image.new("RGB", (src.width + strip, src.height), "white")
+    im.paste(src, (strip, 0))
+    draw = ImageDraw.Draw(im)
+    font = ImageFont.truetype(font_manager.findfont(font_manager.FontProperties(family="Arial", weight="bold")), 46)
+    for y, text, rgb in ((0.228, "2D lookup\ntable", (34, 122, 224)), (0.525, "2D FFT", (0, 168, 132)), (0.79, "3D\nintegration", (245, 116, 48))):
+        draw.multiline_text((10, y * im.height), text, font=font, fill=rgb, anchor="lm", spacing=10)
+    im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(OUT / name, optimize=True)
+
+
 def montage(deck, name, size, rows, gap=24, head=56):
     from matplotlib import font_manager
     from PIL import ImageDraw, ImageFont
@@ -160,6 +174,9 @@ def main():
             continue
         montage(Path(a.deck), name, size, rows)
         print(f"{(OUT / name).stat().st_size / 1000:7.0f} kB  {name}")
+    if not a.only or "potential-methods.png" in a.only:
+        projection_chart(Path(a.deck))
+        print(f"{(OUT / 'potential-methods.png').stat().st_size / 1000:7.0f} kB  potential-methods.png")
     if missing:
         sys.exit("missing sources, the old copies stay: " + ", ".join(missing))
 

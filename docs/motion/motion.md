@@ -7,7 +7,7 @@ description: How much a static model misses while the sample moves during one ti
 :label: fig-motion
 :alt: Error of a static tilt against ten frames of moving atoms, for each kind of motion
 
-Error of a static tilt against 10 frames of moving atoms, over the shot noise of one tilt. 100 nm lamella, 3 e/Å² in the tilt, each frame aligned by one shift.
+Error of a static tilt against 10 frames of moving atoms, over the shot noise of one tilt. 100 nm lamella, 3 e/Å² in the tilt, each frame aligned by one shift. The water bars move each atom on its own, which is an upper bound for 20 Å shapes and 7 Å helices. The table below gives the estimate that keeps the liquid.
 ```
 
 The benchmark images are static. Here we move the atoms during the exposure, in 10 frames, and compare the sum with a static image.
@@ -40,6 +40,6 @@ Values are the error of a static first tilt without the term, in % of the shot n
 
 ## Cost
 
-Ten frames cost about 6× a static tilt: 193 against 34 s for a 200 nm image on one L40S GPU, whatever the number of terms. See [](fractionation.md).
+Ten frames cost about 6× a static tilt: 193 against 34 s for a 100 nm lamella on one L40S GPU, whatever the number of terms. See [](fractionation.md).
 
 Damage and charging do not need frames. [](damage.md) and [](charging.md) treat each as one multiplication.

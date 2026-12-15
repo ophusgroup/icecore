@@ -42,7 +42,10 @@ Left: rms phase of the lamella inside the 10 mrad aperture. Right: weak phase im
 ```
 
 $$
-\psi(r) \approx 1 + i\sigma V(r), \qquad I(q) = \delta(q) + 2\sigma V(q)\,A(q)\,\sin\chi(q)
+\begin{aligned}
+\psi(r) &\approx 1 + i\sigma V(r) \\
+I(q) &= \delta(q) + 2\sigma V(q)\,A(q)\,\sin\chi(q)
+\end{aligned}
 $$
 
 Here $\psi$ is the exit wave at position $r$, $I(q)$ is the image at spatial frequency $q$, $\delta$ is the unscattered beam, $A$ is the aperture, and $\chi$ is the phase of the lens aberrations. The image is linear in the projected potential, with one contrast transfer function (CTF).
@@ -59,8 +62,10 @@ Contrast transfer of scatterers spread evenly through the lamella, relative to a
 ```
 
 $$
-\psi(r) = \exp\!\left[i\sigma V(r) - \tfrac{1}{2}\mu(r)\right], \qquad
-I(r) = \left|\mathcal{F}^{-1}\!\left[\Psi(q)\,A(q)\,e^{-i\chi(q)}\right]\right|^2
+\begin{aligned}
+\psi(r) &= \exp\!\left[i\sigma V(r) - \tfrac{1}{2}\mu(r)\right] \\
+I(r) &= \left|\mathcal{F}^{-1}\!\left[\Psi(q)\,A(q)\,e^{-i\chi(q)}\right]\right|^2
+\end{aligned}
 $$
 
 Here $\mu$ is the projected absorption, $\Psi$ is the Fourier transform of $\psi$, and $\mathcal{F}^{-1}$ is the inverse transform. The phase is complete, but all scattering happens in one plane at one defocus. Averaging the CTF over the defocus spread of a lamella of thickness $t$ multiplies the contrast by $\mathrm{sinc}(\lambda q^2 t/2)$, where $\lambda$ is the wavelength. For 3 Å side chains this is gone at 91 nm, for 7 Å helices at 500 nm, and for 20 Å shapes at 4.1 µm. A 50 nm lamella keeps 58% of the side chain contrast that a projection gives.
@@ -83,9 +88,11 @@ Fraction of electrons scattered once and more than once, for an elastic mean fre
 ```
 
 $$
-\psi_{n+1}(r) = p_{\Delta z}(r) \otimes \left[t_n(r)\,\psi_n(r)\right], \qquad
-t_n(r) = \exp[i\sigma V_n(r)], \qquad
-P_{\Delta z}(q) = \exp(-i\pi\lambda q^2 \Delta z)
+\begin{aligned}
+\psi_{n+1}(r) &= p_{\Delta z}(r) \otimes \left[t_n(r)\,\psi_n(r)\right] \\
+t_n(r) &= \exp[i\sigma V_n(r)] \\
+P_{\Delta z}(q) &= \exp(-i\pi\lambda q^2 \Delta z)
+\end{aligned}
 $$
 
 Here $\psi_n$ is the wave at slice $n$, $t_n$ is the transmission of that slice, and $P_{\Delta z}$ is the Fourier transform of the propagator $p_{\Delta z}$ over one slice. Every elastic path is followed. At 800 nm, 33% of the electrons scatter more than once.

@@ -28,7 +28,7 @@ ERR = json.loads((REPO / "talk/synthesis/error_table.json").read_text())
 INK, GREY, LIGHT = "#191919", "#666666", "#e4e4e4"
 METHOD = {1: ("weak phase", "#257de0"), 2: ("strong phase", "#f47230"),
           3: ("single scattering", "#00a383"), 4: ("multislice", "#191919")}
-BANDS = {"20A": ("20 Å shape", "#257de0"), "7A": ("7 Å helices, sheets", "#00a383"),
+BANDS = {"20A": ("20 Å shapes", "#257de0"), "7A": ("7 Å helices, sheets", "#00a383"),
          "3A": ("3 Å side chains", "#f47230")}
 T = np.array(NUM["thickness_nm"])
 SHOT = np.array(NUM["shot_rel_vacuum"])
@@ -292,6 +292,48 @@ def nested():
     save(fig, "nested-lamellae.png")
 
 
+def band_limits():
+    """Band limits of three conventions at 0.25 A pixels, 300 kV, to scale with the aperture (mrad)."""
+    lam, dx = 0.019687, 0.25
+    ny = 1000 * lam / (2 * dx)
+    fig, ax = plt.subplots(figsize=(5.6, 5.0))
+    a = np.linspace(0, 2 * np.pi, 200)
+    ax.add_patch(Rectangle((-ny, -ny), 2 * ny, 2 * ny, fc="#f4f4f4", ec=INK, lw=1.6))
+    ax.plot(2 / 3 * ny * np.cos(a), 2 / 3 * ny * np.sin(a), color=METHOD[1][1], lw=2.2)
+    ax.add_patch(Rectangle((-ny / 2, -ny / 2), ny, ny, fc="none", ec=METHOD[3][1], lw=2.2))
+    ax.fill(10 * np.cos(a), 10 * np.sin(a), color=METHOD[2][1], alpha=0.35, lw=0)
+    ax.text(0, 0, "objective\naperture\n10 mrad", ha="center", va="center", fontsize=9.5)
+    for y, t, c in ((ny - 4.5, f"$k$ = 1, no limit, {ny:.0f} mrad", INK), (2 / 3 * ny + 1.8, f"$k$ = 2/3, round, {2 / 3 * ny:.0f} mrad", METHOD[1][1]),
+                    (ny / 2 - 4, f"$k$ = 1/2, square, {ny / 2:.0f} mrad", METHOD[3][1])):
+        ax.text(0, y, t, color=c, ha="center", va="bottom" if c != METHOD[3][1] else "center", fontsize=11)
+    ax.set(aspect="equal", xlim=(-ny - 2, ny + 2), ylim=(-ny - 2, ny + 2), xlabel="scattering angle, x (mrad)", ylabel="scattering angle, y (mrad)",
+           xticks=(-30, -20, -10, 0, 10, 20, 30), yticks=(-30, -20, -10, 0, 10, 20, 30))
+    for sp in ("left", "bottom"):
+        ax.spines[sp].set_visible(False)
+    fig.subplots_adjust(left=0.13, right=0.98, top=0.98, bottom=0.11)
+    save(fig, "band-limit-conventions.png")
+
+
+def slice_split():
+    """Sketch: the potential of one atom along the beam, put in one slice (2D methods) or split at the slice faces (3D)."""
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 3.1))
+    z = np.linspace(0, 3, 400)                          # in slices, beam down
+    v = 1 / (1 + ((z - 1.35) / 0.33) ** 2)
+    for ax, title, share in ((axes[0], "2D lookup table and 2D FFT", (0, 0.5, 0)), (axes[1], "3D integration", (0.28, 0.5, 0.1))):
+        for k, a in enumerate(share):
+            ax.add_patch(Rectangle((-0.15, k), 1.3, 1, fc="white", ec=GREY, lw=1.2))
+            ax.add_patch(Rectangle((-0.15, k), 1.3, 1, fc=METHOD[1][1], alpha=a, lw=0))
+            ax.text(1.22, k + 0.5, f"slice {k + 1}", va="center", fontsize=10.5, color=INK)
+        ax.plot(v, z, color=INK, lw=2.2)
+        ax.set(xlim=(-0.2, 1.75), ylim=(3.1, -0.1), title=title)
+        ax.title.set_fontsize(11.5)
+        ax.axis("off")
+    fig.subplots_adjust(left=0.11, right=0.99, top=0.88, bottom=0.02, wspace=0.12)
+    axes[0].annotate("", xy=(-0.1, 0.62), xytext=(-0.1, 0.92), xycoords="axes fraction", arrowprops=dict(arrowstyle="->", color=INK, lw=1.4))
+    axes[0].text(-0.1, 0.56, "beam", transform=axes[0].transAxes, ha="center", va="top", fontsize=10, color=INK)
+    save(fig, "potential-slices.png")
+
+
 HEAD = "% Made by scripts/make_figures.py from the JSON files in talk/synthesis. Do not edit.\n\n"
 ROWS = [("c", "Atomic proteins, atomic water"), ("b", "Atomic proteins, continuum water"),
         ("a", "Coarse-grained proteins, continuum water")]
@@ -344,5 +386,5 @@ def shortcuts():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (shot_noise, scoring, method_errors, water_errors, recommendation, tilt_geometry, nested, grids, shortcuts):
+    for f in (shot_noise, scoring, method_errors, water_errors, recommendation, tilt_geometry, nested, band_limits, slice_split, grids, shortcuts):
         f()

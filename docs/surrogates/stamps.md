@@ -7,7 +7,7 @@ description: One projected potential per orientation places a protein twice as f
 :label: fig-stamps
 :alt: Error of one to many stamps for a proteasome and a ribosome
 
-Error of a molecule placed as a few stamps, against all atoms in 2.5 Å slices, over the shot noise of one tilt. 200 random beam directions: the line is the median and the band is the range.
+Error of a molecule placed as a few stamps, against all atoms in 2.5 Å slices, over the shot noise of one tilt, for 3 Å side chains. 200 random beam directions: the line is the median and the band is the range.
 ```
 
 A stamp is the projected potential of a slab of one molecule, from all its atoms, for one beam direction. It is placed at its potential-weighted depth, with free propagation between stamps. One stamp treats the molecule as a single phase grating.

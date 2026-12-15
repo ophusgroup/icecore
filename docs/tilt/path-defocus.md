@@ -10,7 +10,7 @@ description: Tilting halves the electrons left in the image and spreads the defo
 :alt: Zero-loss fraction against tilt angle for several lamellae
 :width: 75%
 
-Zero-loss electrons left in the image against tilt angle.
+Zero-loss electrons left in the image against tilt angle. Circles: simulated images of thickness $t$ at 0° and 2$t$ for 60°.
 ```
 
 A lamella of thickness $t$ at tilt $\theta$ has a path of $t/\cos\theta$. At 60° a 200 nm lamella lets through half the zero-loss electrons it does at 0°, so the shot noise power of one tilt doubles (2.1×). For 400 nm it grows 4.2×.

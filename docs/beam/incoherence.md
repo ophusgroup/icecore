@@ -5,9 +5,9 @@ description: Energy spread and illumination angle are small on a modern microsco
 
 ```{figure} ../assets/figures/incoherence.png
 :label: fig-incoherence
-:alt: Contrast envelopes and errors for energy spread, illumination angle and focus through the lamella
+:alt: Error spectra for energy spread, illumination angle and focus through the lamella
 
-Envelopes of energy spread, illumination angle, and focus through the lamella, and the error of leaving them out, over the shot noise of one tilt.
+Error of leaving out each effect against resolution, over the shot noise of one tilt, for a 200 nm lamella: energy spread of two electron sources, illumination angle as measured and as set in two simulators, and focus through the lamella.
 ```
 
 A finite energy spread and a finite illumination angle damp the contrast at spatial frequency $q$ by

@@ -11,7 +11,7 @@ Each entry links to the paper. Values that came from a paper are cited where the
 - abTEM: @madsen2021. PRISM: @ophus2017.
 - Simulators for cryo electron microscopy: InSilicoTEM [@vulovic2013], cisTEM [@himes2021], Parakeet [@parkhurst2021], and TEM-simulator [@rullgard2011].
 
-## Ice, water, and mean inner potential
+## Ice and water
 
 - Attenuation and inelastic mean free path in ice: @rice2018. Ice thickness from transmitted intensity: @brown2022.
 - Mean inner potential of liquid water: @yesibolati2020. Calculations: @remsing2014, @kathmann2011, @leung2010, @sellner2014, @pham2014.

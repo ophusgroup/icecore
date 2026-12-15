@@ -14,10 +14,10 @@ These follow from one example cell and from simulation only.
 
 ## Use
 
-- **Absorptive multislice** for lamellae of 100 nm and thicker. At 200 nm no simpler model passes.
+- **Absorptive multislice.** At 200 nm no simpler model passes. For 3 Å side chains the projections already fail above 36 nm.
 - **Atomic water**, or [surrogate water](../surrogates/water.md) once its border with proteins is tested.
 - **Atomic proteins with hydrogen** for averages. A 3 Å density map is enough for averages of up to about 70 proteasomes.
-- **The bonding correction** always, since it is free. Screened charges for averages.
+- **The bonding factor and screened charges** always. The factor adds no GPU time, and the charges add about 4%.
 - **The aperture and slit of the experiment**, the CTF, magnification, and the true tilt geometry for every detail. Spherical aberration and astigmatism for 3 Å side chains.
 - **A damage envelope** at every tilt.
 - **1 Å pixels with the add-back** when 20 Å shapes and 7 Å helices are enough. This brings a 41-tilt series to about 14 h on one L40S GPU.

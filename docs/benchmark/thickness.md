@@ -7,7 +7,7 @@ description: The same cell imaged as lamellae from 25 to 800 nm thick, all cente
 :label: fig-sweep
 :alt: Images of the benchmark cell for lamellae from 25 to 800 nm thick
 
-The same 100 nm field for six lamella thicknesses. Absorptive multislice, 300 kV, zero-loss image, 10 mrad aperture, 3 µm underfocus at the mid-plane. The display filter is named in the figure. Errors are always computed from unfiltered images.
+The same 100 nm field for six lamella thicknesses. Absorptive multislice, 300 kV, zero-loss image, 10 mrad aperture, 3 µm underfocus at the mid-plane. A 20 Å Gaussian filter is applied for display only. Errors are always computed from unfiltered images.
 ```
 
 Six lamellae, 25, 50, 100, 200, 400, and 800 nm thick, are cut from the same model about the same mid-plane. The objects on the mid-plane are in every image, so a change between images comes from thickness alone.
@@ -32,7 +32,7 @@ where $L$ is the decay length of the zero-loss image, $L_\mathrm{in}$ is the mea
 
 | Lamella thickness (nm) | 25 | 50 | 100 | 200 | 400 | 800 |
 |---|---|---|---|---|---|---|
-| Zero-loss electrons inside 10 mrad | 91% | 84% | 70% | 49% | 24% | 5.7% |
+| Incident electrons left in the zero-loss image | 91% | 84% | 70% | 49% | 24% | 5.7% |
 
 ## The whole sweep
 

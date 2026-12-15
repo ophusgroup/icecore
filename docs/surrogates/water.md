@@ -5,9 +5,10 @@ description: A Gaussian random field with the spectrum of atomic water replaces 
 
 ```{figure} ../assets/figures/water-surrogate.png
 :label: fig-surrogate
-:alt: Error of surrogate water and of continuum water against thickness
+:alt: Error of continuum water, surrogate water and a second draw of atomic water
+:width: 80%
 
-Error of surrogate water against atomic water, over the shot noise of one tilt, with continuum water for comparison. Pure water, 51 × 51 nm field, two random draws each.
+Error against atomic water, in % of the shot noise of one tilt, for 200 nm of pure water: continuum water, surrogate water, and a second draw of atomic water. 51 × 51 nm field, two random draws each.
 ```
 
 Away from proteins, only the statistics of the water matter. Surrogate water has no atoms. Each slice is a Gaussian random field that has the power spectrum of atomic water, plus its mean potential. Neighboring slices are correlated by −0.17, as in the atomic water. Nothing is learned: both numbers are measured once on atomic water.

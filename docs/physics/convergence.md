@@ -7,7 +7,7 @@ description: How thick a multislice slice can be, and how large a pixel, before 
 :label: fig-convergence
 :alt: Largest error against slice thickness and against pixel size
 
-Largest error over all lamella thicknesses, over the shot noise of one tilt, against slice thickness (left) and pixel size (right). The gray bands mark the benchmark setting.
+Largest error over all lamella thicknesses, over the shot noise of one tilt, against slice thickness (left) and pixel size (right). The gray bands mark the benchmark setting. The numbers along the top are seconds for one 200 nm image of water on one L40S GPU.
 ```
 
 The test object is a 64 Å wide column of water with one ubiquitin at the mid-plane, 32 to 800 nm thick, compared with 0.625 Å slices and 0.05 Å pixels.

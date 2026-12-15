@@ -5,9 +5,9 @@ description: 1 Å pixels cannot hold every electron that passes the aperture. Ad
 
 ```{figure} ../assets/figures/coarse-pixels.png
 :label: fig-coarse
-:alt: Error of coarse pixels against thickness, and mean intensity with and without the add-back
+:alt: Largest error of three pixel sizes in each band, and mean intensity with and without the add-back
 
-Left: error of coarser pixels against multislice at 0.244 Å, over the shot noise of one tilt. Right: mean intensity at 800 nm against the same reference. Points are missing where the band lies past the band limit of the grid.
+Left: largest error from 25 to 800 nm for three pixel sizes, with the add-back, against multislice at 0.244 Å. Right: mean intensity at 800 nm for 0.98 Å pixels, against the same reference. Points are missing where the band lies past the band limit of the grid.
 ```
 
 At 0.25 Å pixels the largest angle a simulation can hold is $\theta_\mathrm{max}$ = 26 mrad. Electrons scattered past it are removed by an absorptive term, 1.2% at 50 nm, 5.2% at 200 nm, and 22% at 800 nm. The 10 mrad objective aperture blocks them anyway.

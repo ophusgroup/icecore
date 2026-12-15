@@ -3,11 +3,12 @@ title: Pixel size and band limit
 description: The pixel size and the fraction of Nyquist that is kept set the largest scattering angle of a simulation.
 ---
 
-```{figure} ../assets/figures/band-limit.png
+```{figure} ../assets/figures/band-limit-conventions.png
 :label: fig-band-limit
-:alt: Band limits for three conventions, drawn to scale with the objective aperture, and the cross-section lost
+:alt: Band limits of three conventions drawn to scale with the objective aperture
+:width: 60%
 
-Band limits of three conventions at 0.25 Å pixels and 300 kV, drawn to scale with the 10 mrad aperture, and the part of the elastic cross-section that lies past the band limit.
+Band limits of three conventions at 0.25 Å pixels and 300 kV, drawn to scale with the 10 mrad aperture.
 ```
 
 A simulation on a grid can only hold waves up to the largest angle

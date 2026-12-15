@@ -5,9 +5,9 @@ description: Defocus error, spherical aberration, astigmatism, and beam tilt.
 
 ```{figure} ../assets/figures/aberrations.png
 :label: fig-aberrations
-:alt: Error spectra of spherical aberration, astigmatism and beam tilt, and the defocus error that reaches the pass line
+:alt: Error spectra of spherical aberration, astigmatism, defocus error and beam tilt
 
-Error of leaving out each aberration, over the shot noise of one tilt, for a 200 nm lamella.
+Error of leaving out each aberration against resolution, over the shot noise of one tilt, for a 200 nm lamella.
 ```
 
 The lens adds a phase to each spatial frequency $q$ with direction $\varphi$:

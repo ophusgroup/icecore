@@ -5,9 +5,9 @@ description: Electrons beyond 10 mrad carry no signal for 3 to 20 Å details, an
 
 ```{figure} ../assets/figures/aperture.png
 :label: fig-aperture
-:alt: Images with a 70 micron aperture, a 100 micron aperture and no aperture, and their difference
+:alt: Zero-loss fraction, decay length, contrast and signal to noise for three apertures, and image change against 10 mrad
 
-The same lamella with a 10 mrad aperture, a 14.3 mrad aperture, and no aperture. Upper row: images. Lower row: change against 10 mrad, over the shot noise of one tilt.
+A 10 mrad aperture, a 14.3 mrad aperture, and no aperture. Upper row: zero-loss electrons kept, decay length of the zero-loss image, and signal-to-noise power per tilt relative to 10 mrad. Lower row: change of the image against 10 mrad, over the shot noise of one tilt.
 ```
 
 Cryo electron tomography uses an objective aperture of 70 or 100 µm, which is about 10 or 14.3 mrad on a Krios. Of the papers from 2021 to 2026 we read that state it, about 19 used 70 µm and 23 used 100 µm, for example @klumpe2021 and @hou2023. None worked without one, except with a phase plate. Simulators differ: InSilicoTEM defaults to 10.6 mrad [@vulovic2013], while Parakeet and abTEM apply no aperture.

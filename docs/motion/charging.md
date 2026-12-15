@@ -5,9 +5,9 @@ description: The charge measured in ice holes acts as a weak lens. Lamellae have
 
 ```{figure} ../assets/figures/charging.png
 :label: fig-charging
-:alt: Apparent shift of a feature against distance from the lens center
+:alt: Apparent shift of a feature against the net charge per area, for three defocus values
 
-Apparent shift of a feature against its distance from the center of the charging lens, at 3 µm underfocus.
+Apparent shift of a feature 50 nm from the center of the charging lens, against the net charge per area, for three values of underfocus. The vertical line is the charge that matches the measured lens.
 ```
 
 A uniformly charged patch of ice adds a phase

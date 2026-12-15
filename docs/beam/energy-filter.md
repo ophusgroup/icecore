@@ -5,9 +5,9 @@ description: What the slit width, the filter's imperfections, and no filter at a
 
 ```{figure} ../assets/figures/energy-filter.png
 :label: fig-filter
-:alt: Loss spectrum with slit positions, and error against slit width
+:alt: Error against slit width, and signal over shot noise against slit width
 
-Loss spectrum of ice with the slit, and error over the shot noise of one tilt for several slit widths. The loss spectrum is an estimate.
+Left: error of treating the image as zero-loss only, over the shot noise of one tilt, for each slit width. Right: signal power over the shot noise power of one tilt, for a 200 nm lamella. Both rest on an estimated loss spectrum.
 ```
 
 The filter removes electrons that lost energy in the sample. A slit centered on the zero-loss peak (ZLP) passes losses up to half its width. The passed electrons keep the elastic contrast, at a focus shifted by $C_c\,\Delta E/E$, where $C_c$ = 2.7 mm is the chromatic aberration, $\Delta E$ the energy loss, and $E$ the beam energy.

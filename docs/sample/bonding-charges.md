@@ -7,19 +7,19 @@ description: What neutral isolated atoms leave out, how large it is, and what it
 :label: fig-charges
 :alt: Change in the image from bonding and from charged residues in three bands
 
-Change in the image when bonding and charged residues are added, over the shot noise of one tilt. The unscreened case is an upper bound and is not physical.
+Change in the image when bonding and charged residues are added, over the shot noise of one tilt. Bars: 200 nm lamella. Ticks: 100 nm. The unscreened case is an upper bound and is not physical.
 ```
 
 Neutral isolated atoms miss two things. Bonding lowers the mean inner potential by about 8%. Charged residues add a long-range potential around each charge.
 
-| Effect | 20 Å shapes | 7 Å helices, sheets | 3 Å side chains | Added GPU time | Averages it breaks |
-|---|---|---|---|---|---|
-| Bonding | 0.87% | 0.23% | 0.12% | none | $N$ ≥ 12 |
-| Charged residues, screened | 5.5% | 2.6% | 0.33% | +4% (estimate) | $N$ ≥ 2 |
-| Poisson-Boltzmann screening | not run | not run | not run | minutes per structure (estimate) | |
-| Full DFT | not run | not run | not run | 2,500 core-hours per 12,000 atoms [@gavini2023] | |
+| Effect | 20 Å shapes | 7 Å helices, sheets | 3 Å side chains | Added GPU time | Fails for averages of | Include |
+|---|---|---|---|---|---|---|
+| Bonding factor | 0.87% | 0.23% | 0.12% | none | $N$ ≥ 12 | yes, always |
+| Charged residues, screened | 5.5% | 2.6% | 0.33% | +4% (estimate) | $N$ ≥ 2 | yes, always |
+| Poisson-Boltzmann screening | not run | not run | not run | not timed, CPU once per protein | | to test the screening |
+| Real bonding, DFT | not run | not run | not run | 2,500 core-hours for a protein of 12,000 atoms [@gavini2023] | | no |
 
-Values are the change in % of the shot noise of one tilt, for a 200 nm lamella. The last column is the number of averaged particles $N$ at which leaving the effect out exceeds 10% / $N$ for 20 Å shapes.
+Values are the error of leaving the effect out, in % of the shot noise of one tilt, for a 200 nm lamella. An average of $N$ particles fails when that error exceeds 10% / $N$, which happens first for 20 Å shapes.
 
 ## Bonding
 
@@ -33,4 +33,4 @@ Water screens the rest. In vitreous ice the water dipoles are frozen in the arra
 
 The effect is seen in maps. Density of aspartate vanishes when low-resolution data are included [@yonekura2015], and glutamate and aspartate are weaker than their neutral relatives at 3.2 Å [@bartesaghi2014]. We found no published size for a 3 to 20 Å tomography image.
 
-For one tomogram, charges stay under the 10% line. For averages, include them.
+Include both. The bonding factor adds no GPU time, and the screened charges add about 4%. For one tomogram both errors stay under the 10% line, and averages need the two corrections.

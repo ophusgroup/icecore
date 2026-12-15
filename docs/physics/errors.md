@@ -10,7 +10,7 @@ description: Images of the five imaging models side by side, their differences, 
 The same cell imaged with each model, for lamellae of 25, 200, and 800 nm. No shot noise, 3 µm underfocus at the mid-plane. Filtered for display only.
 ```
 
-At 25 nm the five images look alike. At 800 nm the weak phase and single scattering images have far too much contrast at the membranes.
+At 25 nm the five images look alike. At 800 nm the weak phase and single scattering images have 1.9× the contrast of absorptive multislice, because neither removes the scattered electrons from the unscattered beam. The strong phase image has the right contrast, and its fine detail is wrong.
 
 ```{figure} ../assets/figures/method-differences.jpg
 :label: fig-method-diff
@@ -32,9 +32,9 @@ Error power over the shot noise power of one tilt, for a 200 nm lamella:
 
 | Model | 20 Å shapes | 7 Å helices, sheets | 3 Å side chains |
 |---|---|---|---|
-| Weak phase | 31% | 43% | 110% |
+| Weak phase | 30% | 43% | 110% |
 | Strong phase | 15% | 37% | 100% |
-| Single scattering | 29% | 17% | 16% |
+| Single scattering | 28% | 17% | 16% |
 | Multislice | 0.008% | 0.003% | 0.003% |
 
 Thickest lamella that stays under 10% of the shot noise of one tilt:

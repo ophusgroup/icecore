@@ -7,7 +7,7 @@ description: The transfer function blurs the image, and the quantum efficiency r
 :label: fig-detector
 :alt: DQE and estimated MTF of the Falcon 4i against spatial frequency
 
-Detective quantum efficiency (DQE) of the Falcon 4i from its datasheet, and a modulation transfer function (MTF) estimated from it. We found no published MTF.
+Detective quantum efficiency (DQE) of the Falcon 4i from its datasheet, and a modulation transfer function (MTF) estimated from it. We found no published MTF. Dotted: an ideal pixel. Triangle: lower bound for the K3.
 ```
 
 The detector acts on the image spectrum $I(q)$ at spatial frequency $q$ in two ways:

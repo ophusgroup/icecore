@@ -47,16 +47,17 @@ For 20 Å shapes, crowding reaches the shot noise of one tilt in lamellae of 200
 :label: fig-noise-proteasome
 :alt: Images and residuals of a 20S proteasome with solvent noise and shot noise for six thicknesses
 
-The same rows for a 20S proteasome. The solvent noise is the same over the proteasome as around it, to within 8%, at every thickness.
+The same rows for a 20S proteasome. The solvent noise is the same over the proteasome as around it: its rms inside the outline is 0.92 to 1.08 of that outside, at every thickness.
 ```
 
 ## When more dose stops helping
 
 ```{figure} ../assets/figures/poisson-dose.jpg
 :label: fig-poisson
-:alt: Poisson sampled images of three lamellae for several doses
+:alt: Noiseless and Poisson sampled images of lamellae of 25, 100 and 400 nm
+:width: 60%
 
-One noise-free image sampled at several doses. One simulation gives every dose.
+Left: noiseless images of three lamellae. Right: the same images with Poisson noise for 3 e/Å² per tilt. The noise is added after the simulation, so one simulation gives every dose.
 ```
 
 ```{figure} ../assets/figures/crossover-dose.png
