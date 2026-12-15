@@ -219,7 +219,7 @@ def cards():
         ("Zero-loss fraction", [[("exp(−", ""), T, (" / ", ""), L, ("), thickness ", ""), T],
                                 [L, (": decay length of the zero-loss image", "")],
                                 "20 eV slit, 100 µm aperture (14 mrad)",
-                                "Rice 2018: 322 ± 6 nm; simulated 344 nm"]),
+                                "Rice 2018: 322 ± 6 nm; calculated 344 nm"]),
         ("Mean inner potential", ["liquid water 4.48 ± 0.19 V (2020)", "vitreous ice 3.5 ± 1.2 V (1998)",
                                   "protein: none found"]),
     ])
@@ -274,7 +274,7 @@ def slide_golden(s, V):
     assert round(l20(14)) == 344, l20(14)      # the number on the zero-loss card
     notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
         "- Zero-loss fraction inside the objective aperture: L = 322 ± 6 nm, Rice et al., J Struct Biol 204:38 (2018), "
-        "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); the simulated 344 nm is a first-Born calculation for pure ice at 0.94 g/cm³ "
+        "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); the calculated 344 nm is first Born for pure ice at 0.94 g/cm³ "
         f"(physics ladder): L_out {lout(14) / 1000:.2f} µm at 14 mrad, with L_in 435 nm L = {l20(14):.0f} nm, "
         f"{100 * (l20(14) / 322 - 1):.0f}% above; the 280 nm on the scoring slides is the benchmark cell at 15 eV and "
         "10 mrad; L_in is a model input, not a test",
