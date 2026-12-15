@@ -269,3 +269,8 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - To the backup: Noise on a Ribosome, 2D and 3D Atomic Potentials, Bonding and Charged Residues, the nine-card golden tests slide.
 - New: "Golden Tests: Reference Cases to Share" (one atom, same atoms in two codes, a known protein) and "Surrogates: Which Steps to Replace" (water and proteins yes, multislice and camera no; multislice is differentiable).
 - 32 main slides, 22 in the backup.
+
+## Threshold slide (slide6_threshold.py, single slide to paste into v27)
+
+- Colin: new title "Threshold Model Error – 10% of Poisson Error?", no N particles, a better reason for 10%.
+- Model error now counts as lost electrons: 10% is a dose of 2.7 instead of 3 e/Å², next to losses in the experiment (25 nm more lamella 9%, camera 28%, 200 nm lamella 51%).
