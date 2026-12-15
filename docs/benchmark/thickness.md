@@ -40,7 +40,7 @@ where $L$ is the decay length of the zero-loss image, $L_\mathrm{in}$ is the mea
 :label: fig-movie
 :alt: Movie of the benchmark cell from 25 to 800 nm thick, without noise and with the shot noise of one tilt
 
-31 thicknesses from 25 to 800 nm. Left: no noise. Right: with the shot noise of one tilt, 3 e/Å². A 20 Å Gaussian filter is applied for display only.
+31 thicknesses from 25 to 800 nm. Left: no noise. Right: with the shot noise of one tilt, 3 e/Å². A 20 Å Gaussian filter is applied for display only. The movie uses isolated atoms, before the [bonding correction](../sample/mean-inner-potential.md), so its contrast is 5 to 8% higher than in {numref}`fig-sweep` up to 400 nm.
 ```
 
 ## Cost

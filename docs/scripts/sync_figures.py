@@ -26,7 +26,7 @@ OUT = REPO / "docs" / "assets" / "figures"
 FIGURES = [
     # source, site name, width, kind
     ("scene/cell1000_slide.png", "cell-model.jpg", 1800, "photo"),
-    ("hero/fig_sweep.png", "thickness-sweep.jpg", 2000, "photo"),
+    ("hero/cell1000mip/fig_sweep_cell1000mip_rowc.png", "thickness-sweep.jpg", 2000, "photo"),
     ("hero/hero_sweep_still.png", "thickness-movie-still.jpg", 1600, "photo"),
     ("hero/hero_sweep.mp4", "thickness-movie.mp4", 1080, "movie"),
     ("hero/fig_targets_ribosome.png", "noise-ribosome.jpg", 1800, "photo"),
