@@ -6,17 +6,21 @@ Keeps slides 11 ("Sample: Beam Induced Motion and Charging"), 26 ("Sample: Charg
 ("Detection: Dose Fractionation") of 20261215_CZI_cryoET_DigitalTwin_v02.pptx (titles only) and adds
 native-shape sketches, figures from fig_*.py, lines of facts under the title, one take-home line at the
 bottom with Colin's square bullet, as on the other slides (talk/deck/FEEDBACK.md rule 11) and short speaker notes.
+Slide 4 is new (v07): "Beam Effects: Models Over a Tilt Series", a native table from beam_ladder.json and
+cost_model.json, on the layout of slide 3.
 Never edits the source deck. Output: Talks/2026_CZI_cryoET/20261215_CZI_cryoET_motion_vNN.pptx
 """
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.util import Inches
 
 from pptx_helpers import (BLACK, BLUE, DARK, GREY, INK2, ORANGE, PROTEIN, RED, RULE, SLAB, SLAB_LINE, add_runs,
                           arrow, blob, bullets, label, line, lines, notes, picture, poly, rect, rotate)
@@ -157,6 +161,128 @@ def slide_fractionation(s):
     notes(s, MAG["fraction_notes"])
 
 
+
+# ---------------------------------------------------------------- backup: beam effects over a tilt series (beam_ladder.py)
+def fmt(v):
+    """Two significant digits: 0.46, 0.099, 0.011; below 0.001 as text."""
+    if v < 0.001:
+        return "<0.001"
+    d = max(2 - 1 - math.floor(math.log10(v)), 0)
+    return f"{v:.{d}f}"
+
+
+def slide_ladder(s):
+    from pptx.dml.color import RGBColor
+    from pptx.util import Pt
+    L = json.loads((HERE / "beam_ladder.json").read_text())
+    K = json.loads((HERE / "cost_model.json").read_text())
+    m1 = L["measured_tilt1"]
+    B = ("20A", "7A", "3A")
+    vals = lambda d: [d[b] for b in B]                                     # noqa: E731
+    last = f"tilt_{41}"
+    new_water = vals(m1["water_static"])
+    # (effect, model, tilt-1 cells, last-tilt cells, cost, frames); a cell list is 3 numbers (measured, estimate flag)
+    # or one merged text
+    rows = [
+        ("damage", "None", (vals(m1["damage_none"]), False), (vals(L["damage_none_vs_envelope"][last]), True), "1×", "1"),
+        ("damage", "Envelope exp(−N / 2Ne), one multiply", (vals(m1["damage_envelope"]), False), "not run", "≈1×", "1"),
+        ("damage", "Atom jumps, 10 frames", "reference", "reference", "≈6×", "10"),
+        ("damage", "Specific: side chains, S–S, H loss, bubbles", "not modelled", "not modelled", "–", "–"),
+        ("water", "Same water every tilt", (new_water, False), (vals(L["same_water_every_tilt"][last]), True), "1×", "1"),
+        ("water", "New water arrangement per tilt", (new_water, False), (new_water, True), "≈3×", "1"),
+        ("water", "Water diffusion, 10 frames", "reference", "reference", "≈6×", "10"),
+        ("lamella", "None, 2 mrad tilt per image", (vals(m1["tilt2"]), False), "not measured", "1×", "1"),
+        ("lamella", "None, 10 mrad tilt per image", (vals(m1["tilt10"]), False), "not measured", "1×", "1"),
+        ("lamella", "Tilt + drift, 10 frames", "reference", "reference", "≈6×", "10"),
+        ("charge", "None", (vals(m1["charge"]), False), (vals(m1["charge"]), True), "1×", "1"),
+        ("charge", "Lens, one phase", "reference", "reference", "≈1×", "1"),
+        ("charge", "Charge fluctuations (bee swarm)", "not run", "not run", "–", "–"),
+    ]
+    groups = {"damage": ("Damage", "N: dose; Ne: critical dose", "Ne = 4.3 e/Å² at 3 Å"),
+              "water": ("Water motion", "1.1 Å² per e/Å² (mean square, 3D)"),
+              "lamella": ("Lamella motion", "Rigid shift: removed by alignment"),
+              "charge": ("Charging", "Lens of focal length 60 mm")}
+    widths = [2.1, 3.6, 0.78, 0.78, 0.78, 0.78, 0.78, 0.78, 0.85, 1.0]
+    nr, nc = len(rows) + 2, len(widths)
+    x0, y0, row_h = 0.35, 1.8, 0.26
+    gf = s.shapes.add_table(nr, nc, Inches(x0), Inches(y0), Inches(sum(widths)), Inches(row_h * nr))
+    T = gf.table
+    T.first_row = False
+    T.horz_banding = False
+    for j, w in enumerate(widths):
+        T.columns[j].width = Inches(w)
+    for i in range(nr):
+        T.rows[i].height = Inches(row_h)
+    HEAD, BAND_A, BAND_B, FAIL = (RGBColor(0xDC, 0xE6, 0xF2), RGBColor(0xFF, 0xFF, 0xFF),
+                                  RGBColor(0xF3, 0xF3, 0xF3), RGBColor(0xFB, 0xD3, 0xBE))
+
+    def put(c, text, size=11, bold=False, italic=False, color=BLACK, fill=None, align=PP_ALIGN.CENTER):
+        c.margin_left = c.margin_right = Inches(0.04)
+        c.margin_top = c.margin_bottom = Inches(0)
+        c.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf = c.text_frame
+        tf.word_wrap = True
+        parts = text if isinstance(text, list) else [(text, size, bold, color)]
+        for k, (t, sz, bd, col) in enumerate(parts):
+            para = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
+            para.alignment = align
+            r = para.add_run()
+            r.text = t
+            r.font.size, r.font.bold, r.font.italic, r.font.name = Pt(sz), bd, italic, "Arial"
+            r.font.color.rgb = col
+        if fill is not None:
+            c.fill.solid()
+            c.fill.fore_color.rgb = fill
+
+    # header
+    for j in range(nc):
+        for i in (0, 1):
+            put(T.cell(i, j), "", fill=HEAD)
+    T.cell(0, 0).merge(T.cell(1, 0)); put(T.cell(0, 0), "Effect", 12, True, fill=HEAD)
+    T.cell(0, 1).merge(T.cell(1, 1)); put(T.cell(0, 1), "Model", 12, True, fill=HEAD)
+    T.cell(0, 2).merge(T.cell(0, 4)); put(T.cell(0, 2), "Tilt 1 (3 e/Å²)", 12, True, fill=HEAD)
+    T.cell(0, 5).merge(T.cell(0, 7)); put(T.cell(0, 5), "Tilt 41 (120 e/Å²)", 12, True, fill=HEAD)
+    T.cell(0, 8).merge(T.cell(1, 8)); put(T.cell(0, 8), "Cost", 12, True, fill=HEAD)
+    T.cell(0, 9).merge(T.cell(1, 9)); put(T.cell(0, 9), "Frames", 12, True, fill=HEAD)
+    for j, lab in zip(range(2, 8), ("20 Å", "7 Å", "3 Å") * 2):
+        put(T.cell(1, j), lab, 12, True, fill=HEAD)
+    # body
+    order = list(dict.fromkeys(r[0] for r in rows))
+    for i, (g, model, c1, c2, cost, fr) in enumerate(rows, start=2):
+        fill = BAND_A if order.index(g) % 2 == 0 else BAND_B
+        put(T.cell(i, 1), model, 11, fill=fill, align=PP_ALIGN.LEFT)
+        put(T.cell(i, 8), cost, 11, fill=fill)
+        put(T.cell(i, 9), fr, 11, fill=fill)
+        for j0, cell in ((2, c1), (5, c2)):
+            if isinstance(cell, str):
+                for j in range(j0, j0 + 3):
+                    put(T.cell(i, j), "", fill=fill)
+                T.cell(i, j0).merge(T.cell(i, j0 + 2))
+                put(T.cell(i, j0), cell, 11, color=INK2, fill=fill, italic=False)
+            else:
+                nums, est = cell
+                for k, v in enumerate(nums):
+                    put(T.cell(i, j0 + k), fmt(v), 11, italic=est, fill=FAIL if v >= 0.1 else fill)
+    for g in order:
+        idx = [i for i, r in enumerate(rows, start=2) if r[0] == g]
+        fill = BAND_A if order.index(g) % 2 == 0 else BAND_B
+        for i in idx:
+            put(T.cell(i, 0), "", fill=fill)
+        T.cell(idx[0], 0).merge(T.cell(idx[-1], 0))
+        name, *sub = groups[g]
+        put(T.cell(idx[0], 0), [(name, 12, True, BLACK)] + [(t, 10, False, INK2) for t in sub], fill=fill,
+            align=PP_ALIGN.LEFT)
+    return gf
+
+
+def slide_beam_ladder(s):
+    s.shapes.title.text = MAG["ladder_title"]
+    lines(s, MAG["ladder_top"], TOP_Y, size=18)
+    slide_ladder(s)
+    bullets(s, [MAG["ladder_take"]], y=TAKE_Y)
+    notes(s, MAG["ladder_notes"])
+
+
 # ---------------------------------------------------------------- build
 def main():
     prs = Presentation(str(SRC))
@@ -170,6 +296,7 @@ def main():
     slide_motion(s1)
     slide_charging(s2)
     slide_fractionation(s3)
+    slide_beam_ladder(prs.slides.add_slide(s3.slide_layout))     # backup 4, new in v07
     prs.save(str(OUT))
     print("wrote", OUT)
 

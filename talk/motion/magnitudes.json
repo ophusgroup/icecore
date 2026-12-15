@@ -42,5 +42,18 @@
   "Atoms move during a tilt (beam-induced motion, damage), so each frame needs its own potential",
   "Thermal vibration is the same in every frame, so it needs no new potential"
  ],
- "fraction_take": "Each frame needs its own potential and multislice, so 10 frames cost about 6× a static tilt"
+ "fraction_take": "Each frame needs its own potential and multislice, so 10 frames cost about 6× a static tilt",
+ "ladder_title": "Beam Effects: Models Over a Tilt Series",
+ "ladder_top": [
+  "Error / shot noise of one tilt against the most detailed model: 100 nm lamella, 41 tilts of 3 e/Å²",
+  "Orange: 10% of the shot noise of one tilt or more; italic: estimate; cost: × a 34 s static tilt (one L40S)"
+ ],
+ "ladder_take": "Add the damage envelope (≈1×) and new water per tilt (≈3×); 3 Å also needs 10 frames (≈6×)",
+ "ladder_notes": [
+  "100 nm lamella (cell1000, corrected water, water seeds 1 and 2), 4096² pixels of 0.244 Å, absorptive multislice, 3 µm underfocus at the mid-plane; 41 tilts of 3 e/Å², 10 frames each; tilt 1 measured in the motion run (one L40S), tilt 41 estimated from saved images (beam_ladder.py)",
+  "Damage: Grant and Grigorieff 2015, critical dose Ne = 0.245 q^-1.665 + 2.81 e/Å² (39, 9.1, 4.3 e/Å² at 20, 7, 3 Å), amplitude exp(−N / 2Ne); none against envelope on the signal both water seeds share; over 10% from tilt 12 (20 Å) and tilt 7 (7 Å); at 3 Å the whole signal is 0.10; systematic, so an average of N passes only under 10% / N; envelope against atom jumps at tilt 41 not run",
+  "Water: 0.37 Å² per e/Å² per axis (McMullan 2015); texture correlation exp(−2π² q² 0.37 N) falls to 1/e at 55, 6.7, 1.2 e/Å² (20, 7, 3 Å); same water over 10% from tilt 10 (20 Å), tilt 2 (7 Å), tilt 1 (3 Å); random between particles, so it averages out; per-atom run above the liquid estimate at 20, 7 Å (0.04, 0.10 against 0.005, 0.04)",
+  "Lamella: tilt sizes guessed from domes in holes (Naydenova 2020), nothing measured on lamellae after the first exposure; a rigid shift per frame gives the same numbers after alignment; charging held at the measured lens (Russo and Henderson 2018); bee swarm small at 2 to 4 µm (Ultramicroscopy 187:56); specific damage (Asp, Glu decarboxylation, disulfide breaks, H loss, bubbling) not modelled, sizes not checked",
+  "Cost per tilt, one L40S: static 34 s (atoms read 16 s, 18 s per frame); 10 frames 193 s; new water per tilt adds 90 s making water on 32 CPU threads (estimate); envelope and lens one multiply each (≈1×, not timed)"
+ ]
 }
