@@ -360,7 +360,7 @@ def grids():
             out.append(f'<tr><th colspan="6" class="row">{name} (whole run, 25 to 800 nm: {run:.0f} s)</th></tr>')
             for b, (band, _) in BANDS.items():
                 cells = "".join('<td class="ref">reference</td>' if (row, k) == ("c", 5) else cell(g[f"{row}{k}"][b]) for k in range(1, 6))
-                out.append(f"<tr><td>{band}s</td>{cells}</tr>".replace("sheetss", "sheets").replace("chainss", "chains"))
+                out.append(f"<tr><td>{band}</td>{cells}</tr>")
         times = [GRID["columns"][str(k)] for k in range(1, 6)]
         out.append("<tr><td>One 200 nm image</td>" + "".join(
             f"<td>{'≈' if t['est'] else ''}{t['s']:.{1 if t['s'] < 5 else 0}f} s</td>" for t in times) + "</tr>")
