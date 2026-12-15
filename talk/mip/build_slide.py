@@ -109,9 +109,10 @@ def lines(slide, items, size, x, y, w, spacing=120):
     return tb
 
 
-def take_home(slide, text, size=20, x=0.35, y=6.5, w=12.6):
-    """One take-home line: square Wingdings bullet, 150% spacing, left aligned, not bold."""
-    tb = textbox(slide, x, y, w, 0.5)
+def take_home(slide, text, size=20, x=0.35, y=6.24, w=12.6, h=0.56):
+    """One take-home line: square Wingdings bullet, 150% spacing, left aligned, not bold. Deck rule (v07, PowerPoint
+    for Mac): the box sits at top 6.24 in, height 0.56 in (bottom 6.80 in), clear of the Stanford logo at 6.97 in."""
+    tb = textbox(slide, x, y, w, h, anchor=MSO_ANCHOR.MIDDLE)
     p = tb.text_frame.paragraphs[0]
     pPr = p._p.get_or_add_pPr()
     pPr.set("marL", "228600")
@@ -139,9 +140,10 @@ def notes(slide, lines):
 
 def slide_mip(s, num):
     lines(s, TOP, 18, x=0.35, y=0.95, w=12.6, spacing=110)
-    pic = picture(s, "fig_mip.png", x=0, y=1.88, w=12.4)
+    # all content above 6.12 in (deck rule): 1.76 + 4.34 = 6.10 in
+    pic = picture(s, "fig_mip.png", x=0, y=1.76, h=4.34)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
-    take_home(s, TAKE_HOME, y=6.47)
+    take_home(s, TAKE_HOME)
     notes(s, NOTES)
 
 
