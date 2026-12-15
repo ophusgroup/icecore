@@ -25,7 +25,7 @@ $X$ is the width of the lamella across the tilt axis, $Y$ its length along the a
 
 ## Cost of 41 tilts
 
-±60° in 3° steps, 800 nm field, absorptive multislice, one L40S GPU, atoms already made:
+The slab shape of the sample often limits a tilt series to ±60° [@hagen2017]. These values are for ±60° in 3° steps, an 800 nm field, and absorptive multislice on one L40S GPU, with the atoms already made:
 
 | Lamella | 200 nm | 400 nm |
 |---|---|---|

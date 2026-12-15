@@ -21,6 +21,6 @@ A detector records each tilt as a movie of several frames. Between frames the sa
 
 The atoms are made once per tilt series, which takes about 90 s on 32 CPU threads (estimate).
 
-For 41 tilts of the 100 × 100 nm field and a 100 nm lamella, with tilts counted as untilted images, this adds up to 0.4 h static and 2.2 h with 10 frames. Ten frames per tilt is a common choice in experiments [@tuijtel2024].
+For 41 tilts of the 100 × 100 nm field and a 100 nm lamella, with tilts counted as untilted images, this adds up to 0.4 h static and 2.2 h with 10 frames. Experiments on lamellae have used 10 frames per tilt, for example @tuijtel2024 and @hoffmann2022.
 
 Thermal vibration needs no extra frames. Its period is picoseconds and a frame lasts milliseconds, so every frame sees the same spread of positions.

@@ -3,7 +3,7 @@ title: From projection to multislice
 description: Five imaging models, each adding one physical effect, with their equations, times and limits.
 ---
 
-An imaging model turns the electrostatic potential of the sample into the electron wave at its exit face, and then into an image. We compare five. Each one adds one effect to the one before it.
+An imaging model turns the electrostatic potential of the sample into the electron wave at its exit face, and then into an image. We compare five. Each one adds one effect to the one before it. The weak phase image, the contrast transfer function, and multislice follow @kirkland2010.
 
 In the equations, $\sigma$ is the interaction constant, so that $\sigma V$ is a phase in radians, $V$ is the projected potential of the whole lamella, $V_n$ is the projected potential of slice $n$, $p_n$ propagates the wave from slice $n$ to the exit face, $\mu_n$ is the absorption coefficient in slice $n$, $\Delta z$ is the slice thickness, and ⊗ is a convolution.
 
@@ -100,7 +100,7 @@ P_{\Delta z}(q) &= \exp(-i\pi\lambda q^2 \Delta z)
 \end{aligned}
 $$
 
-Here $\psi_n$ is the wave at slice $n$, $t_n$ is the transmission of that slice, and $P_{\Delta z}$ is the Fourier transform of the propagator $p_{\Delta z}$ over one slice. Every elastic path is followed. At 800 nm, 33% of the electrons scatter more than once.
+Here $\psi_n$ is the wave at slice $n$, $t_n$ is the transmission of that slice, and $P_{\Delta z}$ is the Fourier transform of the propagator $p_{\Delta z}$ over one slice. This is the multislice method of @cowley1957. Every elastic path is followed. At 800 nm, 33% of the electrons scatter more than once.
 
 ## Absorptive multislice
 

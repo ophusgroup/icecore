@@ -7,7 +7,7 @@ Each entry links to the paper. Values that came from a paper are cited where the
 
 ## Simulation methods and codes
 
-- Potentials, scattering factors, and multislice: @kirkland2010. Band limit of 2/3: @orszag1971.
+- Potentials, scattering factors, and image formation: @kirkland2010. Multislice: @cowley1957. Band limit of 2/3: @orszag1971.
 - abTEM: @madsen2021, with the projected potential of @vandenbroek2015. PRISM: @ophus2017.
 - Simulators for cryo electron microscopy: InSilicoTEM [@vulovic2013], cisTEM [@himes2021], Parakeet [@parkhurst2021], and TEM-simulator [@rullgard2011].
 

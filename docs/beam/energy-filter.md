@@ -10,7 +10,7 @@ description: What the slit width, the filter's imperfections, and no filter at a
 Left: error of treating the image as zero-loss only, over the shot noise of one tilt, for each slit width. Right: signal power over the shot noise power of one tilt, for a 200 nm lamella. Both rest on an estimated loss spectrum.
 ```
 
-The filter removes electrons that lost energy in the sample, which raises the contrast of frozen protein at 300 kV [@yonekura2006]. A slit centered on the zero-loss peak (ZLP) passes losses up to half its width. The passed electrons keep the elastic contrast, at a focus shifted by $C_c\,\Delta E/E$, where $C_c$ = 2.7 mm is the chromatic aberration, $\Delta E$ the energy loss, and $E$ the beam energy.
+The filter removes electrons that lost energy in the sample, which raises the contrast of frozen protein at 300 kV [@yonekura2006] and is current practice in tomography [@dickerson2022]. A slit centered on the zero-loss peak (ZLP) passes losses up to half its width. The passed electrons keep the elastic contrast, at a focus shifted by $C_c\,\Delta E/E$, where $C_c$ = 2.7 mm is the chromatic aberration, $\Delta E$ the energy loss, and $E$ the beam energy.
 
 | Filter, 200 nm lamella | 20 Å shapes | 7 Å helices, sheets | 3 Å side chains |
 |---|---|---|---|
