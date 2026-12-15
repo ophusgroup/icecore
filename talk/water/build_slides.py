@@ -311,7 +311,7 @@ def slide_water(s):
         ("Water: random network at 0.94 g/cm³, no hydration shells; 3 µm underfocus", 13, INK2),
         (f"Static atoms miss vibration: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; "
          "Debye-Waller should fix it (untested)", 13, INK2)])
-    take_home(s, f"Use atomic water: continuum water leaves out solvent noise, up to {100 * CE['solvent_max']:.0f}% "
+    take_home(s, f"Use atomic water: continuum water misses solvent noise, up to {100 * CE['solvent_max']:.0f}% "
                 "of the shot noise of one tilt")
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
     hi = CE["contrast_too_high"]
