@@ -6,7 +6,7 @@ Keeps slide 12 of 20261215_CZI_cryoET_DigitalTwin_v02.pptx ("Golden Tests for Co
 only) and draws it as general advice for any cryoET digital twin. v18 (from the v17 redesign): one top line (the
 10% / N pass line); a three-tier matrix with a grey label at the left of each row (analytic, code against code,
 experiment) and two or three of our tests per row, each with its number and source in short phrases; plain boxes,
-no colored stripes; the take-home is one square-bullet line in a grey box at 6.24 in (0.56 in tall), everything
+no colored stripes; the take-home is one plain square-bullet line in the box all pieces share (6.24 in, 0.56 in tall), everything
 else above 6.12 in. Text is 14 pt or larger; the build prints the smallest spare widths. Sources, conditions and
 our own values are in the notes, as short fragments with no empty lines. Slide 2, the residual water lattice
 backup, is still built but no longer used in the deck. Never edits the source deck.
@@ -189,7 +189,7 @@ def sci_text(x):
 # ---------------------------------------------------------------- content
 # v18 (orchestrator, from the v17 redesign; Colin: "keep the lessons from 17"): a three-tier matrix, a label at the
 # left of each row, two or three of our tests per row with their number and source, short phrases, plain boxes with
-# a light grey tint on the labels (no colored stripes), take-home as one square-bullet line in a box at 6.24 in.
+# a light grey tint on the labels (no colored stripes), take-home as one plain square-bullet line at 6.24 in.
 L = ("L", "mi")
 T = ("t", "mi")
 N = ("N", "mi")
@@ -208,7 +208,7 @@ def cards():
     analytic = ("Analytic", "exact known answers", [
         ("Atomic potential", ["matches Kirkland tables"]),
         ("Flux conservation", ["exit + absorbed = incident"]),
-        ("Random water", ["no seeding-lattice spots", "our first try kept 14%"]),
+        ("Random water", ["no seeding-lattice spots", "first version kept 14% of", "the lattice amplitude"]),
     ])
     code = ("Code against code", [("must agree to 10% / ", ""), N], [
         ("Second simulator", ["abTEM, same potential"]),
@@ -217,8 +217,9 @@ def cards():
     ])
     experiment = ("Experiment", "finds missing physics", [
         ("Zero-loss fraction", [[("exp(−", ""), T, (" / ", ""), L, ("), thickness ", ""), T],
+                                [L, (": decay length of the zero-loss image", "")],
                                 "20 eV slit, 100 µm aperture (14 mrad)",
-                                "Rice 2018: 322 ± 6 nm; our model 344 nm"]),
+                                "Rice 2018: 322 ± 6 nm; simulated 344 nm"]),
         ("Mean inner potential", ["liquid water 4.48 ± 0.19 V (2020)", "vitreous ice 3.5 ± 1.2 V (1998)",
                                   "protein: none found"]),
     ])
@@ -231,15 +232,17 @@ def text_line(slide, runs, y, size, x=0.35, w=12.6, bold=False):
 
 
 def take_home(slide, text):
-    """One square-bullet line in a plain grey box, top 6.24 in, height 0.56 in."""
-    x, w, pad = 0.35, 13.07 - 0.35, 0.3                      # pad keeps the bullet inside the box in every viewer
-    shape_box(slide, x, TAKE_Y, w, TAKE_H, LABEL_FILL, kind=MSO_SHAPE.RECTANGLE)
-    tb = bullets(slide, [text], size=TAKE_SIZE, x=x + pad, y=TAKE_Y, w=w - 2 * pad)
+    """One square-bullet line, no fill, in the box all pieces share: x 0.35, y 6.24, 12.60 x 0.56 in."""
+    x, w = 0.35, 12.6
+    tb = bullets(slide, [text], size=TAKE_SIZE, x=x, y=TAKE_Y, w=w)
     tb.height = emu(TAKE_H)
     tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tb.text_frame.margin_left = tb.text_frame.margin_right = Inches(0.05)
     tb.text_frame.margin_top = tb.text_frame.margin_bottom = 0
-    wid = text_width_in(text, TAKE_SIZE)
-    SPARE.append((w - 2 * pad - 0.08 - 0.25 - wid, text))      # box padding, margins and the bullet indent
+    spare = w - 0.10 - 0.25 - text_width_in(text, TAKE_SIZE)                # margins and the bullet indent
+    if spare < 1.0:
+        WRAPS.append(f"take-home has only {spare:.2f} in to spare: {text}")
+    SPARE.append((spare, text))
 
 
 def slide_golden(s, V):
@@ -271,20 +274,20 @@ def slide_golden(s, V):
     assert round(l20(14)) == 344, l20(14)      # the number on the zero-loss card
     notes(s, "\n".join([                      # FEEDBACK.md rules 1 and 16: fragments, no empty lines
         "- Zero-loss fraction inside the objective aperture: L = 322 ± 6 nm, Rice et al., J Struct Biol 204:38 (2018), "
-        "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); our model, pure ice at 0.94 g/cm³, first Born "
+        "Krios, 20 eV slit, 100 µm aperture ≈ 14 mrad (f ≈ 3.5 mm); the simulated 344 nm is a first-Born calculation for pure ice at 0.94 g/cm³ "
         f"(physics ladder): L_out {lout(14) / 1000:.2f} µm at 14 mrad, with L_in 435 nm L = {l20(14):.0f} nm, "
         f"{100 * (l20(14) / 322 - 1):.0f}% above; the 280 nm on the scoring slides is the benchmark cell at 15 eV and "
         "10 mrad; L_in is a model input, not a test",
         "- Mean inner potential: liquid water 4.48 ± 0.19 V, holography in a liquid cell (Yesibolati et al., PRL 2020); "
-        "vitreous ice 3.5 ± 1.2 V (Harscher and Lichte 1998), the only ice value; the model's 4.22 V for ice is the "
+        "vitreous ice 3.5 ± 1.2 V (Harscher and Lichte 1998), the only ice value; the simulations use 4.22 V for ice, the "
         "liquid value scaled to 0.94 g/cm³ (MIP slide); isolated atoms 8.7% high; none found for any protein, virus, "
         "lipid or nucleic acid",
         "- Pass line as on the scoring slides: a numerical error is the same in every copy, so under 10% / N of the "
-        "shot noise of one tilt; abTEM exit waves within 1 × 10⁻³ of ours (24 × 24 × 20 Å, 0.05 Å pixels)",
+        "shot noise of one tilt; exit waves agree with abTEM to 1 × 10⁻³ (24 × 24 × 20 Å, 0.05 Å pixels)",
         "- Analytic: Kirkland, Advanced Computing in Electron Microscopy (2010), one O atom to 2 × 10⁻⁴; exit plus "
         "absorbed within 7 × 10⁻⁵ of the incident flux; also the thin-sample limit and a weak phase grating",
-        "- Random water: our first water kept 14% of its seeding-lattice amplitude; a random offset per row brought the "
-        "lattice spots to 0.1 to 5.3 times the diffuse level in the 25 nm benchmark, so low but not zero",
+        "- Random water: the first version kept 14% of the seeding-lattice amplitude, a wider jitter left 0.13%; a random "
+        "offset per row then brought the lattice spots to 0.1 to 5.3 times the diffuse level in the 25 nm benchmark, so low but not zero",
     ]))
 
 
