@@ -100,8 +100,7 @@ site:
     folders: true
     outline_maxdepth: 2
     hide_footer_links: true
-  nav:
-    - title: Code
+  # Upper right. The lab link is in the sidebar footer.
+  actions:
+    - title: GitHub
       url: https://github.com/ophusgroup/icecore
-    - title: COLab
-      url: https://colab.stanford.edu/

@@ -31,6 +31,10 @@ html.dark {
 .myst-top-nav-item {
   font-weight: 500;
 }
+/* the GitHub button, next to the light/dark switch */
+.myst-top-nav-bar > div:last-child > div:last-child > a {
+  margin-left: 0.75rem;
+}
 
 /* ---------- Article links ----------
    Scoped to <article> so the home-link and navbar controls keep

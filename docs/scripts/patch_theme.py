@@ -1,14 +1,16 @@
 """Patch the downloaded book-theme template: replace the dialog-based
-search with a flat top-bar input, and keep top-level sidebar sections open.
+search with a flat top-bar input.
 
-Ported from the matsci323 site (search) and atomode-docs (sidebar). The
-stock theme's search opens a modal dialog, and its sidebar opens a section
-only while it holds the current page. There is no template option for
-either, so we patch the compiled bundles in _build/templates. Run after
-the template has been downloaded (any `myst build` or `myst start` does
-that), and re-run whenever _build is cleared:
+Ported from the matsci323 site. The stock theme's search opens a modal
+dialog, and there is no template option to change it, so we patch the
+compiled bundles in _build/templates. Run after the template has been
+downloaded (any `myst build` or `myst start` does that), and re-run
+whenever _build is cleared:
 
     python3 scripts/patch_theme.py
+
+The sidebar keeps the theme's own behavior: every group is closed except
+the one holding the current page.
 
 The deploy workflow runs this between a warm-up build and the real build.
 """
@@ -232,53 +234,6 @@ INLINER_MARK = (
 INLINER = INLINER_MARK + _RUNTIME
 
 
-# Matches the collapsible-section state hook in both the server and client
-# bundles (minified variable names differ between them):
-#   [s,o]=X.useState(r); useEffect(()=>{n.state==="idle"&&o(r)},[n.state]);
-#   let a=fn(e,i,t); return !i.children ...
-PATTERN = re.compile(
-    r'\[(\w),(\w)\]=([\w$]+(?:\.default)?)\.useState\((\w)\);'
-    r'\(0,([\w$]+)\.useEffect\)\(\(\)=>\{(\w)\.state==="idle"&&\2\([^;]*?\)\},'
-    r'(\[\6\.state[^\]]*\])\);let (\w)=[\w$]+\([^)]*\);return!(\w)\.c'
-)
-
-
-def toc_targets():
-    """The bundles carrying the TOC hook, found by content.
-
-    The theme renames its bundles on every release, so a hardcoded chunk
-    name goes stale silently and then fails the build.
-    """
-    out = []
-    cands = [os.path.join(THEME, "build", "index.js")] + sorted(
-        glob.glob(os.path.join(THEME, "public", "build", "**", "*.js"),
-                  recursive=True))
-    for p in cands:
-        try:
-            src = open(p).read()
-        except (OSError, UnicodeDecodeError):
-            continue
-        if ".level===1||" in src or PATTERN.search(src):
-            out.append(p)
-    if not out:
-        print("no TOC bundle matched; theme version changed, sections stay collapsible")
-    return out
-
-
-def patched(src):
-    def repl(m):
-        s, o, hook, active, eff, nav, deps, let_var, heading = m.groups()
-        keep_open = f'({heading}.level===1||{active})'
-        return (
-            f'[{s},{o}]={hook}.useState({keep_open});'
-            f'(0,{eff}.useEffect)(()=>{{{nav}.state==="idle"&&{o}({keep_open})}},'
-            f'{deps});let {let_var}='
-            + m.group(0).split(f'let {let_var}=', 1)[1]
-        )
-
-    return PATTERN.subn(repl, src)
-
-
 def main():
     if not os.path.isdir(THEME):
         sys.exit(f"book-theme template not found at {THEME}; run `myst build` first")
@@ -360,20 +315,6 @@ def main():
                 f.write(s)
         print("renamed entry.client + manifest (cache bust)")
 
-    for path in toc_targets():
-        with open(path) as f:
-            src = f.read()
-        if ".level===1||" in src:
-            print(f"already patched: {os.path.relpath(path, THEME)}")
-            continue
-        out, n = patched(src)
-        if n == 0:
-            print(f"pattern not found in {path}; theme version changed?")
-            continue
-        with open(path, "w") as f:
-            f.write(out)
-        total += n
-        print(f"patched {os.path.relpath(path, THEME)} ({n} site)")
     print(f"done ({total} replacements)")
 
 

@@ -1,10 +1,10 @@
-:::{image} ../assets/logos/colab-logo-black.png
+:::{image} ../assets/logos/colab_website_13_light.png
 :alt: Colin Ophus Lab
 :class: msc-sidebar-logo msc-logo-light
 :width: 130px
 :::
 
-:::{image} ../assets/logos/colab-logo-white.png
+:::{image} ../assets/logos/colab_website_13_dark.png
 :alt: Colin Ophus Lab
 :class: msc-sidebar-logo msc-logo-dark
 :width: 130px

@@ -12,7 +12,7 @@ uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python mystmd==1.11.0 matplotlib pillow
 source .venv/bin/activate
 myst build                           # fetches the theme
-python3 scripts/patch_theme.py       # flat search in the top bar, open sidebar groups
+python3 scripts/patch_theme.py       # flat search in the top bar
 myst start                           # local site with hot reload
 BASE_URL=/icecore myst build --html --strict   # what the deployment builds
 ```
