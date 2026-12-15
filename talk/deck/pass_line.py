@@ -175,7 +175,7 @@ def slide_average(prs):
         text(s, x, rows[1], w, 0.30, [[(allow, "b")]], size=18, align=C)
         text(s, x, rows[2], w, 0.30, [[(f"{pct:.0f}%", ""), ("  passes" if ok else "  fails", "bG" if ok else "bR")]],
              size=16, align=C)
-    for y, h, t in ((y1, tw, [[("20S proteasome", "b")], [("with shot noise", "g")]]),
+    for y, h, t in ((y1, tw, [[("20S proteasome", "b")], [("alone in 100 nm of ice", "g")], [("with shot noise", "g")]]),
                     (y2, tw, [[("Minus the model", "b")], [("one bead per residue", "g")], [("instead of all atoms", "g")]])):
         text(s, 0.35, y, lab_w, h, t, size=15)
     text(s, 0.35, 4.84, 2.65, 0.28, [[("% of the shot noise of one tilt:", "g")]], size=13, slack=0.99)

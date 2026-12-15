@@ -219,7 +219,7 @@ def picture(slide, name, x=None, y=FIG_Y, h=FIG_H, right=13.05, w=None):
     return pic
 
 
-ISOLATED = ("Computed with isolated atoms, before the bonding correction; method errors changed by 10 to 25% in the "
+ISOLATED = ("Computed with isolated atoms, before the bonding correction; method errors fell by 5 to 23% in the "
             "corrected run, not rerun here")     # every slide from the cell1000s_rowc exit waves (v19)
 
 
@@ -261,7 +261,7 @@ def cost():
             "path": n["mean_path_factor"]}
 
 
-SLICE_WHAT = "absorptive multislice, lookup-table potentials, 4096² pixels, 2.5 Å slices, benchmark cell"
+SLICE_WHAT = "absorptive multislice, 2D FFT potentials, 4096² pixels, 2.5 Å slices, benchmark cell"
 ALPHA_SIM = (0.03, 0.05, 0.1)   # mrad, as common.ALPHA_SIMULATORS (InSilicoTEM, Parakeet)
 T_TILT = "Sample: Tilt Geometry and Minimum Volume"
 T_PATH = "Sample: Path Length and Defocus Gradient"

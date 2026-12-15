@@ -74,7 +74,7 @@ MAIN = [
     (("potential", 1, "Sample: Atomic Potentials and Pixel Size"), ""),
     (("potential", 4, "Physics: Coarse Pixels, Absorbed Electrons"), ""),
     # Sample model
-    (("potential", 5, "Sample: Atomic Potentials, Lookup Table or Integration"), ""),
+    (("potential", 5, "Sample: 2D Lookup, 2D FFT, 3D Integration"), ""),
     (("mip", 1, "Sample: Mean Inner Potential of Ice", ("potential", 3)), ""),
     (("potential", 6, "Sample: Bonding and Charged Residues"), ""),
     (("potential", 2, "Sample: Explicit or United-Atom Hydrogen"), ""),
@@ -125,12 +125,34 @@ REWORD = {
     "Coarse-grained proteins: under 10% of the shot noise of one tilt only at 20 Å; finer needs atoms":
         "Coarse-grained proteins are good enough only for 20 Å shapes; helices and side chains need atoms",
     "Every band needs the CTF, magnification and tilt; 7 Å adds focus through the lamella, 3 Å Cs and astigmatism":
-        "Always CTF, magnification, tilt; for 7 Å helices focus through the lamella; for 3 Å Cs, astigmatism",
+        "Always include the CTF, magnification and tilt; helices need focus through the lamella",
     "41 tilts of an 800 nm field: 13.9 h on one L40S with 1 Å pixels, for the 20 and 7 Å bands":
         "41 tilts of an 800 nm field: 13.9 h on one L40S with 1 Å pixels, good enough for 20 and 7 Å structures",
     "One stamp places 2× faster than atoms, so 1 or 2 stamps pay: averages of 100 at 3 Å, not 10,000":
         "1 or 2 stamps per molecule pay off: good enough for 3 Å averages of 100 particles, not 10,000",
 }
+
+# Same rule for other text on the slide faces: exact words inside one run, with the number of places expected.
+REFACE = {
+    "For averages of N = 10,000 at 3 Å, united atoms": ("For 3 Å averages of N = 10,000, united atoms", 1),
+    "1 Å pixels, 20 and 7 Å bands": ("1 Å pixels, for 20 and 7 Å structures", 1),
+    " and astigmatism cost over 10% of the shot noise of one tilt only at 3 Å":
+        (" and astigmatism exceed 10% of the shot noise of one tilt only for side chains", 1),
+    "of the shot noise of one tilt at 3 Å": ("of the shot noise of one tilt for side chains", 2),
+    "Measured coherence stays under the 10% line; focus through the lamella crosses it at 7 and 3 Å":
+        ("Measured coherence passes; focus through the lamella exceeds 10% for helices and side chains", 1),
+    "At 800 nm absorption leaves 11% of the elastic beam; contrast changes under 0.03% of the shot noise of one tilt":
+        ("At 800 nm absorption leaves 11% of the elastic beam; contrast error 0.02% of one tilt's shot noise", 1),
+    "systematic: same in every particle; random: averages out":
+        ("stays: same in every particle, stays in the average", 1),
+    "systematic": ("stays", 3),
+    "random": ("averages out", 1),
+}
+
+# Speaker notes: the benchmark potentials come from a 2D FFT per element (abTEM "infinite"), not a lookup table.
+RENOTE = {"lookup-table projected potentials": "2D FFT projected potentials",
+          "lookup-table potentials": "2D FFT potentials",
+          "lookup-table potential": "2D FFT potential"}
 
 TAKE_HOME = Path.home() / "repos/icecore/talk/synthesis/take_home.md"
 
@@ -268,6 +290,8 @@ def main():
         build(entry, flag)
 
     reword(prs, order)
+    reface(prs)
+    renote(prs)
 
     # Put each main-line slide's own bottom line (the take-home, top 5.7 to 6.6 in) at the top of its notes.
     by_sid = {sl.slide_id: sl for sl in prs.slides}
@@ -321,6 +345,7 @@ def main():
 
 def reword(prs, order):
     """Apply REWORD to the take-home boxes of the slides in `order`; report any line that no longer matches."""
+    from pptx.util import Pt
     left = dict(REWORD)
     for sl in prs.slides:
         if sl.slide_id not in order:
@@ -332,9 +357,54 @@ def reword(prs, order):
                 t = " ".join(p.text.split())
                 if t in left and p.runs:
                     p.runs[0].text = left.pop(t)
+                    p.runs[0].font.size = Pt(20)                  # fit_one_line shrinks it again if the line is long
                     for r in p.runs[1:]:
                         r._r.getparent().remove(r._r)
     print(f"reworded {len(REWORD) - len(left)} take-home lines; not found: {list(left) or 'none'}")
+
+
+def walk(shapes):
+    """Every paragraph of text in `shapes`, inside groups and tables too."""
+    for sh in shapes:
+        if sh.shape_type == 6:
+            yield from walk(sh.shapes)
+        elif sh.has_text_frame:
+            yield from sh.text_frame.paragraphs
+        elif getattr(sh, "has_table", False) and sh.has_table:
+            for row in sh.table.rows:
+                for c in row.cells:
+                    yield from c.text_frame.paragraphs
+
+
+def reface(prs):
+    """Apply REFACE: long keys replace part of a run, one-word keys only a whole run; report any count that is off."""
+    seen = dict.fromkeys(REFACE, 0)
+    for s in prs.slides:
+        for p in walk(s.shapes):
+            for r in p.runs:
+                for a, (b, _) in REFACE.items():
+                    if (r.text.strip() == a) if " " not in a else (a in r.text):
+                        r.text = r.text.replace(a, b)
+                        seen[a] += 1
+                        break
+    off = {a: (seen[a], n) for a, (_, n) in REFACE.items() if seen[a] != n}
+    print(f"labels reworded: {sum(seen.values())}; count off (found, expected): {off or 'none'}")
+
+
+def renote(prs):
+    """Apply RENOTE to every speaker note."""
+    n = 0
+    for s in prs.slides:
+        if not s.has_notes_slide:
+            continue
+        for par in s.notes_slide.notes_text_frame.paragraphs:
+            for r in par.runs:
+                t = r.text
+                for a, b in RENOTE.items():
+                    t = t.replace(a, b)
+                if t != r.text:
+                    r.text, n = t, n + 1
+    print(f"notes corrected (lookup table -> 2D FFT): {n} lines")
 
 
 def fit_one_line(sh, max_in):
@@ -356,6 +426,8 @@ def fit_one_line(sh, max_in):
     for r in runs:
         size = r.font.size.pt if r.font.size is not None else base
         r.font.size = Pt(round(size * scale * 2) / 2 if size * scale >= 18 else 18)
+    if width * scale > 12.0:
+        print(f"still {width * scale:.1f} in wide, may wrap: {sh.text_frame.text}")
     return 1
 
 

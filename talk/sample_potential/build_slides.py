@@ -651,7 +651,7 @@ CHARGE_ROWS = (
      ("none", "correction to f(q)"), ("yes, always", "in the benchmark")),
     (BLUE, ("Charged residues", "screened by ions and water"),
      ("5.5 / 2.6 / 0.3%", "of the shot noise of one tilt"), ("N ≥ 2", "particles"),
-     ("+4%", "estimate"), ("yes", "for averages")),
+     ("+4%", "estimate"), ("yes, always", "small cost")),
     (None, ("Poisson-Boltzmann", "computed charge screening"), ("not run", ""), ("–", ""),
      ("not timed", "CPU, once per protein"), ("to test", "the screening")),
     (None, ("Real bonding", "density functional theory"), ("not run", ""), ("–", ""),
@@ -720,7 +720,7 @@ NOTES_IAM = (
     "- At 0.25 Å pixels the lookup is about 2× faster than the FFT, at 1 Å they tie\n"
     "- The benchmark also needs the absorption terms, which come from the same FFTs, so there the lookup saves little "
     "unless they are tabulated too; energy loss is 10 Å wide, too wide for a 3 Å patch")
-TAKE_HOME_CHARGE = "Bonding factor: no added GPU time, always include; screened charges: +4%, for averages"
+TAKE_HOME_CHARGE = "Include both: the bonding factor adds no GPU time, screened charges add 4%"
 NOTES_CHARGE = (
     "- Question: do we need bonding and charged residues, and what do they cost\n"
     "- No added time means this simple approximation: one low-q correction factor multiplies the tabulated "
