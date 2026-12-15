@@ -128,8 +128,10 @@ def add_runs(p, runs, size, color=BLACK):
 
 
 def mx(s, math=True):
-    """Runs from a small markup: *x* italic, _s or _{sub} subscript, ^2 or ^{sup} superscript. With math=True every
-    run is Cambria Math (an equation); otherwise only italic symbols and sub- and superscripts are (a definition)."""
+    """Runs from a small markup: *x* italic, _det or _{sub} subscript, ^2 or ^{sup} superscript; an unbraced script
+    takes the whole token of letters and digits after the mark (I_det, P_noise, P_shot; PowerPoint for Mac check).
+    With math=True every run is Cambria Math (an equation); otherwise only italic symbols and sub- and superscripts
+    are (a definition). Plain Unicode only, never math italic codepoints."""
     out, buf, ital, i = [], "", False, 0
 
     def flush():
@@ -149,7 +151,10 @@ def mx(s, math=True):
                 j = s.index("}", i)
                 txt, i = s[i + 2:j], j + 1
             else:
-                txt, i = s[i + 1], i + 2
+                j = i + 1
+                while j < len(s) and s[j].isalnum():
+                    j += 1
+                txt, i = s[i + 1:j], j
             out.append((txt, "m" + ("s" if c == "_" else "u")))
         else:
             buf += c
@@ -169,10 +174,11 @@ def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, an
     return tb
 
 
-def lines_box(slide, x, y, w, items, size=20, color=BLACK, spacing=1.15):
-    """Several unbulleted lines (equations), one paragraph each."""
-    tb = textbox(slide, x, y, w, 0.42 * len(items) * spacing + 0.1)
+def lines_box(slide, x, y, w, items, size=20, color=BLACK, spacing=1.15, wrap=False):
+    """Several unbulleted lines (equations, definitions), one line each: word wrap off, so PowerPoint cannot wrap."""
+    tb = textbox(slide, x, y, w, len(items) * size * 1.2 * spacing / 72 + 0.06)
     tf = tb.text_frame
+    tf.word_wrap = wrap
     for i, runs in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         pPr = p._p.get_or_add_pPr()
@@ -262,29 +268,46 @@ T_DOSE = "Detection: Dose Fractionation"
 
 # ---------------------------------------------------------------- slides
 TOP_Y = 1.0               # plain sentences under the title (v04 review: no bullet stacks)
-TAKE_Y = 6.12             # one take-home line at the bottom
+CONTENT_BOTTOM = 6.12     # all content above this (CONVENTIONS, PowerPoint for Mac check of v07)
+TAKE_Y, TAKE_H = 6.24, 0.56   # one take-home line; the Stanford logo starts at 6.97 in
 
 
 def top_lines(slide, items, size=20):
-    return lines_box(slide, 0.4, TOP_Y, 12.6, items, size=size, spacing=1.2)
+    return lines_box(slide, 0.4, TOP_Y, 12.6, items, size=size, spacing=1.2, wrap=True)
 
 
-def take_home(slide, *lines, y=TAKE_Y):
-    return bullets(slide, list(lines), y=y, w=12.75)
+def take_home(slide, runs, size=18):
+    """One take-home line, the deck's standard style (as in talk/mip and talk/water): square Wingdings bullet, no fill,
+    no label, box named "Take home" at top 6.24 in, height 0.56 in (CONVENTIONS, PowerPoint for Mac check); 18 pt
+    leaves 1 in of spare width, because PowerPoint for Mac wraps earlier than our measurement."""
+    tb = textbox(slide, 0.35, TAKE_Y, 12.6, TAKE_H, anchor=MSO_ANCHOR.MIDDLE)
+    tb.name = "Take home"
+    p = tb.text_frame.paragraphs[0]
+    pPr = p._p.get_or_add_pPr()
+    pPr.set("marL", "228600")
+    pPr.set("indent", "-228600")
+    ln = etree.SubElement(pPr, qn("a:lnSpc"))
+    etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
+    bf = etree.SubElement(pPr, qn("a:buFont"))
+    bf.set("typeface", "Wingdings")
+    bf.set("panose", "05000000000000000000")
+    bf.set("pitchFamily", "2")
+    bf.set("charset", "2")
+    etree.SubElement(pPr, qn("a:buChar")).set("char", "§")
+    add_runs(p, runs, size)
+    return tb
 
 
 def slide_main(s):
     """Beam and detection: effects by priority, against the 10% line in the 20, 7 and 3 A bands."""
     c = cost()
     top_lines(s, [
-        "Tier: coarsest band where an effect left out costs over 10% of the shot noise of one tilt, pixel by pixel",
-        f"Most effects cost under one multislice slice per image: {c['slice_ms']:.0f} ms for 4096² pixels on one "
-        "L40S GPU",
+        "Tier: coarsest band where the pixel by pixel error is over 10% of the shot noise of one tilt",
+        f"Most effects cost under one multislice slice per image: {c['slice_ms']:.0f} ms at 4096² on one L40S GPU",
     ])
     picture(s, "fig_ranked.png", x=0.85, y=1.85, h=3.98)
-    take_home(s, "Every band needs the CTF (contrast transfer function), magnification and tilt geometry",
-              mx("From 7 Å, add focus through the lamella; at 3 Å, add spherical aberration *C*_s and astigmatism",
-                 False), y=5.86)
+    take_home(s, mx("Every band needs the CTF, magnification and tilt; 7 Å adds focus through the lamella, 3 Å *C*_s "
+                    "and astigmatism", False), size=16)
     r = table()["rows"]
     bt = r["beam_tilt"]["2000"]["3A"]
     mp = r["mag_particle"]["2000"]
@@ -303,7 +326,8 @@ def slide_main(s):
         f"{c['image_s']:.0f} s",
         f"Tilt cost: rotated atoms, 200 nm lamella, 800 nm field, 41 tilts over ±60°: {c['tilt']:.1f} times the "
         f"slices of 41 untilted lamellae ({T_TILT}); the path alone, t / cos θ, is {c['path']:.2f} times",
-        "Detector blur: the MTF (modulation transfer function), see Detection: Detector Response Function",
+        "CTF contrast transfer function, C_s spherical aberration (defined in the chart labels); detector blur: the "
+        "MTF (modulation transfer function), see Detection: Detector Response Function",
         f"Poisson noise, dose fractionation and charging: {T_NOISE}; {T_DOSE}; {T_MOTION}",
         "Sources: Glaeser 2021 (spherical and chromatic aberration, 1 to 2 µrad), Nakane 2020 (0.7, 0.3 eV), "
         "Mastronarde 2024, Zivanov 2018, Himes and Grigorieff 2021, Falcon 4i datasheet; estimates: 1 µm field, "
@@ -318,7 +342,7 @@ EQ_Y, PLOT_Y = 2.05, 1.95
 
 def slide_aberrations(s):
     top_lines(s, [
-        f"Cost: all aberrations are one multiply in Fourier space, {cost()['fft_ms']:.0f} ms per 4096² image on one "
+        f"Cost: all aberrations are one multiply in Fourier space, {cost()['fft_ms']:.0f} ms at 4096² on one "
         "L40S GPU",
         "Defocus error reaches 10% of the shot noise of one tilt at 95, 27 and 6 nm for 20, 7 and 3 Å",
     ])
@@ -365,7 +389,7 @@ def slide_incoherence(s):
     env20 = [eff[t]["errors"]["spatial_env_0.02"]["20A"] / sp[t]["0.02"]["err"]["20A"] for t in (1000, 2000, 4000)]
     env3 = [1 - eff[t]["errors"]["spatial_env_0.02"]["3A"] / sp[t]["0.02"]["err"]["3A"] for t in (1000, 2000, 4000)]
     top_lines(s, [
-        f"Cost: 3 images over defocus and 9 over illumination angle, each {cost()['fft_ms']:.0f} ms at 4096² on one "
+        f"Cost: 3 defocus and 9 illumination angle images, each {cost()['fft_ms']:.0f} ms at 4096² on one "
         "L40S GPU",
         f"Simulators use 30 to 100 µrad, which costs {sim[0]:.0%} to {sim[-1]:.0%} of the shot noise of one tilt "
         "at 3 Å",
@@ -382,7 +406,7 @@ def slide_incoherence(s):
         mx("*q* spatial frequency, *λ* = 0.02 Å, *C*_s = 2.7 mm", False),
     ], size=DEF_SIZE, color=INK2, spacing=1.25)
     picture(s, "fig_incoherence.png", y=PLOT_Y, h=SHARED_H)
-    take_home(s, "Measured coherence is under 10% of the shot noise of one tilt; focus through lamella is not at 7, 3 Å")
+    take_home(s, "Measured coherence stays under the 10% line; focus through the lamella crosses it at 7 and 3 Å")
     notes(s, fragments([
         "Exact sums: 3 defocus values (same as 7); 3 × 3 tilts at 2 µrad (same as 7 × 7), 15 × 15 at 20 to 100 µrad "
         "(3 × 3 gave 0.15 instead of 0.53 at 3 Å, 100 µrad); focus through lamella: 58 nm rms at 200 nm, coherent, "
@@ -458,8 +482,7 @@ def slide_tilt(s):
 
 def slide_detector(s):
     top_lines(s, [
-        f"Cost: MTF is one multiply on the image, {cost()['fft_ms']:.0f} ms at 4096² on one L40S GPU; DQE is one on "
-        "the noise",
+        f"Cost: MTF and DQE are one multiply each, {cost()['fft_ms']:.0f} ms at 4096² on one L40S GPU",
         "With 1 Å pixels, 3 Å sits at 0.67 of Nyquist, where the Falcon 4i DQE is about 0.65",
     ])
     lines_box(s, 0.4, EQ_Y, 6.2, [
@@ -473,7 +496,7 @@ def slide_detector(s):
         mx("NPS noise power spectrum in units of *P*_shot", False),
         mx("*P*_shot shot noise power of one tilt", False),
         mx("Falcon 4i DQE: 0.92, 0.72, 0.50 at 0, ½, 1 Nyquist", False),
-    ], size=DEF_SIZE + 1, color=INK2, spacing=1.25)
+    ], size=DEF_SIZE, color=INK2, spacing=1.25)
     picture(s, "fig_detector.png", y=PLOT_Y, h=3.95)
     take_home(s, "MTF left out costs 1.5% of the shot noise of one tilt at 3 Å; DQE raises noise power 1.5 times")
     r = table()["rows"]
@@ -484,7 +507,7 @@ def slide_detector(s):
         f"{fmt(r['mtf']['2000']['20A'])} at 20 Å; noise power × 1 / 0.65 = 1.5 at 3 Å",
         "Coincidence loss scales the contrast by 1 − loss: 17% at 8 e/px/s (Falcon 4i application note), "
         "9% at 4 e/px/s our estimate",
-        f"DQE scales the noise power only; noise model in {T_NOISE}",
+        f"MTF multiplies the image, DQE scales the noise power only; noise model in {T_NOISE}",
     ]))
 
 
@@ -498,8 +521,7 @@ def slide_energy_filter(s):
     r = table()["rows"]
     c = cost()
     top_lines(s, [
-        f"Cost: one image per passed loss energy, {c['fft_ms']:.0f} ms at 4096² on one L40S GPU; artifacts need "
-        "calibration",
+        f"Cost: one image per passed loss energy, {c['fft_ms']:.0f} ms at 4096² on one L40S GPU, plus calibration",
         f"A 20 eV slit costs {top(sl['20']['err']):.1%} of the shot noise of one tilt at 200 nm; no filter costs "
         f"{min(nf.values()):.0%} to {max(nf.values()):.0%}",
     ])
@@ -513,15 +535,16 @@ def slide_energy_filter(s):
             ("Geometric distortion", "in the 0.5% magnification", f"{fmt(r['mag_particle']['2000']['3A'])} at 3 Å, aligned")]
     for i, row in enumerate(rows):
         for x, w, txt in zip(xs, ws, row):
-            label(s, x, y0 + i * rh, w, rh, [(txt, "b" if i == 0 else "")], fs, INK2 if i == 0 else BLACK)
+            tb = label(s, x, y0 + i * rh, w, rh, [(txt, "b" if i == 0 else "")], fs, INK2 if i == 0 else BLACK)
+            tb.text_frame.word_wrap = False     # one line per cell; columns are spaced for the widest cell
     line(s, x0, y0 + rh - 0.01, 13.1, y0 + rh - 0.01, GREY, 0.75)
     lines_box(s, x0 - 0.05, y0 + 5 * rh + 0.2, 6.2, [
-        mx("Error: largest of the three bands, over the shot noise of one tilt", False),
+        mx("Error: largest band, over the shot noise of one tilt", False),
         mx("ZLP zero-loss peak, 0.7 eV wide; the slit is centered on it", False),
-        mx("*C*_c chromatic aberration 2.7 mm: a loss Δ*E* shifts focus by *C*_c Δ*E* / *E*", False),
-        mx("non-isochromaticity: change of the ZLP energy across the field", False),
-        mx("*L*_in inelastic mean free path: 395, 435 nm at 15, 20 eV (Rice 2018)", False),
-        mx("Loss spectrum: Drude peak 21 eV, onset 7.5 eV, fit to *L*_in (estimate)", False),
+        mx("*C*_c chromatic aberration 2.7 mm: focus shift *C*_c Δ*E* / *E*", False),
+        mx("non-isochromaticity: ZLP energy change across the field", False),
+        mx("*L*_in inelastic mean free path, 395 nm at 15 eV (Rice 2018)", False),
+        mx("Loss model: peak 21 eV, onset 7.5 eV (estimate)", False),
     ], size=14, color=INK2, spacing=1.25)
     take_home(s, f"Slits of 10 to 20 eV cost under {math.ceil(worst * 1000) / 10:.1f}% of the shot noise of one tilt "
               "to 400 nm; 5 eV slits clip with drift")

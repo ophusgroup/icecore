@@ -19,11 +19,11 @@ import numpy as np
 import common as cm
 
 LABELS = {
-    "ctf": ("Defocus and CTF", "one multiply"),
+    "ctf": ("CTF (contrast transfer function)", "one multiply"),
     "mag": ("Magnification distortion, 0.5%", "one resampling"),
     "path": ("Longer path at 60° tilt", "{tilt:.1f}× slices, ±60°"),
     "gradient": ("Defocus gradient, 1 µm field", "one CTF per strip"),
-    "cs": ("Spherical aberration", "same multiply"),
+    "cs": (r"Spherical aberration $C_\mathrm{s}$", "same multiply"),
     "dof": ("Focus through the lamella", "multislice"),
     "astig": ("Astigmatism, 50 nm", "same multiply"),
     "mtf": ("Detector blur", "one multiply"),
