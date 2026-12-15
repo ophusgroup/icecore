@@ -397,3 +397,14 @@ div.article.footer.myst-primary-sidebar-footer {
 .myst-primary-sidebar-footer p a:hover {
   opacity: 1;
 }
+
+/* KaTeX keeps a hidden, absolutely positioned copy of each formula for screen
+   readers. Anchor it to its formula, or it widens the page on a phone. */
+.katex { position: relative; }
+
+/* The hover link after a heading never shows on a phone, but it can run past
+   the right edge and make the page scroll sideways. */
+@media (max-width: 639px) {
+  a[aria-label="Link to this Section"],
+  a[aria-label="Link to References"] { display: none; }
+}
