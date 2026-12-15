@@ -520,32 +520,40 @@ def slide_energy_filter(s):
     nf = sl["none"]["err"]
     r = table()["rows"]
     c = cost()
+    cd = json.loads((DATA / "chromatic_distortion_t2000.json").read_text())["cases"]
+    on = {t: json.loads((DATA / f"energy_onset_t{t}.json").read_text()) for t in (2000, 4000)}
     top_lines(s, [
         f"Cost: one image per passed loss energy, {c['fft_ms']:.0f} ms at 4096² on one L40S GPU, plus calibration",
         f"A 20 eV slit costs {top(sl['20']['err']):.1%} of the shot noise of one tilt at 200 nm; no filter costs "
         f"{min(nf.values()):.0%} to {max(nf.values()):.0%}",
     ])
     picture(s, "fig_energy_filter.png", x=0.3, y=1.95, h=3.95)
-    # artifacts: three aligned columns
-    x0, xs, ws, y0, rh, fs = 6.95, (6.95, 8.95, 11.45), (2.0, 2.5, 1.8), 2.0, 0.34, 13
-    rows = [("Artifact", "Size (source)", "Error, 200 nm"),
-            ("Non-isochromaticity", "0.3 to 1 eV (datasheet)", f"{fmt(top(sh['20_1']['err_vs_centred']))} (20 eV slit)"),
-            ("ZLP drift", "±1.5 eV per day (datasheet)", f"{fmt(top(sh['20_1.5']['err_vs_centred']))} (20 eV slit)"),
-            ("5 eV slit clips the ZLP", "drift over 1.5 eV", "dose loss only"),
-            ("Geometric distortion", "in the 0.5% magnification", f"{fmt(r['mag_particle']['2000']['3A'])} at 3 Å, aligned")]
+    # artifacts at the limits of the Thermo datasheet (DS0352): three aligned columns
+    x0, xs, ws, y0, rh, fs = 6.95, (6.95, 8.8, 11.45), (1.85, 2.6, 1.8), 1.98, 0.32, 13
+    rows = [("Artifact", "Limit (Thermo datasheet)", "Error, 200 nm"),
+            ("Non-isochromaticity", "< 1 eV (Selectris), < 0.3 eV (X)",
+             f"{fmt(top(sh['20_1']['err_vs_centred']))} (20 eV slit)"),
+            ("ZLP drift", "< ±1.5 eV per 24 h", f"{fmt(top(sh['20_1.5']['err_vs_centred']))} (20 eV slit)"),
+            ("5 eV slit clips the ZLP", "2.5 eV, both limits added", "half the dose lost"),
+            ("Geometric distortion", "< 0.5% (Selectris), < 0.1% (X)",
+             f"{fmt(r['mag_particle']['2000']['3A'])} at 3 Å, aligned"),
+            ("Chromatic distortion", "< 0.4% (Selectris), < 0.1% (X)",
+             f"{cd['Selectris, 10 eV, X-FEG']['total']['3A']:.2f} at 3 Å, estimate")]
+    assert abs(sh["5_2.5"]["zlp_clipped"] - 0.5) < 0.01
     for i, row in enumerate(rows):
         for x, w, txt in zip(xs, ws, row):
             tb = label(s, x, y0 + i * rh, w, rh, [(txt, "b" if i == 0 else "")], fs, INK2 if i == 0 else BLACK)
             tb.text_frame.word_wrap = False     # one line per cell; columns are spaced for the widest cell
     line(s, x0, y0 + rh - 0.01, 13.1, y0 + rh - 0.01, GREY, 0.75)
-    lines_box(s, x0 - 0.05, y0 + 5 * rh + 0.2, 6.2, [
+    lines_box(s, x0, y0 + len(rows) * rh + 0.1, 6.15, [
         mx("Error: largest band, over the shot noise of one tilt", False),
         mx("ZLP zero-loss peak, 0.7 eV wide; the slit is centered on it", False),
         mx("*C*_c chromatic aberration 2.7 mm: focus shift *C*_c Δ*E* / *E*", False),
         mx("non-isochromaticity: ZLP energy change across the field", False),
+        mx("chromatic distortion: image position changes with energy", False),
         mx("*L*_in inelastic mean free path, 395 nm at 15 eV (Rice 2018)", False),
         mx("Loss model: peak 21 eV, onset 7.5 eV (estimate)", False),
-    ], size=14, color=INK2, spacing=1.25)
+    ], size=14, color=INK2, spacing=1.2)
     take_home(s, f"Slits of 10 to 20 eV cost under {math.ceil(worst * 1000) / 10:.1f}% of the shot noise of one tilt "
               "to 400 nm; 5 eV slits clip with drift")
     sw = ef[2000]
@@ -568,15 +576,29 @@ def slide_energy_filter(s):
         f"no filter {' / '.join(f'{v:.2f}' for v in sl['none']['snr'].values())}",
         "15 eV and narrower pass no losses here by construction; the 15 eV row of Beam and Detection: Effects by "
         "Priority uses 3% of plasmon losses as a flat background (Himes and Grigorieff 2021), 0.0003 at 20 Å",
-        "Non-isochromaticity under 0.3 eV (Selectris X), under 1.0 eV (Selectris), slit drift under ±1.5 eV per "
-        "24 h: datasheet DS0352 as quoted in a search, not read; GIF Quantum 1.5 to 2.75 eV, secondary source",
-        "Shifts applied to the whole field, an upper bound; 2.5 eV costs at most 0.4% of the shot noise of one "
-        "tilt at 400 nm",
-        f"ZLP 0.7 eV FWHM (Nakane 2020): a 5 eV slit loses {sh['5_1.5']['zlp_clipped']:.2%} at 1.5 eV drift, "
-        f"{sh['5_2.5']['zlp_clipped']:.0%} at 2.5 eV; a 10 eV slit neither clips nor passes losses up to 2.5 eV",
-        "Distortion: the filter's share of the 0.5% magnification is unknown; map it per instrument, one "
-        "resampling; after per-particle alignment "
-        f"{' / '.join(fmt(v) for v in r['mag_particle']['2000'].values())} (20 / 7 / 3 Å)",
+        f"Onset of losses: the application note says 6 to 7 eV; a 20 eV slit then costs "
+        f"{top(on[2000]['7']['20']['err']):.1%} to {top(on[2000]['6']['20']['err']):.1%} of the shot noise of one tilt "
+        f"at 200 nm, {top(on[4000]['7']['20']['err']):.1%} to {top(on[4000]['6']['20']['err']):.1%} at 400 nm; a 15 eV "
+        f"slit passes a few losses, at most {top(on[4000]['6']['15']['err']):.1%}; a centered 10 eV slit passes none",
+        "Limits: Thermo datasheet DS0352, filter performance table; X is the Selectris X at 300 kV; minimum slit 2 eV, "
+        "1 eV (X)",
+        "Selectris application note v2.1: 10 eV is the usual slit for cryoEM; non-isochromaticity can reach a few eV "
+        "at the lowest magnifications",
+        "Drift and non-isochromaticity applied to the whole field, an upper bound; 2.5 eV costs at most 0.4% of the "
+        "shot noise of one tilt at 400 nm",
+        f"ZLP 0.7 eV FWHM (Nakane 2020): a 5 eV slit loses {sh['5_1.5']['zlp_clipped']:.2%} at 1.5 eV, "
+        f"{sh['5_2.5']['zlp_clipped']:.0%} at 2.5 eV (drift 1.5 eV plus non-isochromaticity 1 eV); a 10 eV slit "
+        "neither clips nor passes losses up to 2.5 eV",
+        "Geometric distortion: a Selectris at its limit gives the whole 0.5% of the magnification row; after "
+        "per-particle alignment "
+        f"{' / '.join(fmt(v) for v in r['mag_particle']['2000'].values())} (20 / 7 / 3 Å); one resampling with a "
+        "measured map",
+        "Chromatic distortion (estimate): the datasheet gives no energy range; 0.4% of the distance from the center "
+        f"over 10 eV costs {cd['Selectris, 10 eV, X-FEG']['total']['3A']:.2f} at 3 Å, over 20 eV "
+        f"{fmt(cd['Selectris, 20 eV, X-FEG']['total']['3A'])}; Selectris X "
+        f"{fmt(cd['Selectris X, 10 eV, X-FEG']['total']['3A'])} or less; 1 µm field",
+        "Most of it at 3 Å is the 0.7 eV width of the ZLP smearing the image, not the passed losses "
+        f"({fmt(top(cd['Selectris, 10 eV, X-FEG']['losses']))} or less)",
         "Cost: 12 loss energies here; calibration is ZLP centering, isochromaticity tuning and a distortion map",
     ]))
 
