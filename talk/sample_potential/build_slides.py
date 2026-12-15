@@ -147,8 +147,8 @@ def label(slide, x, y, w, h, runs, size=16, color=BLACK, align=PP_ALIGN.LEFT, an
     return tb
 
 
-def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6):
-    tb = textbox(slide, x, y, w, 0.47 * len(items) + 0.1)
+def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6, h=None):
+    tb = textbox(slide, x, y, w, h if h is not None else 0.47 * len(items) + 0.1)
     tf = tb.text_frame
     for i, runs in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
@@ -175,9 +175,12 @@ def lines(slide, items, size=20, x=0.35, y=1.05, w=12.6, color=BLACK, dy=0.42):
         label(slide, x, y + i * dy, w, dy, runs, size, color)
 
 
-def take_home(slide, items, size=20, y=6.43):
-    """The take-home line at the bottom (rule 11), with the deck's Wingdings square bullet, not bold, left."""
-    bullets(slide, items, size, y=y if len(items) == 1 else y - 0.21)
+def take_home(slide, items, size=20, y=6.24, h=0.56):
+    """The take-home line at the bottom (rule 11), with the deck's Wingdings square bullet, not bold, left.
+    Deck rule (CONVENTIONS.md): one line, box top 6.24 in, height 0.56 in, clear of the logo at 6.97 in;
+    everything else above 6.12 in (check_layout.py)."""
+    assert len(items) == 1
+    bullets(slide, items, size, y=y, h=h)
 
 
 def picture(slide, name, x=None, y=FIG_Y, h=FIG_H, right=13.05):
@@ -298,8 +301,7 @@ def slide_potential(s):
     lines(s, [
         [("The band limit is ", "")] + TMAX_EQ + [(" for pixel size ", "")] + DX + [(", fraction ", "")] + FF +
         [(" of Nyquist kept, ", "")] + LAM + [(" = 0.02 Å", "")],
-        FF + [(" = 2/3 keeps aliased products out of the band (Orszag 1971); weak objects alias at second order",
-               "")],
+        FF + [(" = 2/3 keeps aliasing out of the band (Orszag 1971); weak objects alias at second order", "")],
     ])
     kplane_pixels(s, cx=1.85, cy=4.0, h=1.45)
     picture(s, "fig_bandlimit.png", y=2.05, h=4.0)
@@ -367,7 +369,7 @@ def slide_hydrogen(s):
     label(s, 8.35, 2.34, 4.9, 0.32, [("f", "mi"), (": scattering factor,  ", ""), ("q", "mi"),
                                      (": spatial frequency,  ", ""), ("r", "mi"), (": bond length", "")], 13, INK2)
     label(s, 0.3, 2.47, 4.5, 0.3, "united atom: H merged into its heavy atom", 13, INK2)
-    pic = picture(s, "fig_hydrogen.png", y=2.78, h=3.65)
+    pic = picture(s, "fig_hydrogen.png", y=2.78, h=3.3)
     pic.left = emu((13.333 - pic.width / 914400) / 2)
     take_home(s, ["Explicit H: 17% more GPU time; keep it for averages"])
     notes(s, (
@@ -417,10 +419,9 @@ def slide_coarse(s):
     """Coarse pixels with the add-back of absorbed electrons, against the shot noise of one tilt."""
     l50, l200, l800 = (LOSS_025[t] for t in (50, 200, 800))
     lines(s, [
-        [("With 0.25 Å pixels, e⁻ past ", "")] + TMAX + [(f" = 26 mrad are absorbed: {l50:g}%, {l200:g}%, {l800:g}% "
-                                                         f"at 50, 200, 800 nm", "")],
-        [("The aperture blocks them anyway; coarser pixels bring ", "")] + TMAX_EQ + [(", ", "")] + FF +
-        [(" = 2/3, below 10 mrad", "")],
+        [("At 0.25 Å pixels, e⁻ past ", "")] + TMAX + [(f" = 26 mrad are absorbed: {l50:g}, {l200:g}, {l800:g}% "
+                                                       f"at 50, 200, 800 nm", "")],
+        [("The aperture blocks them anyway; coarser pixels bring ", "")] + TMAX_EQ + [(" below 10 mrad", "")],
     ])
     y_end = kplane_zones(s, cx=2.0, cy=3.6, h=0.95)
     y, dy = y_end + 0.12, 0.33
