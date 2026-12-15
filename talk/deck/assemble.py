@@ -279,11 +279,48 @@ def main():
         if sid not in order:
             prs.part.drop_rel(by_id[sid].get(qn("r:id")))
 
+    # Slide numbers on the "Title and Content" layout clip at the right edge in PowerPoint for Mac (v07 check).
+    for lay in prs.slide_layouts:
+        for sh in lay.shapes:
+            if sh.name == "TextBox 15":
+                sh.left, sh.width = int(11.95 * 914400), int(1.10 * 914400)
+
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     prs.save(out)
     for i, (key, n, t, flag) in enumerate(report, 1):
         print(f"{i:2d}  {key:9s} {n:<2d} {t}{'   [cut?]' if flag == 'CUT' else ''}")
     print(f"wrote {out} ({os.path.getsize(out) / 1e6:.1f} MB, {len(order)} slides)")
+    powerpoint_checks(out)
+
+
+def powerpoint_checks(path):
+    """Problems PowerPoint for Mac shows and our renders do not (v07 check, CONVENTIONS.md)."""
+    import re
+    import zipfile
+    from pptx import Presentation as P
+    bad_math = []
+    with zipfile.ZipFile(path) as z:
+        names = sorted((n for n in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)),
+                       key=lambda n: int(re.findall(r"\d+", n)[-1]))
+        for n in names:
+            if re.search("[\U0001D400-\U0001D7FF]", z.read(n).decode("utf8")):
+                bad_math.append(n.split("/")[-1])
+    low, small = [], []
+    for i, sl in enumerate(P(path).slides, 1):
+        for sh in sl.shapes:
+            if sh.top is None or sh.height is None:
+                continue
+            if (sh.top + sh.height) / 914400 > 6.85 and sh.has_text_frame and sh.text_frame.text.strip():
+                low.append((i, sh.name, round((sh.top + sh.height) / 914400, 2)))
+            if sh.has_text_frame:
+                for p in sh.text_frame.paragraphs:
+                    for r in p.runs:
+                        if r.font.size is not None and r.font.size.pt < 10 and r.text.strip():
+                            small.append((i, sh.name, r.font.size.pt))
+                            break
+    print(f"math italic codepoints (dropped by PowerPoint for Mac): {bad_math or 'none'}")
+    print(f"text boxes ending below 6.85 in (logo at 6.97 in): {low or 'none'}")
+    print(f"runs under 10 pt: {sorted(set(small)) or 'none'}")
 
 
 if __name__ == "__main__":
