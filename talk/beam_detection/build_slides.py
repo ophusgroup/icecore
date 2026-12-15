@@ -219,6 +219,10 @@ def picture(slide, name, x=None, y=FIG_Y, h=FIG_H, right=13.05, w=None):
     return pic
 
 
+ISOLATED = ("Computed with isolated atoms, before the bonding correction; method errors changed by 10 to 25% in the "
+            "corrected run, not rerun here")     # every slide from the cell1000s_rowc exit waves (v19)
+
+
 def notes(slide, text):
     slide.notes_slide.notes_text_frame.text = text
 
@@ -631,6 +635,8 @@ def main():
             ph._element.getparent().remove(ph._element)
     s6.shapes.title.text = "Beam Effects: Energy Filter"
     slide_energy_filter(s6)
+    for s in (sl[0], sl[1], sl[2], sl[4], s6):   # not the tilt slide, which the tilt_geometry piece replaces
+        notes(s, s.notes_slide.notes_text_frame.text + "\n• " + ISOLATED)
     prs.save(str(OUT))
     print("wrote", OUT)
 
