@@ -207,4 +207,8 @@ v19 built 15 December, 06:36. Charged residues changed from "for averages" to al
 
 ## v20 (15 December, Colin's own edit of v19, 56 slides; do not rebuild over it)
 
-Slide 9, "What a 10% Error Means": "not fully justified, the audience will push back". Replaced by "Meaning of 10% Error" (talk/deck/meaning10.py, one-slide deck to paste): at FSC = 0.143 the signal is 33% of the noise left, so a 10% error is a third of the weakest signal trusted; model correlates 0.88 with the truth, data 0.50.
+Slide 9, "What a 10% Error Means": "not fully justified, the audience will push back". Replaced by "Meaning of 10% Error" (meaning10.py, one slide to paste). What failed and why:
+- v01 put 10% next to FSC = 0.143 without linking them: "this slide still makes NO SENSE ... seems arbitrary".
+- v02 showed the FSC = 0.143 limit moving from 3.00 to 3.03 Å, his idea, but the 3 Å was assumed: "where does no error 3 A come from? this seems unmotivated".
+- v03 starts from a measured average (Tegunov 2021, 17,890 ribosomes in cells, 3.5 Å, B = 86 Å²): 10% model error = 10% more noise = 10% more particles for the same resolution, at any resolution.
+Lesson: start from a measured number, and show the link between the limit and what the audience cares about.
