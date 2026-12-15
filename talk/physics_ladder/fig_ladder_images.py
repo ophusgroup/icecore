@@ -9,7 +9,8 @@ the gray scale of its absorptive multislice image (±3 standard deviations in th
 taken at 3 um underfocus, measured at the lamella mid-plane, and have no shot noise.
 SHIFT (default 0.3) moves the crop toward the lower left of the displayed panel by that fraction
 of its width (Colin, v04 review: take in more of the round and membrane structures).
-fig_ladder_diff.py uses the same grid and crop, so the two figures line up when the slide flips.
+The panels here are WIDE_A long, extended to the right of the square CROP_A region that fig_ladder_diff.py
+shows, so the images fill the slide; the left edge, the height and the rows are the same in both figures.
 """
 import json
 import sys
@@ -40,6 +41,7 @@ summ = json.loads(next(root.glob("seed*/summary.json")).read_text())
 dx = summ["dx"]
 THICK = (250, 2000, 8000)
 W = int(CROP / dx)
+WIDE_A = 470.0                 # length of the wide panels of this figure, at the same height as the square crop
 
 
 def lowpass(img, q_cut=0.15):
@@ -55,38 +57,43 @@ def centred(img):
     return np.roll(img, (sx, sy), axis=(0, 1))
 
 
-def crop(img):
+def crop(img, long_A=None):
     # panels are shown as crop(img).T with origin="lower": axis 0 runs left to right, axis 1 bottom to top,
     # so the lower left is smaller indices on both axes
     c0 = img.shape[0] // 2 - int(round(SHIFT * W))
-    return img[c0 - W // 2:c0 + W // 2, c0 - W // 2:c0 + W // 2]
+    lo = c0 - W // 2
+    hi = c0 + W // 2 if long_A is None else lo + int(round(long_A / dx))
+    assert lo >= 0 and hi <= img.shape[0], "crop runs over the edge of the field"
+    return img[lo:hi, c0 - W // 2:c0 + W // 2]
 
 
-def reference(t):
+def reference(t, long_A=None):
     """Low-pass absorptive multislice image (rung 5, the grid's reference), centred, and its display
     scale (3 standard deviations in the crop)."""
     ref = lowpass(centred(np.load(root / "images" / f"r5_t{t}.npy")))
-    return ref, 3 * crop(ref).std()
+    return ref, 3 * crop(ref, long_A).std()
 
 
-# Panel geometry in inches, shared by both figures: placed at the same point of their slides, the first four
-# columns land on the same spot, so the images turn into their differences when the slide flips.
+# Panel geometry in inches, shared by both figures: rows, row labels and the left edge of the first column are the
+# same, the panels of this figure are wider (Colin, v19: big images matter more than an exact flip).
 P, GAP, X0, TOP = 1.46, 0.05, 0.42, 0.27     # panel, gap, row label strip, column name strip
-CB_GAP, CB_W, CB_LAB = 0.12, 0.13, 0.68      # colorbar
+CB_GAP, CB_W, CB_LAB = 0.12, 0.13, 0.55      # colorbar
 COLUMN = {1: "Weak phase", 2: "Strong phase", 3: "Single scattering", 4: "Multislice", 5: "Absorptive multislice"}
 
 
-def grid_figure(rungs):
-    """3 thickness rows x len(rungs) image columns plus a colorbar strip, shared by both figures."""
+def grid_figure(rungs, long_A=None):
+    """3 thickness rows x len(rungs) image columns plus a colorbar strip, shared by both figures; panels are
+    square, or long_A wide at the same scale."""
     n, m = len(rungs), len(THICK)
-    w = X0 + n * P + (n - 1) * GAP + CB_GAP + CB_W + CB_LAB
+    pw = P if long_A is None else P * long_A / CROP
+    w = X0 + n * pw + (n - 1) * GAP + CB_GAP + CB_W + CB_LAB
     h = TOP + m * P + (m - 1) * GAP
     fig = plt.figure(figsize=(w, h))
 
     def box(x, y, bw, bh):      # inches from the top left
         return fig.add_axes([x / w, 1 - (y + bh) / h, bw / w, bh / h])
 
-    axs = [[box(X0 + j * (P + GAP), TOP + i * (P + GAP), P, P) for j in range(n)] for i in range(m)]
+    axs = [[box(X0 + j * (pw + GAP), TOP + i * (P + GAP), pw, P) for j in range(n)] for i in range(m)]
     for i, t in enumerate(THICK):
         for j, r in enumerate(rungs):
             ax = axs[i][j]
@@ -98,10 +105,10 @@ def grid_figure(rungs):
                 sp.set_color("#cfcfcf")
                 sp.set_linewidth(0.6)
             if i == 0:
-                ax.set_title(COLUMN[r], fontsize=12.5, color=S.RUNG_COLOR[r], pad=4, fontweight="bold")
+                ax.set_title(COLUMN[r], fontsize=12.5 if long_A is None else 15, color=S.RUNG_COLOR[r], pad=4, fontweight="bold")
             if j == 0:
                 ax.set_ylabel(f"{t // 10} nm", fontsize=15, labelpad=5)
-    cax = box(X0 + n * P + (n - 1) * GAP + CB_GAP, TOP, CB_W, h - TOP)
+    cax = box(X0 + n * pw + (n - 1) * GAP + CB_GAP, TOP, CB_W, h - TOP)
     cax.grid(False)
     return fig, axs, cax
 
@@ -120,14 +127,15 @@ def colorbar(fig, cax, cmap, label):
 
 if __name__ == "__main__":
     rungs = (1, 2, 3, 4, 5)
-    fig, axs, cax = grid_figure(rungs)
-    stats = {"tag": TAG, "crop_A": CROP, "rms_over_ref": {}, "rms_diff_over_ref": {}, "correlation": {}}
+    fig, axs, cax = grid_figure(rungs, WIDE_A)
+    stats = {"tag": TAG, "crop_A": CROP, "wide_A": WIDE_A, "rms_over_ref": {}, "rms_diff_over_ref": {}, "correlation": {}}
     for i, t in enumerate(THICK):
-        ref, vmax = reference(t)
+        ref, vmax = reference(t, WIDE_A)
+        print(f"{t // 10} nm: rms of the wide region over the square one {vmax / 3 / crop(ref).std():.3f}")
         for j, r in enumerate(rungs):
             img = ref if r == 5 else lowpass(centred(np.load(root / "images" / f"r{r}_t{t}.npy")))
-            axs[i][j].imshow(crop(img).T / vmax, cmap="gray", vmin=-1, vmax=1, origin="lower", interpolation="lanczos")
-            c, c0 = crop(img), crop(ref)
+            axs[i][j].imshow(crop(img, WIDE_A).T / vmax, cmap="gray", vmin=-1, vmax=1, origin="lower", interpolation="lanczos")
+            c, c0 = crop(img, WIDE_A), crop(ref, WIDE_A)
             key = f"r{r}_{t // 10}nm"
             stats["rms_over_ref"][key] = float(c.std() / c0.std())
             stats["rms_diff_over_ref"][key] = float((c - c0).std() / c0.std())

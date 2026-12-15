@@ -41,6 +41,8 @@ ALS14 = 1 / (1 / 435 + 1 / AP["L_out_nm_interference"][AP["theta_mrad"].index(14
 PASS = LS["pass"]
 STANDIN = LS["tag"].startswith("standin")
 assert LK["tag"] == LS["tag"], "inelastic_leak.json and ladder_summary.json come from different runs"
+IM = json.loads((FIG / "ladder_images.json").read_text())
+assert IM["tag"] == LS["tag"], "ladder_images.json is for another run"
 
 prs = Presentation(str(SRC))
 ids = prs.slides._sldIdLst
@@ -266,8 +268,8 @@ notes(s, bullets_note(
 # ---------------------------------------------------------------- slide 7b: error of each method
 s = s7b
 retitle(s, "Physics: Error of Each Method")
-# both grids are drawn in true inches and placed at the same point, so the images of the slide before turn into
-# their differences when the slide flips
+# both grids are drawn in true inches and placed at the same point: same rows and left edge as the images of the
+# slide before, whose panels run further to the right
 GRID_X, GRID_Y, GRID_H = 0.25, 1.33, 4.75
 text(s, 0.67, 1.0, 5.99, 0.3, "Each image minus absorptive multislice", size=15, align="c", name="Images show")
 pic(s, FIG / "ladder_diff.png", (GRID_X, GRID_Y, 9.0, GRID_H), "Differences by method", halign="l", valign="t")
@@ -300,7 +302,7 @@ I4, I5 = LS["mean_I4"][-1], LS["mean_I5"][-1]
 notes(s, bullets_note(
     "Left: each method's image minus the absorptive multislice image, ±3 rms of the reference image in that row; "
     "white is no error; 3 µm underfocus at the lamella mid-plane, no shot noise, low-pass about 7 Å for display",
-    "Same region, scale and panel positions as 'Physics: Images from Each Method'",
+    f"Panels: the left {IM['crop_A']:g} Å of the panels in 'Physics: Images from Each Method'",
     "Right: error power in the band (20 Å shapes 16–25 Å, 7 Å helices and sheets 5.6–8.75 Å, 3 Å side chains "
     "2.4–3.75 Å) over the shot noise power of one 3 e/Å² tilt, zero-loss image, from forward's grid; pass line 10%, "
     "for an average of N particles 10% / N; full field, so one particle can only do better",
@@ -650,33 +652,28 @@ notes(s, bullets_note(
 
 # ====================================================================== last slide of the piece: the images
 # themselves, for the place right before "Physics: Error of Each Method"
-IM = json.loads((FIG / "ladder_images.json").read_text())
-assert IM["tag"] == LS["tag"], "ladder_images.json is for another run"
 i_rms, i_dif, i_cor = IM["rms_over_ref"], IM["rms_diff_over_ref"], IM["correlation"]
 # the take-home is what the images show: check it against the numbers
 assert min(i_cor[f"r{r}_25nm"] for r in range(1, 5)) > 0.98 and max(i_dif[f"r{r}_25nm"] for r in range(1, 5)) < 0.2
 assert all(round(i_rms[f"r{r}_800nm"]) == 2 for r in (1, 3)) and all(abs(i_rms[f"r{r}_800nm"] - 1) < 0.05 for r in (2, 4))
 s = img
 retitle(s, "Physics: Images from Each Method")
-pic(s, FIG / "ladder_images.png", (GRID_X, GRID_Y, 9.0, GRID_H), "Images by method", halign="l", valign="t")
-text(s, 0.67, 1.0, 7.5, 0.3, "3 µm underfocus at the lamella mid-plane, no shot noise", size=15, align="c",
-     name="Images show")
-text(s, 9.4, 1.6, 3.75, 0.9, [
-    {"text": f"Same {IM['crop_A']:g} Å region in all panels", "bullet": True},
-    {"text": "One gray scale per row", "bullet": True},
-], size=16, name="Beside images")
-take_home(s, "All alike at 25 nm; at 800 nm weak phase and single scattering have 2× the contrast of multislice")
+pic(s, FIG / "ladder_images.png", (GRID_X, GRID_Y, 12.9, GRID_H), "Images by method", halign="l", valign="t")
+text(s, 0.67, 1.0, 11.64, 0.3, "Same region in all panels, one gray scale per row; 3 µm underfocus at the lamella "
+     "mid-plane, no shot noise", size=15, align="c", name="Images show")
+take_home(s, "Alike at 25 nm; at 800 nm weak phase and single scattering have about 2× the contrast of multislice")
 notes(s, bullets_note(
-    f"Contrast images (intensity over its mean, minus 1) of the same {IM['crop_A']:g} Å region of the benchmark cell, "
+    f"Contrast images (intensity over its mean, minus 1) of the same {IM['wide_A']:g} × {IM['crop_A']:g} Å region of the "
+    "benchmark cell, "
     "low-pass about 7 Å for display; 25, 200 and 800 nm lamellae about the same mid-plane",
     "Gray scale: each row uses ±3 rms of its absorptive multislice image, so contrast compares along a row, not "
     "between rows",
-    f"25 nm: every method correlates with absorptive multislice at {min(i_cor[f'r{r}_25nm'] for r in range(1, 5)):.2f} or "
+    f"25 nm: every method correlates with absorptive multislice at {math.floor(100 * min(i_cor[f'r{r}_25nm'] for r in range(1, 5))) / 100:.2f} or "
     "better in this region",
     f"800 nm: rms contrast against absorptive multislice is {i_rms['r1_800nm']:.1f}× for weak phase, "
     f"{i_rms['r3_800nm']:.1f}× for single scattering, {i_rms['r2_800nm']:.1f}× for strong phase and "
-    f"{i_rms['r4_800nm']:.1f}× for multislice. Those two are first order, so scattering never depletes their "
-    "unscattered beam and the contrast keeps growing with thickness",
+    f"{i_rms['r4_800nm']:.1f}× for multislice. Weak phase and single scattering are first order, so scattering never "
+    "depletes their unscattered beam and the contrast keeps growing with thickness",
     f"Strong phase looks similar at 800 nm, but its fine detail is wrong: correlation {i_cor['r2_800nm']:.2f}, difference "
     f"{i_dif['r2_800nm']:.2f} of the image rms; the next slide, 'Physics: Error of Each Method', shows it",
     f"Run: {RUN}; Cs 2.7 mm, 10 mrad aperture" + (" (STAND-IN, not the benchmark)" if STANDIN else ""),
