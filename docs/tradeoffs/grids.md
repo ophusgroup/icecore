@@ -7,7 +7,7 @@ Each cell gives the lamella thickness up to which the error stays under the pass
 
 Colors: dark green passes at every thickness tested, light green passes at 200 nm, yellow passes only thinner lamellae, and gray fails even at 25 nm. The thinnest lamella tested is 25 nm and the thickest is 800 nm.
 
-Times are for one L40S GPU. The last row is one 200 nm image with the atoms already made, where ≈ marks an estimate good to about a factor of 2.
+Times are for one L40S GPU. The last row is one 200 nm image with the atoms already made, where ≈ marks an estimate; the real time could be up to 2× shorter or longer.
 
 ## Pass line at 10%
 

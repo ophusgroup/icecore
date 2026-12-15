@@ -26,8 +26,8 @@ All numbers are simulations of this one example cell, at 300 kV, 3 µm underfocu
 - **Thickness sets the noise.** A 200 nm lamella keeps 49% of the electrons in the zero-loss image, so its shot noise power is 2.0× that of no sample. At 800 nm it is 17.5×. [](benchmark/scoring.md)
 - **Projection models work for shapes in thin lamellae.** For 20 Å shapes, one strong phase screen passes up to 155 nm. For 3 Å side chains, the same model passes only to 36 nm, while multislice passes at every thickness tested. [](physics/errors.md)
 - **Multislice is affordable.** One 200 nm image of 4096² pixels takes about 34 s on one NVIDIA L40S GPU once the atoms are made. A 41-tilt series of an 800 nm field takes about 14 GPU hours with 1 Å pixels. [](tilt/geometry.md)
-- **Water needs atoms, but any atoms with the right statistics will do.** Continuum water misses solvent noise worth 4 to 19% of the shot noise of one tilt for 20 Å shapes. A Gaussian field with the right spectrum replaces it. [](surrogates/water.md)
-- **Proteins do not need atoms every time.** Density maps and stamped templates reproduce atomic proteins well below the pass line for one tomogram. [](sample/proteins.md)
+- **Water needs its noise, from atoms or from a random field.** Continuum water misses solvent noise worth 4 to 19% of the shot noise of one tilt for 20 Å shapes. A Gaussian field with the right spectrum replaces it. [](surrogates/water.md)
+- **Proteins need atoms, or maps made from atoms.** Density maps and stamped templates reproduce atomic proteins well below the pass line for one tomogram. [](sample/proteins.md)
 - **Motion and damage come first on the list of what is missing.** By tilt 41, leaving damage out costs 46% of the shot noise of one tilt for 20 Å shapes. Motion can cost more than 10% for 3 Å side chains from the first tilt. Neither is part of the benchmark images, and the tilt of a lamella during an exposure has not been measured. [](motion/motion.md)
 
 ## Where to start

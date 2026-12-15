@@ -41,5 +41,5 @@ Making the water of the 200 nm lamella takes about 7 h on 32 CPU threads, once p
 
 ```{admonition} Estimates
 :class: note
-No full tilt series was run. These times are scaled from one benchmark image, 100 nm wide and 200 nm thick, and are good to about a factor of 2.
+No full tilt series was run. These times are scaled from one benchmark image, 100 nm wide and 200 nm thick, and the real time could be up to 2× shorter or longer.
 ```

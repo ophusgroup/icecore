@@ -35,7 +35,7 @@ Multislice, and removes energy losses. 34 s
 :::
 ::::
 
-Times are for one 200 nm image of 4096² pixels with 2.5 Å slices on one NVIDIA L40S GPU, with the atoms already made. The estimates are scaled from another GPU and are good to about a factor of 2. Weak phase and strong phase do the same work, so the difference between them is timing noise.
+Times are for one 200 nm image of 4096² pixels with 2.5 Å slices on one NVIDIA L40S GPU, with the atoms already made. The estimates are scaled from another GPU and the real time could be up to 2× shorter or longer. Weak phase and strong phase do the same work, so the difference between them is timing noise.
 
 ## Weak phase
 
