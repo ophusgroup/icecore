@@ -10,12 +10,19 @@ Four slides for the Biohub talk (15 Dec 2026). The deck maps them by position; s
 
 v06 review fixes (14 Dec, accuracy review): opening row (a) is "coarse-grained proteins, continuum water", the field 100 × 100 nm; "one tilt" not "one tomogram"; benchmark slit 15 eV (L_in 395 nm, forward/icefwd/potential.py), 20 eV only beside Rice's 322 nm; every time names its machine and what it counts. Lines with a Cambria Math run get an exact spacing in points: Cambria Math's Windows line height is 5.58 em (Arial 1.12 em, read from PowerPoint's Cambria.ttc), so a percentage spacing would push those lines down in PowerPoint; Quick Look does not show it (found by the tilt piece). Not yet opened in PowerPoint.
 
+v19 (15 Dec):
+- Opening grid: column names only (the method drawings are on the next deck slide). Three rows of 0.84 in, level with the top and bottom of the benchmark drawing.
+- Pass rule worded the same on the scoring and roadmap slides: model error under a tenth of the noise that is left, which is 10% of the shot noise of one tilt for one tomogram and 10% / N for an average of N particles. The roadmap writes the two lines out under the charts, and the chart lines are named "one tomogram" and "average of 100" instead of bare percents.
+- Bands named in full on the faces: 20 Å shapes, 7 Å helices, 3 Å side chains. No text under 12 pt on slides 1 to 3. Slide 4 is unchanged; the deck replaces it.
+- Absorptive term: back to under 0.03% of the shot noise of one tilt (2.2e-4 at 800 nm, 7.7e-5 at 200 nm, 20 Å shapes), now computed here from forward's grid.json as error / shot_psd. The 0.2% came from `ladder_summary.json`, whose `ratio_*` are the grid's `error` values, error power before the division by the shot noise.
+- `numbers.json` writes `~` instead of the home folder.
+
 PowerPoint fixes (14 Dec, from the DigitalTwin v17 deck, read from a scratch copy): "passes up to N ≈ 70" 0.18 in right and 0.08 in up (clears the dotted line and the 10⁻⁶ tick in PowerPoint; in the Quick Look render "70" still touches the dotted line); the right caption of the sketch slide back to two lines, 6.55 in wide ("signal-to-noise ratio" spelled out, no acronym); "one L40S per image, estimate" 0.06 in right of the "10%" label. Layout rule (deck CONVENTIONS): take-home at top 6.24 in, 0.56 in tall; all other content ends above 6.12 in (Stanford logo at 6.97 in). `build_slides.py` stops if a shape breaks it.
 
 v07 review (14 Dec, fresh review via the orchestrator):
 - Sketch slide: "20S proteasome"; "signal-to-noise ratio (SNR)" defined in the caption (now three lines, table 0.1 in lower); table rows "If treated as noise, same as a dose cut of" and "(B = 100 Å², image B-factor)".
 - Roadmap: take-home "Accept errors below 10% of the shot noise of one tilt, and 10% / N for an average of N"; the Absorptive term and Atomic water lines moved to the notes, charts taller (row pitch 0.5 and 0.75 in). The surrogate is no longer "26× cheaper": it skips making the water (about 2 min per 200 nm on 32 CPU threads) and draws a slice in 5.6 ms against 9.0 ms for the explicit potential.
-- Absorptive term: read from the ladder summary (`ladder_summary.json`, multislice against absorptive multislice, largest band): 1.3e-3 of the shot noise at 800 nm (under 0.2%), 5e-5 at 200 nm. The old 3e-4 (0.03%) came from a range that stopped at 400 nm.
+- Absorptive term: this review changed 0.03% to 0.2%; that was wrong and is undone in v19 (see above).
 - Notes name no other slide by number.
 
 v07 (Colin's v06 notes: justify 10%, less text, HPC only):

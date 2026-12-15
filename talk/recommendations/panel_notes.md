@@ -14,7 +14,7 @@ For Colin only, not a slide. Error axis: error / shot noise of one 3 e/Å² tilt
    - thickest lamella under the 10% line: weak phase 100 nm (20 Å), 35 nm (3 Å); single scattering 102 to 149 nm; multislice 800 nm in every band
    - multislice at 200 nm: 3 × 10⁻⁵ of shot noise at 3 Å, so averages up to about 3,800 copies
    - absorptive multislice: multislice + absorptive potential for the losses a zero-loss filter removes (about 20 eV); not a full inelastic calculation
-   - absorptive term: sets the zero-loss dose; leaving it out changes contrast by under 0.2% of the shot noise of one tilt to 800 nm (0.005% at 200 nm, ladder summary); absorptive 34 s against multislice about 31 s (estimate) per 200 nm image on one L40S
+   - absorptive term: sets the zero-loss dose; leaving it out changes contrast by under 0.03% of the shot noise of one tilt to 800 nm (0.008% at 200 nm, forward grid); absorptive 34 s against multislice about 31 s (estimate) per 200 nm image on one L40S
    - 3 meV phonon loss: passes the energy filter with the zero-loss electrons, so it is not inelastic here
    - recommendations, physics chart
 3. **Physics is cheap, water is not; keep water atomic for now**

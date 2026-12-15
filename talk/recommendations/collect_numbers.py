@@ -111,7 +111,7 @@ SOURCED = {
     "attenuation_length_model_14mrad_nm": None,               # filled by ice_L_14mrad() from the ladder's JSON
     "benchmark_slit_eV": dict(value=15, what="energy slit of the benchmark: L_in = 395 nm (forward/icefwd/"
                               "potential.py mean_free_path_A 3950)", src="forward/icefwd/potential.py"),
-    "absorptive_contrast_change": None,                       # filled by absorptive_change() from the ladder summary
+    "absorptive_contrast_change": None,                       # filled by absorptive_change() from the grid
     "public_reference_size": dict(value={"inputs_MB": 70, "outputs_GB_per_row_seed": 3.5},
                                   what="scene inputs regenerated from code and seed; reference images and exit "
                                   "waves per representation and seed, float32", src="golden tests slide notes"),
@@ -260,20 +260,15 @@ def ice_L_14mrad():
 SOURCED["attenuation_length_model_14mrad_nm"] = ice_L_14mrad()
 
 
-def absorptive_change():
-    """Multislice against absorptive multislice (leaving the absorptive term out), error / shot noise of one tilt,
-    largest band, from the physics ladder's ladder_summary.json (its inel_max)."""
-    f = Path.home() / "Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/ladder_summary.json"
-    J = json.loads(f.read_text())
-    t = J["thicknesses_nm"]
-    per_t = [max(J[f"ratio_{b}"]["4"][i] for b in ("20A", "7A", "3A")) for i in range(len(t))]
+def absorptive_change(bands, t):
+    """Leaving the absorptive term out (multislice against absorptive multislice), error / shot noise of one tilt,
+    largest band. Uses band_errors(), which divides forward's error power by its shot_psd; the grid's "error" field
+    (and the ladder summary's ratio_*, copied from it) is error power before that division."""
+    per_t = [max(bands["r4"][b][i] for b in BANDS) for i in range(len(t))]
     return dict(value=max(per_t), at_200nm=per_t[t.index(200.0)], t_max_nm=t[-1],
                 what="leaving the absorptive term out changes the contrast by this much of the shot noise of one tilt "
                      f"(largest band; {t[0]:.0f} to {t[-1]:.0f} nm); the term sets the zero-loss dose",
-                src=f"{f} ({J['tag']}); talk/physics_ladder/build_physics_ladder.py inel_max")
-
-
-SOURCED["absorptive_contrast_change"] = absorptive_change()
+                src="forward grid.json, cells c4 error / shot_psd (err_over_shot r4)")
 
 
 def hpc_times():
@@ -368,6 +363,7 @@ def main():
         per_rung = {f"{r['thickness_nm']:.0f}": {k: r[k] for k in r if k.endswith("_s")} for r in C["rows"]}
     t_nm = [float(t) for t in grid["thicknesses_nm"]]
     bands = band_errors(grid, A, th_A, t_nm)
+    SOURCED["absorptive_contrast_change"] = absorptive_change(bands, t_nm)
     i200 = t_nm.index(200.0)
     spec = {"q": A["q"].tolist(), "t_nm": 200.0}
     for r, ra in ((1, 1), (2, 2), (3, 3), (4, 5)):      # seed 1 spectra; r4 = multislice without zero-loss term
@@ -385,7 +381,8 @@ def main():
         thickness_nm=grid["thicknesses_nm"], dose=grid["dose"],
         mean_I_zlp=mean_I5, mean_I_elastic=mean_I4,
         time_split=split, per_rung_mac_s=per_rung, sourced=SOURCED)
-    (HERE / "numbers.json").write_text(json.dumps(out, indent=1))
+    txt = json.dumps(out, indent=1).replace(str(Path.home()), "~")      # public repo: no home paths
+    (HERE / "numbers.json").write_text(txt)
 
     f = split["frac"]
     print(f"grid {a.grid}; cost {a.cost} ({machine})")

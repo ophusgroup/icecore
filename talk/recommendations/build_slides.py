@@ -280,10 +280,9 @@ def pow10(v):
 BAND_KEYS = ["20A", "7A", "3A"]
 BAND_COLOR = {"20A": BLUE, "7A": GREEN, "3A": ORANGE}
 BAND_TINT = {"20A": RGBColor(0xDC, 0xEA, 0xFA), "7A": RGBColor(0xD4, 0xEE, 0xE7), "3A": RGBColor(0xFD, 0xE6, 0xD9)}
-BAND_NAME = {"20A": ("20 Å", "structures"), "7A": ("7 Å", "helices, β sheets"), "3A": ("3 Å", "residues")}
 # what each band shows (Pintilie & Chiu 2021; Casañal et al. 2019; talk/deck/LITERATURE.md), and a label nudge
-BAND_DESC = {"20A": (("shape,", "detection"), 0.0), "7A": (("helices as rods,", "sheets as plates"), -0.05),
-             "3A": (("side chains,", "residue register"), 0.15)}
+BAND_DESC = {"20A": (("20 Å shapes", "detection"), 0.0), "7A": (("7 Å helices", "and sheets"), -0.05),
+             "3A": (("3 Å side chains", "residue register"), 0.16)}
 PURPLE = RGBColor(0x6A, 0x3D, 0x9A)
 E = N["err_over_shot"]
 T_NM = N["thickness_nm"]
@@ -351,8 +350,6 @@ def panel_lamellae(s):
 
 COLS = [("weak phase", "projection"), ("strong phase", "projection"), ("single", "scattering"),
         ("multislice", ""), ("absorptive", "multislice")]
-ICONS = HERE.parent / "physics_ladder/figs/method_icons"   # drawings of the ladder slide, one per column
-ICON_FILES = ["weak_phase", "strong_phase", "single_scattering", "multislice", "absorptive_multislice"]
 ROWS = [("coarse-grained proteins,", "continuum water"), ("atomic proteins,", "continuum water"),
         ("atomic proteins,", "atomic water")]
 
@@ -360,22 +357,15 @@ ROWS = [("coarse-grained proteins,", "continuum water"), ("atomic proteins,", "c
 def panel_grid(s):
     x0, x1 = 4.6, 13.0
     head(s, x0, x1, "Sample models and forward models", None)
-    cw, ch, gx, gy = 1.12, 0.56, 0.1, 0.12
+    cw, ch, gx, gy = 1.12, 0.84, 0.1, 0.14                   # three rows fill the 2.8 in of the drawing
     gw = 5 * cw + 4 * gx
     cx0 = x1 - gw - 0.1
-    icon_h = 0.85 if ICONS.exists() else 0.0                 # method drawing above each column name
-    ya, ry0 = 1.5, 2.1 + icon_h + 0.04                       # top arrow, first row
+    ya, ry0 = 1.5, 1.98                                      # top arrow; rows level with the benchmark drawing
     seg(s, cx0 - 0.12, ya, cx0 + gw + 0.08, ya, RED, 2.5, arrow=True)
     label(s, cx0 + gw - 1.9, ya - 0.19, 2.0, "more physics", 12, RED, bold=True, align=PP_ALIGN.RIGHT)   # at the head
     for j, (a, b) in enumerate(COLS):
         cx = cx0 + j * (cw + gx)
-        f = ICONS / f"{ICON_FILES[j]}.png"
-        if icon_h and f.exists():
-            # the PNGs are 600 x 527 with the sample frame at x 66 to 534: trim 15 px each side to centre it
-            iw = icon_h * 570 / 527
-            pic = s.shapes.add_picture(str(f), emu(cx + (cw - iw) / 2), emu(1.6), emu(iw), emu(icon_h))
-            pic.crop_left = pic.crop_right = 15 / 600
-        lines_box(s, cx - 0.05, 1.56 + icon_h + 0.04, cw + 0.1, 0.48,
+        lines_box(s, cx - 0.05, 1.5, cw + 0.1, 0.46,
                   [(a, 12, BLACK, False)] + ([(b, 12, BLACK, False)] if b else []), anchor=MSO_ANCHOR.BOTTOM)
     yend = ry0 + 3 * ch + 2 * gy
     seg(s, cx0 - 0.12, ya, cx0 - 0.12, yend + 0.1, RED, 2.5, arrow=True)
@@ -421,7 +411,7 @@ def m(sym, sub=None):
 def panel_spectrum(s):
     x0, x1 = 0.35, 6.05
     head(s, x0, x1, "Error in each band", "model minus reference, 200 nm lamella", y=1.5)
-    px0, px1, py0, py1 = 1.15, 4.85, 2.72, 4.5
+    px0, px1, py0, py1 = 1.15, 4.75, 2.6, 4.5
     qlo, qhi, elo, ehi = 0.022, 0.45, -5, 1
     X = lambda q: px0 + math.log10(q / qlo) / math.log10(qhi / qlo) * (px1 - px0)       # noqa: E731
     Y = lambda v: py1 - (math.log10(v) - elo) / (ehi - elo) * (py1 - py0)              # noqa: E731
@@ -430,29 +420,26 @@ def panel_spectrum(s):
         shape_box(s, X(lo), py0, X(hi) - X(lo), py1 - py0, BAND_TINT[b], kind=MSO_SHAPE.RECTANGLE)
         (d1, d2), nudge = BAND_DESC[b]
         xc = (X(lo) + X(hi)) / 2 + nudge
-        lines_box(s, xc - 0.65, py0 - 0.6, 1.3, 0.58, [(BAND_NAME[b][0], 11, BAND_COLOR[b], True),
-                                                        (d1, 11, BAND_COLOR[b], False), (d2, 11, BAND_COLOR[b], False)],
+        lines_box(s, xc - 0.72, py0 - 0.48, 1.44, 0.46, [(d1, 12, BAND_COLOR[b], True), (d2, 12, BAND_COLOR[b], False)],
                   anchor=MSO_ANCHOR.BOTTOM)
     seg(s, px0, py1, px1, py1, INK2, 0.75)
     seg(s, px0, py0, px0, py1, INK2, 0.75)
     for d in (40, 20, 10, 5, 3):
         xq = X(1 / d)
         seg(s, xq, py1, xq, py1 + 0.05, INK2, 0.75)
-        label(s, xq - 0.3, py1 + 0.17, 0.6, f"{d}", 11, INK2, align=PP_ALIGN.CENTER)
+        label(s, xq - 0.3, py1 + 0.17, 0.6, f"{d}", 12, INK2, align=PP_ALIGN.CENTER)
     label(s, px0, py1 + 0.42, px1 - px0, "resolution (Å)", 12, BLACK, align=PP_ALIGN.CENTER)
     for e in range(elo, ehi + 1):
         seg(s, px0 - 0.05, Y(10 ** e), px0, Y(10 ** e), INK2, 0.75)
         if e % 2 == 0:
-            label(s, px0 - 0.62, Y(10 ** e), 0.55, "1" if e == 0 else f"10{sup(e)}", 11, INK2, align=PP_ALIGN.RIGHT)
+            label(s, px0 - 0.62, Y(10 ** e), 0.55, "1" if e == 0 else f"10{sup(e)}", 12, INK2, align=PP_ALIGN.RIGHT)
     vlabel(s, x0 + 0.08, (py0 + py1) / 2, py1 - py0 + 0.9, "error power / shot noise power", 12)
     seg(s, px0, Y(1), px1, Y(1), BLACK, 1.5)
     seg(s, px0, Y(PASS), px1, Y(PASS), BLACK, 1.5, dash=MSO_LINE.DASH)
-    lines_box(s, px1 + 0.05, Y(1) - 0.22, x1 - px1 - 0.05, 0.4, [("shot noise", 11, BLACK, True),
-                                                                 ("of one tilt", 11, BLACK, False)],
+    lines_box(s, px1 + 0.05, Y(1) - 0.24, 1.5, 0.4, [("shot noise", 12, BLACK, True), ("of one tilt", 12, BLACK, False)],
               align=PP_ALIGN.LEFT)
-    lines_box(s, px1 + 0.05, Y(PASS) - 0.02, x1 - px1 - 0.05, 0.4, [("10% pass line", 11, BLACK, True),
-                                                                    ("(proposed)", 11, BLACK, False)],
-              align=PP_ALIGN.LEFT)
+    lines_box(s, px1 + 0.05, Y(PASS) - 0.08, 1.5, 0.6, [("one tomogram:", 12, BLACK, True), ("10% of the shot", 12, BLACK, False),
+                                                       ("noise of one tilt", 12, BLACK, False)], align=PP_ALIGN.LEFT)
     S = N["spectrum_200"]
     q = S["q"]
     curves = [("r1", "weak phase projection", GOLD), ("r3", "single scattering", CARDINAL),
@@ -462,21 +449,21 @@ def panel_spectrum(s):
         polyline(s, pts, col, 1.75)
     ky = Y(3e-3) - 0.25                                      # key in the empty space between 10^-4 and 10^-2
     for i, (key, name, col) in enumerate(curves):
-        y = ky + i * 0.19
+        y = ky + i * 0.2
         seg(s, px0 + 0.15, y, px0 + 0.45, y, col, 1.75)
-        label(s, px0 + 0.5, y, 2.0, name, 11, col)
+        label(s, px0 + 0.5, y, 2.0, name, 12, col)
     lines_box(s, x0, py1 + 0.55, x1 - x0, 0.45,
               [("Reference: absorptive multislice, atomic proteins and water", 12, BLACK, False),
                (hpc_reference_cost(), 12, GREY if "pending" in hpc_reference_cost() else BLACK, False)])
-    label(s, x0, py1 + 1.17, x1 - x0, "Bands: Pintilie & Chiu 2021; Casañal et al. 2019", 11, INK2,
+    label(s, x0, py1 + 1.17, x1 - x0, "Bands: Pintilie & Chiu 2021; Casañal et al. 2019", 12, INK2,
           align=PP_ALIGN.CENTER)
 
 
 def panel_thickness(s):
     """Shot noise of one tilt, the 10% pass line and 10% / 100 against thickness, with two models' errors."""
     x0, x1 = 6.45, 13.05
-    head(s, x0, x1, "Shot noise and pass line against thickness", "errors in the 20 Å shape band", y=1.5)
-    px0, px1, py0, py1 = 7.3, 10.55, 2.25, 4.5
+    head(s, x0, x1, "Shot noise and pass line against thickness", "errors for 20 Å shapes", y=1.5)
+    px0, px1, py0, py1 = 7.3, 9.95, 2.25, 4.5
     tlo, thi, elo, ehi = 20.0, 900.0, -6, 2
     X = lambda t: px0 + math.log10(t / tlo) / math.log10(thi / tlo) * (px1 - px0)        # noqa: E731
     Y = lambda v: py1 - (math.log10(v) - elo) / (ehi - elo) * (py1 - py0)               # noqa: E731
@@ -484,13 +471,13 @@ def panel_thickness(s):
     seg(s, px0, py0, px0, py1, INK2, 0.75)
     for t in T_NM:
         seg(s, X(t), py1, X(t), py1 + 0.05, INK2, 0.75)
-        label(s, X(t) - 0.3, py1 + 0.17, 0.6, f"{t:.0f}", 11, INK2, align=PP_ALIGN.CENTER)
+        label(s, X(t) - 0.3, py1 + 0.17, 0.6, f"{t:.0f}", 12, INK2, align=PP_ALIGN.CENTER)
     label(s, px0, py1 + 0.42, px1 - px0, [("lamella thickness ", "")] + m("t") + [(" (nm)", "")], 12, BLACK,
           align=PP_ALIGN.CENTER)
     for e in range(elo, ehi + 1):
         seg(s, px0 - 0.05, Y(10 ** e), px0, Y(10 ** e), INK2, 0.75)
         if e % 2 == 0:
-            label(s, px0 - 0.62, Y(10 ** e), 0.55, "1" if e == 0 else f"10{sup(e)}", 11, INK2, align=PP_ALIGN.RIGHT)
+            label(s, px0 - 0.62, Y(10 ** e), 0.55, "1" if e == 0 else f"10{sup(e)}", 12, INK2, align=PP_ALIGN.RIGHT)
     vlabel(s, x0 + 0.1, (py0 + py1) / 2, py1 - py0 + 0.7, "error and noise power, no sample = 1", 12)
     ts = [25 * 2 ** (k / 8) for k in range(41)]                                          # 25 to 800 nm
     shot = lambda t: math.exp(t / L_NM)                                                  # noqa: E731
@@ -508,24 +495,25 @@ def panel_thickness(s):
     # where the weak phase projection crosses the 10% line
     tc = E["r1"]["20A_pass_nm"]
     seg(s, X(tc), Y(PASS * shot(tc)), X(tc), py1, GOLD, 1.0, dash=MSO_LINE.DASH)
-    label(s, X(tc) + 0.04, py1 - 0.13, 1.4, f"passes to {tc:.0f} nm", 11, GOLD, bold=True)
+    label(s, X(tc) + 0.04, py1 - 0.13, 1.5, f"passes to {tc:.0f} nm", 12, GOLD, bold=True)
     # direct labels
-    lines_box(s, X(25), Y(10 ** 1.35) - 0.2, 1.75, 0.4,
-              [("shot noise of one tilt", 11, BLACK, True),
-               ([("1 / ⟨", "")] + m("I") + [("⟩ = exp(", "")] + m("t") + [(" / ", "")] + m("L") + [(")", "")], 11, BLACK,
+    lines_box(s, X(25) - 0.12, Y(10 ** 1.35) - 0.22, 2.0, 0.4,
+              [("shot noise of one tilt", 12, BLACK, True),
+               ([("1 / ⟨", "")] + m("I") + [("⟩ = exp(", "")] + m("t") + [(" / ", "")] + m("L") + [(")", "")], 12, BLACK,
                 False)], align=PP_ALIGN.LEFT)
     lab_x, lab_w = px1 + 0.08, x1 - px1 - 0.08
     lines_box(s, lab_x, Y(PASS * shot(800)) - 0.2, lab_w, 0.4,
-              [("10% pass line, one tilt", 11, BLACK, True), ("same as 9% less dose", 11, BLACK, False)],
+              [("one tomogram", 12, BLACK, True), ("10% of the shot noise of one tilt", 12, BLACK, False)],
               align=PP_ALIGN.LEFT)
-    lines_box(s, lab_x, Y(PASS / 100 * shot(800)) - 0.2, lab_w, 0.4,
-              [("10% / 100, average of 100", 11, BLACK, True),
-               ([("average of ", "")] + m("N") + [(": 10% / ", "")] + m("N"), 11, BLACK, False)], align=PP_ALIGN.LEFT)
-    kx, ky = X(380), Y(10 ** -4.4)
+    lines_box(s, lab_x, Y(PASS / 100 * shot(800)) - 0.2, lab_w, 0.6,
+              [([("average of ", "")] + m("N") + [(" particles", "")], 12, BLACK, True),
+               ([("10% / ", "")] + m("N") + [(" of the shot noise of one tilt", "")], 12, BLACK, False),
+               ([("(line drawn for ", "")] + m("N") + [(" = 100)", "")], 12, BLACK, False)], align=PP_ALIGN.LEFT)
+    kx, ky = X(330), Y(10 ** -4.0)
     for i, (name, col) in enumerate((("weak phase projection", GOLD), ("multislice", PURPLE))):
         y = ky + i * 0.2
         seg(s, kx, y, kx + 0.3, y, col, 1.75)
-        label(s, kx + 0.35, y, 2.55, name, 11, col)
+        label(s, kx + 0.35, y, 2.55, name, 12, col)
     S = N["sourced"]
     label(s, x0, py1 + 0.75, x1 - x0, m("L") + [(f" = {L_NM:.0f} nm: decay length of the zero-loss image (10 mrad "
                                                f"aperture, {S['benchmark_slit_eV']['value']} eV slit)", "")],
@@ -536,8 +524,8 @@ def slide_scoring(s):
     top_line(s, "Error / shot noise: error power over the shot noise power of one 3 e/Å² tilt, in each band")
     panel_spectrum(s)
     panel_thickness(s)
-    take_home(s, [("Proposed pass line: error under 10% of the shot noise of one tilt, and 10% / ", ""), ("N", "m"),
-                  (" for an average of ", ""), ("N", "m")])
+    take_home(s, [("Proposed: model error under a tenth of the noise that is left, 10% / ", ""), ("N", "m"),
+                  (" of the shot noise of one tilt", "")])
     sr = N["shot_rel_vacuum"]
     L14 = N["sourced"]["attenuation_length_model_14mrad_nm"]["value"]
     notes(s, "\n".join([
@@ -551,8 +539,9 @@ def slide_scoring(s):
         "• Bands: 20 Å = 16 to 25 Å, shape, detection; 7 Å = 5.6 to 8.75 Å, helices as rods (from 8 to 9 Å), sheets "
         "as plates; 3 Å = 2.4 to 3.75 Å, side chains, residue register; between 7 and 3 Å: 4.5 Å, strands separate, "
         "backbone traced; Pintilie & Chiu 2021 Acta Cryst D; Casañal et al. 2019 Curr Opin Struct Biol",
-        f"• 10%: noise power × 1.1, same as dose / 1.1 (9% less); average of N: 10% / N; weak phase 20 Å under the line to "
-        f"{E['r1']['20A_pass_nm']:.0f} nm, multislice under 10% / 100 to 800 nm; a proposal, open for the panel",
+        "• Rule: model error under a tenth of the noise that is left: 10% of the shot noise of one tilt for one tomogram, "
+        "10% / N for an average of N particles; weak phase, 20 Å shapes, one tomogram: passes to "
+        f"{E['r1']['20A_pass_nm']:.0f} nm; multislice passes to 800 nm even for averages of 100; a proposal, open for the panel",
     ]))
 
 
@@ -710,12 +699,13 @@ def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi
     ax0, ax1 = x0 + lab_w + 0.1, x1 - cost_w - 0.05
     X = lambda v: ax0 + (math.log10(v) - lo) / (hi - lo) * (ax1 - ax0)      # noqa: E731
     yb = y0 + pitch * (len(rows) - 1) + 0.2
-    lines_box(s, x1 - cost_w - 0.2 + head_dx, y0 - 0.56 - (0.02 if head_dx else 0), cost_w + 0.45, 0.4,
-              [(t, 11, INK2, False) for t in cost_head],
+    lines_box(s, x1 - cost_w - 0.27 + head_dx, y0 - 0.6, cost_w + 0.59, 0.42,
+              [(t, 12, INK2, False) for t in cost_head],
               anchor=MSO_ANCHOR.BOTTOM)
-    for v, txt, dash in ((PASS, "10%", MSO_LINE.DASH), (PASS / 100, "10% / 100", MSO_LINE.ROUND_DOT)):
+    for v, txt, dash, dx in ((PASS, ("one", "tomogram"), MSO_LINE.DASH, 0.04),
+                             (PASS / 100, ("average", "of 100"), MSO_LINE.ROUND_DOT, -0.14)):
         seg(s, X(v), y0 - 0.18, X(v), yb, BLACK, 1.25, dash=dash)
-        label(s, X(v) - 0.5, y0 - 0.3, 1.0, txt, 11, BLACK, bold=True, align=PP_ALIGN.CENTER)
+        lines_box(s, X(v) - 0.5 + dx, y0 - 0.6, 1.0, 0.42, [(t, 12, BLACK, True) for t in txt], anchor=MSO_ANCHOR.BOTTOM)
     for i, (lab, vals) in enumerate(rows):
         y = y0 + i * pitch
         label(s, x0, y, lab_w, lab, 12, BLACK, align=PP_ALIGN.RIGHT)
@@ -724,21 +714,21 @@ def dot_chart(s, x0, x1, y0, rows, cost, cost_head, lab_w, pitch=0.34, lo=-5, hi
             v = min(max(vals[b], 10 ** lo), 10 ** hi)
             dot(s, X(v), y + (k - 1) * 0.075, 0.14, BAND_COLOR[b])
         c = cost[i] if isinstance(cost[i], tuple) else (cost[i],)
-        label(s, x1 - cost_w - 0.05, y, cost_w + 0.2, c[0], 11 if c[0] == "pending" else 12,
+        label(s, x1 - cost_w - 0.05 + head_dx, y, cost_w + 0.2, c[0], 12,
               GREY if c[0] == "pending" else BLACK, align=PP_ALIGN.CENTER)
         if len(c) > 1:
-            label(s, x1 - cost_w - 0.15, y + 0.2, cost_w + 0.4, c[1], 11, INK2, align=PP_ALIGN.CENTER)
+            label(s, x1 - cost_w - 0.15, y + 0.2, cost_w + 0.4, c[1], 12, INK2, align=PP_ALIGN.CENTER)
     seg(s, ax0, yb, ax1, yb, INK2, 0.75)
     for e in range(lo, hi + 1):
         seg(s, X(10 ** e), yb, X(10 ** e), yb + 0.05, INK2, 0.75)
         if e % 2 == 0:
-            label(s, X(10 ** e) - 0.35, yb + 0.16, 0.7, "1" if e == 0 else f"10{sup(e)}", 11, INK2,
+            label(s, X(10 ** e) - 0.35, yb + 0.16, 0.7, "1" if e == 0 else f"10{sup(e)}", 12, INK2,
                   align=PP_ALIGN.CENTER)
     label(s, ax0 - 0.4, yb + 0.4, ax1 - ax0 + 0.8, "error / shot noise of one tilt", 12, BLACK, align=PP_ALIGN.CENTER)
     return yb + 0.4
 
 
-BAND_SHORT = {"20A": "20 Å shape", "7A": "7 Å helices, sheets", "3A": "3 Å side chains"}   # short forms, as on axes
+BAND_SHORT = {"20A": "20 Å shapes", "7A": "7 Å helices", "3A": "3 Å side chains"}   # short forms, as on axes
 
 
 def legend(s, xc, y):
@@ -778,11 +768,12 @@ def cost_box(s, x0, x1, y0):
     C = N["tilt_series"]
     fine, coarse = C["pix"]["0.244"], C["pix"]["0.98"]
     lines = [("Cost of the recommended model", 14, CARDINAL, True),
-             (f"{C['n_tilts']} tilts, {C['field_nm']:.0f} nm field, {C['t_nm']:.0f} nm lamella", 13, BLACK, False),
-             (f"One L40S: {coarse['series_h']:.1f} h at 1 Å pixels", 13, BLACK, False),
-             (f"0.25 Å pixels (3 Å): {fine['engine_GB']:.0f} GB, over its {C['gpu_GB']:.0f} GB", 13, BLACK, False)]
+             (f"{C['n_tilts']} tilts, {C['field_nm']:.0f} nm field, {C['t_nm']:.0f} nm lamella", 12, BLACK, False),
+             (f"7 Å helices (1 Å pixels): {coarse['series_h']:.1f} h on one L40S", 12, BLACK, False),
+             (f"3 Å side chains (0.25 Å pixels): {fine['engine_GB']:.0f} GB,", 12, BLACK, False),
+             (f"more than the {C['gpu_GB']:.0f} GB of one L40S", 12, BLACK, False)]
     assert fine["engine_GB"] > C["gpu_GB"] > coarse["engine_GB"], "memory claim"
-    h = 0.14 + 0.24 * len(lines)
+    h = 0.16 + 0.21 * len(lines)
     shape_box(s, x0, y0, x1 - x0, h, WHITE, CARDINAL, line_w=2.0)
     lines_box(s, x0 + 0.06, y0 + 0.02, x1 - x0 - 0.12, h - 0.04, lines, align=PP_ALIGN.LEFT)
     return y0 + h
@@ -803,26 +794,32 @@ def slide_recommendations(s):
          + (f" ({Bl0['all']:.0f} ms build)" if Bl0 else ""))
     head(s, *cols[2], "Measurements needed", "status in the literature")
     legend(s, (cols[0][0] + cols[1][1]) / 2, 1.76)
-    y0 = 2.44
+    y0 = 2.5
     phys = [("weak phase", E["r1"]), ("strong phase", E["r2"]), ("single scattering", E["r3"]), ("multislice", E["r4"])]
     rows = [(a, {b: v[b][I200] for b in BAND_KEYS}) for a, v in phys]
     cost = hpc_rung_times()
-    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45, pitch=0.5,
-                   head_dx=0.06)                              # clear of the "10%" label in PowerPoint (deck v17)
+    yb = dot_chart(s, *cols[0], y0, rows, cost, ["one L40S per", "image, estimate"], 1.45, pitch=0.48,
+                   head_dx=0.17)                              # clear of "one tomogram"
     samp = [("united-atom H", P["ua"]), ("3 Å density map", P["map3"]), ("1 bead per residue", P["beads"])]
     Bl = P.get("build_l40s_ms")                              # protein piece's L40S estimates, one 20S proteasome
     ms = lambda v: f"{v:.1f} ms" if v < 1 else f"{v:.0f} ms"
     cost2 = [ms(Bl[k]) for k in ("ua", "map3", "beads")] if Bl else ["pending"] * 3
-    dot_chart(s, *cols[1], y0, samp, cost2, ["build, one", "L40S (est.)"], 1.6, pitch=0.75, cost_w=0.85)
-    takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "At 3 Å, averages of 100 need atoms")]
+    dot_chart(s, *cols[1], y0, samp, cost2, ["build, one", "L40S (est.)"], 1.6, pitch=0.72, cost_w=0.85)
+    takes = [(cols[0], "At 200 nm only multislice passes"), (cols[1], "3 Å averages of 100 particles need atoms")]
     for (x0, x1), t in takes:
         label(s, x0, yb + 0.28, x1 - x0, t, 14, CARDINAL, bold=True, align=PP_ALIGN.CENTER)
     yc = anchor_cards(s, *cols[2], 1.75)
     cost_box(s, *cols[2], yc + 0.12)
     A = S["absorptive_contrast_change"]
     solv = N["water"]["continuum_solvent_max"]
-    take_home(s, [("Accept errors below 10% of the shot noise of one tilt, and 10% / ", ""), ("N", "m"),
-                  (" for an average of ", ""), ("N", "m")])
+    ky = yb + 0.78                                            # the two pass lines, written out
+    for i, (dash, runs) in enumerate((
+            (MSO_LINE.DASH, [("one tomogram: 10% of the shot noise of one tilt", "")]),
+            (MSO_LINE.ROUND_DOT, [("average of ", "")] + m("N") + [(" particles: 10% / ", "")] + m("N")
+             + [(" of the shot noise of one tilt (", "")] + m("N") + [(" = 100 drawn)", "")]))):
+        seg(s, 1.55, ky + i * 0.28, 2.05, ky + i * 0.28, BLACK, 1.25, dash=dash)
+        label(s, 2.12, ky + i * 0.28, 6.9, runs, 14)
+    take_home(s, "Accept model error under a tenth of the noise that is left")
     C = N["tilt_series"]
     tri = lambda r: " / ".join(pow10(E[r][b][I200]) for b in BAND_KEYS)              # noqa: E731
     pas = lambda r: " / ".join(f"{E[r][b + '_pass_nm']:.0f}" for b in BAND_KEYS)    # noqa: E731
@@ -836,8 +833,8 @@ def slide_recommendations(s):
         f"{Hr['rung5_s']:.0f} s absorptive (potential {Hs['potential_s']:.0f} s); making the water about "
         f"{H['water_200nm_s'] / 60:.0f} min on 32 CPU threads; 25 to 800 nm pass {Hf['water_made_s'] / 60:.0f} min, "
         f"{Hf['cached_water_s'] / 60:.0f} min with cached water; absorptive term sets the zero-loss dose; leaving it out "
-        f"changes contrast by under {100 * sci_up(A['value']):.1f}% of the shot noise of one tilt to {A['t_max_nm']:.0f} nm "
-        f"({100 * A['at_200nm']:.3f}% at 200 nm, ladder summary); "
+        f"changes contrast by under {100 * sci_up(A['value']):.2f}% of the shot noise of one tilt to {A['t_max_nm']:.0f} nm "
+        f"({100 * A['at_200nm']:.3f}% at 200 nm, forward grid); "
         "a 3 meV phonon loss passes the energy filter with the zero-loss electrons, so it is not inelastic here",
         f"• Atomic water: continuum water leaves out solvent noise, up to {100 * solv:.0f}% of the shot noise of one "
         "tilt (3 Å, 200 nm, water piece); a random-field surrogate skips making the water (about "

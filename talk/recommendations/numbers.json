@@ -1156,7 +1156,7 @@
  ],
  "protein_20S": {
   "noise_thickness_nm": 100.0,
-  "src": "/Users/cophus/data/icecore/talk/protein/box_proteasome_20S_n1024_L256_errors.npz",
+  "src": "~/data/icecore/talk/protein/box_proteasome_20S_n1024_L256_errors.npz",
   "ua": {
    "20A": 2.4705668131659652e-05,
    "7A": 0.0001372099489949751,
@@ -1210,7 +1210,7 @@
  },
  "water": {
   "continuum_solvent_max": 0.3775624276554082,
-  "continuum_src": "/Users/cophus/data/icecore/talk/water/continuum_summary.json (cell1000mip_rowb against cell1000mip_rowc)",
+  "continuum_src": "~/data/icecore/talk/water/continuum_summary.json (cell1000mip_rowb against cell1000mip_rowc)",
   "time": {
    "make_ms": 136.89601803187952,
    "explicit_ms": 9.019131772220135,
@@ -1218,7 +1218,7 @@
    "step_ms": 9.236666839569807,
    "cpu_threads": 32,
    "gpu": "NVIDIA L40S",
-   "src": "/Users/cophus/data/icecore/talk/water/time_water.json: per 2.5 A slice of pure water, 1000 x 1000 A at 4096^2; making the water on CPU threads, potential and Gaussian field draw on the GPU (water piece slide 2)"
+   "src": "~/data/icecore/talk/water/time_water.json: per 2.5 A slice of pure water, 1000 x 1000 A at 4096^2; making the water on CPU threads, potential and Gaussian field draw on the GPU (water piece slide 2)"
   }
  },
  "tilt_series": {
@@ -1244,7 +1244,7 @@
   "gpu_GB": 46.0,
   "machine": "one NVIDIA L40S GPU (46 GB) with 32 CPU threads, nothing else on its GPU",
   "model": "absorptive multislice, lookup-table projected potentials, 2.5 A slices, atoms already made",
-  "src": "/Users/cophus/repos/icecore/talk/tilt_geometry/numbers.json (tilt_numbers.py): potential, transmission and propagation on one L40S, atoms already made; making the water on CPU counted apart"
+  "src": "~/repos/icecore/talk/tilt_geometry/numbers.json (tilt_numbers.py): potential, transmission and propagation on one L40S, atoms already made; making the water on CPU counted apart"
  },
  "hpc": {
   "200": {
@@ -1281,12 +1281,12 @@
   "mac_over_l40s": 3.190956244042575,
   "machine": "one NVIDIA L40S GPU (46 GB) with 32 CPU threads, nothing else on its GPU",
   "image": "one 200 nm image of the benchmark cell, 4096^2 pixels of 0.244 A, 2.5 A slices, atoms already made, bonding correction on",
-  "src": "/Users/cophus/repos/icecore/forward/hpc_times.json (forward commit 9efa281): rungs 1 to 4 are estimates (Mac time / 3.2, good to about 2x); rung 5 derived from L40S stage times"
+  "src": "~/repos/icecore/forward/hpc_times.json (forward commit 9efa281): rungs 1 to 4 are estimates (Mac time / 3.2, good to about 2x); rung 5 derived from L40S stage times"
  },
  "provenance": {
   "grid_tag": "cell1000mip_rowc",
   "cost_tag": "cell1000m_rowc",
-  "grid_file": "/Users/cophus/data/icecore/forward/runs/cell1000mip_rowc/grid.json",
+  "grid_file": "~/data/icecore/forward/runs/cell1000mip_rowc/grid.json",
   "grid_mtime": 1797260509.5343807,
   "note": ""
  },
@@ -1565,7 +1565,7 @@
    "L_out_nm": 1639.3008287925418,
    "above_rice": 0.06762885452244727,
    "what": "L of pure ice in this model at 14 mrad (100 um aperture) and 20 eV: L_in 435 nm, L_out 1639 nm (ice 0.94 g/cm^3, scene's water S(q)) give 343.8 nm, 6.8% above Rice's 322 nm",
-   "src": "/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/aperture_loss_vs_angle.json (talk/physics_ladder/aperture_loss_vs_angle.py); talk/deck/LITERATURE.md"
+   "src": "~/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/aperture_loss_vs_angle.json (talk/physics_ladder/aperture_loss_vs_angle.py); talk/deck/LITERATURE.md"
   },
   "benchmark_slit_eV": {
    "value": 15,
@@ -1573,11 +1573,11 @@
    "src": "forward/icefwd/potential.py"
   },
   "absorptive_contrast_change": {
-   "value": 0.0013051272744879485,
-   "at_200nm": 5.232868275688766e-05,
+   "value": 0.00022401145870873124,
+   "at_200nm": 7.673456816823987e-05,
    "t_max_nm": 800.0,
    "what": "leaving the absorptive term out changes the contrast by this much of the shot noise of one tilt (largest band; 25 to 800 nm); the term sets the zero-loss dose",
-   "src": "/Users/cophus/Library/CloudStorage/Dropbox/Talks/2026_CZI_cryoET/physics_ladder/ladder_summary.json (cell1000mip_rowc); talk/physics_ladder/build_physics_ladder.py inel_max"
+   "src": "forward grid.json, cells c4 error / shot_psd (err_over_shot r4)"
   },
   "public_reference_size": {
    "value": {
