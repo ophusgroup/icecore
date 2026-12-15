@@ -49,8 +49,7 @@ TEXT_Y = 5.5
 # One take-home line in a bar at top 6.24 in, height 0.56 in, as in the assembled deck (v17); all other content stays
 # above 6.12 in so nothing reaches the Stanford logo at 6.97 in (CONVENTIONS, Dec 14). check_layout.py checks this.
 TAKE_Y, TAKE_H = 6.24, 0.56
-TAKE_BG, TAKE_LINE, TAKE_RED, TAKE_INK = (RGBColor(0xF6, 0xF4, 0xF2), RGBColor(0xDF, 0xDA, 0xD4),
-                                          RGBColor(0x8C, 0x15, 0x15), RGBColor(0x1F, 0x1F, 0x1F))
+BOX_BG, BOX_LINE = RGBColor(0xF6, 0xF4, 0xF2), RGBColor(0xDF, 0xDA, 0xD4)   # the deck's framed cost box (v17)
 
 # Per 2.5 A slice of the 1000 x 1000 A benchmark footprint (cell1000, 800 nm lamella, 3200 slices):
 # atoms from runs/cell1000m_rowc and cell1000s_rowb summary.json (identical atom counts in both runs).
@@ -213,18 +212,24 @@ def no_effects(shape):
     return shape
 
 
-def takeaway(slide, text):
-    """The take-home bar of the assembled deck: framed light bar, red accent strip, 'Takeaway:' then one line, 15 pt."""
-    bg = no_effects(rect(slide, 0.35, TAKE_Y, 12.98, TAKE_Y + TAKE_H, TAKE_BG, None, TAKE_LINE, line_w=0.75))
-    bg.name = "Takeaway BG"
-    acc = no_effects(rect(slide, 0.35, TAKE_Y, 0.43, TAKE_Y + TAKE_H, TAKE_RED, None, None))
-    acc.name = "Takeaway Accent"
-    tb = textbox(slide, 0.55, TAKE_Y + 0.02, 12.3, TAKE_H - 0.04, anchor=MSO_ANCHOR.MIDDLE)
-    tb.name = "Takeaway Text"
-    tf = tb.text_frame
-    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-    add_runs(tf.paragraphs[0], [("Takeaway: ", "b")], 15, TAKE_RED)
-    add_runs(tf.paragraphs[0], text, 15, TAKE_INK)
+def take_home(slide, text, size=20, x=0.35, y=TAKE_Y, w=12.6, h=TAKE_H):
+    """One take-home line, the deck's standard style (as in talk/mip): square Wingdings bullet, 150% spacing, no fill,
+    no label. Deck rule (CONVENTIONS, PowerPoint for Mac): top 6.24 in, height 0.56 in, clear of the logo at 6.97 in."""
+    tb = textbox(slide, x, y, w, h, anchor=MSO_ANCHOR.MIDDLE)
+    tb.name = "Take home"
+    p = tb.text_frame.paragraphs[0]
+    pPr = p._p.get_or_add_pPr()
+    pPr.set("marL", "228600")
+    pPr.set("indent", "-228600")
+    ln = etree.SubElement(pPr, qn("a:lnSpc"))
+    etree.SubElement(ln, qn("a:spcPct")).set("val", "150000")
+    bf = etree.SubElement(pPr, qn("a:buFont"))
+    bf.set("typeface", "Wingdings")
+    bf.set("panose", "05000000000000000000")
+    bf.set("pitchFamily", "2")
+    bf.set("charset", "2")
+    etree.SubElement(pPr, qn("a:buChar")).set("char", "§")
+    add_runs(p, text, size)
     return tb
 
 
@@ -306,7 +311,7 @@ def slide_water(s):
         ("Water: random network at 0.94 g/cm³, no hydration shells; 3 µm underfocus", 13, INK2),
         (f"Static atoms miss vibration: {100 * max(bias200.values()):.2f}% of the shot noise of one tilt; "
          "Debye-Waller should fix it (untested)", 13, INK2)])
-    takeaway(s, f"Use atomic water: continuum water leaves out solvent noise, up to {100 * CE['solvent_max']:.0f}% "
+    take_home(s, f"Use atomic water: continuum water leaves out solvent noise, up to {100 * CE['solvent_max']:.0f}% "
                 "of the shot noise of one tilt")
     rng = {b: f"{100 * min(v):.0f}–{100 * max(v):.0f}%" for b, v in CE["solvent_over_shot"].items()}
     hi = CE["contrast_too_high"]
@@ -411,10 +416,10 @@ def slide_surrogate(s):
     # frame: the assembled deck's light box; height from the lines (1.2 x size per line, plus space before)
     text_h = sum(1.2 * r[1] / 72 + (r[3] / 72 if len(r) > 3 else 0) for r in rows) + 0.04
     bx0, bx1, by0 = 10.2, 13.12, fy + 0.05
-    no_effects(rect(s, bx0, by0, bx1, by0 + text_h + 0.24, TAKE_BG, None, TAKE_LINE, line_w=0.8,
+    no_effects(rect(s, bx0, by0, bx1, by0 + text_h + 0.24, BOX_BG, None, BOX_LINE, line_w=0.8,
                     shape=MSO_SHAPE.ROUNDED_RECTANGLE)).adjustments[0] = 0.05
     lines_box(s, bx0 + 0.07, by0 + 0.12, bx1 - bx0 - 0.14, rows)
-    takeaway(s, take)
+    take_home(s, take)
     frag = [
         "Surrogate slice: Gaussian random field with the power spectrum and neighbor-slice correlation (−0.17) "
         "measured on atomic water, plus its mean potential (11.5 V·Å per 2.5 Å slice); nothing is learned; one "

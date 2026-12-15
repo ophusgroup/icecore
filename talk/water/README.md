@@ -87,3 +87,5 @@ PowerPoint for Mac layout fixes (14 Dec), to match the assembled v17 deck:
 - Water slide: the vibration caveat is now the second caption line under the figure. The caption box starts 0.25 in left of the figure so the line fits at 13 pt.
 - Surrogate slide: the time box is framed like the deck's cost box. Paragraph spacing replaces the 6 pt spacer lines, and the text is now 13 to 15 pt.
 - check_layout.py measures every paragraph with the real fonts. It flags wraps, text under 12.5 pt, content below 6.12 in, and a misplaced take-home bar. check_text.py only measures bullets.
+
+Take-home back to the standard line (14 Dec, later): the v17 "Takeaway:" bar is gone. Each slide has one square-bullet line at 20 pt with no fill and no label, the same as the other pieces (talk/mip take_home). The box is at top 6.24 in and 0.56 in high, and the shape is named "Take home". The framed time box keeps the light fill and frame (BOX_BG, BOX_LINE). check_layout.py now counts the bullet indent when it measures a line, and it flags a slide that does not have exactly one take-home line. The water take-home measures 12.09 in of the 12.15 in available, which is tight.

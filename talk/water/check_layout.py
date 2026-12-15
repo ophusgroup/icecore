@@ -4,8 +4,8 @@ Measures every paragraph of every text box with the real Arial and Georgia font 
 bullets) and flags:
   WRAP    a paragraph wider than its box minus the insets (it would wrap in PowerPoint)
   SMALL   text under 12.5 pt (deck rule, Dec 14)
-  LOW     content whose bottom is below 6.12 in, other than the take-home bar (CONVENTIONS, Dec 14)
-  TAKE    a take-home bar that is not at top 6.24 in, height 0.56 in
+  LOW     content whose bottom is below 6.12 in, other than the take-home line (CONVENTIONS, Dec 14)
+  TAKE    a take-home line (shape named "Take home") that is not at top 6.24 in, height 0.56 in, or is missing
 Text height is estimated as 1.2 x the font size per line plus the insets, so LOW is a guide for text boxes.
 """
 import sys
@@ -33,14 +33,15 @@ def main(path):
     bad = 0
     for i, s in enumerate(prs.slides, 1):
         title = s.shapes.title
+        n_take = 0
         for sh in s.shapes:
             name = sh.name or ""
             bottom = (sh.top + sh.height) / EMU
-            if name.startswith("Takeaway"):
-                if name == "Takeaway BG" and (abs(sh.top / EMU - 6.24) > 0.005 or abs(sh.height / EMU - 0.56) > 0.005):
+            if name == "Take home":
+                n_take += 1
+                if abs(sh.top / EMU - 6.24) > 0.005 or abs(sh.height / EMU - 0.56) > 0.005:
                     bad += 1
                     print(f"slide {i} TAKE  top {sh.top / EMU:.2f} height {sh.height / EMU:.2f}")
-                continue
             if sh == title:
                 continue
             if not sh.has_text_frame:
@@ -63,14 +64,18 @@ def main(path):
                         height += 1.2 * max(r[3] for r in runs) / 72
                     continue
                 w = sum(width_in(*r) for r in runs)
-                if tf.word_wrap and w > avail:
+                marl = int(p._p.pPr.get("marL", "0")) / EMU if p._p.pPr is not None else 0.0
+                if tf.word_wrap and w > avail - marl:
                     bad += 1
-                    print(f"slide {i} WRAP  {w:5.2f} / {avail:5.2f} in: {p.text}")
+                    print(f"slide {i} WRAP  {w:5.2f} / {avail - marl:5.2f} in: {p.text}")
                 spc = p.space_before.pt if p.space_before is not None else 0.0
                 height += 1.2 * max(r[3] for r in runs) / 72 + spc / 72
-            if tf.text.strip() and sh.top / EMU + height > 6.12:
+            if name != "Take home" and tf.text.strip() and sh.top / EMU + height > 6.12:
                 bad += 1
                 print(f"slide {i} LOW   text bottom {sh.top / EMU + height:.2f} in: {tf.text[:60]!r}")
+        if n_take != 1:
+            bad += 1
+            print(f"slide {i} TAKE  {n_take} take-home lines, want one")
     print(f"{bad} layout problems")
     return bad
 
