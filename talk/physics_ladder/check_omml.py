@@ -7,6 +7,8 @@
 2. Package: the zip and every XML part parse, every part has a content type, every r:embed/r:id of a slide
    resolves to a part, no two shapes on a slide share an id (an equation's Choice and Fallback share one,
    as PowerPoint writes them).
+3. No Unicode math-alphanumeric codepoints (U+1D400 to U+1D7FF) and no a14:m in any slide: PowerPoint for
+   Mac drops those symbols, so equations are plain Cambria Math runs (pptx_math.py).
 Exit code 1 on any problem. Run it on the merged deck too: slide copying is where ids and rels break.
 """
 import posixpath
@@ -71,6 +73,12 @@ def main(path):
     for n in sorted(x for x in names if SLIDE.match(x)):
         x = z.read(n).decode()
         neq += x.count("<a14:m>")
+        # PowerPoint for Mac drops Unicode math-alphanumeric codepoints (𝑖𝜎𝑉 showed as "i"): none allowed
+        bad = sorted({c for c in x if 0x1D400 <= ord(c) <= 0x1D7FF})
+        if bad:
+            problems.append(f"{n}: math-italic codepoints U+1D400–U+1D7FF: {''.join(bad)}")
+        if "<a14:m>" in x:
+            problems.append(f"{n}: OMML (a14:m) equations; write plain Cambria Math runs instead")
         relp = f"ppt/slides/_rels/{posixpath.basename(n)}.rels"
         rels = {}
         if relp in names:

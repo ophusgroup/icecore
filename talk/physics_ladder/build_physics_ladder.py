@@ -141,7 +141,7 @@ def slices(s, bx, by, bw, bh, k, tag, color=GRAY2):
     return ys
 
 
-TAKE_BOX = (0.25, 6.1, 12.85, 0.45)   # take-home, where the other slides of the deck have it
+TAKE_BOX = (0.25, 6.24, 12.85, 0.56)   # take-home band of CONVENTIONS.md: 6.24 to 6.80 in; content above 6.12
 
 
 def take_home(s, line):
@@ -362,9 +362,9 @@ for k, b in enumerate(BANDS):
     text(s8, 2.0, y, 1.0, 0.3, dz_txt, size=14, align="c", name=f"table slice {b}")
     text(s8, 2.95, y, 1.15, 0.3, f"{SPEED[b]:.1f}×", size=14, align="c", name=f"table speed {b}")
 
-text(s8, 4.4, 1.12, 8.7, 0.6, [
-    f"Largest error over {th_s[0] / 10:g} to {th_s[-1] / 10:g} nm lamellae, over the shot noise of one tilt",
-    f"Reference: 0.625 Å slices and 0.05 Å pixels.  Past {FLAT:g} Å slices the time hardly falls.",
+text(s8, 4.3, 1.1, 8.95, 0.62, [
+    f"Largest error, {th_s[0] / 10:g} to {th_s[-1] / 10:g} nm lamellae, over the shot noise of one tilt",
+    f"Against 0.625 Å slices, 0.05 Å pixels.  Time flat past {FLAT:g} Å slices.",
 ], size=14, align="c", name="Chart shows")
 pic(s8, FIG / "convergence.png", (4.3, 1.8, 8.85, 4.2), "Convergence plots", halign="r", valign="t")
 SPEED_ALL = c_slc[2.5] / c_slc[DZ_ALL]
@@ -431,12 +431,15 @@ def cost_line(r):
 
 
 def backup(s, eqs, defs, text_paras, fig, shows, take, cite=None, note=None, eq_size=22):
-    eq_box(s, 0.55, 1.25, 6.2, 1.0, eqs, size=eq_size, name="Equations", spacing=1.15)
+    eq_sp = 1.15
+    if len(eqs) > 2:   # three lines still fit the 1 in above the symbols
+        eq_size, eq_sp = min(eq_size, 18), 1.05
+    eq_box(s, 0.55, 1.25, 6.2, 1.0, eqs, size=eq_size, name="Equations", spacing=eq_sp)
     eq_box(s, 0.55, 2.3, 6.2, 1.1, defs, size=14, name="Symbols", spacing=1.1)
     text(s, 6.9, 1.25, 6.2, 2.15, text_paras, size=16, name="Text")
     text(s, 0.4, 3.45, 12.5, 0.3, shows, size=15, align="c", name="Chart shows")
-    pic(s, FIG / fig, (0.4, 3.78, 12.5, 2.72), "Chart")
-    text(s, 0.25, 6.52, 12.85, 0.34, [{"text": take, "bullet": True}], size=18, name="Take-home")
+    pic(s, FIG / fig, (0.4, 3.78, 12.5, 6.12 - 3.78), "Chart")
+    text(s, *TAKE_BOX, [{"text": take, "bullet": True}], size=18, name="Take-home")
     if cite:
         text(s, 7.4, 7.12, 5.5, 0.25, cite, size=12, align="r", name="Citation")
     if note:
@@ -527,8 +530,8 @@ dz = ["Δ", I("z")]
 backup(b3, [
     Eq(Sub(I("ψ"), [I("n"), "+1"]), "(", I("r"), ")=", Sub(I("p"), dz), "(", I("r"), ")⊗[", Sub(I("t"), I("n")),
        "(", I("r"), ")", Sub(I("ψ"), I("n")), "(", I("r"), ")]"),
-    [Eq(Sub(I("t"), I("n")), "(", I("r"), ")=exp[", I("iσ"), Sub(I("V"), I("n")), "(", I("r"), ")]"), Tx("      "),
-     Eq(Sub(I("P"), dz), "(", I("q"), ")=exp(−", I("i"), "π", I("λ"), Sup(I("q"), "2"), "Δ", I("z"), ")")],
+    Eq(Sub(I("t"), I("n")), "(", I("r"), ")=exp[", I("iσ"), Sub(I("V"), I("n")), "(", I("r"), ")]"),
+    Eq(Sub(I("P"), dz), "(", I("q"), ")=exp(−", I("i"), "π", I("λ"), Sup(I("q"), "2"), "Δ", I("z"), ")"),
 ], [
     d(Eq(Sub(I("ψ"), I("n"))), Tx(": wave at slice "), Eq(I("n")), Tx(SEP), Eq(Sub(I("t"), I("n"))),
       Tx(": its transmission" + SEP), Eq(Sub(I("V"), I("n"))), Tx(": its potential")),
@@ -590,7 +593,7 @@ text(s, cx + 1.2, 5.0, 1.2, 0.3, "15 eV slit", size=12, name="inel slit label")
 eq_box(s, cx + 0.45, 4.62, 1.5, 0.3, [[Eq("Δ", I("E")), Tx(" > 7.5 eV", color=RUNG[5])]], size=12, color=RUNG[5],
        name="inel slit cut label")
 rect(s, cx - 0.75, 6.02, 1.5, 0.1, "inel detector", fill="191919")
-text(s, cx - 1.0, 6.17, 2.0, 0.3, "zero-loss image", size=12, align="c", name="inel detector label")
+text(s, 2.4, 5.92, 1.3, 0.2, "zero-loss image", size=12, name="inel detector label")
 
 eq_box(s, 3.75, 1.25, 4.45, 0.95, [
     Eq(Sub(I("t"), I("n")), "(", I("r"), ")=exp[", I("iσ"), Sub(I("V"), I("n")), "(", I("r"), ")−",
@@ -610,8 +613,8 @@ text(s, 8.3, 1.25, 4.95, 2.2, paras(
 text(s, 3.75, 3.2, 6.0, 0.26, cost_line(5), size=13, name="Cost")
 text(s, 3.6, 3.56, 9.5, 0.3, "Left: beam left in the zero-loss image.  Right: a 20 eV slit against the absorptive model (estimate)",
      size=14, align="c", name="Chart shows")
-pic(s, FIG / "backup_inelastic.png", (3.6, 3.86, 9.5, 2.62), "Chart")
-text(s, 0.25, 6.52, 12.85, 0.34, [{"text": f"At 800 nm absorption leaves {100 * inl['I5'][-1] / inl['I4'][-1]:.0f}% "
+pic(s, FIG / "backup_inelastic.png", (3.6, 3.86, 9.5, 6.12 - 3.86), "Chart")
+text(s, *TAKE_BOX, [{"text": f"At 800 nm absorption leaves {100 * inl['I5'][-1] / inl['I4'][-1]:.0f}% "
                                          "of the elastic beam; contrast changes under "
                                          f"{pct_up(inel_max)}% of the shot noise of one tilt", "bullet": True}],
      size=18, name="Take-home")
