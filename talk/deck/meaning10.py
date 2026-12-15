@@ -19,7 +19,7 @@ water = [100 * W["solvent"][3][b] / W["shot"][3] for b in ("20A", "7A", "3A")]  
 mc = M["monte_carlo_at_limit"]
 
 NOTE = "\n".join([
-    "Take home: At 10%, the error is a third of the weakest signal we trust, so the model beats the data",
+    "Take home: At the resolution limit, a model with 10% error is still closer to the true structure than the data",
     "- The question: how wrong may a model be before it is worse than the data we compare it to",
     "- Everyone accepts FSC = 0.143 as the resolution limit. It means the map correlates 0.50 with the true structure there (Rosenthal and Henderson 2003), so signal power is 2 × 0.143 / (1 − 0.143) = 33% of the noise left",
     "- 10% error is a third of that weakest signal, and the model correlates 0.88 with the truth. 30% error is as large as the signal. At 100% the model is as wrong as the data",
@@ -38,7 +38,7 @@ NOTE = "\n".join([
 
 def slide(prs):
     s = P.new(prs, "Benchmark: Meaning of 10% Error", NOTE)
-    text(s, 0.35, 1.08, 5.75, 0.34, [[("Is the model better than the data?", "b")]], size=18, align=C)
+    text(s, 0.35, 1.08, 5.75, 0.34, [[("Accuracy of the model and the data", "b")]], size=18, align=C)
     p = s.shapes.add_picture(str(FIG / "meaning10.png"), E(0.30), E(1.46), width=E(5.80))
     p._element.nvPicPr.cNvPr.set("descr", "correlation with the true structure against resolution, for the data and for models with 10, 30 and 100% error")
     text(s, 0.35, 5.80, 5.75, 0.28, [[("Average of simulated 20S proteasomes, 3 Å limit", "g")]], size=13, align=C)
@@ -59,13 +59,13 @@ def slide(prs):
     text(s, xl, ys[1], wl, 0.50, ["Same as losing this", "much dose or particles"], size=15)
     for y in (2.50, 3.19, 3.87):
         rule(s, xl, x0 + 3 * w, y)
-    text(s, xl, 4.02, 6.5, 0.56, [[("Why not stricter?", "b"), (" Water positions are unknown, and change", "")],
+    text(s, xl, 4.02, 6.5, 0.56, ["We do not know the water positions, which change",
                                   f"one 200 nm tilt by {water[0]:.0f} to {water[2]:.0f}% of its shot noise"], size=16)
-    text(s, xl, 4.74, 6.5, 0.56, [[("Does 10% decide the answer?", "b"), (" No: multislice with atomic", "")],
-                                  "proteins and water passes all three; it only decides shortcuts"], size=16)
+    text(s, xl, 4.74, 6.5, 0.56, ["Multislice with atomic proteins and water passes all three,",
+                                  "so the limit only affects which approximations we can use"], size=16)
     text(s, xl, 5.55, 6.5, 0.50, [[("Noise left: shot noise of one tilt / ", "g"), ("N", "mg"), (" for an average of ", "g"), ("N", "mg")],
                                   [("Rosenthal and Henderson, J. Mol. Biol. 2003", "g")]], size=13)
-    P.take_home(s, [("At 10%, the error is a third of the weakest signal we trust: the model beats the data", "")])
+    P.take_home(s, [("At the resolution limit, a model with 10% error is still closer to the true structure than the data", "")])
 
 
 prs = Presentation(TALK / "20261215_CZI_cryoET_DigitalTwin_v02.pptx")
