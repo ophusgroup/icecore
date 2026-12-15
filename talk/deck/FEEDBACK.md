@@ -231,3 +231,9 @@ Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It shou
 - 18 and 19: the same square panels at the same place on both slides; square error charts; contrast against thickness on 18.
 - 33: one-word headings, two plain sentences each, no cards and no bottom line.
 - 34 and 35: bottom lines as plain sentences (patch_v22_lines.py).
+
+## v22 to v23 (Dec 15, build_v23.py, fig_v23.py)
+
+- Colin: simplify and combine points so there is time for every topic; clarity first.
+- 25 main slides instead of 36. Combined: bonding and charge, slice and pixel size, surrogates, recommendations (plain list). The noise slide now introduces the three bands.
+- In the backup, all linked from one index of 30: ribosome and proteasome noise, error in each band, mean inner potential, full bonding table, hydrogens, band limit, coarse pixels, 30% and 100% pass lines, aperture, both surrogate slides, and the old recommendations charts.
