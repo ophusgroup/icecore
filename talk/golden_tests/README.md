@@ -4,6 +4,7 @@ Scripts for the slide "Golden Tests for Correctness Validation" of the Biohub di
 
 | Script | Python | Output (in `Talks/2026_CZI_cryoET/golden_tests/` unless noted) | Time |
 |---|---|---|---|
+| `fig_cards.py` | forward (same as `golden_values.py`) | `cards/*.png`, the nine pictures of the slide since v22 (slide built by `talk/deck/build_v22.py`) | 30 s on CPU |
 | `golden_values.py` | forward (`~/repos/tempest/.venv/bin/python`, with abTEM on `PYTHONPATH`, see the docstring) | `golden_values.json` | 30 s on CPU |
 | `water_lattice.py` | scene (`~/data/icecore/env/scene/bin/python`) | `~/data/icecore/talk/golden_tests/water_lattice.json` | 35 s |
 | `fig_water_lattice.py` | scene | `fig_water_lattice.png` | seconds |

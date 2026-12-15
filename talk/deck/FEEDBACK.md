@@ -215,3 +215,11 @@ Lesson: start from a measured number, and show the link between the limit and wh
 - v04 and v05 (meaning10_bars.py): "make it much EASIER to understand, rethink it". One picture: Poisson noise bar, model error stacked on top, particles needed below. v05 says power (variance) and SNR as √N, because he asked whether it scales with N or √N.
 
 Slide 20, "2D Lookup, 2D FFT, 3D Integration": "where is 2D integration? It should be sitting between 2D FFT and 3D integration". Added, with its own error and time (62 to 110 ms per slice, L40S estimate, about 4x slower than the FFT and 4x faster than 3D). New title "2D and 3D Atomic Potentials". He says abTEM does not use an FFT; abTEM 1.0.8 integrals.py does for projection="infinite" (its default), so the slide names abTEM only on the 3D row and the notes give the detail.
+
+## v21 to v22 (Dec 15, build_v22.py)
+
+- "I tried to re-order to benchmark, sample, then physics. But now some of the order is scrambled, like when we introduce the 10% cutoff." Benchmark now runs: cell, thicker lamellae, noise (ribosome, proteasome, all three), 10% threshold, 10% / N, three bands. Every later slide uses the bands and the pass line, so both come first. Then sample, physics, tradeoffs, beam effects, tilt series, surrogates, golden tests, take home, recommendations.
+- Slide 2 numbers the sections 1 to 7; the file has PowerPoint sections with the same names.
+- Titles: "Error of Each Forward Model" was on two slides; the one that defines the bands is "Benchmark: Error in Each Resolution Band". Motion and tilt geometry are no longer "Sample".
+- Golden tests: three rows of three with a small picture each (talk/golden_tests/fig_cards.py). "remove crap like no seeding-lattice spots": never put our own past errors on a slide.
+- Protein slide: "helices and side chains need atoms" was not what the chart shows (3 and 7 Å maps pass for one tilt), now "3 Å averages need atoms".
