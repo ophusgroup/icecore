@@ -23,12 +23,25 @@ The benchmark cell, 100 × 100 nm across and 800 nm along the beam, with the bea
 
 All numbers are simulations of this one example cell, at 300 kV, 3 µm underfocus, and 3 e/Å² per tilt. The pass line is our proposal: the model error must stay under a tenth of the noise that is left. For one tomogram that is 10% of the shot noise of one tilt. For an average of $N$ particles it is 10% / $N$.
 
-- **Thickness sets the noise.** A 200 nm lamella keeps 49% of the electrons in the zero-loss image, so its shot noise power is 2.0× that of no sample. At 800 nm it is 17.5×.
-- **Projection models work for shapes in thin lamellae.** For 20 Å shapes, one strong phase screen passes up to 155 nm. For 3 Å side chains, the same model passes only to 36 nm, while multislice passes at every thickness tested.
-- **Multislice is affordable.** One 200 nm image of 4096² pixels takes about 34 s on one NVIDIA L40S GPU once the atoms are made. A 41-tilt series of an 800 nm field takes about 14 GPU hours with 1 Å pixels.
-- **Water needs atoms, but any atoms with the right statistics will do.** Continuum water misses solvent noise worth 4 to 19% of the shot noise of one tilt for 20 Å shapes. A Gaussian field with the right spectrum replaces it.
-- **Proteins do not need atoms every time.** Density maps and stamped templates reproduce atomic proteins well below the pass line for one tomogram.
-- **Motion and damage come first on the list of what is missing.** Both can exceed the shot noise at high resolution, and neither is part of the benchmark images yet.
+- **Thickness sets the noise.** A 200 nm lamella keeps 49% of the electrons in the zero-loss image, so its shot noise power is 2.0× that of no sample. At 800 nm it is 17.5×. [](benchmark/scoring.md)
+- **Projection models work for shapes in thin lamellae.** For 20 Å shapes, one strong phase screen passes up to 155 nm. For 3 Å side chains, the same model passes only to 36 nm, while multislice passes at every thickness tested. [](physics/errors.md)
+- **Multislice is affordable.** One 200 nm image of 4096² pixels takes about 34 s on one NVIDIA L40S GPU once the atoms are made. A 41-tilt series of an 800 nm field takes about 14 GPU hours with 1 Å pixels. [](tilt/geometry.md)
+- **Water needs atoms, but any atoms with the right statistics will do.** Continuum water misses solvent noise worth 4 to 19% of the shot noise of one tilt for 20 Å shapes. A Gaussian field with the right spectrum replaces it. [](surrogates/water.md)
+- **Proteins do not need atoms every time.** Density maps and stamped templates reproduce atomic proteins well below the pass line for one tomogram. [](sample/proteins.md)
+- **Motion and damage come first on the list of what is missing.** Both can exceed the shot noise at high resolution, and neither is part of the benchmark images yet. [](motion/motion.md)
+
+## Where to start
+
+| If you want | Read |
+|---|---|
+| the test problem and how errors are scored | [Benchmark](benchmark/cell-model.md) |
+| the imaging models, from weak phase to absorptive multislice | [Forward physics](physics/methods.md) |
+| atoms, water, proteins, mean inner potential | [Sample model](sample/potentials.md) |
+| aperture, aberrations, energy filter, detector | [Beam and detection](beam/priorities.md) |
+| beam-induced motion, charging, radiation damage | [Motion and damage](motion/motion.md) |
+| what to use at each thickness and resolution | [Accuracy against cost](tradeoffs/grids.md) |
+| reference problems to check another code | [Golden tests](golden-tests.md) |
+| the code | [Running the code](running.md) and [GitHub](https://github.com/ophusgroup/icecore) |
 
 ```{admonition} Status
 :class: note

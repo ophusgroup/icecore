@@ -125,6 +125,7 @@ html.dark :not(pre) > code {
 /* book-theme marks the section containing the current page in blue; make it
    bold accent instead, and keep the page links themselves accented when active. */
 .myst-primary-sidebar-toc .text-blue-800,
+.myst-primary-sidebar-toc .text-myst-accent-text,
 html.dark .myst-primary-sidebar-toc .dark\:text-blue-200 {
   color: var(--msc-accent) !important;
   font-weight: 700;
@@ -312,6 +313,10 @@ article .overflow-auto > table {
 .ice-grid th {
   text-align: center;
   vertical-align: bottom !important;
+}
+.ice-grid th.row {
+  text-align: left;
+  padding-top: 0.9rem;
 }
 .ice-grid td:first-child {
   text-align: left;

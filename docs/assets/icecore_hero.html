@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>icecore · Interactive CryoET Ice Core</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-panel: rgba(15, 24, 42, 0.88);
+    --bg-card: rgba(23, 35, 58, 0.78);
+    --border: rgba(148, 184, 224, 0.18);
+    --border-strong: rgba(148, 184, 224, 0.34);
+    --text: #eef4fb;
+    --muted: #99aec7;
+    --dim: #6c839e;
+    --accent: #e03c3c;
+    --accent-soft: rgba(224, 60, 60, 0.18);
+    --ice-glow: #58c4f6;
+    --pass-bg: rgba(27, 138, 90, 0.22);
+    --pass-fg: #5ee3a5;
+    --warn-bg: rgba(217, 148, 22, 0.22);
+    --warn-fg: #f7c96b;
+    --fail-bg: rgba(210, 56, 56, 0.22);
+    --fail-fg: #ff8c8c;
+    --canvas-bg-top: #0c1729;
+    --canvas-bg-bot: #050a14;
+  }
+
+  html.light {
+    --bg: #f6f8fb;
+    --bg-panel: rgba(255, 255, 255, 0.94);
+    --bg-card: rgba(244, 247, 252, 0.96);
+    --border: rgba(24, 52, 92, 0.12);
+    --border-strong: rgba(24, 52, 92, 0.24);
+    --text: #162233;
+    --muted: #4c607a;
+    --dim: #7388a3;
+    --accent: #b81d1d;
+    --accent-soft: rgba(184, 29, 29, 0.10);
+    --ice-glow: #0d82b8;
+    --pass-bg: rgba(27, 138, 90, 0.13);
+    --pass-fg: #146b43;
+    --warn-bg: rgba(196, 128, 10, 0.14);
+    --warn-fg: #8c5a00;
+    --fail-bg: rgba(196, 38, 38, 0.12);
+    --fail-fg: #a61c1c;
+    --canvas-bg-top: #e8f1fa;
+    --canvas-bg-bot: #d4e3f3;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1120px;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  }
+
+  /* Header Bar */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+
+  .brand h1 span {
+    color: var(--accent);
+  }
+
+  .brand .sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .seg {
+    display: inline-flex;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .seg button, .icon-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .seg button:hover, .icon-btn:hover {
+    color: var(--text);
+  }
+
+  .seg button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    padding: 5px 9px;
+  }
+
+  /* Main Layout */
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.92fr);
+    min-height: 575px;
+  }
+
+  @media (max-width: 820px) {
+    .main {
+      grid-template-columns: 1fr;
+    }
+    .stage-wrap {
+      min-height: 460px;
+    }
+  }
+
+  /* Left 3D Ice Core Canvas Stage */
+  .stage-wrap {
+    position: relative;
+    background: linear-gradient(180deg, var(--canvas-bg-top) 0%, var(--canvas-bg-bot) 100%);
+    min-height: 575px;
+    cursor: grab;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .stage-wrap:active { cursor: grabbing; }
+
+  #coreCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .stage-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+  }
+
+  .beam-pill {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+  }
+
+  .beam-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ice-glow);
+    box-shadow: 0 0 8px var(--ice-glow);
+  }
+
+  /* Right Inspector Panel */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 15px 16px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+  }
+
+  .depth-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .depth-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+  }
+
+  .depth-readout {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .depth-readout span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 3px;
+  }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .preset-btn {
+    flex: 1;
+    min-width: 44px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 5px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .preset-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Key Physics Metrics Grid */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .metric {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 9px;
+  }
+
+  .metric .k {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .metric .v {
+    margin-top: 2px;
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .metric .s {
+    font-size: 10px;
+    color: var(--dim);
+    margin-top: 1px;
+  }
+
+  /* Stratum Bio Card */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .stratum-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    line-height: 1.42;
+    color: var(--muted);
+  }
+
+  .pdb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+  }
+
+  .pdb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* Live Simulated Micrograph + Forward Model Pass Matrix */
+  .micro-row {
+    display: grid;
+    grid-template-columns: 126px 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .micro-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  #microCanvas {
+    width: 126px;
+    height: 126px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    display: block;
+    background: #111;
+  }
+
+  .micro-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .micro-toggle input {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .pass-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .pass-head {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .pass-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+  }
+
+  .pass-item .mname {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .badge.pass { background: var(--pass-bg); color: var(--pass-fg); }
+  .badge.partial { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge.fail { background: var(--fail-bg); color: var(--fail-fg); }
+
+  /* Footer Legend matching cell1000_slide.png */
+  .legendbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    padding: 9px 18px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  .leg {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .leg-note {
+    font-size: 11px;
+    color: var(--dim);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <h1><span>icecore</span> · Vitreous Ice Core Explorer</h1>
+      <div class="sub">From isolated proteins in thin ice to crowded cellular lamellae (25–800 nm, 300 kV)</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Visualization mode">
+        <button id="btnModeCore" class="active" data-mode="core">Ice Core</button>
+        <button id="btnModeTem" data-mode="tem">TEM Contrast</button>
+        <button id="btnModeBeam" data-mode="beam">Beam Physics</button>
+      </div>
+      <button id="btnSpin" class="icon-btn" title="Toggle rotation">Pause</button>
+      <button id="btnTheme" class="icon-btn" title="Toggle light or dark background">Light</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="beam-pill"><span class="beam-dot"></span>300 kV electron beam · 15 eV zero-loss filter · 10 mrad aperture</div>
+      <canvas id="coreCanvas"></canvas>
+      <div class="stage-hint">Drag horizontally to rotate · Move vertically or scrub to probe depth</div>
+    </div>
+
+    <div class="panel">
+      <div>
+        <div class="depth-header">
+          <div class="depth-label">Lamella Depth</div>
+          <div class="depth-readout" id="depthReadout">200<span>nm</span></div>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="depthSlider" min="25" max="800" step="1" value="200" aria-label="Lamella thickness in nanometers" />
+          <div class="preset-row" id="presetRow">
+            <button class="preset-btn" data-t="25">25 nm</button>
+            <button class="preset-btn" data-t="50">50 nm</button>
+            <button class="preset-btn" data-t="100">100 nm</button>
+            <button class="preset-btn active" data-t="200">200 nm</button>
+            <button class="preset-btn" data-t="400">400 nm</button>
+            <button class="preset-btn" data-t="800">800 nm</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="k">Zero-Loss Beam</div>
+          <div class="v" id="valZL">49%</div>
+          <div class="s">exp(−t / 280 nm)</div>
+        </div>
+        <div class="metric">
+          <div class="k">Shot Noise Power</div>
+          <div class="v" id="valNoise">2.0×</div>
+          <div class="s">vs. vacuum (3 e/Å²)</div>
+        </div>
+        <div class="metric">
+          <div class="k">Atoms in Core</div>
+          <div class="v" id="valAtoms">200 M</div>
+          <div class="s">100 × 100 nm field</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title" id="stratumName">Translation & Cytoskeleton Zone</div>
+          <div class="stratum-tag" id="stratumRange">150–320 nm</div>
+        </div>
+        <div class="card-desc" id="stratumDesc">
+          80S ribosomes and hollow 13-protofilament microtubules sit in crowded cytoplasm (250 mg/mL protein, 0.94 g/cm³ vitreous ice).
+        </div>
+        <div class="pdb-chips" id="pdbChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="micro-row">
+          <div class="micro-box">
+            <canvas id="microCanvas" width="126" height="126"></canvas>
+            <label class="micro-toggle">
+              <span>3 e/Å² shot noise</span>
+              <input type="checkbox" id="chkNoise" checked />
+            </label>
+          </div>
+          <div class="pass-list">
+            <div class="pass-head">Forward Model (10% pass line)</div>
+            <div class="pass-item"><span class="mname">Weak phase</span><span class="badge fail" id="pWeak">Fails</span></div>
+            <div class="pass-item"><span class="mname">Strong phase</span><span class="badge fail" id="pStrong">Fails</span></div>
+            <div class="pass-item"><span class="mname">Single scattering</span><span class="badge fail" id="pSingle">Fails</span></div>
+            <div class="pass-item"><span class="mname">Absorptive multislice</span><span class="badge pass" id="pMulti">Passes all</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legendbar">
+    <div class="legend-items">
+      <span class="leg"><span class="swatch" style="background:#9aa9bd"></span>Soluble proteins</span>
+      <span class="leg"><span class="swatch" style="background:#9d4edd"></span>Actin (8A2T)</span>
+      <span class="leg"><span class="swatch" style="background:#00a8b5"></span>Proteasomes (5LE5)</span>
+      <span class="leg"><span class="swatch" style="background:#3a78f2"></span>Ribosomes (6QZP)</span>
+      <span class="leg"><span class="swatch" style="background:#1ca66c"></span>Microtubule (3JAR)</span>
+      <span class="leg"><span class="swatch" style="background:#f08c24"></span>POPC membranes</span>
+      <span class="leg"><span class="swatch" style="background:#d93838"></span>Chromatin (1KX5)</span>
+    </div>
+    <div class="leg-note">Benchmark physics: cell1000 · L = 280 nm (15 eV, 10 mrad)</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Detect MyST parent light/dark mode automatically when embedded in an iframe
+  function syncParentTheme() {
+    let isDark = true;
+    try {
+      if (window.parent && window.parent !== window && window.parent.document) {
+        isDark = window.parent.document.documentElement.classList.contains("dark");
+      } else if (window.matchMedia) {
+        isDark = !window.matchMedia("(prefers-color-scheme: light)").matches;
+      }
+    } catch (_) {
+      isDark = true;
+    }
+    setTheme(isDark ? "dark" : "light");
+  }
+
+  let currentTheme = "dark";
+  function setTheme(theme) {
+    currentTheme = theme;
+    document.documentElement.classList.toggle("light", theme === "light");
+    const btn = document.getElementById("btnTheme");
+    if (btn) btn.textContent = theme === "dark" ? "Light" : "Dark";
+  }
+
+  // Deterministic PRNG so the molecular scene stays clean and reproducible
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(20261215);
+
+  // Component color palette matching cell1000_slide.png
+  const COLORS = {
+    water:      { r: 165, g: 222, b: 255 },
+    soluble:    { r: 158, g: 173, b: 194 },
+    actin:      { r: 162, g: 82,  b: 230 },
+    proteasome: { r: 14,  g: 178, b: 190 },
+    ribosome:   { r: 58,  g: 126, b: 245 },
+    microtubule:{ r: 30,  g: 172, b: 112 },
+    membrane:   { r: 242, g: 142, b: 38  },
+    chromatin:  { r: 220, g: 58,  b: 58  },
+    dna:        { r: 248, g: 204, b: 132 },
+  };
+
+  // Biological complexity strata ordered by depth (0 to 800 nm)
+  const STRATA = [
+    {
+      min: 0, max: 85,
+      name: "Thin Ice: Water & Small Soluble Proteins",
+      range: "0–85 nm",
+      desc: "Explicit vitreous water (0.94 g/cm³) and small globular proteins such as ubiquitin and enolase. Over 74% of zero-loss electrons reach the detector.",
+      chips: [
+        { label: "Vitreous H₂O (0.94 g/cm³)", color: "#7cc8f5" },
+        { label: "Ubiquitin & Enolase", color: "#9aa9bd" }
+      ]
+    },
+    {
+      min: 85, max: 190,
+      name: "Shallow Lamella: Actin Filaments & Proteasomes",
+      range: "85–190 nm",
+      desc: "Helical F-actin filaments and barrel-shaped 20S proteasomes emerge. Single-plane projections fail at 3 Å side chains above 35 nm because of depth of field.",
+      chips: [
+        { label: "F-actin (8A2T)", color: "#9d4edd" },
+        { label: "20S Proteasome (5LE5)", color: "#00a8b5" }
+      ]
+    },
+    {
+      min: 190, max: 350,
+      name: "Cytoplasmic Core: 80S Ribosomes & Microtubules",
+      range: "190–350 nm",
+      desc: "Large bilobed 80S ribosomes and hollow 25 nm microtubules fill the beam path. Above 155 nm, only multislice stays under 10% of the shot noise of one tilt.",
+      chips: [
+        { label: "80S Ribosome (6QZP)", color: "#3a78f2" },
+        { label: "Microtubule (3JAR)", color: "#1ca66c" },
+        { label: "26S Proteasome (5GJR)", color: "#00a8b5" }
+      ]
+    },
+    {
+      min: 350, max: 540,
+      name: "Organelle Boundary: Lipid Vesicles & Nuclear Envelope",
+      range: "350–540 nm",
+      desc: "POPC double lipid bilayers and membrane vesicles span the lamella. Zero-loss transmission drops to 24% at 400 nm and multiple elastic scattering grows.",
+      chips: [
+        { label: "POPC Double Bilayer", color: "#f08c24" },
+        { label: "Membrane Vesicles", color: "#f08c24" },
+        { label: "Ribosomes (6QZP)", color: "#3a78f2" }
+      ]
+    },
+    {
+      min: 540, max: 801,
+      name: "Deep Nuclear Core: Crowded Chromatin Fibers",
+      range: "540–800 nm",
+      desc: "Nucleosome arrays wrapped in DNA fibers pack the nuclear interior (~800 M atoms at 800 nm). Only 6% of zero-loss electrons survive and 33% scatter elastically more than once.",
+      chips: [
+        { label: "Nucleosomes (1KX5 / 1ZBB)", color: "#d93838" },
+        { label: "Chromatin DNA Coils", color: "#f8cc84" },
+        { label: "Crowded Matrix (250 mg/mL)", color: "#9aa9bd" }
+      ]
+    }
+  ];
+
+  // Build 3D macromolecular assemblies embedded inside cylinder radius R = 1.0, depth u in [0, 1] (0..800 nm)
+  const beads = [];
+  const filaments = []; // polyline segments for DNA/bilayer/microtubule accents
+
+  function pushBead(x, y, z, rad, kind, alpha = 1.0, shade = 1.0) {
+    beads.push({ x, y, z, rad, kind, alpha, shade });
+  }
+
+  // 1. Vitreous water micro-speckles throughout core (sparser at top for crystalline sparkle, denser below)
+  for (let i = 0; i < 240; i++) {
+    const u = rng();
+    const rr = Math.sqrt(rng()) * 0.94;
+    const th = rng() * Math.PI * 2;
+    pushBead(rr * Math.cos(th), u, rr * Math.sin(th), 0.011 + rng() * 0.008, "water", 0.30 + u * 0.16, 1.0);
+  }
+
+  // 2. Small soluble proteins (globular dimers/clusters, concentrated 0.03..0.95, more abundant deeper)
+  for (let i = 0; i < 72; i++) {
+    const u = 0.03 + Math.pow(rng(), 0.78) * 0.93;
+    const rr = Math.sqrt(rng()) * 0.84;
+    const th = rng() * Math.PI * 2;
+    const cx = rr * Math.cos(th), cz = rr * Math.sin(th);
+    const lobes = u < 0.15 ? 2 : 3;
+    for (let k = 0; k < lobes; k++) {
+      const a = k * 2.1 + th;
+      pushBead(
+        cx + Math.cos(a) * 0.025,
+        u + (k - 1) * 0.008,
+        cz + Math.sin(a) * 0.025,
+        0.024 + rng() * 0.010,
+        "soluble",
+        0.72,
+        0.88 + k * 0.08
+      );
+    }
+  }
+
+  // 3. F-actin helical filaments (u in 0.11..0.28)
+  function addActinHelix(uStart, uEnd, rOff, phi0, twist) {
+    const steps = 26;
+    for (let i = 0; i < steps; i++) {
+      const f = i / (steps - 1);
+      const u = uStart + f * (uEnd - uStart);
+      const baseAngle = phi0 + f * 1.1;
+      const cx = rOff * Math.cos(baseAngle);
+      const cz = rOff * Math.sin(baseAngle);
+      const hAng = f * twist;
+      // Double-strand beads
+      for (let s = 0; s < 2; s++) {
+        const a = hAng + s * Math.PI;
+        pushBead(
+          cx + 0.032 * Math.cos(a),
+          u,
+          cz + 0.032 * Math.sin(a),
+          0.022,
+          "actin",
+          0.95,
+          s === 0 ? 1.06 : 0.86
+        );
+      }
+    }
+  }
+  addActinHelix(0.11, 0.25, 0.56, 0.4, Math.PI * 5.2);
+  addActinHelix(0.15, 0.29, 0.50, 3.3, Math.PI * 4.8);
+
+  // 4. 20S & 26S Proteasomes (4-ring stacked cylindrical barrels, u in 0.13..0.42)
+  function addProteasome(cx, cy, cz, yaw, pitch, capped) {
+    const rings = capped ? 6 : 4;
+    const ca = Math.cos(yaw), sa = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    for (let r = 0; r < rings; r++) {
+      const ly = (r - (rings - 1) / 2) * 0.015;
+      const ringRad = (capped && (r === 0 || r === rings - 1)) ? 0.056 : 0.044;
+      const count = 6;
+      for (let j = 0; j < count; j++) {
+        const a = (j / count) * Math.PI * 2 + r * 0.35;
+        const lx = ringRad * Math.cos(a);
+        const lz = ringRad * Math.sin(a);
+        // Rotate by pitch around x then yaw around y
+        const y1 = ly * cp - lz * sp;
+        const z1 = ly * sp + lz * cp;
+        const x2 = lx * ca + z1 * sa;
+        const z2 = -lx * sa + z1 * ca;
+        pushBead(cx + x2, cy + y1 * 0.85, cz + z2, 0.021, "proteasome", 0.96, (r === 0 || r === rings - 1) ? 1.12 : 0.92);
+      }
+    }
+  }
+  addProteasome(-0.34, 0.17, 0.38, 0.5, 0.45, false);
+  addProteasome(0.42, 0.22, -0.25, 2.1, -0.35, false);
+  addProteasome(0.10, 0.31, 0.52, 1.3, 0.6, true);
+  addProteasome(-0.48, 0.38, -0.28, -0.7, 0.3, true);
+
+  // 5. 80S Ribosomes (iconic bilobed 60S + 40S megacomplexes, u in 0.25..0.64)
+  function addRibosome(cx, cy, cz, yaw) {
+    const ca = Math.cos(yaw), sa = Math.sin(yaw);
+    // Large 60S subunit cluster
+    const large = [
+      [0.0, 0.0, 0.0, 0.056],
+      [0.045, 0.014, 0.022, 0.044],
+      [-0.042, 0.018, 0.018, 0.042],
+      [0.012, -0.022, -0.036, 0.044],
+      [0.048, -0.015, -0.020, 0.036],
+    ];
+    // Small 40S subunit cap across mRNA cleft
+    const small = [
+      [-0.018, 0.046, 0.044, 0.038],
+      [0.026, 0.042, 0.048, 0.034],
+      [-0.046, 0.036, 0.030, 0.032],
+    ];
+    for (const [lx, ly, lz, rad] of large) {
+      pushBead(cx + lx * ca + lz * sa, cy + ly * 0.72, cz - lx * sa + lz * ca, rad, "ribosome", 0.98, 1.0);
+    }
+    for (const [lx, ly, lz, rad] of small) {
+      pushBead(cx + lx * ca + lz * sa, cy + ly * 0.72, cz - lx * sa + lz * ca, rad, "ribosome", 0.98, 1.22);
+    }
+  }
+  const riboCoords = [
+    [-0.45, 0.27, 0.30, 0.4],
+    [0.36, 0.30, 0.35, 2.2],
+    [-0.12, 0.34, -0.46, 1.1],
+    [0.52, 0.39, -0.18, 3.7],
+    [-0.50, 0.43, -0.12, 0.9],
+    [0.14, 0.44, 0.46, 2.8],
+    [-0.22, 0.62, 0.44, 1.6],
+    [0.44, 0.64, 0.20, 4.1],
+  ];
+  riboCoords.forEach(c => addRibosome(c[0], c[1], c[2], c[3]));
+
+  // 6. Microtubule (hollow 13-protofilament emerald cylinder crossing core obliquely around u = 0.31..0.38)
+  (function addMicrotubule() {
+    const proto = 11;
+    const rings = 18;
+    for (let i = 0; i < rings; i++) {
+      const f = i / (rings - 1) - 0.5;
+      // Axis runs across cylinder slightly angled
+      const ax = f * 1.48;
+      const ay = 0.345 + f * 0.055;
+      const az = f * 0.36;
+      if (ax * ax + az * az > 0.82) continue;
+      for (let p = 0; p < proto; p++) {
+        const a = (p / proto) * Math.PI * 2 + i * 0.14;
+        const rTube = 0.088;
+        // Ring perpendicular roughly to x-axis
+        const dy = rTube * Math.cos(a) * 0.68;
+        const dz = rTube * Math.sin(a);
+        const dx = -dz * 0.22;
+        pushBead(ax + dx, ay + dy, az + dz, 0.022, "microtubule", 0.96, (i % 2 === 0 ? 1.08 : 0.88));
+      }
+    }
+  })();
+
+  // 7. POPC Double Lipid Bilayer (Nuclear Envelope undulating across u = 0.50..0.57)
+  (function addNuclearEnvelope() {
+    const sheets = [0.505, 0.548]; // Outer and inner nuclear membrane bilayers
+    for (let sIdx = 0; sIdx < sheets.length; sIdx++) {
+      const yBase = sheets[sIdx];
+      // Two lipid head leaflets per bilayer
+      for (let leaf = -1; leaf <= 1; leaf += 2) {
+        const nRing = 6;
+        for (let ir = 0; ir <= nRing; ir++) {
+          const rad = (ir / nRing) * 0.89;
+          const nPhi = Math.max(1, Math.round(ir * 7));
+          for (let ip = 0; ip < nPhi; ip++) {
+            const ph = (ip / nPhi) * Math.PI * 2 + ir * 0.3 + leaf * 0.15;
+            const x = rad * Math.cos(ph);
+            const z = rad * Math.sin(ph);
+            const wave = 0.014 * Math.sin(x * 3.1 + 0.4) * Math.cos(z * 2.2);
+            pushBead(x, yBase + wave + leaf * 0.0085, z, 0.021, "membrane", 0.90, leaf > 0 ? 1.08 : 0.82);
+          }
+        }
+      }
+    }
+  })();
+
+  // 8. Spherical Lipid Vesicle sitting above the nuclear envelope (u ~ 0.44)
+  (function addVesicle(cx, cy, cz, rVes) {
+    const nPts = 64;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < nPts; i++) {
+      const y = 1 - (i / (nPts - 1)) * 2;
+      const rr = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = golden * i;
+      const x = Math.cos(th) * rr;
+      const z = Math.sin(th) * rr;
+      pushBead(cx + x * rVes, cy + y * rVes * 0.72, cz + z * rVes, 0.020, "membrane", 0.92, 0.95 + y * 0.15);
+    }
+  })(0.38, 0.445, 0.28, 0.145);
+
+  // 9. Dense Nuclear Chromatin & Nucleosome Fibers (u in 0.62..0.95)
+  function addNucleosome(cx, cy, cz, yaw, tilt) {
+    const ca = Math.cos(yaw), sa = Math.sin(yaw);
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
+    // Histone octamer core (crimson cylinder)
+    for (let k = -1; k <= 1; k++) {
+      const ly = k * 0.012;
+      const x1 = ly * st * ca;
+      const y1 = ly * ct;
+      const z1 = -ly * st * sa;
+      pushBead(cx + x1, cy + y1 * 0.78, cz + z1, 0.040, "chromatin", 0.98, 0.95 + k * 0.08);
+    }
+    // 1.65 turns of DNA wrapped around the histone core (pale gold)
+    const dnaPts = 14;
+    for (let j = 0; j < dnaPts; j++) {
+      const f = j / (dnaPts - 1);
+      const a = f * Math.PI * 3.1;
+      const lx = 0.056 * Math.cos(a);
+      const lz = 0.056 * Math.sin(a);
+      const ly = (f - 0.5) * 0.036;
+      const y1 = ly * ct - lz * st;
+      const z1 = ly * st + lz * ct;
+      const x2 = lx * ca + z1 * sa;
+      const z2 = -lx * sa + z1 * ca;
+      pushBead(cx + x2, cy + y1 * 0.76, cz + z2, 0.015, "dna", 0.95, 1.05);
+    }
+  }
+
+  // Two intertwined chromatin super-coils filling the deep nuclear core
+  for (let fiber = 0; fiber < 2; fiber++) {
+    const count = 16;
+    for (let i = 0; i < count; i++) {
+      const f = i / (count - 1);
+      const u = 0.625 + f * 0.325;
+      const spiralA = f * Math.PI * 4.4 + fiber * Math.PI;
+      const rad = 0.30 + 0.42 * Math.pow(Math.sin(f * Math.PI * 2.3 + fiber * 1.4), 2);
+      const cx = rad * Math.cos(spiralA);
+      const cz = rad * Math.sin(spiralA);
+      addNucleosome(cx, u, cz, spiralA + 0.8, 0.45 * Math.sin(i * 1.1));
+      // Linker DNA beads connecting successive nucleosomes
+      if (i > 0) {
+        const fp = (i - 1) / (count - 1);
+        const up = 0.625 + fp * 0.325;
+        const ap = fp * Math.PI * 4.4 + fiber * Math.PI;
+        const rp = 0.30 + 0.42 * Math.pow(Math.sin(fp * Math.PI * 2.3 + fiber * 1.4), 2);
+        const px = rp * Math.cos(ap), pz = rp * Math.sin(ap);
+        for (let m = 1; m <= 3; m++) {
+          const t = m / 4;
+          pushBead(px + (cx - px) * t, up + (u - up) * t, pz + (cz - pz) * t, 0.013, "dna", 0.75, 0.95);
+        }
+      }
+    }
+  }
+
+  // Electron beam ray tracks for Beam Physics & subtle ambient rays
+  const rays = [];
+  for (let i = 0; i < 11; i++) {
+    const rx = ((i / 10) - 0.5) * 1.55;
+    const scatter1 = 0.12 + rng() * 0.35;
+    const scatter2 = scatter1 + 0.18 + rng() * 0.38;
+    const inelasticAt = 0.18 + rng() * 0.72;
+    const dx1 = (rng() - 0.5) * 0.14;
+    const dx2 = dx1 + (rng() - 0.5) * 0.20;
+    const inelDir = rng() > 0.5 ? 1 : -1;
+    rays.push({ rx, scatter1, scatter2, inelasticAt, dx1, dx2, inelDir, phase: rng() * Math.PI * 2 });
+  }
+
+  // State
+  let mode = "core";       // 'core' | 'tem' | 'beam'
+  let spinning = true;
+  let rotAngle = 0.35;
+  let rotVel = 0.0024;
+  let dragging = false;
+  let dragLastX = 0;
+  let depthNm = 200;
+  let showNoise = true;
+
+  // DOM refs
+  const stageWrap = document.getElementById("stageWrap");
+  const canvas = document.getElementById("coreCanvas");
+  const ctx = canvas.getContext("2d");
+  const microCanvas = document.getElementById("microCanvas");
+  const mctx = microCanvas.getContext("2d");
+  const depthSlider = document.getElementById("depthSlider");
+  const depthReadout = document.getElementById("depthReadout");
+  const valZL = document.getElementById("valZL");
+  const valNoise = document.getElementById("valNoise");
+  const valAtoms = document.getElementById("valAtoms");
+  const stratumName = document.getElementById("stratumName");
+  const stratumRange = document.getElementById("stratumRange");
+  const stratumDesc = document.getElementById("stratumDesc");
+  const pdbChips = document.getElementById("pdbChips");
+  const chkNoise = document.getElementById("chkNoise");
+
+  // Exact icecore benchmark physics formulas (L = 280 nm, 15 eV slit, 10 mrad aperture)
+  function zeroLossFraction(t) {
+    return Math.exp(-t / 280.0);
+  }
+
+  // Exact 10% pass-line limits (atomic water row c from icecore grid.json):
+  // Weak phase: 100 / 91 / 35 nm (20 / 7 / 3 Å)
+  // Strong phase: 155 / 101 / 36 nm
+  // Single scattering: 102 / 134 / 149 nm
+  // Absorptive multislice: >=800 nm all bands
+  function setPassBadge(el, t, lim20, lim7, lim3) {
+    const ok20 = t <= lim20, ok7 = t <= lim7, ok3 = t <= lim3;
+    if (ok20 && ok7 && ok3) {
+      el.className = "badge pass";
+      el.textContent = "Passes 20, 7, 3 Å";
+    } else if (!ok20 && !ok7 && !ok3) {
+      el.className = "badge fail";
+      el.textContent = "Fails all bands";
+    } else {
+      const bands = [];
+      if (ok20) bands.push("20");
+      if (ok7) bands.push("7");
+      if (ok3) bands.push("3");
+      el.className = "badge partial";
+      el.textContent = "Only " + bands.join(", ") + " Å";
+    }
+  }
+
+  function updateInspector(t) {
+    depthNm = Math.max(25, Math.min(800, Math.round(t)));
+    depthSlider.value = depthNm;
+    depthReadout.innerHTML = `${depthNm}<span>nm</span>`;
+
+    const zl = zeroLossFraction(depthNm);
+    const noiseMult = 1 / zl;
+    const atomsM = Math.round(depthNm); // ~800 M atoms at 800 nm for 100x100 nm cell1000
+
+    valZL.textContent = zl >= 0.1 ? `${Math.round(zl * 100)}%` : `${(zl * 100).toFixed(1)}%`;
+    valNoise.textContent = noiseMult < 10 ? `${noiseMult.toFixed(1)}×` : `${noiseMult.toFixed(1)}×`;
+    valAtoms.textContent = `${atomsM} M`;
+
+    // Highlight active preset button if close
+    document.querySelectorAll(".preset-btn").forEach(b => {
+      const pt = Number(b.dataset.t);
+      b.classList.toggle("active", Math.abs(pt - depthNm) <= 6);
+    });
+
+    // Update stratum biological card
+    const st = STRATA.find(s => depthNm >= s.min && depthNm < s.max) || STRATA[STRATA.length - 1];
+    stratumName.textContent = st.name;
+    stratumRange.textContent = st.range;
+    stratumDesc.textContent = st.desc;
+    pdbChips.innerHTML = st.chips
+      .map(c => `<span class="pdb-chip"><span class="swatch" style="background:${c.color}"></span>${c.label}</span>`)
+      .join("");
+
+    // Update forward model pass badges (10% pass line, atomic water)
+    setPassBadge(document.getElementById("pWeak"), depthNm, 100, 91, 35);
+    setPassBadge(document.getElementById("pStrong"), depthNm, 155, 101, 36);
+    setPassBadge(document.getElementById("pSingle"), depthNm, 102, 134, 149);
+    const pMulti = document.getElementById("pMulti");
+    pMulti.className = "badge pass";
+    pMulti.textContent = "Passes 20, 7, 3 Å";
+
+    renderMicrograph(depthNm, showNoise);
+  }
+
+  // Procedural CryoET Micrograph Preview (echoing cell1000 Thicker Lamellae slide)
+  // Pre-generate static crowding & solvent fields so scrubbing depth is silky smooth
+  const MW = 126, MH = 126;
+  const baseNoiseA = new Float32Array(MW * MH);
+  const baseNoiseB = new Float32Array(MW * MH);
+  const crowdField = new Float32Array(MW * MH);
+  (function initMicroFields() {
+    const r2 = mulberry32(99173);
+    for (let i = 0; i < MW * MH; i++) {
+      // Box-Muller Gaussian
+      const u1 = Math.max(1e-6, r2()), u2 = r2();
+      baseNoiseA[i] = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      const u3 = Math.max(1e-6, r2()), u4 = r2();
+      baseNoiseB[i] = Math.sqrt(-2 * Math.log(u3)) * Math.cos(2 * Math.PI * u4);
+    }
+    // Smooth crowding blobs (20 Å - 100 Å scale)
+    for (let k = 0; k < 140; k++) {
+      const bx = r2() * MW, by = r2() * MH;
+      const br = 3.2 + r2() * 6.5;
+      const amp = (r2() - 0.45) * 0.9;
+      const x0 = Math.max(0, Math.floor(bx - br * 2.5));
+      const x1 = Math.min(MW - 1, Math.ceil(bx + br * 2.5));
+      const y0 = Math.max(0, Math.floor(by - br * 2.5));
+      const y1 = Math.min(MH - 1, Math.ceil(by + br * 2.5));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const d2 = (x - bx) * (x - bx) + (y - by) * (y - by);
+          const g = Math.exp(-d2 / (2 * br * br));
+          // Subtle CTF ringing
+          const ring = Math.cos(Math.sqrt(d2) * 0.95);
+          crowdField[y * MW + x] += amp * g * (0.65 + 0.35 * ring);
+        }
+      }
+    }
+  })();
+
+  function renderMicrograph(t, withShotNoise) {
+    const img = mctx.createImageData(MW, MH);
+    const data = img.data;
+    const zl = zeroLossFraction(t);
+    const shotStd = withShotNoise ? 13.5 * Math.sqrt(1 / zl) : 0;
+    const crowdGain = Math.sqrt(t / 200) * 18.0;
+    const solventStd = Math.sqrt(t / 200) * 7.5;
+    const membraneGain = Math.min(1.5, 0.55 + (t / 400) * 0.85);
+
+    for (let y = 0; y < MH; y++) {
+      // Gently curved double lipid bilayer across left-center (just like cell1000!)
+      const bend = Math.sin(y * 0.055) * 4.5;
+      const m1 = 36 + bend;
+      const m2 = 54 + bend;
+      for (let x = 0; x < MW; x++) {
+        const idx = y * MW + x;
+        // Double membrane phase-contrast fringes (dark core + bright Fresnel edge)
+        const d1 = x - m1;
+        const d2 = x - m2;
+        const mem1 = (-Math.exp(-d1 * d1 / 4.2) + 0.42 * Math.exp(-Math.pow(Math.abs(d1) - 3.3, 2) / 2.2)) * 28;
+        const mem2 = (-Math.exp(-d2 * d2 / 4.2) + 0.42 * Math.exp(-Math.pow(Math.abs(d2) - 3.3, 2) / 2.2)) * 28;
+        // Vesicle ring on right (visible at thin ice, increasingly buried in crowding + shot noise at 400-800 nm)
+        const vx = x - 92, vy = y - 82;
+        const vr = Math.sqrt(vx * vx + vy * vy) - 21;
+        const ves = (-Math.exp(-vr * vr / 5.5) + 0.35 * Math.exp(-Math.pow(Math.abs(vr) - 3.2, 2) / 2.6)) * 22;
+
+        // Ribosome blob at upper right
+        const rx = x - 94, ry = y - 34;
+        const rd2 = rx * rx + ry * ry;
+        const ribo = -Math.exp(-rd2 / 64) * 20 * (t > 120 ? 1.0 : 0.4);
+
+        const signal = (mem1 + mem2) * membraneGain + ves + ribo;
+        const crowd = crowdField[idx] * crowdGain;
+        const solvent = baseNoiseB[idx] * solventStd;
+        const shot = baseNoiseA[idx] * shotStd;
+
+        let val = 132 + signal + crowd + solvent + shot;
+        val = val < 0 ? 0 : (val > 255 ? 255 : val);
+        const o = idx * 4;
+        data[o] = val;
+        data[o + 1] = val;
+        data[o + 2] = val;
+        data[o + 3] = 255;
+      }
+    }
+    mctx.putImageData(img, 0, 0);
+
+    // Subtle scale bar & label overlay
+    mctx.fillStyle = "rgba(0,0,0,0.52)";
+    mctx.fillRect(4, MH - 18, 42, 13);
+    mctx.fillStyle = "#fff";
+    mctx.fillRect(8, MH - 9, 18, 2);
+    mctx.font = "600 8.5px -apple-system, sans-serif";
+    mctx.fillText("20 nm", 29, MH - 8);
+  }
+
+  // Canvas resize handling (HiDPI crispness)
+  let W = 600, H = 575, dpr = 1;
+  function resize() {
+    const rect = stageWrap.getBoundingClientRect();
+    W = Math.max(300, rect.width);
+    H = Math.max(440, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // Geometry helpers for the 3D cylinder
+  function coreGeom() {
+    const topY = 86;
+    const botY = H - 52;
+    const coreH = botY - topY;
+    const coreR = Math.min(W * 0.28, 164);
+    const cx = W * 0.52;
+    const ellRy = coreR * 0.20;
+    return { cx, topY, botY, coreH, coreR, ellRy };
+  }
+
+  // Draw the full 3D CryoET Ice Core frame
+  function draw(nowMs) {
+    const tSec = nowMs * 0.001;
+    if (!dragging && spinning) {
+      rotAngle += rotVel;
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    const g = coreGeom();
+    const isLight = currentTheme === "light";
+    const ca = Math.cos(rotAngle), sa = Math.sin(rotAngle);
+    const cutU = depthNm / 800.0;
+    const cutY = g.topY + cutU * g.coreH;
+
+    // 1. Incoming 300 kV electron beam rays above the top cap
+    ctx.save();
+    for (let i = 0; i < rays.length; i++) {
+      const r = rays[i];
+      const rx = g.cx + r.rx * g.coreR * 0.58;
+      const beamAlpha = mode === "beam" ? 0.55 : 0.22;
+      const grad = ctx.createLinearGradient(rx, 8, rx, g.topY);
+      grad.addColorStop(0, `rgba(96, 206, 255, 0)`);
+      grad.addColorStop(1, `rgba(96, 206, 255, ${beamAlpha})`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = mode === "beam" ? 1.6 : 1.0;
+      ctx.beginPath();
+      ctx.moveTo(rx, 10);
+      ctx.lineTo(rx, g.topY + 4);
+      ctx.stroke();
+
+      // Animated descending electron wave packet dots
+      const pY = 12 + ((tSec * 52 + i * 23) % (g.topY - 12));
+      ctx.fillStyle = `rgba(150, 232, 255, ${beamAlpha * 1.4})`;
+      ctx.beginPath();
+      ctx.arc(rx, pY, mode === "beam" ? 2.1 : 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. Soft drop shadow beneath the ice core
+    ctx.save();
+    const shGrad = ctx.createRadialGradient(g.cx, g.botY + 14, 10, g.cx, g.botY + 14, g.coreR * 1.25);
+    shGrad.addColorStop(0, isLight ? "rgba(18, 42, 74, 0.22)" : "rgba(0, 0, 0, 0.52)");
+    shGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = shGrad;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.botY + 14, g.coreR * 1.25, g.ellRy * 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Back wall of glassy vitreous ice cylinder
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(g.cx - g.coreR, g.topY);
+    ctx.lineTo(g.cx - g.coreR, g.botY);
+    ctx.ellipse(g.cx, g.botY, g.coreR, g.ellRy, 0, Math.PI, 0, true);
+    ctx.lineTo(g.cx + g.coreR, g.topY);
+    ctx.ellipse(g.cx, g.topY, g.coreR, g.ellRy, 0, 0, Math.PI, true);
+    ctx.closePath();
+
+    const bodyGrad = ctx.createLinearGradient(0, g.topY, 0, g.botY);
+    if (mode === "tem") {
+      bodyGrad.addColorStop(0, isLight ? "rgba(218, 224, 232, 0.82)" : "rgba(42, 48, 58, 0.85)");
+      bodyGrad.addColorStop(0.5, isLight ? "rgba(162, 170, 180, 0.86)" : "rgba(24, 28, 34, 0.92)");
+      bodyGrad.addColorStop(1, isLight ? "rgba(96, 104, 114, 0.92)" : "rgba(10, 12, 16, 0.96)");
+    } else if (isLight) {
+      bodyGrad.addColorStop(0, "rgba(194, 236, 255, 0.56)");
+      bodyGrad.addColorStop(0.25, "rgba(128, 206, 245, 0.58)");
+      bodyGrad.addColorStop(0.60, "rgba(62, 146, 212, 0.64)");
+      bodyGrad.addColorStop(1, "rgba(26, 76, 148, 0.78)");
+    } else {
+      bodyGrad.addColorStop(0, "rgba(116, 208, 252, 0.24)");
+      bodyGrad.addColorStop(0.25, "rgba(54, 152, 224, 0.26)");
+      bodyGrad.addColorStop(0.60, "rgba(26, 86, 164, 0.34)");
+      bodyGrad.addColorStop(1, "rgba(12, 34, 82, 0.56)");
+    }
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    // Subtle cylindrical lighting gradient horizontally
+    const cylShade = ctx.createLinearGradient(g.cx - g.coreR, 0, g.cx + g.coreR, 0);
+    cylShade.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+    cylShade.addColorStop(0.18, "rgba(255, 255, 255, 0.04)");
+    cylShade.addColorStop(0.55, "rgba(0, 0, 0, 0.0)");
+    cylShade.addColorStop(0.88, "rgba(0, 12, 34, 0.18)");
+    cylShade.addColorStop(1, "rgba(140, 215, 255, 0.14)");
+    ctx.fillStyle = cylShade;
+    ctx.fill();
+
+    // Clip interior molecules & rays cleanly inside cylinder silhouette
+    ctx.clip();
+
+    // Subtle stratum boundary sheen lines inside ice core
+    const strataMarks = [85, 190, 350, 540];
+    ctx.strokeStyle = isLight ? "rgba(255,255,255,0.34)" : "rgba(145, 212, 255, 0.13)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    for (const sm of strataMarks) {
+      const sy = g.topY + (sm / 800) * g.coreH;
+      ctx.beginPath();
+      ctx.ellipse(g.cx, sy, g.coreR, g.ellRy * 0.85, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // 4. Depth-sort and draw all 3D macromolecular beads inside the core
+    const proj = new Array(beads.length);
+    for (let i = 0; i < beads.length; i++) {
+      const b = beads[i];
+      const rx = b.x * ca - b.z * sa;
+      const rz = b.x * sa + b.z * ca;
+      // Subtle gentle thermal motion
+      const jiggle = Math.sin(tSec * 1.4 + i * 0.7) * 0.003;
+      const persp = 1 + rz * 0.09;
+      const sx = g.cx + rx * g.coreR * 0.90 * persp;
+      const sy = g.topY + (b.y + jiggle) * g.coreH + rz * g.ellRy * 0.55;
+      const sr = b.rad * g.coreR * persp;
+      proj[i] = { b, rx, rz, sx, sy, sr };
+    }
+    proj.sort((a, b) => a.rz - b.rz);
+
+    for (let i = 0; i < proj.length; i++) {
+      const p = proj[i];
+      const b = p.b;
+      const depthFade = 0.58 + (p.rz + 1) * 0.24; // back darker, front brighter
+      const belowCut = b.y > cutU;
+      let alpha = b.alpha * (belowCut ? 0.52 : 1.0);
+      if (mode === "beam" && b.kind !== "water") alpha *= 0.42;
+
+      let r, gr, bl;
+      if (mode === "tem") {
+        // Phase-contrast grayscale electron density
+        const density = b.kind === "water" ? 190 : (b.kind === "membrane" || b.kind === "chromatin" ? 45 : 75);
+        const lum = Math.round(density * depthFade);
+        r = gr = bl = lum;
+      } else {
+        const c = COLORS[b.kind];
+        const mult = depthFade * b.shade;
+        r = Math.min(255, Math.round(c.r * mult));
+        gr = Math.min(255, Math.round(c.g * mult));
+        bl = Math.min(255, Math.round(c.b * mult));
+      }
+
+      // 3D sphere shading for macromolecules
+      if (p.sr > 2.4 && b.kind !== "water") {
+        const sg = ctx.createRadialGradient(
+          p.sx - p.sr * 0.32, p.sy - p.sr * 0.32, p.sr * 0.12,
+          p.sx, p.sy, p.sr
+        );
+        const hiR = Math.min(255, r + 68);
+        const hiG = Math.min(255, gr + 68);
+        const hiB = Math.min(255, bl + 68);
+        const loR = Math.round(r * 0.55);
+        const loG = Math.round(gr * 0.55);
+        const loB = Math.round(bl * 0.55);
+        sg.addColorStop(0, `rgba(${hiR},${hiG},${hiB},${alpha})`);
+        sg.addColorStop(0.55, `rgba(${r},${gr},${bl},${alpha})`);
+        sg.addColorStop(1, `rgba(${loR},${loG},${loB},${alpha})`);
+        ctx.fillStyle = sg;
+      } else {
+        ctx.fillStyle = `rgba(${r},${gr},${bl},${alpha})`;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, Math.max(1.0, p.sr), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Internal 300 kV Electron Scattering Rays (elastic kinks + violet inelastic plasmon losses)
+    const showRays = mode === "beam" || mode === "core";
+    if (showRays) {
+      const strong = mode === "beam";
+      for (let i = 0; i < rays.length; i++) {
+        const ray = rays[i];
+        const x0 = g.cx + ray.rx * g.coreR * 0.58;
+        const y1 = g.topY + ray.scatter1 * g.coreH;
+        const y2 = g.topY + ray.scatter2 * g.coreH;
+        const yInel = g.topY + ray.inelasticAt * g.coreH;
+        const x1 = x0 + ray.dx1 * g.coreR;
+        const x2 = x0 + ray.dx2 * g.coreR;
+
+        // Zero-loss elastic ray (attenuates with depth)
+        const rayGrad = ctx.createLinearGradient(0, g.topY, 0, g.botY);
+        rayGrad.addColorStop(0, `rgba(120, 224, 255, ${strong ? 0.80 : 0.22})`);
+        rayGrad.addColorStop(0.5, `rgba(255, 214, 102, ${strong ? 0.55 : 0.14})`);
+        rayGrad.addColorStop(1, `rgba(255, 196, 86, ${strong ? 0.20 : 0.04})`);
+        ctx.strokeStyle = rayGrad;
+        ctx.lineWidth = strong ? 1.8 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(x0, g.topY);
+        ctx.lineTo(x0, y1);
+        ctx.lineTo(x1, y2);
+        ctx.lineTo(x2, g.botY);
+        ctx.stroke();
+
+        // Elastic scatter kink flash in Beam Physics mode
+        if (strong) {
+          ctx.fillStyle = "rgba(255, 220, 110, 0.85)";
+          ctx.beginPath();
+          ctx.arc(x0, y1, 2.5, 0, Math.PI * 2);
+          ctx.arc(x1, y2, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Inelastic plasmon loss branch (ΔE ≈ 20 eV, removed by 15 eV slit)
+          ctx.strokeStyle = "rgba(186, 128, 255, 0.72)";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 4]);
+          const ix = ray.inelasticAt < ray.scatter1 ? x0 : x1;
+          ctx.beginPath();
+          ctx.moveTo(ix, yInel);
+          ctx.lineTo(ix + ray.inelDir * g.coreR * 0.52, Math.min(g.botY, yInel + g.coreH * 0.28));
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    }
+
+    // 6. Specular glassy highlight stripes on front glass surface of the ice core
+    const specLeft = ctx.createLinearGradient(g.cx - g.coreR * 0.82, 0, g.cx - g.coreR * 0.45, 0);
+    specLeft.addColorStop(0, "rgba(255,255,255,0)");
+    specLeft.addColorStop(0.5, isLight ? "rgba(255,255,255,0.42)" : "rgba(210,242,255,0.16)");
+    specLeft.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = specLeft;
+    ctx.fillRect(g.cx - g.coreR * 0.82, g.topY, g.coreR * 0.37, g.coreH + g.ellRy);
+
+    // Subtle frosted ice crystal scratches near cylinder edges
+    ctx.strokeStyle = isLight ? "rgba(255,255,255,0.28)" : "rgba(185, 232, 255, 0.12)";
+    ctx.lineWidth = 0.8;
+    for (let f = 0; f < 6; f++) {
+      const fy = g.topY + (0.08 + f * 0.15) * g.coreH;
+      ctx.beginPath();
+      ctx.moveTo(g.cx - g.coreR + 4, fy);
+      ctx.quadraticCurveTo(g.cx - g.coreR * 0.6, fy + 6, g.cx - g.coreR * 0.35, fy - 3);
+      ctx.stroke();
+    }
+
+    ctx.restore(); // end cylinder clip
+
+    // 7. Outer ice cylinder crisp rim stroke & elliptical top/bottom rims
+    ctx.save();
+    ctx.strokeStyle = isLight ? "rgba(28, 92, 152, 0.42)" : "rgba(148, 218, 255, 0.38)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(g.cx - g.coreR, g.topY);
+    ctx.lineTo(g.cx - g.coreR, g.botY);
+    ctx.ellipse(g.cx, g.botY, g.coreR, g.ellRy, 0, Math.PI, 0, true);
+    ctx.lineTo(g.cx + g.coreR, g.topY);
+    ctx.stroke();
+
+    // Top glacial surface ellipse cap
+    const capGrad = ctx.createRadialGradient(
+      g.cx - g.coreR * 0.25, g.topY - g.ellRy * 0.2, 6,
+      g.cx, g.topY, g.coreR
+    );
+    if (mode === "tem") {
+      capGrad.addColorStop(0, isLight ? "rgba(235, 240, 246, 0.9)" : "rgba(95, 105, 118, 0.6)");
+      capGrad.addColorStop(1, isLight ? "rgba(185, 194, 206, 0.7)" : "rgba(44, 50, 58, 0.5)");
+    } else if (isLight) {
+      capGrad.addColorStop(0, "rgba(240, 250, 255, 0.92)");
+      capGrad.addColorStop(1, "rgba(155, 218, 250, 0.65)");
+    } else {
+      capGrad.addColorStop(0, "rgba(195, 240, 255, 0.48)");
+      capGrad.addColorStop(1, "rgba(70, 162, 232, 0.24)");
+    }
+    ctx.fillStyle = capGrad;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.topY, g.coreR, g.ellRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = isLight ? "rgba(35, 108, 172, 0.55)" : "rgba(180, 234, 255, 0.58)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // 8. Interactive Stanford Cardinal Lamella Cut Plane at selected depthNm
+    ctx.save();
+    const accColor = isLight ? "#b81d1d" : "#f04c4c";
+    const accFill = isLight ? "rgba(184, 29, 29, 0.12)" : "rgba(240, 76, 76, 0.16)";
+    ctx.fillStyle = accFill;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, cutY, g.coreR * 1.03, g.ellRy * 1.03, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = accColor;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, cutY, g.coreR * 1.03, g.ellRy * 1.03, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Callout pill on right edge of cut plane
+    const tagX = g.cx + g.coreR * 1.03 + 8;
+    const tagText = `${depthNm} nm`;
+    ctx.font = "700 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    const tw = ctx.measureText(tagText).width + 14;
+    if (tagX + tw < W - 6) {
+      ctx.fillStyle = accColor;
+      roundRect(ctx, tagX, cutY - 10, tw, 20, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tagText, tagX + 7, cutY);
+    }
+    ctx.restore();
+
+    // 9. Depth scale bar along left side of ice core (0 .. 800 nm)
+    ctx.save();
+    const scaleX = g.cx - g.coreR - 20;
+    ctx.strokeStyle = isLight ? "rgba(24, 52, 92, 0.28)" : "rgba(160, 196, 232, 0.30)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(scaleX, g.topY);
+    ctx.lineTo(scaleX, g.botY);
+    ctx.stroke();
+
+    const ticks = [0, 100, 200, 400, 600, 800];
+    ctx.font = "600 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const tk of ticks) {
+      const ty = g.topY + (tk / 800) * g.coreH;
+      ctx.strokeStyle = isLight ? "rgba(24, 52, 92, 0.38)" : "rgba(160, 196, 232, 0.45)";
+      ctx.beginPath();
+      ctx.moveTo(scaleX - 5, ty);
+      ctx.lineTo(scaleX + 3, ty);
+      ctx.stroke();
+      ctx.fillStyle = isLight ? "#445a75" : "#9cb4cf";
+      ctx.fillText(`${tk} nm`, scaleX - 9, ty);
+    }
+
+    // Active pointer triangle on the left depth ruler
+    ctx.fillStyle = accColor;
+    ctx.beginPath();
+    ctx.moveTo(scaleX + 2, cutY);
+    ctx.lineTo(scaleX - 6, cutY - 4.5);
+    ctx.lineTo(scaleX - 6, cutY + 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Beam Physics legend tag cleanly at top-right of canvas (never overlaps depth callout)
+    if (mode === "beam") {
+      ctx.save();
+      ctx.font = "600 10.5px -apple-system, sans-serif";
+      const bx = W - 166, by = 12;
+      ctx.fillStyle = isLight ? "rgba(255,255,255,0.92)" : "rgba(12,20,36,0.90)";
+      roundRect(ctx, bx, by, 154, 44, 8);
+      ctx.fill();
+      ctx.strokeStyle = isLight ? "rgba(24,52,92,0.16)" : "rgba(148,184,224,0.24)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#58c4f6";
+      ctx.fillRect(bx + 10, by + 11, 14, 2.5);
+      ctx.fillStyle = isLight ? "#1b2838" : "#e6eef8";
+      ctx.fillText("Elastic / zero-loss", bx + 30, by + 15);
+
+      ctx.strokeStyle = "#ba80ff";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(bx + 10, by + 30);
+      ctx.lineTo(bx + 24, by + 30);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillText("Plasmon loss (20 eV)", bx + 30, by + 33);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  // Pointer interactions: drag horizontally to rotate, move vertically (or click) to probe depth
+  let hoverLock = false;
+  stageWrap.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    dragLastX = e.clientX;
+    stageWrap.setPointerCapture(e.pointerId);
+    const rect = canvas.getBoundingClientRect();
+    const g = coreGeom();
+    const relY = (e.clientY - rect.top - g.topY) / g.coreH;
+    if (relY >= 0 && relY <= 1) {
+      updateInspector(Math.max(25, Math.min(800, relY * 800)));
+    }
+  });
+
+  stageWrap.addEventListener("pointermove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const g = coreGeom();
+    if (dragging) {
+      const dx = e.clientX - dragLastX;
+      dragLastX = e.clientX;
+      rotAngle += dx * 0.0085;
+    } else if (!hoverLock) {
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (mx > g.cx - g.coreR - 45 && mx < g.cx + g.coreR + 20 && my >= g.topY && my <= g.botY) {
+        const relY = (my - g.topY) / g.coreH;
+        updateInspector(Math.max(25, Math.min(800, relY * 800)));
+      }
+    }
+  });
+
+  stageWrap.addEventListener("pointerup", () => { dragging = false; });
+  stageWrap.addEventListener("pointercancel", () => { dragging = false; });
+
+  // Slider & presets
+  depthSlider.addEventListener("input", () => {
+    hoverLock = true;
+    updateInspector(Number(depthSlider.value));
+    clearTimeout(depthSlider._t);
+    depthSlider._t = setTimeout(() => { hoverLock = false; }, 1200);
+  });
+
+  document.querySelectorAll(".preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      hoverLock = true;
+      updateInspector(Number(btn.dataset.t));
+      clearTimeout(depthSlider._t);
+      depthSlider._t = setTimeout(() => { hoverLock = false; }, 1500);
+    });
+  });
+
+  // View mode buttons
+  document.querySelectorAll(".seg button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  // Spin toggle
+  const btnSpin = document.getElementById("btnSpin");
+  btnSpin.addEventListener("click", () => {
+    spinning = !spinning;
+    btnSpin.textContent = spinning ? "Pause" : "Rotate";
+  });
+
+  // Theme toggle
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    setTheme(currentTheme === "dark" ? "light" : "dark");
+  });
+
+  // Noise toggle
+  chkNoise.addEventListener("change", () => {
+    showNoise = chkNoise.checked;
+    renderMicrograph(depthNm, showNoise);
+  });
+
+  // Init
+  syncParentTheme();
+  updateInspector(200);
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

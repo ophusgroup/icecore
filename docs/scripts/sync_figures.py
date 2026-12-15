@@ -32,7 +32,7 @@ FIGURES = [
     ("hero/fig_targets_ribosome.png", "noise-ribosome.jpg", 1800, "photo"),
     ("hero/fig_targets_proteasome.png", "noise-proteasome.jpg", 1800, "photo"),
     ("noise/noise_scaling.png", "noise-scaling.png", 1900, "chart"),
-    ("noise/poisson_dose.png", "poisson-dose.jpg", 1100, "photo"),
+    ("noise/poisson_dose.png", "poisson-dose.jpg", 1000, "photo"),
     ("noise/crossover_dose.png", "crossover-dose.png", 1200, "chart"),
     ("physics_ladder/methods/method_1_weak_phase_named.png", "method-1-weak-phase.png", 810, "chart"),
     ("physics_ladder/methods/method_2_strong_phase_named.png", "method-2-strong-phase.png", 810, "chart"),
@@ -51,9 +51,6 @@ FIGURES = [
     ("sample_potential/fig_hydrogen.png", "hydrogens.png", 1800, "chart"),
     ("sample_potential/fig_charge.png", "charges.png", 1500, "chart"),
     ("mip/fig_mip.png", "mean-inner-potential.png", 1900, "chart"),
-    ("water/tile_continuum.png", "water-continuum.jpg", 600, "photo"),
-    ("water/tile_united.png", "water-united-atom.jpg", 600, "photo"),
-    ("water/tile_explicit.png", "water-explicit.jpg", 600, "photo"),
     ("water/fig_surrogate.png", "water-surrogate.png", 1500, "chart"),
     ("protein/fig_representation.png", "protein-representation.png", 1500, "chart"),
     ("protein/fig_stamp.png", "protein-stamps.png", 1400, "chart"),
@@ -70,6 +67,44 @@ FIGURES = [
     ("tilt_geometry/fig_defocus.png", "tilt-defocus.png", 1200, "chart"),
     ("repo:forward/figs/grid_mip/rows_images.png", "sample-rows.jpg", 2000, "photo"),
 ]
+
+# Rows of square tiles with a title over each: site name -> (tile size in pixels, rows of (source, title))
+MONTAGES = {
+    "pass-line.jpg": (520, [
+        [("pass_line/tiles_eps_clean.png", "no shot noise"), ("pass_line/tiles_eps_0.png", "shot noise of one tilt"),
+         ("pass_line/tiles_eps_10.png", "+ model error, 10%")],
+        [("pass_line/tiles_eps_30.png", "+ model error, 30%"), ("pass_line/tiles_eps_100.png", "+ model error, 100%")]]),
+    "averages.jpg": (460, [
+        [("pass_line/tiles_avg_1.png", "1 particle"), ("pass_line/tiles_avg_100.png", "average of 100"),
+         ("pass_line/tiles_avg_10000.png", "average of 10,000")],
+        [("pass_line/tiles_res_1.png", "minus the bead model"), ("pass_line/tiles_res_100.png", "minus the bead model"),
+         ("pass_line/tiles_res_10000.png", "minus the bead model")]]),
+    "water-models.jpg": (460, [
+        [("water/tile_continuum.png", "continuum water"),
+         ("water/tile_united.png", "united-atom water"),
+         ("water/tile_explicit.png", "explicit water")]]),
+    "water-average.jpg": (460, [
+        [("water/err_speckle_1.png", "water speckle, particle 1"), ("water/err_speckle_2.png", "water speckle, particle 2"),
+         ("water/err_speckle_avg.png", "average of 100")],
+        [("water/err_contrast.png", "contrast error, particle 1"), ("water/err_contrast.png", "contrast error, particle 2"),
+         ("water/err_contrast.png", "average of 100")]]),
+}
+
+
+def montage(deck, name, size, rows, gap=24, head=56):
+    from matplotlib import font_manager
+    from PIL import ImageDraw, ImageFont
+    font = ImageFont.truetype(font_manager.findfont("Arial"), 32)
+    w = max(len(r) for r in rows) * (size + gap) - gap
+    im = Image.new("RGB", (w, len(rows) * (size + head + gap) - gap), "white")
+    draw = ImageDraw.Draw(im)
+    for j, row in enumerate(rows):
+        x0 = (w - len(row) * (size + gap) + gap) // 2
+        for i, (src, title) in enumerate(row):
+            x, y = x0 + i * (size + gap), j * (size + head + gap)
+            draw.text((x + size / 2, y + head / 2), title, font=font, fill=(25, 25, 25), anchor="mm")
+            im.paste(flat(deck / src, size).resize((size, size), Image.LANCZOS), (x, y + head))
+    im.save(OUT / name, quality=80, optimize=True, progressive=True)
 
 
 def flat(path, width):
@@ -115,6 +150,15 @@ def main():
             missing.append(src)
             continue
         convert(path, OUT / name, width, kind)
+        print(f"{(OUT / name).stat().st_size / 1000:7.0f} kB  {name}")
+    for name, (size, rows) in MONTAGES.items():
+        if a.only and name not in a.only:
+            continue
+        gone = [s for r in rows for s, _ in r if not (Path(a.deck) / s).exists()]
+        if gone:
+            missing += gone
+            continue
+        montage(Path(a.deck), name, size, rows)
         print(f"{(OUT / name).stat().st_size / 1000:7.0f} kB  {name}")
     if missing:
         sys.exit("missing sources, the old copies stay: " + ", ".join(missing))

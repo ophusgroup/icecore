@@ -292,7 +292,57 @@ def nested():
     save(fig, "nested-lamellae.png")
 
 
+HEAD = "% Made by scripts/make_figures.py from the JSON files in talk/synthesis. Do not edit.\n\n"
+ROWS = [("c", "Atomic proteins, atomic water"), ("b", "Atomic proteins, continuum water"),
+        ("a", "Coarse-grained proteins, continuum water")]
+COLS = ["Weak phase", "Strong phase", "Single scattering", "Multislice", "Absorptive multislice"]
+
+
+def cell(v):
+    t, flag = v["t"], v["flag"]
+    if flag == ">":
+        return f'<td class="t3">≥{t:.0f} nm</td>'
+    if flag == "<":
+        return f'<td class="t0">&lt;{t:.0f} nm</td>'
+    return f'<td class="{"t2" if round(t) >= 200 else "t1"}">{t:.0f} nm</td>'
+
+
+def grids():
+    """Thickness up to which the error stays under the pass line, one HTML table per pass line."""
+    PARTS.mkdir(parents=True, exist_ok=True)
+    for pct in ("10", "30", "100"):
+        g = GRID["tmax_at"][pct]
+        out = ["<table>", "<tr><th>Sample model and detail</th>" + "".join(f"<th>{c}</th>" for c in COLS) + "</tr>"]
+        for row, name in ROWS:
+            run = GRID["row_cost"][row]["wall_s"]
+            out.append(f'<tr><th colspan="6" class="row">{name} (whole run, 25 to 800 nm: {run:.0f} s)</th></tr>')
+            for b, (band, _) in BANDS.items():
+                cells = "".join('<td class="ref">reference</td>' if (row, k) == ("c", 5) else cell(g[f"{row}{k}"][b]) for k in range(1, 6))
+                out.append(f"<tr><td>{band}s</td>{cells}</tr>".replace("sheetss", "sheets").replace("chainss", "chains"))
+        times = [GRID["columns"][str(k)] for k in range(1, 6)]
+        out.append("<tr><td>One 200 nm image</td>" + "".join(
+            f"<td>{'≈' if t['est'] else ''}{t['s']:.{1 if t['s'] < 5 else 0}f} s</td>" for t in times) + "</tr>")
+        out.append("</table>")
+        (PARTS / f"grid-{pct}.md").write_text(HEAD + ":::{div}\n:class: ice-grid\n" + "\n".join(out) + "\n:::\n")
+        print(f"         table grid-{pct}")
+
+
+def shortcuts():
+    """The table of shortcuts from talk/synthesis/take_home.json."""
+    c = json.loads((REPO / "talk/synthesis/take_home.json").read_text())["cost"]
+    tone = lambda v: "t3" if v == "Yes" else "t1" if v.startswith("Not") else "t0"     # noqa: E731
+    out = ["<table>", '<tr><th>Shortcut</th><th>Compute, one L40S</th><th>Error, 20 Å shapes</th><th>7 Å helices, sheets</th>'
+           "<th>3 Å side chains</th><th>One tomogram, under 10%</th><th>Average of N, under 10% / N</th></tr>"]
+    for r in c["rows"]:
+        err = "".join(f"<td>{'<strong>' + e + '</strong>' if o else e}</td>".replace("<td><0", "<td>&lt;0") for e, o in zip(r["err"], r["over"]))
+        out.append(f"<tr><td>{r['name']}</td><td>{r['compute']}</td>{err}"
+                   f'<td class="{tone(r["one"])}">{r["one"]}</td><td class="{tone(r["avg"])}">{r["avg"]}</td></tr>')
+    out.append("</table>")
+    (PARTS / "shortcuts.md").write_text(HEAD + ":::{div}\n:class: ice-grid\n" + "\n".join(out) + "\n:::\n")
+    print("         table shortcuts")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (shot_noise, scoring, method_errors, water_errors, recommendation, tilt_geometry, nested):
+    for f in (shot_noise, scoring, method_errors, water_errors, recommendation, tilt_geometry, nested, grids, shortcuts):
         f()

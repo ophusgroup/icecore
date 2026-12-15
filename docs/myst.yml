@@ -17,6 +17,8 @@ project:
   github: https://github.com/ophusgroup/icecore
   exclude:
     - README.md
+    - tradeoffs/tables/**
+    - parts/isolated-atoms.md
   bibliography:
     - references.bib
   abbreviations:
@@ -31,6 +33,60 @@ project:
     ZLP: zero-loss peak
   toc:
     - file: index.md
+    - title: Benchmark
+      children:
+        - file: benchmark/cell-model.md
+        - file: benchmark/thickness.md
+        - file: benchmark/noise.md
+        - file: benchmark/scoring.md
+    - title: Forward physics
+      children:
+        - file: physics/methods.md
+        - file: physics/errors.md
+        - file: physics/convergence.md
+        - file: physics/band-limit.md
+        - file: physics/coarse-pixels.md
+    - title: Sample model
+      children:
+        - file: sample/potentials.md
+        - file: sample/mean-inner-potential.md
+        - file: sample/bonding-charges.md
+        - file: sample/hydrogens.md
+        - file: sample/water.md
+        - file: sample/proteins.md
+    - title: Beam and detection
+      children:
+        - file: beam/priorities.md
+        - file: beam/aperture.md
+        - file: beam/aberrations.md
+        - file: beam/incoherence.md
+        - file: beam/energy-filter.md
+        - file: beam/detector.md
+    - title: Motion and damage
+      children:
+        - file: motion/motion.md
+        - file: motion/fractionation.md
+        - file: motion/charging.md
+        - file: motion/damage.md
+        - file: motion/tilt-series.md
+    - title: Tilt geometry
+      children:
+        - file: tilt/geometry.md
+        - file: tilt/path-defocus.md
+    - title: Surrogates
+      children:
+        - file: surrogates/water.md
+        - file: surrogates/stamps.md
+    - title: Accuracy against cost
+      children:
+        - file: tradeoffs/grids.md
+        - file: tradeoffs/cost.md
+        - file: tradeoffs/recommendations.md
+    - title: Reference
+      children:
+        - file: golden-tests.md
+        - file: running.md
+        - file: references.md
 site:
   # book-theme v1.4.1, pinned: v2 (Nov 2026) changed the bundle layout that
   # scripts/patch_theme.py edits. Update both together.
