@@ -196,6 +196,20 @@ def bullets(slide, items, size=20, x=0.35, y=TEXT_Y, w=12.6):
     return tb
 
 
+# deck rule (v07, PowerPoint for Mac): content above 6.12 in; one take-home line at 6.24 in, 0.56 in tall (bottom 6.80
+# in), clear of the Stanford logo at 6.97 in
+CONTENT_BOTTOM, TAKE_Y, TAKE_H = 6.12, 6.24, 0.56
+
+
+def take_home(slide, runs, size=20):
+    """One take-home line: square Wingdings bullet, exact line spacing, centred in its 0.56 in box."""
+    tb = bullets(slide, [runs], size=size, y=TAKE_Y, w=12.85)
+    tb.height = emu(TAKE_H)
+    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    exact(tb.text_frame.paragraphs[0], size)
+    return tb
+
+
 def picture(slide, name, x, y, w=None, h=None):
     if h is not None:
         return slide.shapes.add_picture(str(FIGS / name), emu(x), emu(y), height=emu(h))
@@ -247,7 +261,7 @@ def hours(h):
 
 
 # ---------------------------------------------------------------- slide 1: minimum volume and cost
-def sketch(s, r, theta=60.0, scale=1.5, cx=3.3, yt=2.62):
+def sketch(s, r, theta=60.0, scale=1.45, cx=3.3, yt=2.5):
     """To-scale side view: beam vertical, lamella of thickness t tilted by theta (right end lower), the column of
     beam paths that reach the field plus its CTF margins, and the part of the lamella inside it. Plain-number labels."""
     th = math.radians(theta)
@@ -323,7 +337,7 @@ def sketch(s, r, theta=60.0, scale=1.5, cx=3.3, yt=2.62):
     line(s, E[0], E[1], E[0] - 0.75, E[1], DARK, 0.75, dash=True)
     arc(s, E[0], E[1], 0.45, 180, 180 - theta, DARK, 1.0)
     label(s, E[0] - 0.47 - 1.0, E[1] - 0.47, 1.0, 0.34, "60°", 17, BLACK, PP_ALIGN.RIGHT)
-    label(s, 0.3, yw + 0.42, 5.6, 0.32, f"Drawn to scale: {r['t_nm']:.0f} nm lamella at 60° tilt", 14, INK2)
+    label(s, 0.3, yw + 0.42, 5.6, 0.3, f"Drawn to scale: {r['t_nm']:.0f} nm lamella at 60° tilt", 14, INK2)
 
 
 def table(s, n, x0=5.85, y0=3.3, rh=0.4):
@@ -358,11 +372,11 @@ def slide_main(s, n):
         f"{um(side)} µm wider per side than at 0°",
         f"Rotated atoms need a box up to {um(L2['D60_nm'])} µm deep; 41 tilts need "
         f"{L2['slices_ratio_rotate_vs_lamella_slices']:.1f}× the slices of 41 untilted images",
-    ], size=20, h=0.9)
+    ], size=20, h=0.84)
     sketch(s, L2)
     table(s, n)
-    bullets(s, [f"41 tilts of an 800 nm field: {hours(L2['pix']['0.98']['series_h'])} on one L40S with 1 Å pixels, "
-                "for the 20 and 7 Å bands"], y=6.45, w=12.85)
+    take_home(s, f"41 tilts of an 800 nm field: {hours(L2['pix']['0.98']['series_h'])} on one L40S with 1 Å pixels, "
+                 "for the 20 and 7 Å bands")
     cm = n["cost_model"]
     th = math.radians(60)
     proj = L2["B_nm"] * (1 / math.cos(th) - 1) / 2
@@ -412,8 +426,7 @@ def slide_backup(s, n):
               size=16, x=7.0, y=1.85, w=6.0, h=0.88)
     picture(s, "fig_zero_loss.png", 0.75, 2.78, h=3.2)
     picture(s, "fig_defocus.png", 7.25, 2.78, h=3.2)
-    bullets(s, ["Rotate the atoms: a tilted beam in the small-angle propagator has 8 times too little defocus at 60°"],
-            y=6.1)
+    take_home(s, "Rotate the atoms: a tilted beam in the small-angle propagator has 8 times too little defocus at 60°")
     lp = n["longer_path_60"]["200"]
     st = g["strip60_nm"]
     notes(s, [
@@ -443,6 +456,17 @@ def main():
     sl = list(prs.slides)
     slide_main(sl[0], n)
     slide_backup(sl[1], n)
+    E = 914400
+    for k, sld in enumerate(prs.slides, 1):
+        for sh in sld.shapes:
+            if sh.is_placeholder or sh.top is None:
+                continue
+            top, bot = sh.top / E, (sh.top + sh.height) / E
+            if abs(top - TAKE_Y) < 1e-3:
+                assert abs(bot - (TAKE_Y + TAKE_H)) < 1e-3, (k, sh.name)
+            else:
+                assert bot <= CONTENT_BOTTOM + 1e-3, (k, sh.name, round(bot, 3),
+                                                       sh.text_frame.text[:40] if sh.has_text_frame else "")
     prs.save(str(OUT))
     print("wrote", OUT)
 
